@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Codex Solutions · Admin</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<style>
+:root{--navy:#10182d;--ink:#172033;--muted:#788196;--line:#e8ebf2;--bg:#f5f6fa;--pink:#d95c99;--gold:#d5ad69;--green:#16845b;--red:#c64c5b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!important}
+.login-wrap{min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(circle at 80% 10%,#f5d9e8 0,transparent 32%),linear-gradient(135deg,#10182d,#202c49)}
+.login-card{width:min(440px,100%);background:white;border-radius:22px;padding:30px;box-shadow:0 22px 70px #0003}.brand{font-weight:850;letter-spacing:1.5px}.brand span{color:var(--pink)}.login-card h1{margin:24px 0 5px;font-size:27px}.muted{color:var(--muted)}label{display:block;font-size:13px;font-weight:700;margin:15px 0 6px}input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;color:var(--ink);outline:none}input:focus,select:focus,textarea:focus{border-color:var(--pink);box-shadow:0 0 0 3px #d95c9920}.btn{border:0;border-radius:10px;background:var(--navy);color:white;padding:11px 16px;font-weight:700}.btn.pink{background:var(--pink)}.btn.light{background:#f0f2f7;color:var(--ink)}.btn.danger{background:#fff0f1;color:var(--red)}.btn:disabled{opacity:.45;cursor:not-allowed}.login-card .btn{width:100%;margin-top:18px}.error{color:var(--red);font-size:13px;margin-top:12px}.text-btn{border:0;background:transparent;color:#b43b79;font-weight:700;padding:10px 0 0;text-decoration:underline}
+.app{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;width:245px;background:var(--navy);color:white;padding:25px 17px;display:flex;flex-direction:column;z-index:5}.sidebar .brand{font-size:16px;padding:0 10px 28px}.sidebar small{display:block;color:#aeb7cb;font-size:9px;letter-spacing:2px;margin-top:4px}.nav{display:grid;gap:6px}.nav button{border:0;background:transparent;color:#cbd2e1;text-align:left;padding:12px;border-radius:10px}.nav button.active,.nav button:hover{background:#ffffff16;color:white}.sidebar-foot{margin-top:auto;color:#aeb7cb;font-size:12px;padding:12px}
+.main{margin-left:245px;padding:28px;max-width:1600px}.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:25px}.topbar h1{margin:0;font-size:26px}.top-actions{display:flex;gap:10px;align-items:center}.pill{border-radius:999px;padding:6px 10px;background:#e8f7f0;color:var(--green);font-size:12px;font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:20px}.stat,.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:19px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:29px;margin-top:5px}.panel{margin-bottom:18px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.panel h2{font-size:17px;margin:0}.filters{display:flex;gap:9px;flex-wrap:wrap}.filters input,.filters select{width:auto;min-width:170px;padding:9px 11px}
+.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:720px}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:13px}th{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);font-weight:800}td strong{font-size:13px}.sub{display:block;color:var(--muted);font-size:11px}.status{display:inline-block;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;background:#f0f2f6;color:#596276}.status.approved,.status.verified{background:#e6f6ef;color:var(--green)}.status.pending,.status.submitted,.status.under_review{background:#fff5df;color:#96620c}.status.rejected,.status.failed{background:#fff0f1;color:var(--red)}
+.actions{display:flex;gap:6px;flex-wrap:wrap}.actions .btn{padding:7px 9px;font-size:11px}.empty{padding:30px;text-align:center;color:var(--muted)}.notice{border:1px solid #f0dcae;background:#fff9e9;color:#805b16;border-radius:11px;padding:12px;font-size:13px;margin-bottom:16px}
+.mobile-menu{display:none}.toast{position:fixed;bottom:22px;right:22px;background:#111a2d;color:white;padding:13px 17px;border-radius:11px;box-shadow:0 8px 30px #0003;z-index:20;max-width:min(440px,90vw)}
+.modal-back{position:fixed;inset:0;background:#10182d88;display:grid;place-items:center;padding:18px;z-index:15}.modal{background:white;border-radius:17px;padding:22px;width:min(520px,100%);max-height:90vh;overflow:auto}.modal h2{margin-top:0}.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+@media(max-width:950px){.sidebar{width:210px}.main{margin-left:210px;padding:20px}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.sidebar{position:static;width:auto;height:auto;padding:12px 14px}.sidebar .brand{padding:4px 4px 10px}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px 11px;font-size:12px}.sidebar-foot{display:none}.main{margin:0;padding:16px}.topbar{align-items:flex-start}.topbar h1{font-size:22px}.stats{gap:9px}.stat{padding:13px}.stat strong{font-size:23px}.panel{padding:14px}.filters input,.filters select{width:100%}.filters{width:100%}.top-actions{flex-wrap:wrap;justify-content:flex-end}}
+</style>
+</head>
+<body>
+<section id="loginView" class="login-wrap">
+ <div class="login-card">
+  <div class="brand">CODEX <span>SOLUTIONS</span><small class="muted" style="display:block;font-size:10px;letter-spacing:2px;margin-top:4px">ADMINISTRATION PORTAL</small></div>
+  <h1>Admin sign in</h1><p class="muted">Sign in with your authorized Codex administrator account.</p>
+  <form id="loginForm">
+   <label for="email">Email address</label><input id="email" type="email" autocomplete="username" required>
+   <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+   <button class="btn pink" type="submit" id="loginBtn">Sign in securely</button>
+  </form>
+  <button type="button" id="forgotBtn" class="text-btn">Forgot password?</button>
+  <div id="loginError" class="error"></div>
+  <form id="resetForm" class="hidden">
+   <h2 style="font-size:20px;margin:22px 0 4px">Set a new password</h2>
+   <p class="muted" style="font-size:13px">Enter a new password for your administrator account.</p>
+   <label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+   <label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
+   <button class="btn pink" type="submit" id="savePasswordBtn">Update password</button>
+  </form>
+  <p class="muted" style="font-size:11px;margin-top:20px">Access is restricted to accounts explicitly authorized by Codex. Student accounts cannot access this dashboard.</p>
+ </div>
+</section>
+<div id="appView" class="app hidden">
+ <aside class="sidebar">
+  <div class="brand">CODEX <span style="color:#ed9cc4">SOLUTIONS</span><small>ADMIN WORKSPACE</small></div>
+  <nav class="nav">
+   <button class="active" data-page="overview">▦ Overview</button>
+   <button data-page="students">♙ Students</button>
+   <button data-page="tasks">☑ Task reviews</button>
+   <button data-page="payments">₹ Payments</button>
+   <button data-page="documents">▤ Offers & certificates</button>
+  </nav>
+  <div class="sidebar-foot">Signed in as <b id="adminEmail"></b><br><button id="logoutBtn" class="btn light" style="margin-top:12px;width:100%">Sign out</button></div>
+ </aside>
+ <main class="main">
+  <header class="topbar"><div><h1 id="pageTitle">Overview</h1><div class="muted" id="pageSubtitle">Codex Solutions administration</div></div><div class="top-actions"><span class="pill">● Secure session</span><button id="refreshBtn" class="btn light">Refresh data</button></div></header>
+  <section id="page-overview">
+   <div class="stats">
+    <div class="stat"><small>Total students</small><strong id="sStudents">—</strong></div>
+    <div class="stat"><small>Task submissions</small><strong id="sSubmissions">—</strong></div>
+    <div class="stat"><small>Pending reviews</small><strong id="sPending">—</strong></div>
+    <div class="stat"><small>Verified payments</small><strong id="sPayments">—</strong></div>
+   </div>
+   <div class="notice">Payment records are read-only in this dashboard. A payment must be verified by the payment gateway's server-side signature/webhook before it is treated as paid. Do not manually mark a payment as successful here.</div>
+   <div class="panel"><div class="panel-head"><h2>Recent task submissions</h2><button class="btn light" data-goto="tasks">View all</button></div><div id="recentTasks" class="table-wrap"></div></div>
+   <div class="panel"><div class="panel-head"><h2>Recently registered students</h2><button class="btn light" data-goto="students">View students</button></div><div id="recentStudents" class="table-wrap"></div></div>
+  </section>
+  <section id="page-students" class="hidden">
+   <div class="panel"><div class="panel-head"><h2>Student directory</h2><div class="filters"><input id="studentSearch" placeholder="Search name, email, code"><select id="trackFilter"><option value="">All tracks</option></select></div></div><div id="studentsTable" class="table-wrap"></div></div>
+  </section>
+  <section id="page-tasks" class="hidden">
+   <div class="panel"><div class="panel-head"><h2>Submission review queue</h2><div class="filters"><input id="taskSearch" placeholder="Search student or task"><select id="taskStatus"><option value="">All statuses</option><option>submitted</option><option>under_review</option><option>approved</option><option>rejected</option></select></div></div><div id="tasksTable" class="table-wrap"></div></div>
+  </section>
+  <section id="page-payments" class="hidden">
+   <div class="notice">This page displays gateway-backed payment records only. No manual payment status override is provided.</div>
+   <div class="panel"><div class="panel-head"><h2>Payment records</h2></div><div id="paymentsTable" class="table-wrap"></div></div>
+  </section>
+  <section id="page-documents" class="hidden">
+   <div class="notice">Issue documents only after confirming the student has met the programme requirements. Certificate issuance below checks approved tasks and a verified payment record before inserting a certificate record.</div>
+   <div class="panel"><div class="panel-head"><h2>Offer letters</h2></div><div id="offersTable" class="table-wrap"></div></div>
+   <div class="panel"><div class="panel-head"><h2>Certificates</h2></div><div id="certsTable" class="table-wrap"></div></div>
+  </section>
+ </main>
+</div>
+<div id="modalHost"></div><div id="toast" class="toast hidden" role="status"></div>
+<script>
+(() => {
+ const firebaseConfig={apiKey:"AIzaSyD8EEH2JUeFuoe7o9r0kv1KDgikjIovLBY",authDomain:"codex-solutions.firebaseapp.com",databaseURL:"https://codex-solutions-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"codex-solutions",storageBucket:"codex-solutions.firebasestorage.app",messagingSenderId:"439807280828",appId:"1:439807280828:web:9f5a94bad78f31d7a032b9",measurementId:"G-JSBCKG78FH"};
+ if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+ const auth=firebase.auth(),db=firebase.firestore(),ADMIN_UID='Jz9TwfhA7GVjcSXdXVZaM61yXh32';
+ let currentUser=null,profiles=[],submissions=[],tasks=[],payments=[],offers=[],certificates=[];
+ const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const date=v=>v?new Date(v).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}):'—';
+ function toast(s){$('toast').textContent=s;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3500)}
+ function showLogin(msg=''){$('loginView').classList.remove('hidden');$('appView').classList.add('hidden');$('loginError').textContent=msg}
+ function showApp(){$('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('adminEmail').textContent=currentUser.email||''}
+ function table(headers,rows){return rows.length?`<table><thead><tr>${headers.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`:'<div class="empty">No records found.</div>'}
+ async function loadAll(){const snap=await db.collection('internshipStudents').orderBy('createdAt','desc').limit(500).get();profiles=snap.docs.map(d=>({id:d.id,...d.data(),created_at:d.data().createdAt?.toDate?.().toISOString()||null,full_name:d.data().fullName,email:d.data().email,phone:d.data().mobile,internship_domain:d.data().internshipDomain,student_code:d.data().studentCode}));submissions=profiles.flatMap(p=>(p.tasks||[]).filter(t=>t.submitted).map(t=>({...t,id:p.id+'_'+t.id,student_id:p.id,task_id:t.id,submission_status:t.approved?'approved':(t.reviewStatus||'submitted').toLowerCase(),submitted_at:t.submittedAt})));tasks=[];payments=[];offers=[];certificates=[];renderAll()}
+ function renderAll(){ $('sStudents').textContent=profiles.length;$('sSubmissions').textContent=submissions.length;$('sPending').textContent=submissions.filter(x=>x.submission_status!=='approved').length;$('sPayments').textContent='0';
+ $('recentTasks').innerHTML=table(['Student','Task','Status','Submitted'],submissions.slice(0,6).map(x=>`<tr><td>${esc(profiles.find(p=>p.id===x.student_id)?.full_name)}</td><td>${esc(x.title)}</td><td>${esc(x.submission_status)}</td><td>${date(x.submitted_at)}</td></tr>`));
+ $('recentStudents').innerHTML=table(['Student','Email','Student code','Internship track','Registered'],profiles.slice(0,6).map(p=>`<tr><td><strong>${esc(p.full_name)}</strong><span class="sub">${esc(p.college||'')}</span></td><td>${esc(p.email||'—')}</td><td>${esc(p.student_code||'—')}</td><td>${esc(p.internship_domain||'—')}</td><td>${date(p.created_at)}</td></tr>`));renderStudents();
+ $('tasksTable').innerHTML=table(['Student','Task','Status','Submitted'],submissions.map(x=>`<tr><td>${esc(profiles.find(p=>p.id===x.student_id)?.full_name)}</td><td>${esc(x.title)}</td><td>${esc(x.submission_status)}</td><td>${date(x.submitted_at)}</td></tr>`));
+ $('paymentsTable').innerHTML='<div class="empty">Razorpay order creation and server-side payment verification are not connected yet.</div>';
+ $('offersTable').innerHTML='<div class="empty">Offer-letter download is generated in the student portal. Central offer records are not yet connected.</div>';$('certsTable').innerHTML='<div class="empty">Certificate payment verification and issuance are not yet connected.</div>';
+ }
+ function renderStudents(){const q=($('studentSearch').value||'').toLowerCase(),track=$('trackFilter').value;const rows=profiles.filter(p=>(!track||p.internship_domain===track)&&[p.full_name,p.email,p.student_code,p.college,p.internship_domain].some(v=>String(v||'').toLowerCase().includes(q))).map(p=>`<tr><td><strong>${esc(p.full_name)}</strong><span class="sub">${esc(p.college||'')}</span></td><td>${esc(p.email||'—')}</td><td>${esc(p.student_code||'—')}</td><td>${esc(p.phone||'—')}</td><td>${esc(p.internship_domain||'—')}</td><td>${date(p.created_at)}</td><td>—</td></tr>`);$('studentsTable').innerHTML=table(['Student','Email','Code','Phone','Track','Registered','Documents'],rows)}
+ function page(name){document.querySelectorAll('[id^="page-"]').forEach(x=>x.classList.add('hidden'));$('page-'+name).classList.remove('hidden');document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===name));const titles={overview:['Overview','Codex Solutions administration'],students:['Students','Student accounts and internship tracks'],tasks:['Task reviews','Review submitted internship work'],payments:['Payments','Gateway-backed payment records'],documents:['Offers & certificates','Document issuance and verification']};$('pageTitle').textContent=titles[name][0];$('pageSubtitle').textContent=titles[name][1]}
+ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;$('loginBtn').textContent='Signing in…';try{const cred=await auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value);if(cred.user.uid!==ADMIN_UID){await auth.signOut();throw new Error('This Firebase account is not the authorized Codex administrator.')}currentUser=cred.user;showApp();await loadAll()}catch(err){showLogin(err.message||'Unable to sign in.')}finally{$('loginBtn').disabled=false;$('loginBtn').textContent='Sign in securely'}});
+ $('forgotBtn').addEventListener('click',async()=>{const email=$('email').value.trim();if(!email){$('loginError').textContent='Enter your admin email address first.';return}try{await auth.sendPasswordResetEmail(email);$('loginError').textContent='Password reset email sent. Check your inbox.'}catch(e){$('loginError').textContent=e.message}});
+ $('logoutBtn').addEventListener('click',()=>auth.signOut());$('refreshBtn').addEventListener('click',()=>loadAll().then(()=>toast('Dashboard refreshed.')).catch(e=>toast(e.message)));
+ $('studentSearch').addEventListener('input',renderStudents);$('trackFilter').addEventListener('change',renderStudents);document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click',()=>page(b.dataset.goto)));
+ auth.onAuthStateChanged(async user=>{if(!user){currentUser=null;showLogin();return}if(user.uid!==ADMIN_UID){await auth.signOut();showLogin('This Firebase account is not authorized as the Codex administrator.');return}currentUser=user;showApp();try{await loadAll()}catch(e){showLogin(e.message)}});
+})();
+</script>
+</body>
+</html>

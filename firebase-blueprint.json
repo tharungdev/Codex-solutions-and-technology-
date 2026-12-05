@@ -1,0 +1,679 @@
+{
+  "entities": {
+    "InternshipStudent": {
+      "title": "InternshipStudent",
+      "description": "Registered Codex Solutions and Technologies internship student profile.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentCode": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^COD-[A-Z0-9]{4,16}$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "mobile": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20,
+          "pattern": "^\\+?[0-9]{8,16}$"
+        },
+        "countryCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 6,
+          "pattern": "^\\+[0-9]{1,4}$"
+        },
+        "nationalMobile": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 15,
+          "pattern": "^[0-9]{6,15}$"
+        },
+        "ticketIds": {
+          "type": "array"
+        },
+        "college": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "degree": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "internshipDomain": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "registrationDetails": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "internshipStartDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "internshipEndDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "accountStatus": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "internshipStatus": {
+          "type": "string",
+          "enum": ["active", "completed"]
+        },
+        "certificatePreference": {
+          "type": "string",
+          "enum": ["undecided", "free_only", "requested"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["locked", "unlocked", "paid", "failed"]
+        },
+        "certificateStatus": {
+          "type": "string",
+          "enum": ["Locked", "Unlocked", "Issued"]
+        },
+        "completionCertId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "githubUrl": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "studentCode",
+        "fullName",
+        "email",
+        "mobile",
+        "college",
+        "degree",
+        "internshipDomain",
+        "registrationDetails",
+        "internshipStartDate",
+        "internshipEndDate",
+        "accountStatus",
+        "internshipStatus",
+        "certificatePreference",
+        "paymentStatus",
+        "certificateStatus",
+        "completionCertId",
+        "linkedinUrl",
+        "githubUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TaskSubmission": {
+      "title": "TaskSubmission",
+      "description": "Internship task module and student link submission with automatic submission approval.",
+      "type": "object",
+      "properties": {
+        "submissionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "internshipDomain": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "order": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500
+        },
+        "submittedLink": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "repositoryUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "liveUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["not_submitted", "submitted", "approved", "rejected"]
+        },
+        "approvalMode": {
+          "type": "string",
+          "enum": ["pending", "automatic_submission", "admin_review"]
+        },
+        "adminFeedback": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "submissionId",
+        "studentId",
+        "studentName",
+        "internshipDomain",
+        "order",
+        "kind",
+        "title",
+        "description",
+        "submittedLink",
+        "repositoryUrl",
+        "liveUrl",
+        "notes",
+        "status",
+        "approvalMode",
+        "adminFeedback",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Razorpay payment order and cryptographic signature verification record.",
+      "type": "object",
+      "properties": {
+        "paymentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "internshipDomain": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "razorpayOrderId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "razorpayPaymentId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "amountInr": {
+          "type": "number"
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["INR"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["created", "paid", "failed"]
+        },
+        "failureReason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "certificateId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "paymentId",
+        "studentId",
+        "studentName",
+        "studentEmail",
+        "internshipDomain",
+        "razorpayOrderId",
+        "razorpayPaymentId",
+        "amountInr",
+        "currency",
+        "status",
+        "failureReason",
+        "certificateId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CertificateRecord": {
+      "title": "CertificateRecord",
+      "description": "Publicly verifiable issued internship certificate without student PII.",
+      "type": "object",
+      "properties": {
+        "certificateId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "college": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "internshipDomain": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "startDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "endDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "issueDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "paymentId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["COMPLETION", "INTERNSHIP"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["VERIFIED", "REVOKED"]
+        },
+        "downloadCount": {
+          "type": "integer"
+        },
+        "reissueCount": {
+          "type": "integer"
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "certificateId",
+        "studentId",
+        "studentCode",
+        "studentName",
+        "college",
+        "internshipDomain",
+        "startDate",
+        "endDate",
+        "issueDate",
+        "paymentId",
+        "kind",
+        "status",
+        "downloadCount",
+        "reissueCount",
+        "issuedAt"
+      ]
+    },
+    "WebsiteSettings": {
+      "title": "WebsiteSettings",
+      "description": "Administrator-configurable fee, internship domains, branding assets, and template settings.",
+      "type": "object",
+      "properties": {
+        "certificateFeeInr": {
+          "type": "number"
+        },
+        "domains": {
+          "type": "array"
+        },
+        "companyPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "companyEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "companyAddress": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "companyWebsite": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "signatoryName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "signatoryTitle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "certificateSubtitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "certificateFeeInr",
+        "domains",
+        "companyPhone",
+        "companyEmail",
+        "companyAddress",
+        "companyWebsite",
+        "signatoryName",
+        "signatoryTitle",
+        "certificateSubtitle",
+        "updatedAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Student support inquiry and admin resolution thread.",
+      "type": "object",
+      "properties": {
+        "ticketId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "message": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "resolved"]
+        },
+        "adminReply": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ticketId",
+        "studentId",
+        "studentName",
+        "studentEmail",
+        "subject",
+        "message",
+        "status",
+        "adminReply",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminActivityLog": {
+      "title": "AdminActivityLog",
+      "description": "Immutable administrator action audit log.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "adminEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "targetType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "logId",
+        "adminEmail",
+        "action",
+        "targetType",
+        "targetId",
+        "details",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator registry.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "StudentEmailIndex": {
+      "title": "StudentEmailIndex",
+      "description": "Zero-PII SHA-256 index mapping normalized email hash to studentId and hashed mobile credentials.",
+      "type": "object",
+      "properties": {
+        "emailHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mobileHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "mobileTailHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["emailHash", "studentId", "mobileHash", "mobileTailHash", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/studentEmailIndex/{emailHash}": {
+      "schema": "StudentEmailIndex",
+      "description": "Zero-PII SHA-256 lookup index for student login and duplicate registration checks."
+    },
+    "/internshipStudents/{studentId}": {
+      "schema": "InternshipStudent",
+      "description": "Student internship profiles accessed via hashed email+mobile verification or verified admin."
+    },
+    "/taskSubmissions/{submissionId}": {
+      "schema": "TaskSubmission",
+      "description": "Internship task modules and automatic submission approval records."
+    },
+    "/payments/{paymentId}": {
+      "schema": "PaymentRecord",
+      "description": "Razorpay orders and server-verified payment records."
+    },
+    "/certificates/{certificateId}": {
+      "schema": "CertificateRecord",
+      "description": "Publicly verifiable issued internship certificates without PII."
+    },
+    "/settings/{settingId}": {
+      "schema": "WebsiteSettings",
+      "description": "Publicly readable website settings configured by the administrator."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": "SupportTicket",
+      "description": "Student support requests and administrator responses."
+    },
+    "/adminActivityLogs/{logId}": {
+      "schema": "AdminActivityLog",
+      "description": "Append-only administrator action audit log."
+    },
+    "/admins/{uid}": {
+      "schema": "AdminUser",
+      "description": "Authorized administrator registry."
+    }
+  }
+}

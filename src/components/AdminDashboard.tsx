@@ -1,0 +1,1916 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import {
+  Activity,
+  AlertCircle,
+  ArrowLeft,
+  Award,
+  CheckCircle2,
+  CreditCard,
+  Download,
+  ExternalLink,
+  HelpCircle,
+  KeyRound,
+  LayoutDashboard,
+  ListChecks,
+  Loader2,
+  Lock,
+  LogOut,
+  MailCheck,
+  Menu,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Settings,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
+import { CODEX_ENTERPRISE } from '../data/curriculum';
+import {
+  adminFetchActivityLogs,
+  adminFetchAllCertificates,
+  adminFetchAllPayments,
+  adminFetchAllStudents,
+  adminFetchAllTasks,
+  adminFetchAllTickets,
+  adminReissueCertificate,
+  adminRespondToTicket,
+  adminSaveWebsiteSettings,
+  adminSendResetEmail,
+  adminSendVerification,
+  adminSetCertificateRecordStatus,
+  adminSetStudentAccountStatus,
+  adminSetStudentInternshipStatus,
+  adminSignInWithEmail,
+  adminUpdateTaskReview,
+  auth,
+  checkIsAdminUser,
+  DEFAULT_PUBLIC_SETTINGS,
+  fetchPublicSettings,
+  signOutUser,
+} from '../firebase';
+import type {
+  AdminActivityLog,
+  CertificateRecord,
+  FirestoreTimestampLike,
+  InternshipStudent,
+  PaymentRecord,
+  SupportTicket,
+  TaskStatus,
+  TaskSubmission,
+  WebsiteSettings,
+} from '../types';
+import { downloadFromCertificateRecord } from '../utils/pdfGenerator';
+
+type AdminTab =
+  | 'overview'
+  | 'students'
+  | 'tasks'
+  | 'certificates'
+  | 'payments'
+  | 'settings'
+  | 'logs';
+
+function safeExternalHref(raw?: string): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+}
+
+function formatTs(
+  val?: FirestoreTimestampLike | string | null
+): string {
+  if (!val) return '—';
+  if (typeof val === 'string') return val.slice(0, 16).replace('T', ' ');
+  if (typeof val.toDate === 'function') {
+    return val.toDate().toLocaleString('en-IN', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+  }
+  if (typeof val.seconds === 'number') {
+    return new Date(val.seconds * 1000).toLocaleString('en-IN', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+  }
+  return '—';
+}
+
+export function AdminDashboard() {
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  // Firebase Email/Password login state
+  const [emailInput, setEmailInput] = useState<string>(
+    CODEX_ENTERPRISE.adminEmail
+  );
+  const [passwordInput, setPasswordInput] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [authInfo, setAuthInfo] = useState('');
+  const [verifyingReload, setVerifyingReload] = useState(false);
+
+  // Console state
+  const [tab, setTab] = useState<AdminTab>('overview');
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [toastMsg, setToastMsg] = useState('');
+  const [loadError, setLoadError] = useState('');
+
+  const [students, setStudents] = useState<InternshipStudent[]>([]);
+  const [tasks, setTasks] = useState<TaskSubmission[]>([]);
+  const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
+  const [payments, setPayments] = useState<PaymentRecord[]>([]);
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [logs, setLogs] = useState<AdminActivityLog[]>([]);
+
+  const [studentQuery, setStudentQuery] = useState('');
+  const [domainFilter, setDomainFilter] = useState('');
+  const [taskStatusFilter, setTaskStatusFilter] = useState<string>('');
+  const [taskQuery, setTaskQuery] = useState('');
+  const [taskFeedbackDrafts, setTaskFeedbackDrafts] = useState<
+    Record<string, string>
+  >({});
+  const [certQuery, setCertQuery] = useState('');
+  const [paymentFilter, setPaymentFilter] = useState('');
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Website Settings & Branding form
+  const [settingsForm, setSettingsForm] = useState<WebsiteSettings>(
+    DEFAULT_PUBLIC_SETTINGS
+  );
+  const [newDomainInput, setNewDomainInput] = useState('');
+  const [savingSettings, setSavingSettings] = useState(false);
+
+  const notify = useCallback((msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => {
+      setToastMsg((c) => (c === msg ? '' : c));
+    }, 3600);
+  }, []);
+
+  const refreshAuthStatus = useCallback(async (nextUser: User | null) => {
+    setUser(nextUser);
+    if (nextUser) {
+      const allowed = await checkIsAdminUser(nextUser);
+      setIsAdmin(allowed);
+    } else {
+      setIsAdmin(false);
+    }
+    setAuthReady(true);
+  }, []);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (nextUser) => {
+      refreshAuthStatus(nextUser);
+    });
+    return () => unsub();
+  }, [refreshAuthStatus]);
+
+  const loadAdminData = useCallback(async () => {
+    if (!user || !isAdmin) return;
+    setLoading(true);
+    setLoadError('');
+    try {
+      const [st, tk, ct, pm, tkt, actLogs, pubSettings] = await Promise.all([
+        adminFetchAllStudents(),
+        adminFetchAllTasks(),
+        adminFetchAllCertificates(),
+        adminFetchAllPayments(),
+        adminFetchAllTickets(),
+        adminFetchActivityLogs(),
+        fetchPublicSettings(),
+      ]);
+      setStudents(st);
+      setTasks(tk);
+      setCertificates(ct);
+      setPayments(pm);
+      setTickets(tkt);
+      setLogs(actLogs);
+      setSettingsForm({
+        ...DEFAULT_PUBLIC_SETTINGS,
+        ...pubSettings,
+      });
+    } catch (err) {
+      setLoadError(
+        err instanceof Error
+          ? err.message
+          : 'Failed to load Firestore admin records. Check security rules.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [user, isAdmin]);
+
+  useEffect(() => {
+    if (user && isAdmin) {
+      loadAdminData();
+    }
+  }, [user, isAdmin, loadAdminData]);
+
+  const filteredStudents = useMemo(() => {
+    const q = studentQuery.trim().toLowerCase();
+    return students.filter((s) => {
+      if (domainFilter && s.internshipDomain !== domainFilter) return false;
+      if (!q) return true;
+      return [
+        s.fullName,
+        s.email,
+        s.mobile,
+        s.studentCode,
+        s.college,
+        s.internshipDomain,
+      ].some((f) => String(f || '').toLowerCase().includes(q));
+    });
+  }, [students, studentQuery, domainFilter]);
+
+  const filteredTasks = useMemo(() => {
+    const q = taskQuery.trim().toLowerCase();
+    return tasks.filter((t) => {
+      if (taskStatusFilter && t.status !== taskStatusFilter) return false;
+      if (!q) return true;
+      return [
+        t.studentName,
+        t.studentId,
+        t.title,
+        t.kind,
+        t.internshipDomain,
+        t.submittedLink,
+      ].some((v) => String(v || '').toLowerCase().includes(q));
+    });
+  }, [tasks, taskStatusFilter, taskQuery]);
+
+  const filteredCertificates = useMemo(() => {
+    const q = certQuery.trim().toLowerCase();
+    if (!q) return certificates;
+    return certificates.filter((c) =>
+      [c.certificateId, c.studentName, c.studentCode, c.internshipDomain].some(
+        (v) => String(v || '').toLowerCase().includes(q)
+      )
+    );
+  }, [certificates, certQuery]);
+
+  const filteredPayments = useMemo(() => {
+    if (!paymentFilter) return payments;
+    return payments.filter((p) => p.status === paymentFilter);
+  }, [payments, paymentFilter]);
+
+  // 8 Overview KPIs
+  const kpis = useMemo(() => {
+    const totalStudents = students.length;
+    const completedInternships = students.filter(
+      (s) => s.internshipStatus === 'completed'
+    ).length;
+    const activeInterns = Math.max(0, totalStudents - completedInternships);
+    const pendingTasks = tasks.filter(
+      (t) => t.status === 'not_submitted' || t.status === 'rejected'
+    ).length;
+    const approvedTasks = tasks.filter((t) => t.status === 'approved').length;
+    const certificateRequests = students.filter(
+      (s) => s.certificatePreference === 'requested'
+    ).length;
+    const successfulPayments = payments.filter(
+      (p) => p.status === 'paid'
+    ).length;
+    const totalRevenueInr = payments
+      .filter((p) => p.status === 'paid')
+      .reduce((acc, p) => acc + Number(p.amountInr || 0), 0);
+    const pendingPayments = students.filter(
+      (s) => s.internshipStatus === 'completed' && s.paymentStatus !== 'paid'
+    ).length;
+
+    return {
+      totalStudents,
+      activeInterns,
+      completedInternships,
+      pendingTasks,
+      approvedTasks,
+      certificateRequests,
+      successfulPayments,
+      totalRevenueInr,
+      pendingPayments,
+    };
+  }, [students, tasks, payments]);
+
+  const certBranding = {
+    signatoryName: settingsForm.signatoryName,
+    signatoryTitle: settingsForm.signatoryTitle,
+    certificateSubtitle: settingsForm.certificateSubtitle,
+  };
+
+  const handleEmailLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError('');
+    setAuthInfo('');
+    const normalized = emailInput.trim().toLowerCase();
+    if (normalized !== CODEX_ENTERPRISE.adminEmail.toLowerCase()) {
+      setAuthError(
+        `Access is strictly restricted to ${CODEX_ENTERPRISE.adminEmail}.`
+      );
+      return;
+    }
+    setSigningIn(true);
+    try {
+      const loggedIn = await adminSignInWithEmail(
+        emailInput.trim(),
+        passwordInput
+      );
+      await refreshAuthStatus(loggedIn);
+      setPasswordInput('');
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : 'Invalid admin email or password in Firebase Authentication.'
+      );
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    setAuthError('');
+    setAuthInfo('');
+    const normalized = emailInput.trim().toLowerCase();
+    if (normalized !== CODEX_ENTERPRISE.adminEmail.toLowerCase()) {
+      setAuthError(
+        `Password reset only applies to ${CODEX_ENTERPRISE.adminEmail}.`
+      );
+      return;
+    }
+    try {
+      await adminSendResetEmail(emailInput.trim());
+      setAuthInfo(`Password reset link sent to ${emailInput.trim()}.`);
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Unable to send reset email.'
+      );
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (settingsForm.domains.length === 0) {
+      notify('Keep at least one active internship domain.');
+      return;
+    }
+    setSavingSettings(true);
+    try {
+      await adminSaveWebsiteSettings({
+        certificateFeeInr: Number(settingsForm.certificateFeeInr) || 100,
+        domains: settingsForm.domains,
+        companyPhone: settingsForm.companyPhone,
+        companyEmail: settingsForm.companyEmail,
+        companyAddress: settingsForm.companyAddress,
+        companyWebsite: settingsForm.companyWebsite,
+        signatoryName:
+          settingsForm.signatoryName.trim() || CODEX_ENTERPRISE.signatory,
+        signatoryTitle:
+          settingsForm.signatoryTitle.trim() || CODEX_ENTERPRISE.signatoryTitle,
+        certificateSubtitle:
+          settingsForm.certificateSubtitle.trim() ||
+          'TECHNOLOGY   |   TRAINING   |   CAREERS',
+      });
+      await loadAdminData();
+      notify('Website & Branding settings saved to Cloud Firestore.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not save settings.');
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen bg-[#0D101B] text-white flex items-center justify-center gap-3 text-sm">
+        <Loader2 className="w-5 h-5 animate-spin text-[#FB3768]" />
+        <span>Verifying Firebase Administrator session...</span>
+      </div>
+    );
+  }
+
+  // Gate 1: Signed out -> Firebase Email/Password Admin Login Form
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] flex items-center justify-center p-5">
+        <div className="bg-white border border-[#ECE8F0] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+          <div className="bg-gradient-to-r from-[#0D101B] via-[#3A0A1E] to-[#9A144A] px-7 py-6 text-white border-b border-[#C2185B]/40">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.16em] text-[#F9A8D4] font-semibold mb-1.5">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              CODEX SOLUTIONS AND TECHNOLOGIES
+            </div>
+            <h1 className="font-display text-2xl font-bold tracking-tight">
+              Private Admin Console
+            </h1>
+            <p className="text-xs text-slate-200 mt-1">
+              Firebase Email &amp; Password authentication locked to{' '}
+              <span className="text-[#F9A8D4] font-mono">
+                {CODEX_ENTERPRISE.adminEmail}
+              </span>
+            </p>
+          </div>
+
+          <form onSubmit={handleEmailLogin} className="p-7 space-y-4">
+            {authError && (
+              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <span>{authError}</span>
+              </div>
+            )}
+            {authInfo && (
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800">
+                {authInfo}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
+                Administrator Email
+              </label>
+              <input
+                type="email"
+                required
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
+                Firebase Password
+              </label>
+              <input
+                type="password"
+                required
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                placeholder="Enter your admin password"
+                className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={signingIn}
+              className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer"
+            >
+              {signingIn ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Lock className="w-4 h-4" />
+              )}
+              {signingIn ? 'Authenticating...' : 'Unlock Admin Dashboard'}
+            </button>
+
+            <div className="flex items-center justify-between pt-2 border-t border-[#ECE8F0] text-xs">
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                className="text-[#9A144A] font-semibold hover:underline cursor-pointer inline-flex items-center gap-1"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                Reset Password
+              </button>
+              <a
+                href="/"
+                className="text-[#475569] hover:text-[#9A144A] inline-flex items-center gap-1"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Main Website
+              </a>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // Gate 2: Signed in but either unverified email or wrong email
+  if (!isAdmin) {
+    const isTargetEmail =
+      user.email?.toLowerCase() === CODEX_ENTERPRISE.adminEmail.toLowerCase();
+
+    return (
+      <div className="min-h-screen bg-[#0D101B] flex items-center justify-center p-5">
+        <div className="bg-white border border-[#ECE8F0] rounded-2xl max-w-md w-full p-8 text-center shadow-2xl space-y-4">
+          <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
+            {isTargetEmail && !user.emailVerified ? (
+              <MailCheck className="w-6 h-6" />
+            ) : (
+              <ShieldAlert className="w-6 h-6 text-rose-600" />
+            )}
+          </div>
+
+          <h1 className="font-display text-xl font-bold text-[#0D1326]">
+            {isTargetEmail && !user.emailVerified
+              ? 'Email Verification Required'
+              : 'Administrator Access Denied'}
+          </h1>
+
+          <p className="text-sm text-[#475569] leading-relaxed">
+            Signed in as{' '}
+            <strong className="text-[#0D1326]">{user.email}</strong>.
+            {isTargetEmail && !user.emailVerified
+              ? ' Firestore security rules require a verified email flag (email_verified == true) before granting administrator read/write access.'
+              : ` Only verified ${CODEX_ENTERPRISE.adminEmail} accounts are permitted.`}
+          </p>
+
+          {authInfo && (
+            <div className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs text-emerald-800">
+              {authInfo}
+            </div>
+          )}
+
+          {isTargetEmail && !user.emailVerified && (
+            <div className="space-y-2.5 pt-1">
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await adminSendVerification(user);
+                    setAuthInfo(
+                      `Verification email dispatched to ${user.email}.`
+                    );
+                  } catch (err) {
+                    setAuthInfo(
+                      err instanceof Error
+                        ? err.message
+                        : 'Could not send verification email.'
+                    );
+                  }
+                }}
+                className="w-full py-2.5 px-4 rounded-xl bg-[#9A144A] text-white text-sm font-semibold hover:bg-[#C2185B] cursor-pointer"
+              >
+                Send Verification Email
+              </button>
+              <button
+                type="button"
+                disabled={verifyingReload}
+                onClick={async () => {
+                  setVerifyingReload(true);
+                  try {
+                    await user.reload();
+                    await user.getIdToken(true);
+                    await refreshAuthStatus(auth.currentUser);
+                  } finally {
+                    setVerifyingReload(false);
+                  }
+                }}
+                className="w-full py-2.5 px-4 rounded-xl border border-[#F3DCE7] bg-[#FDF7FA] text-[#9A144A] text-sm font-semibold cursor-pointer"
+              >
+                {verifyingReload
+                  ? 'Checking Verification...'
+                  : 'I Verified My Email — Reload'}
+              </button>
+            </div>
+          )}
+
+          <div className="flex gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => signOutUser()}
+              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border border-[#CBD5E1] text-sm font-semibold text-[#0D1326] hover:bg-[#FDF2F6] cursor-pointer"
+            >
+              <LogOut className="w-4 h-4" />
+              Sign Out
+            </button>
+            <a
+              href="/"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-[#FDF7FA] border border-[#F3DCE7] text-sm font-semibold text-[#9A144A]"
+            >
+              Website
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const navTabs: Array<{
+    id: AdminTab;
+    label: string;
+    icon: typeof LayoutDashboard;
+    badge?: number;
+  }> = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    {
+      id: 'students',
+      label: 'Student Management',
+      icon: Users,
+      badge: students.length,
+    },
+    {
+      id: 'tasks',
+      label: 'Task Management',
+      icon: ListChecks,
+      badge: tasks.length,
+    },
+    {
+      id: 'certificates',
+      label: 'Certificate Management',
+      icon: Award,
+      badge: certificates.length,
+    },
+    {
+      id: 'payments',
+      label: 'Payment Management',
+      icon: CreditCard,
+      badge: payments.length,
+    },
+    { id: 'settings', label: 'Settings & Branding', icon: Settings },
+    { id: 'logs', label: 'Activity Log', icon: Activity, badge: logs.length },
+  ];
+
+  const activeNavLabel =
+    navTabs.find((n) => n.id === tab)?.label || 'Admin Console';
+
+  const sidebarContent = (
+    <div className="flex flex-col h-full bg-white text-[#0D1326] border-r border-[#ECE8F0]">
+      <div className="px-5 h-16 flex items-center justify-between border-b border-[#ECE8F0]">
+        <div className="flex items-center gap-2.5">
+          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#C2185B] to-[#9A144A] text-white font-display font-extrabold text-sm flex items-center justify-center shadow-xs">
+            C
+          </span>
+          <div>
+            <div className="font-display font-extrabold text-[14px] leading-tight text-[#0D1326]">
+              CODEX ADMIN
+            </div>
+            <div className="text-[10px] font-mono text-[#9A144A] font-semibold truncate max-w-[140px]">
+              {user.email}
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileSidebarOpen(false)}
+          className="lg:hidden p-1.5 rounded-lg text-[#475569] hover:bg-[#FDF2F6]"
+          aria-label="Close sidebar"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
+        {navTabs.map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => {
+                setTab(item.id);
+                setMobileSidebarOpen(false);
+              }}
+              className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all text-left cursor-pointer ${
+                active
+                  ? 'bg-[#9A144A] text-white shadow-sm'
+                  : 'text-[#475569] hover:bg-[#FDF2F6] hover:text-[#9A144A]'
+              }`}
+            >
+              <span className="flex items-center gap-3 truncate">
+                <Icon className="w-4 h-4 shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </span>
+              {typeof item.badge === 'number' && (
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-mono tabular-nums ${
+                    active
+                      ? 'bg-white/20 text-white'
+                      : 'bg-[#FDF2F6] text-[#9A144A]'
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="p-3 border-t border-[#ECE8F0] space-y-1.5">
+        <a
+          href="/"
+          className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#475569] hover:bg-[#FDF2F6] hover:text-[#9A144A] transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to Public Website
+        </a>
+        <button
+          type="button"
+          onClick={() => signOutUser()}
+          className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          Sign Out
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#F7F8FC] flex">
+      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+        {sidebarContent}
+      </aside>
+
+      {mobileSidebarOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div className="w-64 h-full shadow-2xl">{sidebarContent}</div>
+          <div
+            className="flex-1 bg-black/50"
+            onClick={() => setMobileSidebarOpen(false)}
+          />
+        </div>
+      )}
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Admin Header */}
+        <header className="bg-white border-b border-[#ECE8F0] h-16 px-5 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              aria-label="Open admin sidebar"
+              className="lg:hidden p-2 rounded-lg border border-[#ECE8F0] text-[#0D1326]"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <div>
+              <h1 className="font-display text-lg sm:text-xl font-bold text-[#0D1326]">
+                {activeNavLabel}
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={loadAdminData}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FDF2F6] border border-[#F3DCE7] text-xs font-semibold text-[#9A144A] hover:bg-[#F9E4EE] cursor-pointer"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
+              />
+              Refresh
+            </button>
+            <button
+              type="button"
+              onClick={() => signOutUser()}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#ECE8F0] text-xs font-semibold text-[#475569] hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Sign Out
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 py-6 space-y-6">
+          {loadError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800">
+              {loadError}
+            </div>
+          )}
+
+          {/* TAB 1: OVERVIEW (All 8 Required KPIs) */}
+          {tab === 'overview' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white border border-[#ECE8F0] rounded-2xl p-5">
+                  <div className="text-xs font-mono text-[#64748B]">
+                    Total Registered Students
+                  </div>
+                  <div className="font-mono text-3xl font-bold text-[#0D1326] mt-1 tabular-nums">
+                    {kpis.totalStudents}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#ECE8F0] rounded-2xl p-5">
+                  <div className="text-xs font-mono text-[#64748B]">
+                    Active Interns
+                  </div>
+                  <div className="font-mono text-3xl font-bold text-[#9A144A] mt-1 tabular-nums">
+                    {kpis.activeInterns}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#ECE8F0] rounded-2xl p-5">
+                  <div className="text-xs font-mono text-[#64748B]">
+                    Completed Internships
+                  </div>
+                  <div className="font-mono text-3xl font-bold text-emerald-700 mt-1 tabular-nums">
+                    {kpis.completedInternships}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#ECE8F0] rounded-2xl p-5">
+                  <div className="text-xs font-mono text-[#64748B]">
+                    Pending Task Submissions
+                  </div>
+                  <div className="font-mono text-3xl font-bold text-amber-700 mt-1 tabular-nums">
+                    {kpis.pendingTasks}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#ECE8F0] rounded-2xl p-5">
+                  <div className="text-xs font-mono text-[#64748B]">
+                    Approved Task Submissions
+                  </div>
+                  <div className="font-mono text-3xl font-bold text-emerald-700 mt-1 tabular-nums">
+                    {kpis.approvedTasks}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#ECE8F0] rounded-2xl p-5">
+                  <div className="text-xs font-mono text-[#64748B]">
+                    Certificate Requests
+                  </div>
+                  <div className="font-mono text-3xl font-bold text-[#9A144A] mt-1 tabular-nums">
+                    {kpis.certificateRequests}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#ECE8F0] rounded-2xl p-5">
+                  <div className="text-xs font-mono text-[#64748B]">
+                    Successful Certificate Payments
+                  </div>
+                  <div className="font-mono text-3xl font-bold text-emerald-700 mt-1 tabular-nums">
+                    {kpis.successfulPayments}
+                  </div>
+                  <div className="text-[11px] font-mono text-[#64748B] mt-0.5 tabular-nums">
+                    Total verified: ₹{kpis.totalRevenueInr}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#ECE8F0] rounded-2xl p-5">
+                  <div className="text-xs font-mono text-[#64748B]">
+                    Pending Certificate Payments
+                  </div>
+                  <div className="font-mono text-3xl font-bold text-[#0D1326] mt-1 tabular-nums">
+                    {kpis.pendingPayments}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-lg font-bold text-[#0D1326]">
+                    Recent Registrations
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setTab('students')}
+                    className="text-xs font-semibold text-[#9A144A] hover:underline cursor-pointer"
+                  >
+                    Open Student Management →
+                  </button>
+                </div>
+                {students.length === 0 ? (
+                  <p className="text-sm text-[#64748B]">
+                    No registered students yet.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead className="text-xs font-mono uppercase text-[#64748B] border-b border-[#ECE8F0]">
+                        <tr>
+                          <th className="py-2.5 pr-4">Student</th>
+                          <th className="py-2.5 pr-4">Domain</th>
+                          <th className="py-2.5 pr-4">Internship</th>
+                          <th className="py-2.5 pr-4">Cert Pref</th>
+                          <th className="py-2.5">Payment</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#ECE8F0]">
+                        {students.slice(0, 8).map((s) => (
+                          <tr key={s.studentId}>
+                            <td className="py-3 pr-4">
+                              <div className="font-semibold text-[#0D1326]">
+                                {s.fullName}
+                              </div>
+                              <div className="text-xs text-[#64748B]">
+                                {s.email} · {s.mobile}
+                              </div>
+                            </td>
+                            <td className="py-3 pr-4">{s.internshipDomain}</td>
+                            <td className="py-3 pr-4 text-xs font-semibold uppercase">
+                              {s.internshipStatus || 'active'}
+                            </td>
+                            <td className="py-3 pr-4 text-xs font-mono">
+                              {s.certificatePreference || 'undecided'}
+                            </td>
+                            <td className="py-3 uppercase text-xs font-semibold">
+                              {s.paymentStatus}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Support Tickets Desk */}
+              <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 space-y-4">
+                <div className="flex items-center gap-2">
+                  <HelpCircle className="w-5 h-5 text-[#9A144A]" />
+                  <h2 className="text-lg font-bold text-[#0D1326]">
+                    Student Support Tickets
+                  </h2>
+                </div>
+                {tickets.length === 0 ? (
+                  <p className="text-sm text-[#64748B]">
+                    No support tickets submitted.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {tickets.map((tkt) => (
+                      <div
+                        key={tkt.ticketId}
+                        className="rounded-xl border border-[#ECE8F0] p-4 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-xs font-mono text-[#64748B]">
+                              {tkt.studentName} ({tkt.studentEmail})
+                            </div>
+                            <div className="font-bold text-[#0D1326]">
+                              {tkt.subject}
+                            </div>
+                          </div>
+                          <span className="text-xs font-mono uppercase px-2.5 py-1 rounded-md border border-[#ECE8F0] bg-[#F8FAFC]">
+                            {tkt.status}
+                          </span>
+                        </div>
+                        <p className="text-sm text-[#475569]">{tkt.message}</p>
+                        <div className="flex flex-col sm:flex-row gap-2.5">
+                          <input
+                            type="text"
+                            value={replyDrafts[tkt.ticketId] ?? tkt.adminReply}
+                            onChange={(e) =>
+                              setReplyDrafts((prev) => ({
+                                ...prev,
+                                [tkt.ticketId]: e.target.value,
+                              }))
+                            }
+                            placeholder="Write reply to student..."
+                            className="flex-1 rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:outline-none focus:border-[#9A144A]"
+                          />
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              const reply =
+                                replyDrafts[tkt.ticketId] ?? tkt.adminReply;
+                              await adminRespondToTicket(
+                                tkt.ticketId,
+                                'resolved',
+                                reply
+                              );
+                              await loadAdminData();
+                              notify('Support ticket resolved.');
+                            }}
+                            className="px-4 py-2 rounded-lg bg-[#9A144A] text-white text-xs font-semibold hover:bg-[#C2185B] cursor-pointer"
+                          >
+                            Reply &amp; Resolve
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: STUDENT MANAGEMENT */}
+          {tab === 'students' && (
+            <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-bold text-[#0D1326]">
+                    Student Directory &amp; Account Controls
+                  </h2>
+                  <p className="text-xs text-[#64748B]">
+                    Search students, inspect submitted links &amp; completion progress, manage internship completion state, and activate/deactivate accounts.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2.5">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={studentQuery}
+                      onChange={(e) => setStudentQuery(e.target.value)}
+                      placeholder="Search name, email, mobile, code"
+                      className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#9A144A]"
+                    />
+                  </div>
+                  <select
+                    value={domainFilter}
+                    onChange={(e) => setDomainFilter(e.target.value)}
+                    className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white"
+                  >
+                    <option value="">All Domains</option>
+                    {settingsForm.domains.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {filteredStudents.length === 0 ? (
+                <p className="text-sm text-[#64748B]">
+                  No matching students found.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {filteredStudents.map((s) => {
+                    const stuTasks = tasks.filter(
+                      (t) => t.studentId === s.studentId
+                    );
+                    const approvedCount = stuTasks.filter(
+                      (t) => t.status === 'approved'
+                    ).length;
+                    const submittedTasks = stuTasks.filter((t) =>
+                      Boolean(t.submittedLink || t.repositoryUrl)
+                    );
+                    const isInactive = s.accountStatus === 'inactive';
+                    const isCompleted = s.internshipStatus === 'completed';
+
+                    return (
+                      <div
+                        key={s.studentId}
+                        className="rounded-xl border border-[#ECE8F0] p-4 sm:p-5 space-y-3"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-base text-[#0D1326]">
+                                {s.fullName}
+                              </span>
+                              <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#FDF2F6] text-[#9A144A]">
+                                {s.studentCode}
+                              </span>
+                              <span
+                                className={`text-[11px] font-mono uppercase px-2 py-0.5 rounded-full font-semibold ${
+                                  isInactive
+                                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                    : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                }`}
+                              >
+                                {s.accountStatus || 'active'}
+                              </span>
+                            </div>
+                            <div className="text-xs text-[#475569] mt-0.5">
+                              {s.email} · {s.mobile} · {s.college} ({s.degree})
+                            </div>
+                            <div className="text-[11px] text-[#64748B] mt-0.5">
+                              Registered: {formatTs(s.createdAt)} · Preference:{' '}
+                              <span className="font-mono font-semibold text-[#0D1326]">
+                                {s.certificatePreference || 'undecided'}
+                              </span>
+                            </div>
+                            {s.registrationDetails && (
+                              <div className="text-xs text-[#64748B] mt-1">
+                                Details: {s.registrationDetails}
+                              </div>
+                            )}
+                          </div>
+                          <div className="text-right text-xs space-y-1.5">
+                            <div className="font-semibold text-[#0D1326]">
+                              {s.internshipDomain}
+                            </div>
+                            <div className="text-[#64748B] font-mono">
+                              {s.internshipStartDate} → {s.internshipEndDate}
+                            </div>
+                            <div className="flex flex-wrap justify-end gap-1.5">
+                              <span className="px-2 py-0.5 rounded bg-[#FDF7FA] border border-[#F3DCE7] text-[#9A144A] font-semibold uppercase">
+                                Tasks: {approvedCount}/{stuTasks.length || 5}
+                              </span>
+                              <span className="px-2 py-0.5 rounded bg-slate-100 text-[#0D1326] font-semibold uppercase">
+                                Internship: {s.internshipStatus || 'active'}
+                              </span>
+                              <span className="px-2 py-0.5 rounded bg-slate-100 text-[#0D1326] font-semibold uppercase">
+                                Pay: {s.paymentStatus}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Admin Account & Completion Controls */}
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#ECE8F0]">
+                          <div className="text-[11px] font-mono text-[#64748B]">
+                            Student ID: {s.studentId}
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              disabled={busyId === `${s.studentId}_status`}
+                              onClick={async () => {
+                                setBusyId(`${s.studentId}_status`);
+                                try {
+                                  const next = isCompleted
+                                    ? 'active'
+                                    : 'completed';
+                                  await adminSetStudentInternshipStatus(
+                                    s.studentId,
+                                    next,
+                                    approvedCount >= 5
+                                  );
+                                  await loadAdminData();
+                                  notify(
+                                    `Internship status updated to ${next}.`
+                                  );
+                                } catch (err) {
+                                  notify(
+                                    err instanceof Error
+                                      ? err.message
+                                      : 'Could not update internship status.'
+                                  );
+                                } finally {
+                                  setBusyId(null);
+                                }
+                              }}
+                              className="px-3 py-1.5 rounded-lg border border-[#F3DCE7] bg-[#FDF7FA] text-[#9A144A] text-xs font-semibold hover:bg-[#F9E4EE] cursor-pointer"
+                            >
+                              {isCompleted
+                                ? 'Reopen Internship (Active)'
+                                : 'Mark Internship Completed'}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === s.studentId}
+                              onClick={async () => {
+                                setBusyId(s.studentId);
+                                try {
+                                  const next = isInactive
+                                    ? 'active'
+                                    : 'inactive';
+                                  await adminSetStudentAccountStatus(
+                                    s.studentId,
+                                    next
+                                  );
+                                  await loadAdminData();
+                                  notify(`Student account marked ${next}.`);
+                                } finally {
+                                  setBusyId(null);
+                                }
+                              }}
+                              className={`px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+                                isInactive
+                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                  : 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                              }`}
+                            >
+                              {isInactive
+                                ? 'Activate Account'
+                                : 'Deactivate Account'}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="pt-2 border-t border-[#ECE8F0]">
+                          <div className="text-[11px] font-mono uppercase text-[#64748B] font-semibold mb-2">
+                            Submitted Task Links ({submittedTasks.length} /{' '}
+                            {stuTasks.length})
+                          </div>
+                          {submittedTasks.length === 0 ? (
+                            <span className="text-xs text-[#64748B]">
+                              No tasks submitted yet.
+                            </span>
+                          ) : (
+                            <div className="grid sm:grid-cols-2 gap-2">
+                              {submittedTasks.map((t) => {
+                                const rawLink =
+                                  t.submittedLink || t.repositoryUrl;
+                                const href = safeExternalHref(rawLink);
+                                return (
+                                  <div
+                                    key={t.submissionId}
+                                    className="rounded-lg bg-[#F8FAFC] border border-[#ECE8F0] px-3 py-2 text-xs flex items-center justify-between gap-2"
+                                  >
+                                    <div className="min-w-0">
+                                      <div className="font-semibold text-[#0D1326] truncate">
+                                        {t.kind}: {t.title} ({t.status})
+                                      </div>
+                                      <div className="text-[11px] text-[#64748B] font-mono truncate">
+                                        {rawLink}
+                                      </div>
+                                    </div>
+                                    {href && (
+                                      <a
+                                        href={href}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-[#9A144A] hover:text-[#C2185B] shrink-0"
+                                        aria-label="Open submitted link"
+                                      >
+                                        <ExternalLink className="w-3.5 h-3.5" />
+                                      </a>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 3: TASK MANAGEMENT */}
+          {tab === 'tasks' && (
+            <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-bold text-[#0D1326]">
+                    Task Submissions &amp; Automatic Approval Audit
+                  </h2>
+                  <p className="text-xs text-[#64748B]">
+                    Review all submitted links, submission timestamps, automatic-approval flags, and apply administrator overrides if needed.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2.5">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={taskQuery}
+                      onChange={(e) => setTaskQuery(e.target.value)}
+                      placeholder="Search student, task, or link"
+                      className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#9A144A]"
+                    />
+                  </div>
+                  <select
+                    value={taskStatusFilter}
+                    onChange={(e) => setTaskStatusFilter(e.target.value)}
+                    className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white"
+                  >
+                    <option value="">All Statuses</option>
+                    <option value="approved">Approved</option>
+                    <option value="not_submitted">Pending / Not Submitted</option>
+                    <option value="rejected">Update Needed (Rejected)</option>
+                  </select>
+                </div>
+              </div>
+
+              {filteredTasks.length === 0 ? (
+                <p className="text-sm text-[#64748B]">
+                  No task records matched your filters.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {filteredTasks.slice(0, 120).map((t) => {
+                    const link = t.submittedLink || t.repositoryUrl;
+                    const href = safeExternalHref(link);
+                    const feedbackVal =
+                      taskFeedbackDrafts[t.submissionId] ?? t.adminFeedback;
+                    const updateTask = async (nextStatus: TaskStatus) => {
+                      setBusyId(t.submissionId);
+                      try {
+                        await adminUpdateTaskReview(
+                          t.submissionId,
+                          t.studentId,
+                          nextStatus,
+                          feedbackVal ||
+                            (nextStatus === 'approved'
+                              ? 'Approved by administrator.'
+                              : 'Please submit an updated link.')
+                        );
+                        await loadAdminData();
+                        notify(`Task marked ${nextStatus}.`);
+                      } finally {
+                        setBusyId(null);
+                      }
+                    };
+
+                    return (
+                      <div
+                        key={t.submissionId}
+                        className="rounded-xl border border-[#ECE8F0] p-4 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#64748B]">
+                              <span className="font-bold text-[#0D1326]">
+                                {t.studentName}
+                              </span>
+                              <span>· ID: {t.studentId}</span>
+                              <span>· {t.internshipDomain}</span>
+                            </div>
+                            <div className="font-bold text-sm text-[#0D1326] mt-0.5">
+                              {t.kind}: {t.title}
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="px-2 py-0.5 rounded bg-[#FDF7FA] border border-[#F3DCE7] text-[11px] font-mono text-[#9A144A]">
+                              {t.approvalMode}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-xs font-semibold uppercase ${
+                                t.status === 'approved'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : t.status === 'rejected'
+                                  ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                  : 'bg-slate-100 text-slate-700 border border-slate-200'
+                              }`}
+                            >
+                              {t.status}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569]">
+                          <div className="font-mono truncate max-w-xl">
+                            Link: {link || 'Not submitted yet'}
+                          </div>
+                          {href && (
+                            <a
+                              href={href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[#9A144A] font-semibold underline"
+                            >
+                              Open Link <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                        </div>
+                        <div className="text-[11px] font-mono text-[#64748B]">
+                          Submitted: {formatTs(t.submittedAt)}
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                          <input
+                            type="text"
+                            value={feedbackVal}
+                            onChange={(e) =>
+                              setTaskFeedbackDrafts((prev) => ({
+                                ...prev,
+                                [t.submissionId]: e.target.value,
+                              }))
+                            }
+                            placeholder="Optional admin feedback..."
+                            className="flex-1 rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs focus:outline-none focus:border-[#9A144A]"
+                          />
+                          <button
+                            type="button"
+                            disabled={busyId === t.submissionId}
+                            onClick={() => updateTask('approved')}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyId === t.submissionId}
+                            onClick={() => updateTask('rejected')}
+                            className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer"
+                          >
+                            Request Update
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 4: CERTIFICATE MANAGEMENT */}
+          {tab === 'certificates' && (
+            <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-bold text-[#0D1326]">
+                    Issued Certificate Registry
+                  </h2>
+                  <p className="text-xs text-[#64748B]">
+                    Search issued QR-verified certificates, inspect download counts, download A4 PDFs, reissue certificates, or revoke/restore credential validity.
+                  </p>
+                </div>
+                <div className="relative">
+                  <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={certQuery}
+                    onChange={(e) => setCertQuery(e.target.value)}
+                    placeholder="Search Certificate ID or Student"
+                    className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#9A144A]"
+                  />
+                </div>
+              </div>
+
+              {filteredCertificates.length === 0 ? (
+                <p className="text-sm text-[#64748B]">
+                  No certificates issued yet.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead className="text-xs font-mono uppercase text-[#64748B] border-b border-[#ECE8F0]">
+                      <tr>
+                        <th className="py-2.5 pr-4">Certificate ID</th>
+                        <th className="py-2.5 pr-4">Student</th>
+                        <th className="py-2.5 pr-4">Issue &amp; Stats</th>
+                        <th className="py-2.5 pr-4">Status</th>
+                        <th className="py-2.5">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#ECE8F0]">
+                      {filteredCertificates.map((c) => (
+                        <tr key={c.certificateId}>
+                          <td className="py-3 pr-4 font-mono text-xs font-bold text-[#0D1326] tabular-nums">
+                            {c.certificateId}
+                          </td>
+                          <td className="py-3 pr-4">
+                            <div className="font-semibold text-[#0D1326]">
+                              {c.studentName}
+                            </div>
+                            <div className="text-xs text-[#64748B]">
+                              {c.internshipDomain} · {c.studentCode}
+                            </div>
+                          </td>
+                          <td className="py-3 pr-4 text-xs font-mono text-[#475569] tabular-nums">
+                            <div>Issued: {c.issueDate}</div>
+                            <div className="text-[11px] text-[#64748B]">
+                              Downloads: {c.downloadCount || 0} · Reissues:{' '}
+                              {c.reissueCount || 0}
+                            </div>
+                          </td>
+                          <td className="py-3 pr-4">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                c.status === 'VERIFIED'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : 'bg-rose-50 text-rose-700 border border-rose-200'
+                              }`}
+                            >
+                              {c.status}
+                            </span>
+                          </td>
+                          <td className="py-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await downloadFromCertificateRecord(
+                                    c,
+                                    certBranding
+                                  );
+                                  notify(`Downloaded ${c.certificateId}.pdf`);
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#9A144A] text-white text-xs font-semibold hover:bg-[#C2185B] cursor-pointer"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                PDF
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyId === `${c.certificateId}_reissue`}
+                                onClick={async () => {
+                                  setBusyId(`${c.certificateId}_reissue`);
+                                  try {
+                                    await adminReissueCertificate(c);
+                                    await loadAdminData();
+                                    notify(
+                                      `Certificate ${c.certificateId} reissued.`
+                                    );
+                                  } finally {
+                                    setBusyId(null);
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#F3DCE7] bg-[#FDF7FA] text-[#9A144A] text-xs font-semibold hover:bg-[#F9E4EE] cursor-pointer"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                Reissue
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyId === c.certificateId}
+                                onClick={async () => {
+                                  setBusyId(c.certificateId);
+                                  try {
+                                    const next =
+                                      c.status === 'VERIFIED'
+                                        ? 'REVOKED'
+                                        : 'VERIFIED';
+                                    await adminSetCertificateRecordStatus(
+                                      c.certificateId,
+                                      next
+                                    );
+                                    await loadAdminData();
+                                    notify(`Certificate marked ${next}.`);
+                                  } finally {
+                                    setBusyId(null);
+                                  }
+                                }}
+                                className="px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0D1326] hover:bg-[#F8FAFC] cursor-pointer"
+                              >
+                                {c.status === 'VERIFIED' ? 'Revoke' : 'Restore'}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 5: PAYMENT MANAGEMENT */}
+          {tab === 'payments' && (
+            <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-bold text-[#0D1326]">
+                    Razorpay Payment Ledger (Read-Only)
+                  </h2>
+                  <p className="text-xs text-[#64748B]">
+                    All optional certificate fee orders and verified signatures created by the backend server. Client edits are disabled in Firestore rules.
+                  </p>
+                </div>
+                <select
+                  value={paymentFilter}
+                  onChange={(e) => setPaymentFilter(e.target.value)}
+                  className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white"
+                >
+                  <option value="">All Payment Statuses</option>
+                  <option value="paid">Paid &amp; Verified</option>
+                  <option value="created">Created (Pending Checkout)</option>
+                  <option value="failed">Failed / Cancelled</option>
+                </select>
+              </div>
+
+              {filteredPayments.length === 0 ? (
+                <p className="text-sm text-[#64748B]">
+                  No payment transactions yet.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm text-left">
+                    <thead className="text-xs font-mono uppercase text-[#64748B] border-b border-[#ECE8F0]">
+                      <tr>
+                        <th className="py-2.5 pr-4">Order / Payment ID</th>
+                        <th className="py-2.5 pr-4">Student</th>
+                        <th className="py-2.5 pr-4">Amount</th>
+                        <th className="py-2.5 pr-4">Status</th>
+                        <th className="py-2.5">Certificate Ref</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#ECE8F0]">
+                      {filteredPayments.map((p) => (
+                        <tr key={p.paymentId}>
+                          <td className="py-3 pr-4 font-mono text-xs">
+                            <div className="font-bold text-[#0D1326]">
+                              {p.razorpayOrderId}
+                            </div>
+                            <div className="text-[#64748B]">
+                              {p.razorpayPaymentId || 'Awaiting Razorpay payment ID'}
+                            </div>
+                          </td>
+                          <td className="py-3 pr-4">
+                            <div className="font-semibold text-[#0D1326]">
+                              {p.studentName}
+                            </div>
+                            <div className="text-xs text-[#64748B]">
+                              {p.studentEmail} · {p.internshipDomain}
+                            </div>
+                          </td>
+                          <td className="py-3 pr-4 font-mono font-bold tabular-nums">
+                            ₹{p.amountInr} {p.currency}
+                          </td>
+                          <td className="py-3 pr-4">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-xs font-semibold uppercase ${
+                                p.status === 'paid'
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  : p.status === 'failed'
+                                  ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+                              }`}
+                            >
+                              {p.status}
+                            </span>
+                            {p.failureReason && (
+                              <div className="text-[11px] text-rose-700 mt-1">
+                                {p.failureReason}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3 font-mono text-xs">
+                            {p.certificateId || '—'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 6: SETTINGS & BRANDING */}
+          {tab === 'settings' && (
+            <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 max-w-3xl">
+              <h2 className="text-lg font-bold text-[#0D1326] mb-1">
+                Website, Fee &amp; Certificate Branding Settings
+              </h2>
+              <p className="text-xs text-[#64748B] mb-6">
+                Changes saved here update{' '}
+                <code className="font-mono">settings/public</code> in Cloud Firestore immediately, including the certificate processing fee used by Razorpay and the signatory printed on issued A4 certificates.
+              </p>
+
+              <form onSubmit={handleSaveSettings} className="space-y-5">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
+                      Optional Certificate Fee (INR ₹)
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={50000}
+                      required
+                      value={settingsForm.certificateFeeInr}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          certificateFeeInr: Number(e.target.value),
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono text-[#0D1326]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
+                      Company Phone
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={settingsForm.companyPhone}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          companyPhone: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
+                      Company Contact Email
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={settingsForm.companyEmail}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          companyEmail: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
+                      Company Website
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={settingsForm.companyWebsite}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          companyWebsite: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
+                    Registered Address
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={settingsForm.companyAddress}
+                    onChange={(e) =>
+                      setSettingsForm((p) => ({
+                        ...p,
+                        companyAddress: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326]"
+                  />
+                </div>
+
+                <div className="pt-2 border-t border-[#ECE8F0] grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
+                      Authorized Signatory Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={80}
+                      value={settingsForm.signatoryName}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          signatoryName: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
+                      Signatory Title
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={80}
+                      value={settingsForm.signatoryTitle}
+                      onChange={(e) =>
+                        setSettingsForm((p) => ({
+                          ...p,
+                          signatoryTitle: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
+                    Certificate Header Subtitle
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={160}
+                    value={settingsForm.certificateSubtitle}
+                    onChange={(e) =>
+                      setSettingsForm((p) => ({
+                        ...p,
+                        certificateSubtitle: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono text-[#0D1326]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#0D1326] mb-2">
+                    Active Internship Domains ({settingsForm.domains.length})
+                  </label>
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {settingsForm.domains.map((dom) => (
+                      <span
+                        key={dom}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FDF7FA] border border-[#F3DCE7] text-xs font-semibold text-[#9A144A]"
+                      >
+                        <span>{dom}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSettingsForm((p) => ({
+                              ...p,
+                              domains: p.domains.filter((x) => x !== dom),
+                            }))
+                          }
+                          aria-label={`Remove ${dom}`}
+                          className="text-rose-600 hover:text-rose-800 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newDomainInput}
+                      onChange={(e) => setNewDomainInput(e.target.value)}
+                      placeholder="Add a new internship domain (e.g. Cloud & DevOps)"
+                      className="flex-1 rounded-xl border border-[#CBD5E1] px-3.5 py-2 text-sm text-[#0D1326]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const clean = newDomainInput.trim();
+                        if (!clean) return;
+                        if (!settingsForm.domains.includes(clean)) {
+                          setSettingsForm((p) => ({
+                            ...p,
+                            domains: [...p.domains, clean],
+                          }));
+                        }
+                        setNewDomainInput('');
+                      }}
+                      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#FDF2F6] border border-[#F3DCE7] text-xs font-bold text-[#9A144A] cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Domain
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingSettings}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                >
+                  {savingSettings && (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  )}
+                  Save Website &amp; Branding Settings
+                </button>
+              </form>
+            </div>
+          )}
+
+          {/* TAB 7: IMMUTABLE ACTIVITY LOG */}
+          {tab === 'logs' && (
+            <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 space-y-4">
+              <div>
+                <h2 className="text-lg font-bold text-[#0D1326]">
+                  Administrator Activity Audit Log
+                </h2>
+                <p className="text-xs text-[#64748B]">
+                  Append-only audit trail recorded in <code className="font-mono">adminActivityLogs</code> for every administrative change.
+                </p>
+              </div>
+              {logs.length === 0 ? (
+                <p className="text-sm text-[#64748B]">
+                  No administrator actions logged yet.
+                </p>
+              ) : (
+                <div className="space-y-2.5">
+                  {logs.map((entry) => (
+                    <div
+                      key={entry.logId}
+                      className="rounded-xl border border-[#ECE8F0] bg-[#F8FAFC] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2 py-0.5 rounded bg-[#9A144A] text-white font-mono text-[10px] font-bold">
+                            {entry.action}
+                          </span>
+                          <span className="font-mono text-[#0D1326] font-semibold">
+                            {entry.targetType}: {entry.targetId}
+                          </span>
+                        </div>
+                        <div className="text-[#475569] mt-1">
+                          {entry.details}
+                        </div>
+                      </div>
+                      <div className="sm:text-right font-mono text-[11px] text-[#64748B] shrink-0">
+                        <div>{entry.adminEmail}</div>
+                        <div>{formatTs(entry.createdAt)}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </main>
+      </div>
+
+      {toastMsg && (
+        <div
+          role="status"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-[#0D101B] text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium border border-[#C2185B]/45"
+        >
+          <CheckCircle2 className="w-4 h-4 text-[#FB3768] shrink-0" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+    </div>
+  );
+}

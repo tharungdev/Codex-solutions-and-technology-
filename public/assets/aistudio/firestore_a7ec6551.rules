@@ -1,0 +1,15 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() { return request.auth != null && request.auth.uid == 'Jz9TwfhA7GVjcSXdXVZaM61yXh32'; }
+    match /internshipStudents/{studentId} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == studentId);
+      allow create, update, delete: if false; // Student writes go through trusted Cloud Functions.
+    }
+    match /internshipStudents/{studentId}/{document=**} {
+      allow read: if isAdmin() || (request.auth != null && request.auth.uid == studentId);
+      allow write: if isAdmin() || (request.auth != null && request.auth.uid == studentId);
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

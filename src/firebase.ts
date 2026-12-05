@@ -1,0 +1,1351 @@
+import { initializeApp } from 'firebase/app';
+import {
+  getAuth,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocFromServer,
+  getDocs,
+  getFirestore,
+  limit,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+} from 'firebase/firestore';
+import firebaseConfig from '../firebase-applet-config.json';
+import { CODEX_ENTERPRISE, getModulesForDomain } from './data/curriculum';
+import {
+  INTERNSHIP_DOMAINS,
+  type AccountStatus,
+  type AdminActivityLog,
+  type CertificatePreference,
+  type CertificateRecord,
+  type InternshipStatus,
+  type InternshipStudent,
+  type PaymentRecord,
+  type RegistrationPayload,
+  type StudentSessionData,
+  type SupportTicket,
+  type TaskStatus,
+  type TaskSubmission,
+  type TicketStatus,
+  type WebsiteSettings,
+} from './types';
+
+function hasValidFirebaseConfig(): boolean {
+  return Boolean(
+    firebaseConfig &&
+      typeof firebaseConfig.projectId === 'string' &&
+      firebaseConfig.projectId.trim() &&
+      firebaseConfig.projectId !== 'remixed-project-id' &&
+      typeof firebaseConfig.apiKey === 'string' &&
+      firebaseConfig.apiKey.trim()
+  );
+}
+
+export const app = initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId: string | undefined;
+    email: string | null | undefined;
+    emailVerified: boolean | undefined;
+    isAnonymous: boolean | undefined;
+    tenantId: string | null | undefined;
+    providerInfo: Array<{
+      providerId: string;
+      displayName: string | null;
+      email: string | null;
+      photoUrl: string | null;
+    }>;
+  };
+}
+
+export function handleFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string | null
+): never {
+  const errInfo: FirestoreErrorInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: auth.currentUser?.uid,
+      email: auth.currentUser?.email,
+      emailVerified: auth.currentUser?.emailVerified,
+      isAnonymous: auth.currentUser?.isAnonymous,
+      tenantId: auth.currentUser?.tenantId,
+      providerInfo:
+        auth.currentUser?.providerData.map((provider) => ({
+          providerId: provider.providerId,
+          displayName: provider.displayName,
+          email: provider.email,
+          photoUrl: provider.photoURL,
+        })) || [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error:', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+function formatStudentFirestoreError(error: unknown, fallback: string): Error {
+  if (!hasValidFirebaseConfig()) {
+    return new Error(
+      'Firebase configuration is missing or incomplete. Check firebase-applet-config.json.'
+    );
+  }
+  const errObj = error as { code?: unknown; message?: unknown } | undefined;
+  const code = typeof errObj?.code === 'string' ? errObj.code.toLowerCase() : '';
+  const msg = String(errObj?.message || error || '');
+
+  if (
+    code.includes('permission-denied') ||
+    msg.includes('PERMISSION_DENIED') ||
+    msg.toLowerCase().includes('missing or insufficient permissions')
+  ) {
+    return new Error(
+      'Firebase permission denied while saving your record. Please ensure Firestore security rules are deployed and up to date.'
+    );
+  }
+  if (
+    code.includes('unavailable') ||
+    code.includes('network-request-failed') ||
+    msg.toLowerCase().includes('the client is offline') ||
+    msg.toLowerCase().includes('failed to fetch') ||
+    msg.toLowerCase().includes('network')
+  ) {
+    return new Error(
+      'Network connection failed while reaching Firebase Firestore. Check your internet connection and retry.'
+    );
+  }
+  if (code.includes('already-exists')) {
+    return new Error(
+      'This student email address is already registered. Switch to Student Login to access your dashboard.'
+    );
+  }
+  if (code.includes('invalid-argument')) {
+    return new Error(
+      'Required registration information is invalid or exceeds field limits. Please check your entries.'
+    );
+  }
+  if (code.includes('resource-exhausted')) {
+    return new Error(
+      'Firebase Firestore daily quota exceeded. Please try again later or contact the administrator.'
+    );
+  }
+  if (error instanceof Error && error.message.trim()) {
+    return error;
+  }
+  return new Error(fallback);
+}
+
+export async function testConnection(): Promise<boolean> {
+  try {
+    await getDocFromServer(doc(db, 'test', 'connection'));
+    return true;
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.includes('the client is offline')
+    ) {
+      console.error('Please check your Firebase configuration: client is offline.');
+      return false;
+    }
+    return false;
+  }
+}
+
+export const DEFAULT_PUBLIC_SETTINGS: WebsiteSettings = {
+  certificateFeeInr: CODEX_ENTERPRISE.defaultCertificateFeeInr,
+  domains: [...INTERNSHIP_DOMAINS],
+  companyPhone: CODEX_ENTERPRISE.phone,
+  companyEmail: CODEX_ENTERPRISE.email,
+  companyAddress: CODEX_ENTERPRISE.address,
+  companyWebsite: CODEX_ENTERPRISE.website,
+  signatoryName: CODEX_ENTERPRISE.signatory,
+  signatoryTitle: CODEX_ENTERPRISE.signatoryTitle,
+  certificateSubtitle: 'TECHNOLOGY   |   TRAINING   |   CAREERS',
+};
+
+// ---------------------------------------------------------------------------
+// Crypto & Session Helpers (Direct Client Firestore Operations)
+// ---------------------------------------------------------------------------
+
+async function sha256Hex(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function randomHex(byteCount: number): string {
+  const arr = new Uint8Array(byteCount);
+  crypto.getRandomValues(arr);
+  return Array.from(arr)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function generateStudentCode(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const arr = new Uint8Array(10);
+  crypto.getRandomValues(arr);
+  let code = '';
+  for (let i = 0; i < arr.length; i++) {
+    code += alphabet[arr[i] % alphabet.length];
+  }
+  return `COD-${code}`;
+}
+
+function makeStudentSessionToken(studentId: string, email: string): string {
+  const json = JSON.stringify({ studentId, email });
+  const encoded = btoa(unescape(encodeURIComponent(json)));
+  return `codex_fs.${encoded}`;
+}
+
+function parseStudentIdFromToken(token: string): string {
+  const clean = token.trim();
+  if (clean.startsWith('codex_fs.')) {
+    try {
+      const payload = JSON.parse(
+        decodeURIComponent(escape(atob(clean.slice('codex_fs.'.length))))
+      ) as { studentId?: string };
+      if (payload?.studentId && /^[a-zA-Z0-9_-]{1,128}$/.test(payload.studentId)) {
+        return payload.studentId;
+      }
+    } catch {
+      // fall through
+    }
+  }
+  if (/^[a-zA-Z0-9_-]{1,128}$/.test(clean)) {
+    return clean;
+  }
+  throw new Error('Student session invalid or expired. Please sign in again.');
+}
+
+function isSafeLink(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 500) return false;
+  const lower = trimmed.toLowerCase();
+  return !(
+    lower.startsWith('javascript:') ||
+    lower.startsWith('data:') ||
+    lower.startsWith('vbscript:')
+  );
+}
+
+function formatIsoDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+function normalizeMobile(raw: string): string {
+  return raw.replace(/[\s()-]/g, '').trim();
+}
+
+function splitPhoneFields(
+  cleanMobile: string,
+  explicitCountryCode?: string,
+  explicitNationalMobile?: string
+): { mobile: string; countryCode?: string; nationalMobile?: string } {
+  if (explicitCountryCode && explicitNationalMobile) {
+    return {
+      mobile: `${explicitCountryCode}${explicitNationalMobile}`,
+      countryCode: explicitCountryCode,
+      nationalMobile: explicitNationalMobile,
+    };
+  }
+  const digits = cleanMobile.replace(/\D/g, '');
+  if (cleanMobile.startsWith('+91') && digits.length === 12) {
+    return {
+      mobile: cleanMobile,
+      countryCode: '+91',
+      nationalMobile: digits.slice(2),
+    };
+  }
+  return { mobile: cleanMobile };
+}
+
+async function loadStudentSessionById(
+  studentId: string
+): Promise<Omit<StudentSessionData, 'token'>> {
+  const studentPath = `internshipStudents/${studentId}`;
+  let studentSnap;
+  try {
+    studentSnap = await getDoc(doc(db, 'internshipStudents', studentId));
+  } catch (err) {
+    console.error('Firestore Error:', { operation: OperationType.GET, path: studentPath, err });
+    throw formatStudentFirestoreError(err, 'Could not load your student registration record.');
+  }
+
+  if (!studentSnap.exists()) {
+    throw new Error('Student registration record could not be found in Firestore.');
+  }
+
+  const student = studentSnap.data() as InternshipStudent;
+  if (student.accountStatus === 'inactive') {
+    throw new Error(
+      'Your student account is currently deactivated. Contact Codex Solutions support.'
+    );
+  }
+
+  const taskResults = await Promise.all(
+    [1, 2, 3, 4, 5].map(async (order) => {
+      const subId = `${studentId}_module_${order}`;
+      try {
+        const snap = await getDoc(doc(db, 'taskSubmissions', subId));
+        return snap.exists() ? (snap.data() as TaskSubmission) : null;
+      } catch {
+        return null;
+      }
+    })
+  );
+  const tasks = taskResults
+    .filter((t): t is TaskSubmission => t !== null)
+    .sort((a, b) => a.order - b.order);
+
+  let certificate: CertificateRecord | null = null;
+  if (student.completionCertId) {
+    try {
+      const certSnap = await getDoc(
+        doc(db, 'certificates', student.completionCertId)
+      );
+      if (certSnap.exists()) {
+        certificate = certSnap.data() as CertificateRecord;
+      }
+    } catch {
+      certificate = null;
+    }
+  }
+
+  const ticketIds = Array.isArray(student.ticketIds) ? student.ticketIds : [];
+  const ticketResults = await Promise.all(
+    ticketIds.map(async (tid) => {
+      if (!tid || typeof tid !== 'string') return null;
+      try {
+        const snap = await getDoc(doc(db, 'supportTickets', tid));
+        return snap.exists() ? (snap.data() as SupportTicket) : null;
+      } catch {
+        return null;
+      }
+    })
+  );
+  const tickets = ticketResults
+    .filter((t): t is SupportTicket => t !== null)
+    .reverse();
+
+  return {
+    student,
+    tasks,
+    payments: [],
+    certificate,
+    tickets,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Direct Firestore Student Registration, Login & Workspace Operations
+// ---------------------------------------------------------------------------
+
+export async function apiFetchPublicConfig(): Promise<{
+  razorpayKeyId: string;
+  razorpayConfigured: boolean;
+  settings: WebsiteSettings;
+}> {
+  let settings: WebsiteSettings = DEFAULT_PUBLIC_SETTINGS;
+  try {
+    const snap = await getDoc(doc(db, 'settings', 'public'));
+    if (snap.exists()) {
+      const data = snap.data() as WebsiteSettings;
+      settings = {
+        ...DEFAULT_PUBLIC_SETTINGS,
+        ...data,
+        domains:
+          Array.isArray(data.domains) && data.domains.length > 0
+            ? data.domains
+            : DEFAULT_PUBLIC_SETTINGS.domains,
+      };
+    }
+  } catch {
+    // Keep defaults if settings doc hasn't been initialized yet
+  }
+
+  let razorpayKeyId = '';
+  let razorpayConfigured = false;
+  try {
+    const res = await fetch('/api/config/public', { method: 'GET' });
+    const contentType = res.headers.get('content-type') || '';
+    if (res.ok && contentType.includes('application/json')) {
+      const data = (await res.json()) as {
+        razorpayKeyId?: string;
+        razorpayConfigured?: boolean;
+      };
+      razorpayKeyId = data.razorpayKeyId || '';
+      razorpayConfigured = Boolean(data.razorpayConfigured);
+    }
+  } catch {
+    // Payment gateway optional when server proxy is unavailable
+  }
+
+  return {
+    razorpayKeyId,
+    razorpayConfigured,
+    settings,
+  };
+}
+
+export async function apiRegisterStudent(
+  payload: RegistrationPayload
+): Promise<StudentSessionData> {
+  if (!hasValidFirebaseConfig()) {
+    throw new Error(
+      'Firebase configuration is missing or incomplete. Please check firebase-applet-config.json.'
+    );
+  }
+
+  const fullName = payload.fullName.trim().slice(0, 120);
+  const email = normalizeEmail(payload.email);
+  const rawMobile = normalizeMobile(payload.mobile);
+  const college = payload.college.trim().slice(0, 160);
+  const degree = (payload.degree || '').trim().slice(0, 120);
+  const internshipDomain = payload.internshipDomain.trim().slice(0, 100);
+  const registrationDetails = (payload.registrationDetails || '')
+    .trim()
+    .slice(0, 500);
+  const certificatePreference: CertificatePreference =
+    payload.certificatePreference === 'requested' ||
+    payload.certificatePreference === 'free_only'
+      ? payload.certificatePreference
+      : 'free_only';
+
+  if (fullName.length < 2) {
+    throw new Error('Required information missing: please enter your full name (at least 2 characters).');
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) {
+    throw new Error('Required information missing: please enter a valid email address.');
+  }
+  if (!/^\+?[0-9]{8,16}$/.test(rawMobile)) {
+    throw new Error('Required information missing: please enter a valid mobile number.');
+  }
+  if (college.length < 2) {
+    throw new Error('Required information missing: please enter your college or institution name.');
+  }
+  if (internshipDomain.length < 2) {
+    throw new Error('Required information missing: please select an internship domain.');
+  }
+
+  const phone = splitPhoneFields(
+    rawMobile,
+    payload.countryCode?.trim(),
+    payload.nationalMobile?.trim()
+  );
+
+  const digits = phone.mobile.replace(/\D/g, '');
+  const tailDigits = digits.length >= 10 ? digits.slice(-10) : digits;
+
+  const [emailHash, mobileHash, mobileTailHash] = await Promise.all([
+    sha256Hex(email),
+    sha256Hex(phone.mobile),
+    sha256Hex(tailDigits),
+  ]);
+
+  try {
+    const existingIndexSnap = await getDoc(doc(db, 'studentEmailIndex', emailHash));
+    if (existingIndexSnap.exists()) {
+      throw new Error(
+        'This email address is already registered. Please switch to Student Login using your registered email and mobile number.'
+      );
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('already registered')) {
+      throw err;
+    }
+    throw formatStudentFirestoreError(
+      err,
+      'Unable to verify email registration status in Firebase Firestore.'
+    );
+  }
+
+  const studentId = `stu_${randomHex(16)}`;
+  const studentCode = generateStudentCode();
+  const start = new Date();
+  const end = new Date(start.getTime() + 28 * 24 * 60 * 60 * 1000);
+
+  const studentRecord: Record<string, unknown> = {
+    studentId,
+    studentCode,
+    fullName,
+    email,
+    mobile: phone.mobile,
+    ticketIds: [],
+    college,
+    degree,
+    internshipDomain,
+    registrationDetails,
+    internshipStartDate: formatIsoDate(start),
+    internshipEndDate: formatIsoDate(end),
+    accountStatus: 'active',
+    internshipStatus: 'active',
+    certificatePreference,
+    paymentStatus: 'locked',
+    certificateStatus: 'Locked',
+    completionCertId: '',
+    linkedinUrl: '',
+    githubUrl: '',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (phone.countryCode && /^\+[0-9]{1,4}$/.test(phone.countryCode)) {
+    studentRecord.countryCode = phone.countryCode;
+  }
+  if (phone.nationalMobile && /^[0-9]{6,15}$/.test(phone.nationalMobile)) {
+    studentRecord.nationalMobile = phone.nationalMobile;
+  }
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'internshipStudents', studentId), studentRecord);
+  batch.set(doc(db, 'studentEmailIndex', emailHash), {
+    emailHash,
+    studentId,
+    mobileHash,
+    mobileTailHash,
+    createdAt: serverTimestamp(),
+  });
+
+  const modules = getModulesForDomain(internshipDomain);
+  for (const mod of modules) {
+    const submissionId = `${studentId}_module_${mod.order}`;
+    batch.set(doc(db, 'taskSubmissions', submissionId), {
+      submissionId,
+      studentId,
+      studentName: fullName,
+      internshipDomain,
+      order: mod.order,
+      kind: mod.kind,
+      title: mod.title,
+      description: mod.description,
+      submittedLink: '',
+      repositoryUrl: '',
+      liveUrl: '',
+      notes: '',
+      status: 'not_submitted',
+      approvalMode: 'pending',
+      adminFeedback: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  try {
+    await batch.commit();
+  } catch (err) {
+    console.error('Registration Firestore write error:', err);
+    throw formatStudentFirestoreError(
+      err,
+      'Could not save your student registration in Firebase Firestore.'
+    );
+  }
+
+  const session = await loadStudentSessionById(studentId);
+  return {
+    token: makeStudentSessionToken(studentId, email),
+    ...session,
+  };
+}
+
+export async function apiLoginStudent(
+  email: string,
+  mobile: string
+): Promise<StudentSessionData> {
+  if (!hasValidFirebaseConfig()) {
+    throw new Error(
+      'Firebase configuration is missing or incomplete. Check firebase-applet-config.json.'
+    );
+  }
+
+  const normalizedEmail = normalizeEmail(email);
+  const cleanMobile = normalizeMobile(mobile);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new Error('Please enter a valid registered email address.');
+  }
+  if (!cleanMobile || cleanMobile.replace(/\D/g, '').length < 8) {
+    throw new Error('Please enter your registered mobile number.');
+  }
+
+  const digits = cleanMobile.replace(/\D/g, '');
+  const tailDigits = digits.length >= 10 ? digits.slice(-10) : digits;
+
+  const [emailHash, mobileHash, mobileTailHash] = await Promise.all([
+    sha256Hex(normalizedEmail),
+    sha256Hex(cleanMobile),
+    sha256Hex(tailDigits),
+  ]);
+
+  let idxSnap;
+  try {
+    idxSnap = await getDoc(doc(db, 'studentEmailIndex', emailHash));
+  } catch (err) {
+    throw formatStudentFirestoreError(
+      err,
+      'Unable to verify your registration in Firebase Firestore.'
+    );
+  }
+
+  if (!idxSnap.exists()) {
+    throw new Error(
+      'No registration found for this email address. Please register first or verify your email.'
+    );
+  }
+
+  const idxData = idxSnap.data() as {
+    studentId: string;
+    mobileHash: string;
+    mobileTailHash: string;
+  };
+
+  const matched =
+    idxData.mobileHash === mobileHash ||
+    (digits.length >= 10 && idxData.mobileTailHash === mobileTailHash);
+
+  if (!matched) {
+    throw new Error(
+      'The mobile number entered does not match this registered email address.'
+    );
+  }
+
+  const session = await loadStudentSessionById(idxData.studentId);
+  return {
+    token: makeStudentSessionToken(idxData.studentId, normalizedEmail),
+    ...session,
+  };
+}
+
+export async function apiFetchStudentSession(
+  token: string
+): Promise<Omit<StudentSessionData, 'token'>> {
+  const studentId = parseStudentIdFromToken(token);
+  return loadStudentSessionById(studentId);
+}
+
+export async function apiUpdateStudentProfile(
+  token: string,
+  payload: {
+    fullName: string;
+    college: string;
+    degree: string;
+    registrationDetails: string;
+    linkedinUrl: string;
+    githubUrl: string;
+  }
+): Promise<Omit<StudentSessionData, 'token'>> {
+  const studentId = parseStudentIdFromToken(token);
+  const fullName = payload.fullName.trim().slice(0, 120);
+  const college = payload.college.trim().slice(0, 160);
+  if (fullName.length < 2 || college.length < 2) {
+    throw new Error('Full name and college name are required.');
+  }
+
+  try {
+    await updateDoc(doc(db, 'internshipStudents', studentId), {
+      fullName,
+      college,
+      degree: payload.degree.trim().slice(0, 120),
+      registrationDetails: payload.registrationDetails.trim().slice(0, 500),
+      linkedinUrl: payload.linkedinUrl.trim().slice(0, 250),
+      githubUrl: payload.githubUrl.trim().slice(0, 250),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    throw formatStudentFirestoreError(err, 'Could not update your student profile.');
+  }
+
+  return loadStudentSessionById(studentId);
+}
+
+export async function apiUpdateCertificatePreference(
+  token: string,
+  certificatePreference: CertificatePreference
+): Promise<Omit<StudentSessionData, 'token'>> {
+  const studentId = parseStudentIdFromToken(token);
+  if (!['undecided', 'free_only', 'requested'].includes(certificatePreference)) {
+    throw new Error('Invalid certificate preference.');
+  }
+
+  try {
+    await updateDoc(doc(db, 'internshipStudents', studentId), {
+      certificatePreference,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    throw formatStudentFirestoreError(
+      err,
+      'Could not update certificate preference.'
+    );
+  }
+
+  return loadStudentSessionById(studentId);
+}
+
+export async function apiSubmitStudentTask(
+  token: string,
+  payload: {
+    submissionId: string;
+    submittedLink: string;
+    liveUrl?: string;
+    notes?: string;
+  }
+): Promise<Omit<StudentSessionData, 'token'> & { message?: string }> {
+  const studentId = parseStudentIdFromToken(token);
+  const submissionId = payload.submissionId.trim();
+  const submittedLink = payload.submittedLink.trim().slice(0, 500);
+  const liveUrl = (payload.liveUrl || '').trim().slice(0, 500);
+  const notes = (payload.notes || '').trim().slice(0, 500);
+
+  if (!submissionId.startsWith(`${studentId}_module_`)) {
+    throw new Error('You are not authorized to modify this task submission.');
+  }
+  if (!isSafeLink(submittedLink)) {
+    throw new Error('Please provide a valid non-empty project or task link.');
+  }
+
+  try {
+    await updateDoc(doc(db, 'taskSubmissions', submissionId), {
+      submittedLink,
+      repositoryUrl: submittedLink,
+      liveUrl,
+      notes,
+      status: 'approved',
+      approvalMode: 'automatic_submission',
+      adminFeedback: 'Automatically approved upon link submission.',
+      submittedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    throw formatStudentFirestoreError(err, 'Unable to submit your task link.');
+  }
+
+  const sessionBeforeCompletion = await loadStudentSessionById(studentId);
+  const allApproved =
+    sessionBeforeCompletion.tasks.length >= 5 &&
+    sessionBeforeCompletion.tasks.every((t) => t.status === 'approved');
+
+  if (
+    allApproved &&
+    sessionBeforeCompletion.student.internshipStatus === 'active'
+  ) {
+    try {
+      const nextPaymentStatus =
+        sessionBeforeCompletion.student.paymentStatus === 'paid'
+          ? 'paid'
+          : 'unlocked';
+      const nextCertStatus =
+        sessionBeforeCompletion.student.certificateStatus === 'Issued'
+          ? 'Issued'
+          : 'Unlocked';
+
+      await updateDoc(doc(db, 'internshipStudents', studentId), {
+        internshipStatus: 'completed',
+        paymentStatus: nextPaymentStatus,
+        certificateStatus: nextCertStatus,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      throw formatStudentFirestoreError(
+        err,
+        'Task saved, but failed to unlock internship completion milestone.'
+      );
+    }
+    const finalSession = await loadStudentSessionById(studentId);
+    return {
+      ...finalSession,
+      message:
+        'All 5 tasks approved! Your internship is completed and optional certificate claim is unlocked.',
+    };
+  }
+
+  return {
+    ...sessionBeforeCompletion,
+    message: 'Task submitted and automatically marked APPROVED.',
+  };
+}
+
+export async function apiRecordCertificateDownload(
+  token: string,
+  certificateId: string
+): Promise<Omit<StudentSessionData, 'token'>> {
+  const studentId = parseStudentIdFromToken(token);
+  const cleanId = certificateId.trim();
+  if (/^[a-zA-Z0-9_-]{1,64}$/.test(cleanId)) {
+    try {
+      const snap = await getDoc(doc(db, 'certificates', cleanId));
+      if (snap.exists()) {
+        const data = snap.data() as CertificateRecord;
+        await updateDoc(doc(db, 'certificates', cleanId), {
+          downloadCount: Number(data.downloadCount || 0) + 1,
+          lastDownloadedAt: serverTimestamp(),
+        });
+      }
+    } catch {
+      // Non-blocking download tracking
+    }
+  }
+  return loadStudentSessionById(studentId);
+}
+
+export async function apiCreateStudentTicket(
+  token: string,
+  payload: { subject: string; message: string }
+): Promise<Omit<StudentSessionData, 'token'>> {
+  const studentId = parseStudentIdFromToken(token);
+  const subject = payload.subject.trim().slice(0, 160);
+  const message = payload.message.trim().slice(0, 1500);
+  if (subject.length < 3 || message.length < 5) {
+    throw new Error('Enter a clear subject (3+ characters) and message (5+ characters).');
+  }
+
+  const currentSession = await loadStudentSessionById(studentId);
+  const ticketId = `tkt_${randomHex(8)}`;
+  const nextTicketIds = [
+    ...(Array.isArray(currentSession.student.ticketIds)
+      ? currentSession.student.ticketIds
+      : []),
+    ticketId,
+  ].slice(-30);
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'supportTickets', ticketId), {
+      ticketId,
+      studentId,
+      studentName: currentSession.student.fullName,
+      studentEmail: currentSession.student.email,
+      subject,
+      message,
+      status: 'open',
+      adminReply: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'internshipStudents', studentId), {
+      ticketIds: nextTicketIds,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (err) {
+    throw formatStudentFirestoreError(err, 'Unable to submit your support ticket.');
+  }
+
+  return loadStudentSessionById(studentId);
+}
+
+// ---------------------------------------------------------------------------
+// Razorpay Payment Verification Endpoints (Server-Side Payment Gateway Only)
+// ---------------------------------------------------------------------------
+
+async function apiJson<T>(
+  url: string,
+  options: RequestInit & { token?: string } = {}
+): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options.headers as Record<string, string> | undefined),
+  };
+  if (options.token) {
+    headers.Authorization = `Bearer ${options.token}`;
+  }
+  const res = await fetch(url, { ...options, headers });
+  const text = await res.text();
+  let parsed: Record<string, unknown> = {};
+  try {
+    parsed = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    throw new Error(
+      `Payment server returned a non-JSON response (HTTP ${res.status || 500}). Please verify server configuration.`
+    );
+  }
+  if (!res.ok) {
+    const errMsg =
+      typeof parsed.error === 'string'
+        ? parsed.error
+        : `Payment request failed (HTTP ${res.status})`;
+    const err = new Error(errMsg) as Error & { code?: string };
+    if (typeof parsed.code === 'string') {
+      err.code = parsed.code;
+    }
+    throw err;
+  }
+  return parsed as T;
+}
+
+export async function apiCreatePaymentOrder(token: string): Promise<{
+  orderId: string;
+  amountPaise: number;
+  amountInr: number;
+  currency: string;
+  keyId: string;
+}> {
+  return apiJson('/api/payments/create-order', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({}),
+  });
+}
+
+export async function apiVerifyPayment(
+  token: string,
+  payload: {
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+  }
+): Promise<
+  Omit<StudentSessionData, 'token'> & {
+    verified: boolean;
+    certificateId: string;
+  }
+> {
+  return apiJson('/api/payments/verify', {
+    method: 'POST',
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function apiRecordPaymentFailure(
+  token: string,
+  payload: { razorpay_order_id: string; reason: string }
+): Promise<void> {
+  await apiJson('/api/payments/failed', {
+    method: 'POST',
+    token,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchPublicSettings(): Promise<WebsiteSettings> {
+  try {
+    const snap = await getDoc(doc(db, 'settings', 'public'));
+    if (snap.exists()) {
+      const data = snap.data() as WebsiteSettings;
+      return {
+        ...DEFAULT_PUBLIC_SETTINGS,
+        ...data,
+        domains:
+          Array.isArray(data.domains) && data.domains.length > 0
+            ? data.domains
+            : DEFAULT_PUBLIC_SETTINGS.domains,
+      };
+    }
+  } catch {
+    // Fallback to defaults below
+  }
+  return DEFAULT_PUBLIC_SETTINGS;
+}
+
+export async function verifyCertificateById(
+  certificateId: string
+): Promise<CertificateRecord | null> {
+  const cleanId = certificateId.trim();
+  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(cleanId)) {
+    return null;
+  }
+  const path = `certificates/${cleanId}`;
+  try {
+    const snap = await getDoc(doc(db, 'certificates', cleanId));
+    if (snap.exists()) {
+      return snap.data() as CertificateRecord;
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, path);
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Admin Authentication (Email/Password restricted to gtharun525@gmail.com)
+// ---------------------------------------------------------------------------
+
+export async function adminSignInWithEmail(
+  email: string,
+  password: string
+): Promise<User> {
+  const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+  return cred.user;
+}
+
+export async function adminSendResetEmail(email: string): Promise<void> {
+  await sendPasswordResetEmail(auth, email.trim());
+}
+
+export async function adminSendVerification(user: User): Promise<void> {
+  await sendEmailVerification(user);
+}
+
+export async function signOutUser(): Promise<void> {
+  await signOut(auth);
+}
+
+export async function checkIsAdminUser(user: User | null): Promise<boolean> {
+  if (!user || user.emailVerified !== true) return false;
+  if (
+    user.email?.toLowerCase() === CODEX_ENTERPRISE.adminEmail.toLowerCase()
+  ) {
+    return true;
+  }
+  try {
+    const adminSnap = await getDoc(doc(db, 'admins', user.uid));
+    return adminSnap.exists();
+  } catch {
+    return false;
+  }
+}
+
+async function requireAdminSession(): Promise<string> {
+  const current = auth.currentUser;
+  const authorized = await checkIsAdminUser(current);
+  if (!authorized || !current?.email) {
+    throw new Error(
+      'Administrator access requires a verified Firebase login for ' +
+        CODEX_ENTERPRISE.adminEmail
+    );
+  }
+  return current.email;
+}
+
+async function recordAdminLog(
+  adminEmail: string,
+  action: string,
+  targetType: string,
+  targetId: string,
+  details: string
+): Promise<void> {
+  const logId = `log_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  await setDoc(doc(db, 'adminActivityLogs', logId), {
+    logId,
+    adminEmail,
+    action: action.slice(0, 100),
+    targetType: targetType.slice(0, 60),
+    targetId: targetId.slice(0, 128),
+    details: details.slice(0, 500),
+    createdAt: serverTimestamp(),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Admin Operations (Guarded by Firestore Rules isAdmin() + Audit Logged)
+// ---------------------------------------------------------------------------
+
+export async function adminFetchAllStudents(): Promise<InternshipStudent[]> {
+  await requireAdminSession();
+  const path = 'internshipStudents';
+  try {
+    const q = query(
+      collection(db, 'internshipStudents'),
+      orderBy('createdAt', 'desc'),
+      limit(300)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as InternshipStudent);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function adminFetchAllTasks(): Promise<TaskSubmission[]> {
+  await requireAdminSession();
+  const path = 'taskSubmissions';
+  try {
+    const q = query(
+      collection(db, 'taskSubmissions'),
+      orderBy('updatedAt', 'desc'),
+      limit(500)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as TaskSubmission);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function adminFetchAllPayments(): Promise<PaymentRecord[]> {
+  await requireAdminSession();
+  const path = 'payments';
+  try {
+    const q = query(
+      collection(db, 'payments'),
+      orderBy('createdAt', 'desc'),
+      limit(300)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as PaymentRecord);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function adminFetchAllCertificates(): Promise<CertificateRecord[]> {
+  await requireAdminSession();
+  const path = 'certificates';
+  try {
+    const q = query(
+      collection(db, 'certificates'),
+      orderBy('issuedAt', 'desc'),
+      limit(300)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as CertificateRecord);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function adminFetchAllTickets(): Promise<SupportTicket[]> {
+  await requireAdminSession();
+  const path = 'supportTickets';
+  try {
+    const q = query(
+      collection(db, 'supportTickets'),
+      orderBy('createdAt', 'desc'),
+      limit(250)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as SupportTicket);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function adminFetchActivityLogs(): Promise<AdminActivityLog[]> {
+  await requireAdminSession();
+  const path = 'adminActivityLogs';
+  try {
+    const q = query(
+      collection(db, 'adminActivityLogs'),
+      orderBy('createdAt', 'desc'),
+      limit(150)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as AdminActivityLog);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function adminSetStudentAccountStatus(
+  studentId: string,
+  accountStatus: AccountStatus
+): Promise<void> {
+  const adminEmail = await requireAdminSession();
+  const path = `internshipStudents/${studentId}`;
+  try {
+    await updateDoc(doc(db, 'internshipStudents', studentId), {
+      accountStatus,
+      updatedAt: serverTimestamp(),
+    });
+    await recordAdminLog(
+      adminEmail,
+      'UPDATE_ACCOUNT_STATUS',
+      'student',
+      studentId,
+      `Set accountStatus to ${accountStatus}`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function adminSetStudentInternshipStatus(
+  studentId: string,
+  internshipStatus: InternshipStatus,
+  allTasksSatisfied: boolean
+): Promise<void> {
+  const adminEmail = await requireAdminSession();
+  if (internshipStatus === 'completed' && !allTasksSatisfied) {
+    throw new Error(
+      'Cannot mark internship as completed until all 5 required tasks are approved.'
+    );
+  }
+  const path = `internshipStudents/${studentId}`;
+  try {
+    await updateDoc(doc(db, 'internshipStudents', studentId), {
+      internshipStatus,
+      updatedAt: serverTimestamp(),
+    });
+    await recordAdminLog(
+      adminEmail,
+      'UPDATE_INTERNSHIP_STATUS',
+      'student',
+      studentId,
+      `Set internshipStatus to ${internshipStatus}`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function adminUpdateTaskReview(
+  submissionId: string,
+  studentId: string,
+  status: TaskStatus,
+  adminFeedback: string
+): Promise<void> {
+  const adminEmail = await requireAdminSession();
+  const path = `taskSubmissions/${submissionId}`;
+  try {
+    await updateDoc(doc(db, 'taskSubmissions', submissionId), {
+      status,
+      approvalMode: 'admin_review',
+      adminFeedback: adminFeedback.trim().slice(0, 500),
+      updatedAt: serverTimestamp(),
+    });
+    if (status !== 'approved') {
+      await updateDoc(doc(db, 'internshipStudents', studentId), {
+        internshipStatus: 'active',
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await recordAdminLog(
+      adminEmail,
+      'OVERRIDE_TASK_STATUS',
+      'task',
+      submissionId,
+      `Marked task ${status} (${adminFeedback.trim().slice(0, 120)})`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function adminSetCertificateRecordStatus(
+  certificateId: string,
+  status: 'VERIFIED' | 'REVOKED'
+): Promise<void> {
+  const adminEmail = await requireAdminSession();
+  const path = `certificates/${certificateId}`;
+  try {
+    await updateDoc(doc(db, 'certificates', certificateId), {
+      status,
+    });
+    await recordAdminLog(
+      adminEmail,
+      status === 'REVOKED' ? 'REVOKE_CERTIFICATE' : 'RESTORE_CERTIFICATE',
+      'certificate',
+      certificateId,
+      `Set certificate status to ${status}`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function adminReissueCertificate(
+  cert: CertificateRecord
+): Promise<void> {
+  const adminEmail = await requireAdminSession();
+  const path = `certificates/${cert.certificateId}`;
+  const today = new Date().toISOString().slice(0, 10);
+  try {
+    await updateDoc(doc(db, 'certificates', cert.certificateId), {
+      status: 'VERIFIED',
+      issueDate: today,
+      reissueCount: Number(cert.reissueCount || 0) + 1,
+    });
+    await recordAdminLog(
+      adminEmail,
+      'REISSUE_CERTIFICATE',
+      'certificate',
+      cert.certificateId,
+      `Reissued certificate #${Number(cert.reissueCount || 0) + 1} for ${cert.studentName}`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function adminRespondToTicket(
+  ticketId: string,
+  status: TicketStatus,
+  adminReply: string
+): Promise<void> {
+  const adminEmail = await requireAdminSession();
+  const path = `supportTickets/${ticketId}`;
+  try {
+    await updateDoc(doc(db, 'supportTickets', ticketId), {
+      status,
+      adminReply: adminReply.trim().slice(0, 1000),
+      updatedAt: serverTimestamp(),
+    });
+    await recordAdminLog(
+      adminEmail,
+      'RESPOND_SUPPORT_TICKET',
+      'ticket',
+      ticketId,
+      `Resolved ticket (${adminReply.trim().slice(0, 100)})`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function adminSaveWebsiteSettings(
+  settings: Omit<WebsiteSettings, 'updatedAt'>
+): Promise<void> {
+  const adminEmail = await requireAdminSession();
+  const path = 'settings/public';
+  try {
+    await setDoc(doc(db, 'settings', 'public'), {
+      certificateFeeInr: Number(settings.certificateFeeInr),
+      domains: settings.domains
+        .map((d) => d.trim())
+        .filter(Boolean)
+        .slice(0, 25),
+      companyPhone: settings.companyPhone.trim().slice(0, 40),
+      companyEmail: settings.companyEmail.trim().slice(0, 160),
+      companyAddress: settings.companyAddress.trim().slice(0, 300),
+      companyWebsite: settings.companyWebsite.trim().slice(0, 160),
+      signatoryName: settings.signatoryName.trim().slice(0, 80),
+      signatoryTitle: settings.signatoryTitle.trim().slice(0, 80),
+      certificateSubtitle: settings.certificateSubtitle.trim().slice(0, 160),
+      updatedAt: serverTimestamp(),
+    });
+    await recordAdminLog(
+      adminEmail,
+      'UPDATE_WEBSITE_SETTINGS',
+      'settings',
+      'public',
+      `Fee ₹${settings.certificateFeeInr}, ${settings.domains.length} domains, signatory ${settings.signatoryName}`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
