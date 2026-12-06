@@ -62,12 +62,14 @@
   display: inline-flex;
   min-width: max-content;
   animation: codex-marquee 34s linear infinite;
+  will-change: transform;
 }
 
 .codex-marquee-track-reverse {
   display: inline-flex;
   min-width: max-content;
-  animation: codex-marquee-reverse 40s linear infinite;
+  animation: codex-marquee-reverse 42s linear infinite;
+  will-change: transform;
 }
 
 .codex-marquee-wrap:hover .codex-marquee-track,
@@ -84,6 +86,23 @@
   .codex-marquee-track-reverse,
   .codex-modal-enter {
     animation: none;
+  }
+
+  .codex-marquee-logos {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .codex-marquee-logos > div[aria-hidden='true'] {
+    display: none;
+  }
+
+  .codex-marquee-logos > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 }
 

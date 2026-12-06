@@ -636,6 +636,27 @@
         }
       },
       "required": ["emailHash", "studentId", "mobileHash", "mobileTailHash", "createdAt"]
+    },
+    "CertificateCounter": {
+      "title": "CertificateCounter",
+      "description": "Atomic sequential counter guaranteeing unique non-duplicate certificate IDs.",
+      "type": "object",
+      "properties": {
+        "currentNumber": {
+          "type": "integer"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "year": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["currentNumber", "count", "year", "updatedAt"]
     }
   },
   "firestore": {
@@ -658,6 +679,10 @@
     "/certificates/{certificateId}": {
       "schema": "CertificateRecord",
       "description": "Publicly verifiable issued internship certificates without PII."
+    },
+    "/counters/{counterId}": {
+      "schema": "CertificateCounter",
+      "description": "Administrator-managed atomic sequential counter for unique certificate IDs."
     },
     "/settings/{settingId}": {
       "schema": "WebsiteSettings",

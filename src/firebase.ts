@@ -17,6 +17,7 @@ import {
   limit,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -24,7 +25,12 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
-import { CODEX_ENTERPRISE, getModulesForDomain } from './data/curriculum';
+import {
+  CODEX_ENTERPRISE,
+  computeInclusive30DayPeriod,
+  getModulesForDomain,
+  normalizeCertificateId,
+} from './data/curriculum';
 import {
   INTERNSHIP_DOMAINS,
   type AccountStatus,
@@ -252,12 +258,19 @@ function parseStudentIdFromToken(token: string): string {
 
 function isSafeLink(raw: string): boolean {
   const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 500) return false;
+  if (!trimmed || trimmed.length < 4 || trimmed.length > 500) return false;
   const lower = trimmed.toLowerCase();
-  return !(
+  if (
     lower.startsWith('javascript:') ||
     lower.startsWith('data:') ||
     lower.startsWith('vbscript:')
+  ) {
+    return false;
+  }
+  if (/\s/.test(trimmed)) return false;
+  if (/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(trimmed)) return true;
+  return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(\/[^\s]*)?$/i.test(
+    trimmed
   );
 }
 
@@ -336,15 +349,24 @@ async function loadStudentSessionById(
 
   let certificate: CertificateRecord | null = null;
   if (student.completionCertId) {
-    try {
-      const certSnap = await getDoc(
-        doc(db, 'certificates', student.completionCertId)
-      );
-      if (certSnap.exists()) {
-        certificate = certSnap.data() as CertificateRecord;
+    const rawCertId = student.completionCertId.trim();
+    const candidates = Array.from(
+      new Set([
+        rawCertId.toUpperCase().replace(/_/g, '-'),
+        rawCertId,
+        rawCertId.toUpperCase().replace(/[\/\-]/g, '_'),
+      ])
+    ).filter((id) => /^[a-zA-Z0-9_\-]{1,64}$/.test(id));
+    for (const candidateId of candidates) {
+      try {
+        const certSnap = await getDoc(doc(db, 'certificates', candidateId));
+        if (certSnap.exists()) {
+          certificate = certSnap.data() as CertificateRecord;
+          break;
+        }
+      } catch {
+        // try next candidate
       }
-    } catch {
-      certificate = null;
     }
   }
 
@@ -498,8 +520,7 @@ export async function apiRegisterStudent(
 
   const studentId = `stu_${randomHex(16)}`;
   const studentCode = generateStudentCode();
-  const start = new Date();
-  const end = new Date(start.getTime() + 28 * 24 * 60 * 60 * 1000);
+  const period = computeInclusive30DayPeriod(new Date());
 
   const studentRecord: Record<string, unknown> = {
     studentId,
@@ -512,8 +533,8 @@ export async function apiRegisterStudent(
     degree,
     internshipDomain,
     registrationDetails,
-    internshipStartDate: formatIsoDate(start),
-    internshipEndDate: formatIsoDate(end),
+    internshipStartDate: period.startIso,
+    internshipEndDate: period.endIso,
     accountStatus: 'active',
     internshipStatus: 'active',
     certificatePreference,
@@ -750,7 +771,12 @@ export async function apiSubmitStudentTask(
     throw new Error('You are not authorized to modify this task submission.');
   }
   if (!isSafeLink(submittedLink)) {
-    throw new Error('Please provide a valid non-empty project or task link.');
+    throw new Error(
+      'Please enter a valid task URL (e.g. https://github.com/..., drive.google.com/..., or your live project link).'
+    );
+  }
+  if (liveUrl && !isSafeLink(liveUrl)) {
+    throw new Error('Additional demo link must be a valid URL.');
   }
 
   try {
@@ -761,7 +787,7 @@ export async function apiSubmitStudentTask(
       notes,
       status: 'submitted',
       approvalMode: 'pending',
-      adminFeedback: 'Submission received and undergoing verification.',
+      adminFeedback: 'Submission received and queued for review (1–2 minutes).',
       submittedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -773,7 +799,7 @@ export async function apiSubmitStudentTask(
   return {
     ...session,
     message:
-      'Your updated task link has been submitted successfully. Please allow 1–2 minutes for verification and approval. Your status will be updated automatically.',
+      'Your task link has been submitted successfully. Submitted links are reviewed within 1–2 minutes.',
   };
 }
 
@@ -1029,48 +1055,51 @@ export async function fetchPublicSettings(): Promise<WebsiteSettings> {
 export async function verifyCertificateById(
   certificateId: string
 ): Promise<CertificateRecord | null> {
-  const cleanId = certificateId.trim();
+  const cleanId = certificateId.trim().replace(/\s+/g, '');
   if (!cleanId || !/^[a-zA-Z0-9_\-\/]{1,64}$/.test(cleanId)) {
     return null;
   }
 
-  // Authoritative server API verification first
-  try {
-    const res = await fetch(`/api/certificates/verify?id=${encodeURIComponent(cleanId)}`);
-    if (res.ok) {
-      const data = await res.json();
-      return data as CertificateRecord;
-    }
-  } catch {
-    // Non-fatal, fall back to direct Firestore
-  }
+  const upperClean = cleanId.toUpperCase();
+  const normalizedId = normalizeCertificateId(cleanId);
+  const hyphenKey = upperClean.replace(/_/g, '-');
+  const docKey = upperClean.replace(/[\/\-]/g, '_');
 
-  const docKey = cleanId.toUpperCase().replace(/[\/\-]/g, '_');
-  const formattedSlash = cleanId
-    .toUpperCase()
-    .replace(/^CDX[_-]CERT[_-]/i, 'CDX/CERT/')
-    .replace(/_/g, '/');
-
+  // 1. Authoritative server API verification first (uses Admin SDK or Firestore REST)
   try {
-    const snap = await getDoc(doc(db, 'certificates', docKey));
-    if (snap.exists()) {
-      return snap.data() as CertificateRecord;
-    }
-  } catch {
-    // try query fallback
-  }
-
-  try {
-    const q = query(
-      collection(db, 'certificates'),
-      where('certificateId', 'in', [cleanId, formattedSlash, docKey])
+    const res = await fetch(
+      `/api/certificates/verify?id=${encodeURIComponent(normalizedId || cleanId)}`
     );
-    const querySnap = await getDocs(q);
-    if (!querySnap.empty) {
-      return querySnap.docs[0].data() as CertificateRecord;
+    if (res.ok) {
+      const data = (await res.json()) as CertificateRecord;
+      if (data && data.certificateId && data.studentName) {
+        return data;
+      }
     }
   } catch {
-    // non-fatal
+    // Non-fatal, fall back to direct Firestore lookup
+  }
+
+  // 2. Direct Firebase Firestore getDoc lookup across canonical document key formats
+  const directKeys = Array.from(
+    new Set([normalizedId, hyphenKey, docKey, upperClean, cleanId])
+  ).filter((k) => /^[a-zA-Z0-9_\-]{1,64}$/.test(k));
+
+  for (const key of directKeys) {
+    try {
+      const snap = await getDoc(doc(db, 'certificates', key));
+      if (snap.exists()) {
+        const rec = snap.data() as CertificateRecord;
+        const period = computeInclusive30DayPeriod(rec.startDate);
+        return {
+          ...rec,
+          startDate: period.startIso,
+          endDate: period.endIso,
+        };
+      }
+    } catch {
+      // try next candidate key
+    }
   }
 
   return null;
@@ -1361,26 +1390,143 @@ export async function adminUpdateTaskReview(
   }
 }
 
+async function resolveAdminCertificateDocRef(certificateId: string) {
+  const upper = certificateId.trim().toUpperCase();
+  const hyphenKey = upper.replace(/_/g, '-');
+  const underscoreKey = upper.replace(/[\/\-]/g, '_');
+
+  for (const key of Array.from(new Set([hyphenKey, underscoreKey]))) {
+    if (!/^[a-zA-Z0-9_\-]{1,64}$/.test(key)) continue;
+    const ref = doc(db, 'certificates', key);
+    const snap = await getDoc(ref);
+    if (snap.exists()) return ref;
+  }
+
+  const q = query(
+    collection(db, 'certificates'),
+    where('certificateId', '==', certificateId)
+  );
+  const qSnap = await getDocs(q);
+  if (!qSnap.empty) {
+    return qSnap.docs[0].ref;
+  }
+  return doc(db, 'certificates', hyphenKey);
+}
+
+export async function adminIssueCertificateForStudent(
+  student: InternshipStudent,
+  allTasksApproved: boolean
+): Promise<CertificateRecord> {
+  const adminEmail = await requireAdminSession();
+
+  if (student.internshipStatus !== 'completed' || !allTasksApproved) {
+    throw new Error(
+      'Cannot issue certificate until all required internship tasks are approved and internship status is completed.'
+    );
+  }
+
+  if (student.completionCertId) {
+    throw new Error(
+      `Student already has an assigned certificate (${student.completionCertId}).`
+    );
+  }
+
+  const year = new Date().getFullYear();
+  const issueDate = formatIsoDate(new Date());
+  const period = computeInclusive30DayPeriod(student.internshipStartDate || issueDate);
+  const counterRef = doc(db, 'counters', 'certificates');
+  const studentRef = doc(db, 'internshipStudents', student.studentId);
+
+  let issuedCertId = '';
+  try {
+    issuedCertId = await runTransaction(db, async (tx) => {
+      const counterSnap = await tx.get(counterRef);
+      const current = counterSnap.exists()
+        ? Number(
+            counterSnap.data()?.currentNumber ?? counterSnap.data()?.count ?? 0
+          )
+        : 0;
+      const nextVal = current + 1;
+      const candidateId = `CODEX-INT-${year}-${String(nextVal).padStart(5, '0')}`;
+      const certRef = doc(db, 'certificates', candidateId);
+      const existingCert = await tx.get(certRef);
+      if (existingCert.exists()) {
+        throw new Error(
+          `Certificate ID collision detected for ${candidateId}. Retry issuance.`
+        );
+      }
+
+      tx.set(counterRef, {
+        currentNumber: nextVal,
+        count: nextVal,
+        year,
+        updatedAt: serverTimestamp(),
+      });
+
+      tx.set(certRef, {
+        certificateId: candidateId,
+        studentId: student.studentId,
+        studentCode: student.studentCode,
+        studentName: student.fullName,
+        college: student.college || 'Academic Institution',
+        internshipDomain: student.internshipDomain,
+        startDate: period.startIso,
+        endDate: period.endIso,
+        issueDate,
+        paymentId: 'ADMIN_ISSUED',
+        kind: 'INTERNSHIP',
+        status: 'VERIFIED',
+        downloadCount: 0,
+        reissueCount: 0,
+        issuedAt: serverTimestamp(),
+      });
+
+      tx.update(studentRef, {
+        certificateStatus: 'Issued',
+        completionCertId: candidateId,
+        updatedAt: serverTimestamp(),
+      });
+
+      return candidateId;
+    });
+
+    await recordAdminLog(
+      adminEmail,
+      'ISSUE_CERTIFICATE',
+      'certificate',
+      issuedCertId,
+      `Issued certificate ${issuedCertId} to ${student.fullName} (${student.internshipDomain})`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `certificates/${issuedCertId || 'new'}`);
+  }
+
+  return {
+    certificateId: issuedCertId,
+    studentId: student.studentId,
+    studentCode: student.studentCode,
+    studentName: student.fullName,
+    college: student.college || 'Academic Institution',
+    internshipDomain: student.internshipDomain,
+    startDate: period.startIso,
+    endDate: period.endIso,
+    issueDate,
+    paymentId: 'ADMIN_ISSUED',
+    kind: 'INTERNSHIP',
+    status: 'VERIFIED',
+    downloadCount: 0,
+    reissueCount: 0,
+  };
+}
+
 export async function adminSetCertificateRecordStatus(
   certificateId: string,
   status: 'VERIFIED' | 'REVOKED'
 ): Promise<void> {
   const adminEmail = await requireAdminSession();
-  const docKey = certificateId.trim().toUpperCase().replace(/[\/\-]/g, '_');
-  const path = `certificates/${docKey}`;
+  const path = `certificates/${certificateId}`;
   try {
-    let targetDocRef = doc(db, 'certificates', docKey);
-    const snap = await getDoc(targetDocRef);
-    if (!snap.exists()) {
-      const q = query(
-        collection(db, 'certificates'),
-        where('certificateId', '==', certificateId)
-      );
-      const qSnap = await getDocs(q);
-      if (!qSnap.empty) {
-        targetDocRef = qSnap.docs[0].ref;
-      }
-    }
+    const targetDocRef = await resolveAdminCertificateDocRef(certificateId);
     await updateDoc(targetDocRef, {
       status,
     });
@@ -1400,22 +1546,10 @@ export async function adminReissueCertificate(
   cert: CertificateRecord
 ): Promise<void> {
   const adminEmail = await requireAdminSession();
-  const docKey = cert.certificateId.trim().toUpperCase().replace(/[\/\-]/g, '_');
-  const path = `certificates/${docKey}`;
+  const path = `certificates/${cert.certificateId}`;
   const today = new Date().toISOString().slice(0, 10);
   try {
-    let targetDocRef = doc(db, 'certificates', docKey);
-    const snap = await getDoc(targetDocRef);
-    if (!snap.exists()) {
-      const q = query(
-        collection(db, 'certificates'),
-        where('certificateId', '==', cert.certificateId)
-      );
-      const qSnap = await getDocs(q);
-      if (!qSnap.empty) {
-        targetDocRef = qSnap.docs[0].ref;
-      }
-    }
+    const targetDocRef = await resolveAdminCertificateDocRef(cert.certificateId);
     await updateDoc(targetDocRef, {
       status: 'VERIFIED',
       issueDate: today,

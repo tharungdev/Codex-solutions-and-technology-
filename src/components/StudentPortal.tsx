@@ -21,13 +21,16 @@ import {
   Lock,
   LogOut,
   Menu,
-  QrCode,
   Search,
   ShieldCheck,
   User as UserIcon,
   X,
 } from 'lucide-react';
-import { CODEX_ENTERPRISE } from '../data/curriculum';
+import {
+  CODEX_ENTERPRISE,
+  computeInclusive30DayPeriod,
+  formatCertificateIdDisplay,
+} from '../data/curriculum';
 import {
   apiApproveVerifiedTask,
   apiCreatePaymentOrder,
@@ -49,6 +52,7 @@ import type {
   TaskSubmission,
   WebsiteSettings,
 } from '../types';
+import { CertificatePreview } from './CertificatePreview';
 import { OfferLetterPreview } from './OfferLetterPreview';
 import {
   downloadFromCertificateRecord,
@@ -104,12 +108,12 @@ interface StudentPortalProps {
 
 const WORKSPACE_MARQUEE = [
   {
-    tag: 'AUTO-APPROVAL',
-    text: 'Submit any valid task or project link — approved automatically upon receipt',
+    tag: 'TASK REVIEW',
+    text: 'Submit valid project, GitHub, Drive, or live URLs — submitted links are reviewed within 1–2 minutes',
   },
   {
     tag: 'COMPLETION',
-    text: 'Complete all 5 required tasks to finish the internship and optionally request your certificate',
+    text: 'Complete all 5 required tasks to finish the 30-day internship and optionally request your certificate',
   },
   {
     tag: 'OFFER LETTER',
@@ -117,14 +121,33 @@ const WORKSPACE_MARQUEE = [
   },
   {
     tag: 'OPTIONAL CERT',
-    text: 'Internship participation is 100% free — QR-verified A4 certificate fee applies only if chosen after completion',
+    text: 'Internship participation is 100% free — optional ₹100 certificate fee applies only after finishing all tasks',
   },
 ];
+
+function isSafeTaskUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length < 4 || trimmed.length > 500) return false;
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith('javascript:') ||
+    lower.startsWith('data:') ||
+    lower.startsWith('vbscript:')
+  ) {
+    return false;
+  }
+  if (/\s/.test(trimmed)) return false;
+  if (/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(trimmed)) return true;
+  return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(\/[^\s]*)?$/i.test(
+    trimmed
+  );
+}
 
 function safeExternalHref(raw?: string): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (isSafeTaskUrl(trimmed)) return `https://${trimmed}`;
   return null;
 }
 
@@ -136,12 +159,12 @@ function StatusBadge({ status }: { status: string }) {
       dot: 'bg-emerald-500',
     },
     submitted: {
-      label: 'Verifying Submission',
+      label: 'Pending Review',
       classes: 'bg-amber-50 text-amber-800 border-amber-200',
       dot: 'bg-amber-500 animate-pulse',
     },
     verifying: {
-      label: 'Verifying Submission',
+      label: 'Pending Review',
       classes: 'bg-amber-50 text-amber-800 border-amber-200',
       dot: 'bg-amber-500 animate-pulse',
     },
@@ -268,6 +291,7 @@ export function StudentPortal({
   const [updatingPref, setUpdatingPref] = useState(false);
   const [paymentBannerError, setPaymentBannerError] = useState('');
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [showCertOfferModal, setShowCertOfferModal] = useState(false);
 
   const [profileForm, setProfileForm] = useState({
     fullName: student.fullName,
@@ -294,6 +318,9 @@ export function StudentPortal({
   const totalCount = tasks.length || 5;
   const pendingCount = Math.max(0, totalCount - approvedCount);
   const progressPct = Math.round((approvedCount / totalCount) * 100);
+  const internshipPeriod = computeInclusive30DayPeriod(
+    student.internshipStartDate
+  );
 
   // Strict completion gate: ALL required tasks (all 5) must be approved
   const internshipCompleted =
@@ -344,8 +371,17 @@ export function StudentPortal({
   const handleTaskSubmit = async (task: TaskSubmission) => {
     const draft = getDraft(task);
     const link = draft.submittedLink.trim();
-    if (!link) {
-      onNotify('Please paste or type any non-empty link for your task submission.');
+    const demoLink = draft.liveUrl.trim();
+    if (!isSafeTaskUrl(link)) {
+      onNotify(
+        'Please enter a valid project URL (e.g. https://github.com/... or https://drive.google.com/...).'
+      );
+      return;
+    }
+    if (demoLink && !isSafeTaskUrl(demoLink)) {
+      onNotify(
+        'Additional demo link must be a valid URL (e.g. https://...).'
+      );
       return;
     }
 
@@ -360,26 +396,27 @@ export function StudentPortal({
       const updated = await apiSubmitStudentTask(token, {
         submissionId: task.submissionId,
         submittedLink: link,
-        liveUrl: draft.liveUrl.trim(),
+        liveUrl: demoLink,
         notes: draft.notes.trim(),
       });
       onSessionUpdate(updated);
 
-      // Display required notification upon task link submission
-      const noticeMsg =
-        'Your updated task link has been submitted successfully. Please allow 1–2 minutes for verification and approval. Your status will be updated automatically.';
+      const noticeMsg = 'Submitted links are reviewed within 1–2 minutes.';
       onNotify(noticeMsg);
 
-      // Track active verification
+      // Track active review countdown
       setVerifyingTaskIds((prev) => ({
         ...prev,
         [task.submissionId]: true,
       }));
 
-      // Automatically update task status to Approved within 1–2 minutes (60 seconds)
+      // Update task status after the configured 1–2 minute review window (60 seconds)
       setTimeout(async () => {
         try {
-          const approvedSession = await apiApproveVerifiedTask(token, task.submissionId);
+          const approvedSession = await apiApproveVerifiedTask(
+            token,
+            task.submissionId
+          );
           onSessionUpdate(approvedSession);
           setVerifyingTaskIds((prev) => {
             const next = { ...prev };
@@ -387,15 +424,32 @@ export function StudentPortal({
             return next;
           });
 
-          const approvalSuccess =
-            'Your task has been approved successfully! You can now proceed to certificate processing.';
+          const totalApprovedNow = approvedSession.tasks.filter(
+            (t) => t.status === 'approved'
+          ).length;
+          const allDoneNow =
+            totalApprovedNow >= (approvedSession.tasks.length || 5) &&
+            approvedSession.student.paymentStatus !== 'paid';
+
+          const approvalSuccess = allDoneNow
+            ? 'All required tasks approved! Your 30-day internship is complete — optional certificate processing is now unlocked.'
+            : 'Task submission approved! Continue completing your remaining internship tasks.';
           setSuccessNotices((prev) => ({
             ...prev,
             [task.submissionId]: approvalSuccess,
           }));
           onNotify(approvalSuccess);
+
+          if (allDoneNow) {
+            setShowCertOfferModal(true);
+          }
         } catch (err) {
-          console.error('Error in delayed verification:', err);
+          setVerifyingTaskIds((prev) => {
+            const next = { ...prev };
+            delete next[task.submissionId];
+            return next;
+          });
+          console.error('Error in submission review transition:', err);
         }
       }, 60000);
     } catch (err) {
@@ -857,10 +911,17 @@ export function StudentPortal({
                   <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-2">
                     Welcome, <span className="text-[#9A144A] uppercase">{firstName}</span>
                   </h2>
-                  <p className="text-sm text-[#475569] leading-relaxed max-w-2xl mb-5">
+                  <p className="text-sm text-[#475569] leading-relaxed max-w-2xl mb-3">
                     Domain: <strong className="text-[#0D1326]">{student.internshipDomain}</strong> ·{' '}
                     {student.college}. Submit all {totalCount} required task links to complete your internship freely. An optional completion certificate (₹{settings.certificateFeeInr}) is available after completion.
                   </p>
+                  <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-[#ECE8F0] text-xs font-mono text-[#0D1326] mb-5 tabular-nums">
+                    <span className="font-bold text-[#9A144A]">Duration: {internshipPeriod.durationLabel}</span>
+                    <span className="text-slate-300">|</span>
+                    <span>
+                      Period: {internshipPeriod.startDisplay} to {internshipPeriod.endDisplay}
+                    </span>
+                  </div>
 
                   <div className="flex flex-wrap gap-2.5">
                     <button
@@ -873,8 +934,8 @@ export function StudentPortal({
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        downloadOfferLetterPdf(student, settings);
+                      onClick={async () => {
+                        await downloadOfferLetterPdf(student, settings);
                         onNotify('Offer Letter PDF downloaded.');
                       }}
                       className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#F3DCE7] bg-white hover:bg-[#FDF2F6] text-[#0D1326] text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
@@ -882,24 +943,38 @@ export function StudentPortal({
                       <Download className="w-4 h-4 text-[#9A144A]" />
                       Download Offer Letter
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setTab('certificates')}
-                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                        paymentPaid
-                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                          : internshipCompleted
-                          ? 'bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100'
-                          : 'bg-slate-100 text-slate-600 border border-slate-200'
-                      }`}
-                    >
-                      <Award className="w-4 h-4" />
-                      {paymentPaid
-                        ? 'Download Certificate PDF'
-                        : internshipCompleted
-                        ? 'Optional Certificate Unlocked'
-                        : `Complete Tasks (${approvedCount}/${totalCount})`}
-                    </button>
+                    {certificate &&
+                    certificate.status !== 'REVOKED' &&
+                    (paymentPaid || student.certificateStatus === 'Issued') ? (
+                      <button
+                        type="button"
+                        disabled={downloadingPdf}
+                        onClick={handleDownloadCertificate}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-xs"
+                      >
+                        {downloadingPdf ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Download className="w-4 h-4" />
+                        )}
+                        Download Certificate PDF
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setTab('certificates')}
+                        className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                          internshipCompleted
+                            ? 'bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                            : 'bg-slate-100 text-slate-600 border border-slate-200'
+                        }`}
+                      >
+                        <Award className="w-4 h-4" />
+                        {internshipCompleted
+                          ? 'Optional Certificate Unlocked'
+                          : `Complete Tasks (${approvedCount}/${totalCount})`}
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -964,11 +1039,11 @@ export function StudentPortal({
                 </div>
               </div>
 
-              {/* Automatic Approval Transparency Notice */}
+              {/* Task Review Policy Notice */}
               <div className="rounded-xl border border-[#F3DCE7] bg-[#FDF7FA] p-4 flex items-start gap-3 text-xs sm:text-sm text-[#5B213B]">
                 <Info className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
                 <div>
-                  <strong>Automatic Submission Approval:</strong> Any non-empty project or task link submitted below is automatically accepted and marked <strong>APPROVED</strong>. Complete all {totalCount} tasks to mark your internship as completed; certificate processing (₹{settings.certificateFeeInr}) remains strictly optional.
+                  <strong>Submission Review Process:</strong> Submit valid GitHub, Google Drive, LinkedIn, or deployed project URLs below. Submitted links are reviewed within 1–2 minutes. Complete all {totalCount} tasks to finish your internship; certificate processing (₹{settings.certificateFeeInr}) remains strictly optional after completion.
                 </div>
               </div>
 
@@ -1022,7 +1097,7 @@ export function StudentPortal({
                           </span>
                         ) : (
                           <span className="text-xs text-[#64748B]">
-                            Any non-empty link accepted
+                            Valid URL required to submit
                           </span>
                         )}
 
@@ -1050,10 +1125,10 @@ export function StudentPortal({
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                   <div>
                     <h2 className="font-display text-xl font-bold text-[#0D1326]">
-                      Assigned Tasks &amp; Automatic Approval
+                      Assigned Tasks &amp; Submission Review
                     </h2>
                     <p className="text-sm text-[#475569]">
-                      Paste any project, portfolio, Drive, or social link. Submitting automatically marks the task approved. Finish all {totalCount} tasks to complete your internship.
+                      Paste a valid GitHub, Google Drive, LinkedIn, or live website URL. Submitted links are reviewed within 1–2 minutes. Finish all {totalCount} tasks to complete your internship.
                     </p>
                   </div>
                   <div className="text-xs font-mono font-semibold text-[#9A144A] bg-[#FDF2F6] border border-[#F3DCE7] px-3 py-1.5 rounded-lg tabular-nums">
@@ -1178,19 +1253,19 @@ export function StudentPortal({
                         </div>
                       )}
 
-                      {/* Processing Indicator during Verification */}
+                      {/* Processing Indicator during Review Window */}
                       {Boolean(verifyingTaskIds[currentTask.submissionId] || currentTask.status === 'submitted') && !isApproved && (
                         <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-4 text-sm text-amber-900 flex items-start gap-3 shadow-xs">
                           <Loader2 className="w-5 h-5 text-amber-600 animate-spin shrink-0 mt-0.5" />
                           <div className="space-y-1">
                             <div className="font-bold text-sm text-amber-950 flex items-center gap-2">
-                              <span>Verifying your submission...</span>
+                              <span>Pending Review</span>
                               <span className="text-[10px] font-mono bg-amber-200/90 text-amber-900 px-2 py-0.5 rounded-full font-semibold">
-                                Verification In Progress
+                                Under Review
                               </span>
                             </div>
                             <p className="text-xs text-amber-800 leading-relaxed">
-                              Your updated task link has been submitted successfully. Please allow 1–2 minutes for verification and approval. Your status will be updated automatically.
+                              Submitted links are reviewed within 1–2 minutes.
                             </p>
                           </div>
                         </div>
@@ -1213,10 +1288,10 @@ export function StudentPortal({
                         <div className="grid sm:grid-cols-2 gap-4">
                           <div>
                             <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
-                              Project / Task Link * (Any non-empty link accepted)
+                              Project / Task URL * (GitHub, Drive, LinkedIn, or Demo URL)
                             </label>
                             <input
-                              type="text"
+                              type="url"
                               value={draft.submittedLink}
                               onChange={(e) =>
                                 updateDraft(
@@ -1225,7 +1300,7 @@ export function StudentPortal({
                                   e.target.value
                                 )
                               }
-                              placeholder="Any link (GitHub, Drive, LinkedIn, Portfolio, Vercel, or URL)"
+                              placeholder="https://github.com/username/project"
                               className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
                             />
                           </div>
@@ -1284,7 +1359,7 @@ export function StudentPortal({
                             {isBusy || Boolean(verifyingTaskIds[currentTask.submissionId] || currentTask.status === 'submitted') ? (
                               <>
                                 <Loader2 className="w-4 h-4 animate-spin" />
-                                <span>Verifying your submission...</span>
+                                <span>Pending Review (1–2 Min)...</span>
                               </>
                             ) : (
                               <>
@@ -1292,7 +1367,7 @@ export function StudentPortal({
                                 <span>
                                   {isApproved
                                     ? 'Update Task Link'
-                                    : 'Submit Task for Verification'}
+                                    : 'Submit Task Link'}
                                 </span>
                               </>
                             )}
@@ -1359,8 +1434,8 @@ export function StudentPortal({
 
                 <button
                   type="button"
-                  onClick={() => {
-                    downloadOfferLetterPdf(student, settings);
+                  onClick={async () => {
+                    await downloadOfferLetterPdf(student, settings);
                     onNotify('Offer Letter PDF downloaded.');
                   }}
                   className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold transition-opacity cursor-pointer shrink-0 shadow-sm"
@@ -1410,24 +1485,28 @@ export function StudentPortal({
                         <div className="font-bold text-[#0D1326]">
                           Complete All Required Tasks First ({approvedCount} / {totalCount} Approved)
                         </div>
-                        <p className="text-xs text-[#475569] mt-1">
-                          Submit and finish all {totalCount} internship tasks in the Tasks tab. Your internship will be marked completed automatically once all {totalCount} tasks are approved. Certificate processing remains optional after completion.
-                        </p>
+                        <div className="text-xs text-[#475569] mt-1">
+                          Submit and finish all {totalCount} internship tasks in the Tasks tab. Optional certificate processing (₹{settings.certificateFeeInr}) becomes available only once all {totalCount} required tasks are approved.
+                        </div>
                       </div>
                     </div>
-                  ) : paymentPaid && certificate ? (
+                  ) : (paymentPaid || student.certificateStatus === 'Issued') && certificate ? (
                     <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-5 flex flex-wrap items-center justify-between gap-4">
                       <div className="space-y-1">
                         <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-bold text-emerald-800">
                           <ShieldCheck className="w-4 h-4" />
-                          Payment Verified · Certificate Issued
+                          {certificate.status === 'REVOKED'
+                            ? 'Certificate Revoked by Administration'
+                            : 'Verified · Certificate Issued'}
                         </div>
                         <div className="text-sm font-bold text-[#0D1326]">
                           Certificate ID:{' '}
-                          <span className="font-mono">{certificate.certificateId}</span>
+                          <span className="font-mono">
+                            {formatCertificateIdDisplay(certificate.certificateId)}
+                          </span>
                         </div>
                         <div className="text-xs text-emerald-800 font-mono">
-                          Payment Ref: {certificate.paymentId} · Issued: {certificate.issueDate}
+                          Ref: {certificate.paymentId || 'ADMIN_ISSUED'} · Issued: {certificate.issueDate}
                           {typeof certificate.downloadCount === 'number'
                             ? ` · Downloads: ${certificate.downloadCount}`
                             : ''}
@@ -1435,9 +1514,9 @@ export function StudentPortal({
                       </div>
                       <button
                         type="button"
-                        disabled={downloadingPdf}
+                        disabled={downloadingPdf || certificate.status === 'REVOKED'}
                         onClick={handleDownloadCertificate}
-                        className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 text-white text-sm font-semibold cursor-pointer shadow-md border border-[#C9A23F]/50"
+                        className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer shadow-md border border-[#C9A23F]/50"
                       >
                         {downloadingPdf ? (
                           <Loader2 className="w-4 h-4 animate-spin text-[#E2BE5B]" />
@@ -1458,7 +1537,7 @@ export function StudentPortal({
                           You have completed your internship without purchasing a certificate.
                         </h3>
                         <p className="text-xs sm:text-sm text-[#475569]">
-                          Your internship completion status is recorded. If you ever want an official QR-verifiable certificate (₹{settings.certificateFeeInr} processing fee), you can request it below.
+                          Note: Certificate processing is optional. If you wish to receive your completion certificate after successfully finishing the internship, a small administrative processing fee of ₹{settings.certificateFeeInr} will apply.
                         </p>
                       </div>
                       <button
@@ -1474,20 +1553,16 @@ export function StudentPortal({
                   ) : (
                     <div className="rounded-2xl border-2 border-[#C9A23F] bg-white p-6 shadow-sm space-y-4">
                       <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="space-y-1.5">
+                        <div className="space-y-2">
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             All {totalCount} Tasks Approved
                           </span>
                           <h3 className="font-display text-lg sm:text-xl font-bold text-[#0B1F44]">
-                            Your internship has been successfully completed! Would you like to receive your official completion certificate?
+                            Optional Internship Completion Certificate
                           </h3>
-                          <p className="text-xs sm:text-sm text-[#475569]">
-                            Certificate processing fee:{' '}
-                            <strong className="text-[#0B1F44] tabular-nums">
-                              ₹{settings.certificateFeeInr}
-                            </strong>{' '}
-                            · Gateway: <strong>Razorpay</strong> · Includes A4 QR-verified PDF download.
+                          <p className="text-xs sm:text-sm text-[#334155] leading-relaxed rounded-xl border border-[#E2D3AA] bg-[#FDF8EC] px-4 py-3">
+                            Note: Certificate processing is optional. If you wish to receive your completion certificate after successfully finishing the internship, a small administrative processing fee of ₹{settings.certificateFeeInr} will apply.
                           </p>
                         </div>
                       </div>
@@ -1521,91 +1596,39 @@ export function StudentPortal({
                   )}
                 </div>
 
-                {/* Visual Certificate Preview */}
-                <div data-tour="tour-portal-cert-download" className="relative rounded-2xl border-2 border-[#C9A23F] p-1 bg-white shadow-xl overflow-hidden text-center">
-                  <div className="rounded-xl border border-[#C9A23F]/50 p-6 sm:p-10 bg-white relative">
-                    {/* Top-Right and Bottom-Left Decorative Geometric Triangles */}
-                    <div className="absolute top-0 right-0 w-24 h-24 overflow-hidden pointer-events-none">
-                      <div className="absolute top-0 right-0 w-0 h-0 border-t-[50px] border-t-[#9A144A] border-l-[50px] border-l-transparent" />
-                      <div className="absolute top-0 right-0 w-0 h-0 border-t-[60px] border-t-[#C9A23F] border-l-[60px] border-l-transparent -z-10" />
-                    </div>
-                    <div className="absolute bottom-0 left-0 w-24 h-24 overflow-hidden pointer-events-none">
-                      <div className="absolute bottom-0 left-0 w-0 h-0 border-b-[50px] border-b-[#9A144A] border-r-[50px] border-r-transparent" />
-                      <div className="absolute bottom-0 left-0 w-0 h-0 border-b-[60px] border-b-[#C9A23F] border-r-[60px] border-r-transparent -z-10" />
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-                      <div className="text-left flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-[#0B1F44] flex items-center justify-center text-white font-bold text-sm">
-                          C
-                        </div>
-                        <div>
-                          <div className="font-display font-black text-xs sm:text-sm tracking-wider text-[#0B1F44]">
-                            CODEX
-                          </div>
-                          <div className="text-[9px] font-bold text-[#9A144A]">
-                            SOLUTIONS AND TECHNOLOGIES
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right text-[10px] text-[#64748B]">
-                        <span className="font-bold text-[#0B1F44]">MSME REGISTERED</span>
-                        <div>{CODEX_ENTERPRISE.udyamNumber}</div>
-                      </div>
-                    </div>
-
-                    <div
-                      className="text-3xl sm:text-4xl tracking-[0.16em] text-[#9A144A] mt-2 font-bold font-serif"
-                    >
-                      CERTIFICATE
-                    </div>
-                    <div className="text-[11px] font-mono tracking-[0.22em] text-[#0B1F44] font-semibold mt-1">
-                      OF INTERNSHIP COMPLETION
-                    </div>
-                    <div className="w-24 h-0.5 bg-[#C9A23F] mx-auto my-3" />
-
-                    <p className="text-xs text-[#64748B] mt-4">
-                      This certificate is proudly awarded to
-                    </p>
-                    <div
-                      className="text-2xl sm:text-3xl font-bold text-[#0B1F44] my-2 font-serif uppercase tracking-wide"
-                    >
-                      {student.fullName}
-                    </div>
-
-                    <p className="text-xs sm:text-sm text-[#334155] max-w-xl mx-auto leading-relaxed mt-3">
-                      for successfully completing the 1-Month <strong>{student.internshipDomain}</strong> Internship at Codex Solutions and Technologies from {student.internshipStartDate} to {student.internshipEndDate}.
-                    </p>
-                    <p className="text-xs text-[#64748B] max-w-lg mx-auto mt-2 italic">
-                      During this internship, the candidate successfully completed the assigned tasks and demonstrated dedication, technical knowledge, practical skills and a commitment to learning.
-                    </p>
-
-                    <div className="mt-8 pt-4 border-t border-[#E2E8F0] flex flex-wrap justify-between items-end gap-4 text-left text-xs font-mono text-[#475569] tabular-nums">
-                      <div>
-                        <div className="inline-flex items-center gap-1.5 text-[#0B1F44] font-semibold">
-                          <QrCode className="w-4 h-4 text-[#9A144A]" />
-                          ID:{' '}
-                          <span className="font-bold text-[#9A144A]">
-                            {certificate?.certificateId || 'CDX/CERT/2026/000001 (Issued on approval)'}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-[#64748B]">
-                          Student Code: {student.studentCode} · {student.college}
-                        </div>
-                      </div>
-                      <div className="sm:text-right">
-                        <div className="text-sm font-serif italic font-bold text-[#0B1F44]">
-                          Tharun G.
-                        </div>
-                        <strong className="text-[11px] text-[#0B1F44] block">
-                          {settings.signatoryName || CODEX_ENTERPRISE.signatory}
-                        </strong>
-                        <div className="text-[10px] text-[#64748B]">
-                          {settings.signatoryTitle || CODEX_ENTERPRISE.signatoryTitle} · CODEX
-                        </div>
-                      </div>
-                    </div>
+                {/* Responsive Certificate Preview Matching Uploaded Blank Certificate Template */}
+                <div data-tour="tour-portal-cert-download" className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-mono uppercase tracking-wider font-bold text-[#0B1F44]">
+                      {certificate
+                        ? 'Official Issued Internship Certificate'
+                        : 'Live Certificate Preview (Official ID Assigned Upon Verification)'}
+                    </span>
+                    {certificate && certificate.status !== 'REVOKED' && (
+                      <a
+                        href={`/verify.html?id=${encodeURIComponent(
+                          formatCertificateIdDisplay(certificate.certificateId)
+                        )}`}
+                        className="inline-flex items-center gap-1 font-mono font-semibold text-[#9A144A] hover:underline"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Open Public Verification Page
+                      </a>
+                    )}
                   </div>
+                  <CertificatePreview
+                    studentName={certificate?.studentName || student.fullName}
+                    studentCode={certificate?.studentCode || student.studentCode}
+                    internshipDomain={
+                      certificate?.internshipDomain || student.internshipDomain
+                    }
+                    startDate={certificate?.startDate || student.internshipStartDate}
+                    endDate={certificate?.endDate || student.internshipEndDate}
+                    issueDate={certificate?.issueDate || undefined}
+                    certificateId={certificate?.certificateId}
+                    college={certificate?.college || student.college}
+                    isPreviewDraft={!certificate}
+                  />
                 </div>
 
                 {payments.length > 0 && (
@@ -1939,6 +1962,81 @@ export function StudentPortal({
           )}
         </main>
       </div>
+
+      {/* Post-Completion Optional Certificate Payment Popup (Strictly Gated on All 5 Tasks Approved) */}
+      {showCertOfferModal && internshipCompleted && !paymentPaid && (
+        <div
+          className="fixed inset-0 z-50 bg-[#07142B]/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="post-completion-cert-title"
+        >
+          <div className="codex-modal-enter bg-white border border-[#C9A23F]/45 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden my-6">
+            <div className="bg-gradient-to-r from-[#07142B] via-[#0B1F44] to-[#132D5E] px-6 py-5 text-white flex items-start justify-between gap-4 border-b-2 border-[#C9A23F]">
+              <div className="flex items-start gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-[#C9A23F]/15 border border-[#C9A23F]/60 text-[#E2BE5B] flex items-center justify-center shrink-0">
+                  <Award className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#E2BE5B] font-semibold mb-1">
+                    INTERNSHIP COMPLETED · ALL {totalCount} TASKS APPROVED
+                  </div>
+                  <h2
+                    id="post-completion-cert-title"
+                    className="font-display text-lg sm:text-xl font-bold tracking-tight text-white leading-snug"
+                  >
+                    Optional Completion Certificate
+                  </h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCertOfferModal(false)}
+                aria-label="Close optional certificate popup"
+                className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer shrink-0"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-6 sm:p-7 space-y-5 bg-white">
+              <div className="rounded-xl border border-[#E2D3AA] bg-[#FDF8EC] px-4 py-4 text-sm text-[#0B1F44] leading-relaxed font-medium">
+                Note: Certificate processing is optional. If you wish to receive your completion certificate after successfully finishing the internship, a small administrative processing fee of{' '}
+                <strong className="font-extrabold tabular-nums">
+                  ₹{settings.certificateFeeInr}
+                </strong>{' '}
+                will apply.
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <button
+                  type="button"
+                  disabled={paying}
+                  onClick={() => {
+                    setShowCertOfferModal(false);
+                    handlePayNow();
+                  }}
+                  className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 text-white border border-[#C9A23F]/60 text-xs sm:text-sm font-bold shadow-md transition-opacity cursor-pointer"
+                >
+                  <CreditCard className="w-4 h-4 text-[#E2BE5B]" />
+                  Pay ₹{settings.certificateFeeInr} &amp; Get Certificate
+                </button>
+                <button
+                  type="button"
+                  disabled={updatingPref || paying}
+                  onClick={async () => {
+                    setShowCertOfferModal(false);
+                    await handleSetCertificatePreference('free_only');
+                  }}
+                  className="flex-1 py-3 px-4 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#475569] text-xs sm:text-sm font-semibold transition-colors cursor-pointer text-center"
+                >
+                  Maybe Later
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

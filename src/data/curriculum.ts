@@ -18,6 +18,13 @@ export const CODEX_ENTERPRISE = {
   defaultCertificateFeeInr: 100,
 } as const;
 
+export const BRAND_ASSETS = {
+  certificateTemplate: '/assets/certificate-template.png',
+  msmeOfficial: '/assets/msme-official.png',
+  startupTn:
+    '/assets/aistudio/WhatsApp_Image_2026-12-06_at_4.35.24_PM_c7d46809.jpeg',
+} as const;
+
 export interface ServiceOffering {
   number: string;
   title: string;
@@ -210,6 +217,37 @@ export const TRACK_MODULES: Record<string, ModuleBlueprint[]> = {
         'Ship a complete Java application with clean modular structure and submit your project link.',
     },
   ],
+  'UI/UX Design': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — User Research & Information Architecture',
+      description:
+        'Conduct user persona mapping, task flows, and site architecture diagrams for a digital product.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Wireframing & Design System Foundations',
+      description:
+        'Create low- and mid-fidelity wireframes with consistent typography, color tokens, and spacing scales.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Interactive High-Fidelity Prototype',
+      description:
+        'Design responsive interactive prototypes in Figma covering core user journeys and accessibility states.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Usability Testing & Case Study Delivery',
+      description:
+        'Synthesize usability test feedback, refine the interface, and submit your published portfolio case study link.',
+    },
+  ],
   'AI & Machine Learning': [
     PREREQUISITE_MODULE,
     {
@@ -340,24 +378,201 @@ export function getModulesForDomain(domain: InternshipDomain): ModuleBlueprint[]
 
 const DOMAIN_CERT_WORDING: Record<string, string> = {
   'Full Stack Web Development':
-    'for successfully completing the Full Stack Web Development Virtual Internship at Codex Solutions and Technologies, designing responsive frontend interfaces, RESTful backend APIs, and database-driven web applications.',
+    'Successfully completed an internship in Full Stack Development, demonstrating practical knowledge of frontend technologies, backend development, database integration and application deployment.',
+  'Full Stack Development':
+    'Successfully completed an internship in Full Stack Development, demonstrating practical knowledge of frontend technologies, backend development, database integration and application deployment.',
   'Web Development':
-    'for successfully completing the Web Development Virtual Internship at Codex Solutions and Technologies, building accessible, responsive interfaces, interactive client experiences, and production-ready web deployments.',
+    'Successfully completed an internship in Web Development, demonstrating practical knowledge of HTML, CSS, JavaScript, responsive web design, frontend development and website deployment.',
   'Python Programming':
-    'for successfully completing the Python Programming Virtual Internship at Codex Solutions and Technologies, implementing modular object-oriented software, data handling utilities, and database-integrated Python applications.',
+    'Successfully completed an internship in Python Development, demonstrating practical knowledge of Python programming, problem-solving, application development and software implementation.',
+  'Python Development':
+    'Successfully completed an internship in Python Development, demonstrating practical knowledge of Python programming, problem-solving, application development and software implementation.',
   'Java Development':
-    'for successfully completing the Java Development Virtual Internship at Codex Solutions and Technologies, building structured object-oriented systems, collections-driven logic, and JDBC database integrations.',
+    'Successfully completed an internship in Java Development, demonstrating practical knowledge of Java programming, object-oriented concepts, application development and programming fundamentals.',
+  'UI/UX Design':
+    'Successfully completed an internship in UI/UX Design, demonstrating practical knowledge of user interface design, user experience principles, wireframing, prototyping and design tools.',
   'AI & Machine Learning':
-    'for successfully completing the AI & Machine Learning Virtual Internship at Codex Solutions and Technologies, executing data preprocessing pipelines, supervised predictive modeling, neural workflows, and inference deployments.',
+    'Successfully completed an internship in Artificial Intelligence and Machine Learning, demonstrating practical knowledge of AI concepts, machine learning fundamentals, data processing and model development.',
+  'Artificial Intelligence & Machine Learning':
+    'Successfully completed an internship in Artificial Intelligence and Machine Learning, demonstrating practical knowledge of AI concepts, machine learning fundamentals, data processing and model development.',
   'Data Science':
-    'for successfully completing the Data Science Virtual Internship at Codex Solutions and Technologies, conducting exploratory data analysis, statistical modeling, SQL pipelines, and interactive analytics dashboards.',
+    'Successfully completed an internship in Data Science, demonstrating practical knowledge of data analysis, data visualization, Python libraries and analytical problem-solving.',
   'Digital Marketing':
-    'for successfully completing the Digital Marketing Virtual Internship at Codex Solutions and Technologies, executing audience research, technical SEO audits, campaign planning, and conversion analytics.',
+    'Successfully completed an internship in Digital Marketing, demonstrating practical knowledge of audience research, technical SEO audits, multi-channel campaign planning and conversion analytics.',
 };
 
 export function getCertificateDomainWording(domain: string): string {
-  if (DOMAIN_CERT_WORDING[domain]) {
-    return DOMAIN_CERT_WORDING[domain];
+  const clean = (domain || '').trim();
+  if (DOMAIN_CERT_WORDING[clean]) {
+    return DOMAIN_CERT_WORDING[clean];
   }
-  return `for successfully completing the ${domain} Virtual Internship at Codex Solutions and Technologies, delivering structured weekly practical assignments and capstone project milestones with technical discipline.`;
+  const lower = clean.toLowerCase();
+  if (lower.includes('full stack')) {
+    return DOMAIN_CERT_WORDING['Full Stack Development'];
+  }
+  if (lower.includes('web')) {
+    return DOMAIN_CERT_WORDING['Web Development'];
+  }
+  if (lower.includes('python')) {
+    return DOMAIN_CERT_WORDING['Python Development'];
+  }
+  if (lower.includes('java')) {
+    return DOMAIN_CERT_WORDING['Java Development'];
+  }
+  if (lower.includes('ui/ux') || lower.includes('ui ux') || lower.includes('design')) {
+    return DOMAIN_CERT_WORDING['UI/UX Design'];
+  }
+  if (lower.includes('machine learning') || lower.includes('artificial intelligence') || lower.includes('ai')) {
+    return DOMAIN_CERT_WORDING['AI & Machine Learning'];
+  }
+  if (lower.includes('data science') || lower.includes('data analytics')) {
+    return DOMAIN_CERT_WORDING['Data Science'];
+  }
+  if (lower.includes('marketing')) {
+    return DOMAIN_CERT_WORDING['Digital Marketing'];
+  }
+  return `Successfully completed an internship in ${clean || 'Software Technology'}, demonstrating practical knowledge of core engineering concepts, structured project implementation, problem-solving and professional software delivery.`;
 }
+
+export function normalizeCertificateId(rawId?: string | null): string {
+  const cleaned = (rawId || '').trim().replace(/\s+/g, '');
+  if (!cleaned) return '';
+  const upper = cleaned.toUpperCase();
+  if (/^CODEX[-_]INT[-_]/i.test(upper)) {
+    return upper.replace(/_/g, '-');
+  }
+  if (/^CDX[\/_-]CERT[\/_-]/i.test(upper)) {
+    return upper
+      .replace(/^CDX[\/_-]CERT[\/_-]/i, 'CDX/CERT/')
+      .replace(/_/g, '/');
+  }
+  return upper;
+}
+
+export function formatCertificateIdDisplay(rawId?: string | null): string {
+  const normalized = normalizeCertificateId(rawId);
+  return normalized || 'PENDING-ISSUANCE';
+}
+
+/**
+ * Safely parses YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY, Date, or Firestore Timestamp objects
+ * without falling into the US MM/DD/YYYY Date() parsing trap that produced 265-day / 38-week bugs.
+ */
+export function parseInternshipDate(
+  input?: string | Date | { toDate?: () => Date; seconds?: number } | null
+): Date | null {
+  if (!input) return null;
+  if (input instanceof Date) {
+    if (Number.isNaN(input.getTime())) return null;
+    return new Date(Date.UTC(input.getFullYear(), input.getMonth(), input.getDate()));
+  }
+  if (typeof input === 'object') {
+    if (typeof input.toDate === 'function') {
+      const dt = input.toDate();
+      if (!Number.isNaN(dt.getTime())) {
+        return new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()));
+      }
+    }
+    if (typeof input.seconds === 'number') {
+      const dt = new Date(input.seconds * 1000);
+      if (!Number.isNaN(dt.getTime())) {
+        return new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate()));
+      }
+    }
+    return null;
+  }
+
+  const trimmed = String(input).trim();
+  if (!trimmed) return null;
+
+  // ISO format: YYYY-MM-DD (optionally with time)
+  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]);
+    const day = Number(isoMatch[3]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return new Date(Date.UTC(year, month - 1, day));
+    }
+  }
+
+  // Indian / GB format: DD/MM/YYYY or DD-MM-YYYY
+  const dmyMatch = trimmed.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (dmyMatch) {
+    const day = Number(dmyMatch[1]);
+    const month = Number(dmyMatch[2]);
+    const year = Number(dmyMatch[3]);
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return new Date(Date.UTC(year, month - 1, day));
+    }
+  }
+
+  const fallback = new Date(trimmed);
+  if (!Number.isNaN(fallback.getTime())) {
+    return new Date(
+      Date.UTC(fallback.getUTCFullYear(), fallback.getUTCMonth(), fallback.getUTCDate())
+    );
+  }
+  return null;
+}
+
+export function formatUtcDateIso(date: Date): string {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(date.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function formatInternshipDateDisplay(
+  input?: string | Date | { toDate?: () => Date; seconds?: number } | null
+): string {
+  const parsed = parseInternshipDate(input);
+  if (!parsed) {
+    const now = new Date();
+    const d = String(now.getDate()).padStart(2, '0');
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const y = now.getFullYear();
+    return `${d}/${m}/${y}`;
+  }
+  const d = String(parsed.getUTCDate()).padStart(2, '0');
+  const m = String(parsed.getUTCMonth() + 1).padStart(2, '0');
+  const y = parsed.getUTCFullYear();
+  return `${d}/${m}/${y}`;
+}
+
+/**
+ * Computes the authoritative inclusive 30-day (1 Month) internship period:
+ * endDate = startDate + 29 days (inclusive Day 1 through Day 30 = exactly 30 days).
+ */
+export function computeInclusive30DayPeriod(
+  startInput?: string | Date | { toDate?: () => Date; seconds?: number } | null
+): {
+  startIso: string;
+  endIso: string;
+  startDisplay: string;
+  endDisplay: string;
+  durationLabel: string;
+} {
+  const parsedStart =
+    parseInternshipDate(startInput) ||
+    (() => {
+      const now = new Date();
+      return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+    })();
+  const endUtc = new Date(parsedStart.getTime() + 29 * 24 * 60 * 60 * 1000);
+  return {
+    startIso: formatUtcDateIso(parsedStart),
+    endIso: formatUtcDateIso(endUtc),
+    startDisplay: formatInternshipDateDisplay(parsedStart),
+    endDisplay: formatInternshipDateDisplay(endUtc),
+    durationLabel: '30 Days (1 Month)',
+  };
+}
+
+export function calculateInternshipDurationLabel(
+  _startDate?: string | null,
+  _endDate?: string | null
+): string {
+  return '30 Days (1 Month)';
+}
+

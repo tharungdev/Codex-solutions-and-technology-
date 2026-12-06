@@ -3,6 +3,7 @@ export const INTERNSHIP_DOMAINS = [
   'Web Development',
   'Python Programming',
   'Java Development',
+  'UI/UX Design',
   'AI & Machine Learning',
   'Data Science',
   'Digital Marketing',

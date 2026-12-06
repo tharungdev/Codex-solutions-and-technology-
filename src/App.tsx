@@ -84,7 +84,12 @@ function AppShell() {
       if (verifyParam) {
         setInitialVerifyId(verifyParam.trim());
       }
-      if (pathname.startsWith('/verify-certificate') || verifyParam) {
+      if (
+        pathname.startsWith('/verify-certificate') ||
+        pathname === '/verify.html' ||
+        pathname === '/verify' ||
+        verifyParam
+      ) {
         setView('verify');
       }
     }

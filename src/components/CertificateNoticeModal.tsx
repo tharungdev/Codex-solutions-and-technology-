@@ -55,7 +55,7 @@ export function CertificateNoticeModal({
         {/* Clean White Corporate Body */}
         <div className="p-6 sm:p-7 space-y-5 bg-white">
           <div className="rounded-xl border border-[#E2D3AA] bg-[#FDF8EC] px-4 py-3.5 text-sm text-[#0B1F44] leading-relaxed">
-            &ldquo;Certificate processing is optional. If you wish to receive your completion certificate after successfully finishing the internship, a small administrative processing fee of{' '}
+            &ldquo;Note: Certificate processing is optional. If you wish to receive your completion certificate after successfully finishing the internship, a small administrative processing fee of{' '}
             <strong className="text-[#0B1F44] font-extrabold tabular-nums">
               ₹{certificateFeeInr}
             </strong>{' '}

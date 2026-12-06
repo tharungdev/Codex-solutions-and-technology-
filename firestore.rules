@@ -221,6 +221,19 @@ service cloud.firestore {
       && data.createdAt is timestamp;
     }
 
+    function isValidCounter(data) {
+      return data.keys().hasAll([
+        'currentNumber', 'count', 'year', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'currentNumber', 'count', 'year', 'updatedAt'
+      ])
+      && data.currentNumber is int && data.currentNumber >= 1 && data.currentNumber <= 10000000
+      && data.count is int && data.count == data.currentNumber
+      && data.year is int && data.year >= 2024 && data.year <= 2100
+      && data.updatedAt is timestamp;
+    }
+
     // -------------------------------------------------------------------------
     // Collection Rules
     // -------------------------------------------------------------------------
@@ -264,7 +277,8 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-            'accountStatus', 'internshipStatus', 'certificatePreference', 'updatedAt'
+            'accountStatus', 'internshipStatus', 'certificatePreference',
+            'certificateStatus', 'completionCertId', 'updatedAt'
           ])) ||
           (existing().accountStatus == 'active'
             && incoming().accountStatus == existing().accountStatus
@@ -292,6 +306,18 @@ service cloud.firestore {
             && (existing().paymentStatus == 'paid' || (incoming().paymentStatus == 'unlocked' && incoming().certificateStatus == 'Unlocked'))
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'internshipStatus', 'paymentStatus', 'certificateStatus', 'updatedAt'
+            ])) ||
+          (existing().accountStatus == 'active'
+            && existing().internshipStatus == 'completed'
+            && incoming().accountStatus == existing().accountStatus
+            && incoming().internshipStatus == 'completed'
+            && incoming().paymentStatus == 'paid'
+            && incoming().certificateStatus == 'Issued'
+            && isValidId(incoming().completionCertId)
+            && exists(/databases/$(database)/documents/certificates/$(incoming().completionCertId))
+            && get(/databases/$(database)/documents/certificates/$(incoming().completionCertId)).data.studentId == studentId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'certificatePreference', 'paymentStatus', 'certificateStatus', 'completionCertId', 'updatedAt'
             ])) ||
           (existing().accountStatus == 'active'
             && incoming().accountStatus == existing().accountStatus
@@ -333,9 +359,11 @@ service cloud.firestore {
             'status', 'approvalMode', 'adminFeedback', 'updatedAt'
           ])) ||
           (get(/databases/$(database)/documents/internshipStudents/$(existing().studentId)).data.accountStatus == 'active'
-            && incoming().submittedLink.size() >= 1
-            && incoming().status == 'approved'
-            && incoming().approvalMode == 'automatic_submission'
+            && incoming().submittedLink.size() >= 4
+            && (
+              (incoming().status == 'submitted' && incoming().approvalMode == 'pending') ||
+              (incoming().status == 'approved' && incoming().approvalMode == 'automatic_submission')
+            )
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'submittedLink', 'repositoryUrl', 'liveUrl', 'notes', 'status', 'approvalMode', 'adminFeedback', 'submittedAt', 'updatedAt'
             ]))
@@ -352,11 +380,26 @@ service cloud.firestore {
     match /certificates/{certificateId} {
       allow get: if isValidId(certificateId);
       allow list: if isAdmin();
-      allow create: if isAdmin()
-        && isValidId(certificateId)
+      allow create: if isValidId(certificateId)
         && isValidCertificate(incoming())
         && incoming().certificateId == certificateId
-        && incoming().issuedAt == request.time;
+        && incoming().issuedAt == request.time
+        && exists(/databases/$(database)/documents/internshipStudents/$(incoming().studentId))
+        && (
+          isAdmin() || (
+            incoming().status == 'VERIFIED'
+            && incoming().downloadCount == 0
+            && incoming().reissueCount == 0
+            && incoming().paymentId.matches('^pay_[A-Za-z0-9]{10,40}$')
+            && certificateId.matches('^CODEX-INT-[0-9]{4}-[A-Z0-9]{5,12}$')
+            && get(/databases/$(database)/documents/internshipStudents/$(incoming().studentId)).data.internshipStatus == 'completed'
+            && get(/databases/$(database)/documents/taskSubmissions/$(incoming().studentId + '_module_1')).data.status == 'approved'
+            && get(/databases/$(database)/documents/taskSubmissions/$(incoming().studentId + '_module_2')).data.status == 'approved'
+            && get(/databases/$(database)/documents/taskSubmissions/$(incoming().studentId + '_module_3')).data.status == 'approved'
+            && get(/databases/$(database)/documents/taskSubmissions/$(incoming().studentId + '_module_4')).data.status == 'approved'
+            && get(/databases/$(database)/documents/taskSubmissions/$(incoming().studentId + '_module_5')).data.status == 'approved'
+          )
+        );
       allow update: if isValidId(certificateId)
         && isValidCertificate(incoming())
         && incoming().certificateId == existing().certificateId
@@ -372,6 +415,26 @@ service cloud.firestore {
               'downloadCount', 'lastDownloadedAt'
             ]))
         );
+      allow delete: if false;
+    }
+
+    match /counters/{counterId} {
+      allow get: if isAdmin() && isValidId(counterId) && counterId == 'certificates';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(counterId)
+        && counterId == 'certificates'
+        && isValidCounter(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(counterId)
+        && counterId == 'certificates'
+        && isValidCounter(incoming())
+        && incoming().currentNumber == existing().currentNumber + 1
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'currentNumber', 'count', 'year', 'updatedAt'
+        ]);
       allow delete: if false;
     }
 

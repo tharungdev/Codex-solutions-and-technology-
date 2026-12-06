@@ -1,5 +1,11 @@
 import { Globe, Mail, MapPin, Phone } from 'lucide-react';
-import { CODEX_ENTERPRISE } from '../data/curriculum';
+import {
+  BRAND_ASSETS,
+  CODEX_ENTERPRISE,
+  computeInclusive30DayPeriod,
+  formatInternshipDateDisplay,
+  parseInternshipDate,
+} from '../data/curriculum';
 import type { InternshipStudent, WebsiteSettings } from '../types';
 
 interface OfferLetterPreviewProps {
@@ -7,49 +13,15 @@ interface OfferLetterPreviewProps {
   settings?: Partial<WebsiteSettings>;
 }
 
-function formatDateDisplay(input?: string | Date | null): string {
-  if (!input) {
-    const d = new Date();
-    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-  }
-  if (input instanceof Date) {
-    return `${String(input.getDate()).padStart(2, '0')}/${String(input.getMonth() + 1).padStart(2, '0')}/${input.getFullYear()}`;
-  }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(input)) {
-    const [y, m, d] = input.split('-');
-    return `${d}/${m}/${y}`;
-  }
-  const parsed = new Date(input);
-  if (!Number.isNaN(parsed.getTime())) {
-    return `${String(parsed.getDate()).padStart(2, '0')}/${String(parsed.getMonth() + 1).padStart(2, '0')}/${parsed.getFullYear()}`;
-  }
-  return input;
-}
-
-function parseTimestamp(
-  val?: { toDate?: () => Date; seconds?: number } | string | null
-): Date {
-  if (!val) return new Date();
-  if (typeof val === 'string') {
-    const d = new Date(val);
-    return Number.isNaN(d.getTime()) ? new Date() : d;
-  }
-  if (typeof val.toDate === 'function') return val.toDate();
-  if (typeof val.seconds === 'number') return new Date(val.seconds * 1000);
-  return new Date();
-}
-
 export function OfferLetterPreview({
   student,
   settings,
 }: OfferLetterPreviewProps) {
-  const issued = parseTimestamp(student.createdAt);
-  const startDisp = student.internshipStartDate
-    ? formatDateDisplay(student.internshipStartDate)
-    : formatDateDisplay(issued);
-  const endDisp = student.internshipEndDate
-    ? formatDateDisplay(student.internshipEndDate)
-    : formatDateDisplay(new Date(issued.getTime() + 28 * 86400000));
+  const issued = parseInternshipDate(student.createdAt) || new Date();
+  const period = computeInclusive30DayPeriod(student.internshipStartDate || issued);
+  const startDisp = period.startDisplay;
+  const endDisp = period.endDisplay;
+  const issuedDisp = formatInternshipDateDisplay(issued);
   const cleanCode = student.studentCode.replace(/^COD-/i, '').toUpperCase();
   const internId = `CXS/INTERN/${cleanCode}`;
 
@@ -157,7 +129,7 @@ export function OfferLetterPreview({
             </div>
             <div>
               <strong className="text-[#0D1E44]">Date of Issue:</strong>{' '}
-              <span className="tabular-nums">{formatDateDisplay(issued)}</span>
+              <span className="tabular-nums">{issuedDisp}</span>
             </div>
           </div>
           <div className="sm:text-right max-w-xs leading-snug">
@@ -191,9 +163,9 @@ export function OfferLetterPreview({
 
           <p>
             This internship is a{' '}
-            <strong className="text-[#0D1E44]">1-Month Virtual Internship Program</strong> with an
+            <strong className="text-[#0D1E44]">30-Day (1-Month) Virtual Internship Program</strong> with an
             effective duration from <strong className="text-[#0D1E44]">{startDisp}</strong> to{' '}
-            <strong className="text-[#0D1E44]">{endDisp}</strong> (28-day program period). It is
+            <strong className="text-[#0D1E44]">{endDisp}</strong> ({period.durationLabel}). It is
             designed to provide practical industry exposure, hands-on project experience, and an
             opportunity to enhance your technical and professional skills through structured
             learning and real-world assignments.
@@ -255,11 +227,11 @@ export function OfferLetterPreview({
             </div>
           </div>
 
-          <div className="flex items-center gap-5 sm:gap-7">
+          <div className="flex flex-wrap items-center gap-4 sm:gap-5">
             {/* Circular Rubber Stamp SVG */}
             <svg
               viewBox="0 0 120 120"
-              className="w-24 h-24 shrink-0"
+              className="w-20 h-20 sm:w-24 sm:h-24 shrink-0"
               aria-label="Codex Solutions Official Stamp"
             >
               <defs>
@@ -330,32 +302,31 @@ export function OfferLetterPreview({
               </text>
             </svg>
 
-            <div className="h-20 w-[1.5px] bg-[#EBA816]" />
+            <div className="hidden sm:block h-20 w-[1.5px] bg-[#EBA816]" />
 
-            {/* MSME Emblem */}
-            <div className="flex flex-col items-center text-center min-w-[118px]">
-              <svg
-                viewBox="0 0 64 56"
-                className="w-11 h-10 mb-0.5"
-                aria-label="MSME Registered Emblem"
-              >
-                <circle cx="22" cy="14" r="6" fill="#B8862A" />
-                <circle cx="42" cy="14" r="6" fill="#B8862A" />
-                <circle cx="32" cy="10" r="7.5" fill="#C99636" />
-                <rect x="20" y="16" width="24" height="19" rx="5" fill="#B8862A" />
-                <rect x="14" y="34" width="36" height="6" rx="2" fill="#D9AA44" />
-                <circle cx="32" cy="37" r="2.3" fill="#8C6218" />
-                <path d="M16,42 L48,42 L32,52 Z" fill="#B8862A" />
-              </svg>
-              <div className="text-xl font-black tracking-wide text-[#0D1E44] leading-none">
-                MSME
+            {/* Realistic Official MSME Emblem */}
+            <div className="flex flex-col items-center text-center bg-white rounded-lg px-2 py-1">
+              <img
+                src={BRAND_ASSETS.msmeOfficial}
+                alt="MSME — Micro, Small & Medium Enterprises Government of India"
+                className="h-16 sm:h-[70px] w-auto object-contain"
+              />
+              <div className="text-[8.5px] font-mono font-semibold text-[#475569] mt-0.5 tracking-tight">
+                {CODEX_ENTERPRISE.udyamNumber}
               </div>
-              <div className="w-full h-[1.5px] bg-[#0D1E44] my-1" />
-              <div className="text-[7px] font-bold tracking-wider text-[#0D1E44] uppercase">
-                MICRO, SMALL &amp; MEDIUM ENTERPRISES
-              </div>
-              <div className="text-[8px] font-medium text-[#334155]">
-                सूक्ष्म, लघु एवं मध्यम उद्यम
+            </div>
+
+            <div className="hidden sm:block h-20 w-[1.5px] bg-[#EBA816]" />
+
+            {/* Official StartupTN Logo (Government of Tamil Nadu) */}
+            <div className="flex flex-col items-center text-center bg-white rounded-lg px-2 py-1">
+              <img
+                src={BRAND_ASSETS.startupTn}
+                alt="StartupTN — Government of Tamil Nadu"
+                className="h-9 sm:h-10 w-auto max-w-[148px] object-contain"
+              />
+              <div className="text-[7.5px] font-mono font-semibold uppercase tracking-wider text-[#475569] mt-1.5">
+                Tamil Nadu Startup Ecosystem
               </div>
             </div>
           </div>

@@ -9,6 +9,7 @@ import {
   CreditCard,
   Download,
   ExternalLink,
+  Eye,
   HelpCircle,
   KeyRound,
   LayoutDashboard,
@@ -29,7 +30,10 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { CODEX_ENTERPRISE } from '../data/curriculum';
+import {
+  CODEX_ENTERPRISE,
+  formatCertificateIdDisplay,
+} from '../data/curriculum';
 import {
   adminFetchActivityLogs,
   adminFetchAllCertificates,
@@ -37,6 +41,7 @@ import {
   adminFetchAllStudents,
   adminFetchAllTasks,
   adminFetchAllTickets,
+  adminIssueCertificateForStudent,
   adminReissueCertificate,
   adminRespondToTicket,
   adminSaveWebsiteSettings,
@@ -64,6 +69,7 @@ import type {
   TaskSubmission,
   WebsiteSettings,
 } from '../types';
+import { CertificatePreview } from './CertificatePreview';
 import { downloadFromCertificateRecord } from '../utils/pdfGenerator';
 
 type AdminTab =
@@ -138,6 +144,13 @@ export function AdminDashboard() {
     Record<string, string>
   >({});
   const [certQuery, setCertQuery] = useState('');
+  const [certDomainFilter, setCertDomainFilter] = useState('');
+  const [previewModalData, setPreviewModalData] = useState<{
+    mode: 'draft' | 'issued';
+    student?: InternshipStudent;
+    certificate?: CertificateRecord;
+    allTasksApproved?: boolean;
+  } | null>(null);
   const [paymentFilter, setPaymentFilter] = useState('');
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -249,13 +262,38 @@ export function AdminDashboard() {
 
   const filteredCertificates = useMemo(() => {
     const q = certQuery.trim().toLowerCase();
-    if (!q) return certificates;
-    return certificates.filter((c) =>
-      [c.certificateId, c.studentName, c.studentCode, c.internshipDomain].some(
+    return certificates.filter((c) => {
+      if (certDomainFilter && c.internshipDomain !== certDomainFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return [c.certificateId, c.studentName, c.studentCode, c.internshipDomain].some(
         (v) => String(v || '').toLowerCase().includes(q)
-      )
-    );
-  }, [certificates, certQuery]);
+      );
+    });
+  }, [certificates, certQuery, certDomainFilter]);
+
+  const eligibleStudentsForCertificate = useMemo(() => {
+    const issuedStudentIds = new Set(certificates.map((c) => c.studentId));
+    return students
+      .filter((s) => {
+        if (s.completionCertId || issuedStudentIds.has(s.studentId)) return false;
+        if (certDomainFilter && s.internshipDomain !== certDomainFilter) return false;
+        const stuTasks = tasks.filter((t) => t.studentId === s.studentId);
+        const approvedCount = stuTasks.filter((t) => t.status === 'approved').length;
+        return s.internshipStatus === 'completed' || approvedCount >= 5;
+      })
+      .map((s) => {
+        const stuTasks = tasks.filter((t) => t.studentId === s.studentId);
+        const approvedCount = stuTasks.filter((t) => t.status === 'approved').length;
+        return {
+          student: s,
+          approvedCount,
+          totalCount: stuTasks.length || 5,
+          allTasksApproved: approvedCount >= 5,
+        };
+      });
+  }, [students, tasks, certificates, certDomainFilter]);
 
   const filteredPayments = useMemo(() => {
     if (!paymentFilter) return payments;
@@ -1397,16 +1435,155 @@ export function AdminDashboard() {
                     Search issued QR-verified certificates, inspect download counts, download A4 PDFs, reissue certificates, or revoke/restore credential validity.
                   </p>
                 </div>
-                <div className="relative">
-                  <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={certQuery}
-                    onChange={(e) => setCertQuery(e.target.value)}
-                    placeholder="Search Certificate ID or Student"
-                    className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#9A144A]"
-                  />
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={certQuery}
+                      onChange={(e) => setCertQuery(e.target.value)}
+                      placeholder="Search Certificate ID or Student"
+                      className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#9A144A]"
+                    />
+                  </div>
+                  <select
+                    value={certDomainFilter}
+                    onChange={(e) => setCertDomainFilter(e.target.value)}
+                    className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white"
+                  >
+                    <option value="">All Domains</option>
+                    {settingsForm.domains.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
                 </div>
+              </div>
+
+              {/* Eligible Completed Students Ready for Direct Issuance */}
+              <div className="rounded-xl border border-[#F3DCE7] bg-[#FDF7FA] p-4 sm:p-5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#0D1326]">
+                      Eligible Students Ready for Certificate Issuance ({eligibleStudentsForCertificate.length})
+                    </h3>
+                    <p className="text-xs text-[#64748B]">
+                      Review completed interns, preview their exact certificate before issuing, generate a unique sequential ID (<span className="font-mono">CODEX-INT-2026-XXXXX</span>), or reject eligibility.
+                    </p>
+                  </div>
+                </div>
+
+                {eligibleStudentsForCertificate.length === 0 ? (
+                  <p className="text-xs text-[#64748B]">
+                    No completed students are currently awaiting certificate issuance.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {eligibleStudentsForCertificate.map(
+                      ({ student: s, approvedCount, totalCount, allTasksApproved }) => (
+                        <div
+                          key={s.studentId}
+                          className="rounded-xl border border-[#ECE8F0] bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                        >
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-sm text-[#0D1326]">
+                                {s.fullName}
+                              </span>
+                              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#FDF2F6] text-[#9A144A]">
+                                {s.studentCode}
+                              </span>
+                              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                Tasks {approvedCount}/{totalCount}
+                              </span>
+                            </div>
+                            <div className="text-xs text-[#64748B] mt-0.5">
+                              {s.internshipDomain} · {s.college} · {s.internshipStartDate} → {s.internshipEndDate}
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewModalData({
+                                  mode: 'draft',
+                                  student: s,
+                                  allTasksApproved,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-slate-50 text-xs font-semibold text-[#0D1326] cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              Preview
+                            </button>
+                            <button
+                              type="button"
+                              disabled={
+                                busyId === `issue_${s.studentId}` ||
+                                !allTasksApproved ||
+                                s.internshipStatus !== 'completed'
+                              }
+                              onClick={async () => {
+                                setBusyId(`issue_${s.studentId}`);
+                                try {
+                                  const created =
+                                    await adminIssueCertificateForStudent(
+                                      s,
+                                      allTasksApproved
+                                    );
+                                  await loadAdminData();
+                                  notify(
+                                    `Issued certificate ${created.certificateId} to ${s.fullName}.`
+                                  );
+                                } catch (err) {
+                                  notify(
+                                    err instanceof Error
+                                      ? err.message
+                                      : 'Could not issue certificate.'
+                                  );
+                                } finally {
+                                  setBusyId(null);
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0B1F44] hover:bg-[#132D5E] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                            >
+                              {busyId === `issue_${s.studentId}` ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Award className="w-3.5 h-3.5 text-[#E2BE5B]" />
+                              )}
+                              Issue Certificate
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === `reject_${s.studentId}`}
+                              onClick={async () => {
+                                setBusyId(`reject_${s.studentId}`);
+                                try {
+                                  await adminSetStudentInternshipStatus(
+                                    s.studentId,
+                                    'active',
+                                    allTasksApproved
+                                  );
+                                  await loadAdminData();
+                                  notify(
+                                    `Certificate eligibility rejected; ${s.fullName} returned to active internship status.`
+                                  );
+                                } finally {
+                                  setBusyId(null);
+                                }
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    )}
+                  </div>
+                )}
               </div>
 
               {filteredCertificates.length === 0 ? (
@@ -1426,101 +1603,128 @@ export function AdminDashboard() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#ECE8F0]">
-                      {filteredCertificates.map((c) => (
-                        <tr key={c.certificateId}>
-                          <td className="py-3 pr-4 font-mono text-xs font-bold text-[#0D1326] tabular-nums">
-                            {c.certificateId?.replace(/^CDX[_-]CERT[_-]/i, 'CDX/CERT/').replace(/_/g, '/')}
-                          </td>
-                          <td className="py-3 pr-4">
-                            <div className="font-semibold text-[#0D1326]">
-                              {c.studentName}
-                            </div>
-                            <div className="text-xs text-[#64748B]">
-                              {c.internshipDomain} · {c.studentCode}
-                            </div>
-                          </td>
-                          <td className="py-3 pr-4 text-xs font-mono text-[#475569] tabular-nums">
-                            <div>Issued: {c.issueDate}</div>
-                            <div className="text-[11px] text-[#64748B]">
-                              Downloads: {c.downloadCount || 0} · Reissues:{' '}
-                              {c.reissueCount || 0}
-                            </div>
-                          </td>
-                          <td className="py-3 pr-4">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
-                                c.status === 'VERIFIED'
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : 'bg-rose-50 text-rose-700 border border-rose-200'
-                              }`}
-                            >
-                              {c.status}
-                            </span>
-                          </td>
-                          <td className="py-3">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  await downloadFromCertificateRecord(
-                                    c,
-                                    certBranding
-                                  );
-                                  notify(`Downloaded ${c.certificateId}.pdf`);
-                                }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#9A144A] text-white text-xs font-semibold hover:bg-[#C2185B] cursor-pointer"
+                      {filteredCertificates.map((c) => {
+                        const displayId = formatCertificateIdDisplay(
+                          c.certificateId
+                        );
+                        return (
+                          <tr key={c.certificateId}>
+                            <td className="py-3 pr-4 font-mono text-xs font-bold text-[#0D1326] tabular-nums">
+                              {displayId}
+                            </td>
+                            <td className="py-3 pr-4">
+                              <div className="font-semibold text-[#0D1326]">
+                                {c.studentName}
+                              </div>
+                              <div className="text-xs text-[#64748B]">
+                                {c.internshipDomain} · {c.studentCode}
+                              </div>
+                            </td>
+                            <td className="py-3 pr-4 text-xs font-mono text-[#475569] tabular-nums">
+                              <div>Issued: {c.issueDate}</div>
+                              <div className="text-[11px] text-[#64748B]">
+                                Downloads: {c.downloadCount || 0} · Reissues:{' '}
+                                {c.reissueCount || 0}
+                              </div>
+                            </td>
+                            <td className="py-3 pr-4">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                                  c.status === 'VERIFIED'
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : 'bg-rose-50 text-rose-700 border border-rose-200'
+                                }`}
                               >
-                                <Download className="w-3.5 h-3.5" />
-                                PDF
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busyId === `${c.certificateId}_reissue`}
-                                onClick={async () => {
-                                  setBusyId(`${c.certificateId}_reissue`);
-                                  try {
-                                    await adminReissueCertificate(c);
-                                    await loadAdminData();
-                                    notify(
-                                      `Certificate ${c.certificateId} reissued.`
-                                    );
-                                  } finally {
-                                    setBusyId(null);
+                                {c.status === 'VERIFIED' ? 'VALID' : 'REVOKED'}
+                              </span>
+                            </td>
+                            <td className="py-3">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPreviewModalData({
+                                      mode: 'issued',
+                                      certificate: c,
+                                    })
                                   }
-                                }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#F3DCE7] bg-[#FDF7FA] text-[#9A144A] text-xs font-semibold hover:bg-[#F9E4EE] cursor-pointer"
-                              >
-                                <RotateCcw className="w-3 h-3" />
-                                Reissue
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busyId === c.certificateId}
-                                onClick={async () => {
-                                  setBusyId(c.certificateId);
-                                  try {
-                                    const next =
-                                      c.status === 'VERIFIED'
-                                        ? 'REVOKED'
-                                        : 'VERIFIED';
-                                    await adminSetCertificateRecordStatus(
-                                      c.certificateId,
-                                      next
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-white hover:bg-slate-50 text-xs font-semibold text-[#0D1326] cursor-pointer"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  Preview
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await downloadFromCertificateRecord(
+                                      c,
+                                      certBranding
                                     );
-                                    await loadAdminData();
-                                    notify(`Certificate marked ${next}.`);
-                                  } finally {
-                                    setBusyId(null);
-                                  }
-                                }}
-                                className="px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0D1326] hover:bg-[#F8FAFC] cursor-pointer"
-                              >
-                                {c.status === 'VERIFIED' ? 'Revoke' : 'Restore'}
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
+                                    notify(`Downloaded ${displayId}.pdf`);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#9A144A] text-white text-xs font-semibold hover:bg-[#C2185B] cursor-pointer"
+                                >
+                                  <Download className="w-3.5 h-3.5" />
+                                  PDF
+                                </button>
+                                <a
+                                  href={`/verify.html?id=${encodeURIComponent(displayId)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#ECE8F0] bg-[#F8FAFC] text-[#0B1F44] text-xs font-semibold hover:bg-slate-100"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  Verify
+                                </a>
+                                <button
+                                  type="button"
+                                  disabled={busyId === `${c.certificateId}_reissue`}
+                                  onClick={async () => {
+                                    setBusyId(`${c.certificateId}_reissue`);
+                                    try {
+                                      await adminReissueCertificate(c);
+                                      await loadAdminData();
+                                      notify(
+                                        `Certificate ${displayId} reissued.`
+                                      );
+                                    } finally {
+                                      setBusyId(null);
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#F3DCE7] bg-[#FDF7FA] text-[#9A144A] text-xs font-semibold hover:bg-[#F9E4EE] cursor-pointer"
+                                >
+                                  <RotateCcw className="w-3 h-3" />
+                                  Reissue
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busyId === c.certificateId}
+                                  onClick={async () => {
+                                    setBusyId(c.certificateId);
+                                    try {
+                                      const next =
+                                        c.status === 'VERIFIED'
+                                          ? 'REVOKED'
+                                          : 'VERIFIED';
+                                      await adminSetCertificateRecordStatus(
+                                        c.certificateId,
+                                        next
+                                      );
+                                      await loadAdminData();
+                                      notify(`Certificate marked ${next}.`);
+                                    } finally {
+                                      setBusyId(null);
+                                    }
+                                  }}
+                                  className="px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0D1326] hover:bg-[#F8FAFC] cursor-pointer"
+                                >
+                                  {c.status === 'VERIFIED' ? 'Revoke' : 'Restore'}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -1901,6 +2105,145 @@ export function AdminDashboard() {
           )}
         </main>
       </div>
+
+      {previewModalData && (
+        <div
+          className="fixed inset-0 z-50 bg-[#0D101B]/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Certificate Preview Modal"
+        >
+          <div className="bg-white rounded-2xl border border-[#ECE8F0] shadow-2xl max-w-4xl w-full p-5 sm:p-6 space-y-4 my-auto">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-lg font-bold text-[#0D1326]">
+                  {previewModalData.mode === 'draft'
+                    ? 'Pre-Issuance Certificate Preview'
+                    : 'Issued Certificate Preview'}
+                </h3>
+                <p className="text-xs text-[#64748B]">
+                  {previewModalData.mode === 'draft'
+                    ? 'Verify student details, domain wording, dates, and branding before issuing a unique Firestore certificate ID.'
+                    : `Certificate ID: ${formatCertificateIdDisplay(
+                        previewModalData.certificate?.certificateId
+                      )}`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewModalData(null)}
+                className="p-2 rounded-lg border border-[#ECE8F0] hover:bg-slate-50 text-[#475569] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {previewModalData.mode === 'draft' && previewModalData.student ? (
+              <CertificatePreview
+                studentName={previewModalData.student.fullName}
+                studentCode={previewModalData.student.studentCode}
+                internshipDomain={previewModalData.student.internshipDomain}
+                startDate={previewModalData.student.internshipStartDate}
+                endDate={previewModalData.student.internshipEndDate}
+                certificateId="CODEX-INT-2026-PREVIEW"
+                college={previewModalData.student.college}
+                isPreviewDraft
+              />
+            ) : previewModalData.certificate ? (
+              <CertificatePreview
+                studentName={previewModalData.certificate.studentName}
+                studentCode={previewModalData.certificate.studentCode}
+                internshipDomain={previewModalData.certificate.internshipDomain}
+                startDate={previewModalData.certificate.startDate}
+                endDate={previewModalData.certificate.endDate}
+                issueDate={previewModalData.certificate.issueDate}
+                certificateId={previewModalData.certificate.certificateId}
+                college={previewModalData.certificate.college}
+              />
+            ) : null}
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[#ECE8F0]">
+              <button
+                type="button"
+                onClick={() => setPreviewModalData(null)}
+                className="px-4 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:bg-slate-50 cursor-pointer"
+              >
+                Close
+              </button>
+              {previewModalData.mode === 'draft' && previewModalData.student ? (
+                <button
+                  type="button"
+                  disabled={
+                    busyId === `issue_${previewModalData.student.studentId}` ||
+                    !previewModalData.allTasksApproved ||
+                    previewModalData.student.internshipStatus !== 'completed'
+                  }
+                  onClick={async () => {
+                    const s = previewModalData.student!;
+                    setBusyId(`issue_${s.studentId}`);
+                    try {
+                      const created = await adminIssueCertificateForStudent(
+                        s,
+                        Boolean(previewModalData.allTasksApproved)
+                      );
+                      await loadAdminData();
+                      setPreviewModalData({
+                        mode: 'issued',
+                        certificate: created,
+                      });
+                      notify(
+                        `Issued certificate ${created.certificateId} to ${s.fullName}.`
+                      );
+                    } catch (err) {
+                      notify(
+                        err instanceof Error
+                          ? err.message
+                          : 'Could not issue certificate.'
+                      );
+                    } finally {
+                      setBusyId(null);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0B1F44] hover:bg-[#132D5E] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                >
+                  <Award className="w-3.5 h-3.5 text-[#E2BE5B]" />
+                  Confirm &amp; Issue Certificate
+                </button>
+              ) : previewModalData.certificate ? (
+                <>
+                  <a
+                    href={`/verify.html?id=${encodeURIComponent(
+                      formatCertificateIdDisplay(
+                        previewModalData.certificate.certificateId
+                      )
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#CBD5E1] bg-white hover:bg-slate-50 text-xs font-semibold text-[#0B1F44]"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Open Verification Page
+                  </a>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await downloadFromCertificateRecord(
+                        previewModalData.certificate!,
+                        certBranding
+                      );
+                      notify('Certificate PDF downloaded.');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#9A144A] hover:bg-[#C2185B] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Download A4 PDF
+                  </button>
+                </>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      )}
 
       {toastMsg && (
         <div

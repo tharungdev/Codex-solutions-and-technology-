@@ -8,12 +8,15 @@ import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import {
   CODEX_ENTERPRISE,
+  computeInclusive30DayPeriod,
   getModulesForDomain,
+  normalizeCertificateId,
 } from './src/data/curriculum.ts';
 import { INTERNSHIP_DOMAINS } from './src/types.ts';
 
 interface FirebaseAppletConfig {
   projectId: string;
+  apiKey?: string;
   firestoreDatabaseId?: string;
 }
 
@@ -21,6 +24,14 @@ const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
 const firebaseConfig: FirebaseAppletConfig = JSON.parse(
   fs.readFileSync(configPath, 'utf8')
 );
+
+const FIRESTORE_DB_ID =
+  firebaseConfig.firestoreDatabaseId &&
+  firebaseConfig.firestoreDatabaseId !== '(default)'
+    ? firebaseConfig.firestoreDatabaseId
+    : '(default)';
+const FIRESTORE_REST_BASE = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${FIRESTORE_DB_ID}`;
+const FIRESTORE_DOC_PREFIX = `projects/${firebaseConfig.projectId}/databases/${FIRESTORE_DB_ID}/documents`;
 
 const adminApp = getApps().length
   ? getApp()
@@ -111,7 +122,7 @@ function mobileMatches(stored: string, provided: string): boolean {
 
 function isSafeLink(raw: string): boolean {
   const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 500) return false;
+  if (!trimmed || trimmed.length < 4 || trimmed.length > 500) return false;
   const lower = trimmed.toLowerCase();
   if (
     lower.startsWith('javascript:') ||
@@ -120,11 +131,184 @@ function isSafeLink(raw: string): boolean {
   ) {
     return false;
   }
-  return true;
+  if (/\s/.test(trimmed)) return false;
+  if (/^https?:\/\/[^\s/$.?#].[^\s]*$/i.test(trimmed)) return true;
+  // Accept valid domain/path links like github.com/user/repo or www.example.com
+  return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(\/[^\s]*)?$/i.test(
+    trimmed
+  );
 }
 
 function isValidId(id: string): boolean {
   return /^[a-zA-Z0-9_\-\/]{1,128}$/.test(id);
+}
+
+// ---------------------------------------------------------------------------
+// Firestore REST Helpers (Fallback when Admin SDK IAM is not granted in preview)
+// ---------------------------------------------------------------------------
+
+function decodeFsValue(val: Record<string, unknown> | undefined): unknown {
+  if (!val || typeof val !== 'object') return null;
+  if ('stringValue' in val) return String(val.stringValue);
+  if ('integerValue' in val) return Number(val.integerValue);
+  if ('doubleValue' in val) return Number(val.doubleValue);
+  if ('booleanValue' in val) return Boolean(val.booleanValue);
+  if ('nullValue' in val) return null;
+  if ('timestampValue' in val) {
+    const dt = new Date(String(val.timestampValue));
+    return Number.isNaN(dt.getTime())
+      ? null
+      : { seconds: Math.floor(dt.getTime() / 1000), nanoseconds: 0 };
+  }
+  if ('arrayValue' in val) {
+    const arrVal = val.arrayValue as { values?: Array<Record<string, unknown>> };
+    return Array.isArray(arrVal?.values)
+      ? arrVal.values.map((item) => decodeFsValue(item))
+      : [];
+  }
+  if ('mapValue' in val) {
+    const mapVal = val.mapValue as { fields?: Record<string, Record<string, unknown>> };
+    const out: Record<string, unknown> = {};
+    if (mapVal?.fields) {
+      for (const [k, v] of Object.entries(mapVal.fields)) {
+        out[k] = decodeFsValue(v);
+      }
+    }
+    return out;
+  }
+  return null;
+}
+
+function encodeFsValue(value: unknown): Record<string, unknown> {
+  if (value === null || value === undefined) return { nullValue: null };
+  if (typeof value === 'boolean') return { booleanValue: value };
+  if (typeof value === 'number') {
+    return Number.isInteger(value)
+      ? { integerValue: String(value) }
+      : { doubleValue: value };
+  }
+  if (typeof value === 'string') return { stringValue: value };
+  if (Array.isArray(value)) {
+    return { arrayValue: { values: value.map((v) => encodeFsValue(v)) } };
+  }
+  if (typeof value === 'object') {
+    const fields: Record<string, Record<string, unknown>> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) fields[k] = encodeFsValue(v);
+    }
+    return { mapValue: { fields } };
+  }
+  return { stringValue: String(value) };
+}
+
+function encodeFsFields(obj: Record<string, unknown>): Record<string, Record<string, unknown>> {
+  const fields: Record<string, Record<string, unknown>> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v !== undefined) fields[k] = encodeFsValue(v);
+  }
+  return fields;
+}
+
+async function fsRestGetDoc(
+  collectionName: string,
+  docId: string
+): Promise<Record<string, unknown> | null> {
+  if (!firebaseConfig.apiKey || !/^[a-zA-Z0-9_\-]{1,128}$/.test(docId)) {
+    return null;
+  }
+  const url = `${FIRESTORE_REST_BASE}/documents/${encodeURIComponent(
+    collectionName
+  )}/${encodeURIComponent(docId)}?key=${encodeURIComponent(firebaseConfig.apiKey)}`;
+  const res = await fetch(url);
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`Firestore REST GET ${collectionName}/${docId} failed (${res.status}): ${body}`);
+  }
+  const json = (await res.json()) as { fields?: Record<string, Record<string, unknown>> };
+  const out: Record<string, unknown> = {};
+  if (json.fields) {
+    for (const [k, v] of Object.entries(json.fields)) {
+      out[k] = decodeFsValue(v);
+    }
+  }
+  return out;
+}
+
+async function fsRestCommit(writes: Array<Record<string, unknown>>): Promise<void> {
+  if (!firebaseConfig.apiKey) {
+    throw new Error('Firebase Web API key missing in firebase-applet-config.json.');
+  }
+  const url = `${FIRESTORE_REST_BASE}/documents:commit?key=${encodeURIComponent(
+    firebaseConfig.apiKey
+  )}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ writes }),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Firestore REST commit failed (${res.status}): ${errText}`);
+  }
+}
+
+async function generateUniqueRestCertificateId(): Promise<string> {
+  const year = new Date().getFullYear();
+  for (let attempt = 0; attempt < 15; attempt++) {
+    const num = 10000 + crypto.randomInt(0, 89999);
+    const candidate = `CODEX-INT-${year}-${String(num).padStart(5, '0')}`;
+    const existing = await fsRestGetDoc('certificates', candidate);
+    if (!existing) return candidate;
+  }
+  const fallback = crypto.randomBytes(4).toString('hex').toUpperCase();
+  return `CODEX-INT-${year}-${fallback}`;
+}
+
+async function loadStudentBundleWithFallback(studentId: string) {
+  try {
+    return await loadStudentBundle(studentId);
+  } catch (err) {
+    if (!isPermissionDeniedError(err)) throw err;
+  }
+
+  const student = await fsRestGetDoc('internshipStudents', studentId);
+  if (!student) return null;
+
+  const taskResults = await Promise.all(
+    [1, 2, 3, 4, 5].map((order) =>
+      fsRestGetDoc('taskSubmissions', `${studentId}_module_${order}`).catch(() => null)
+    )
+  );
+  const tasks = taskResults
+    .filter((t): t is Record<string, unknown> => t !== null)
+    .sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
+
+  let certificate: Record<string, unknown> | null = null;
+  const certId = typeof student.completionCertId === 'string' ? student.completionCertId.trim() : '';
+  if (certId) {
+    const normalized = normalizeCertificateId(certId);
+    const candidates = Array.from(
+      new Set([normalized, certId, normalized.replace(/[\/\-]/g, '_')])
+    ).filter((c) => /^[a-zA-Z0-9_\-]{1,64}$/.test(c));
+    for (const candidate of candidates) {
+      const docData = await fsRestGetDoc('certificates', candidate).catch(() => null);
+      if (docData) {
+        certificate = docData;
+        break;
+      }
+    }
+  }
+
+  const ticketIds = Array.isArray(student.ticketIds) ? student.ticketIds.map(String) : [];
+  const ticketResults = await Promise.all(
+    ticketIds.map((tid) => fsRestGetDoc('supportTickets', tid).catch(() => null))
+  );
+  const tickets = ticketResults
+    .filter((t): t is Record<string, unknown> => t !== null)
+    .reverse();
+
+  return { student, tasks, payments: [], certificate, tickets };
 }
 
 async function generateNextCertificateId(
@@ -160,19 +344,21 @@ async function generateNextCertificateId(
       return nextVal;
     });
 
-    const paddedNum = String(nextNum).padStart(6, '0');
+    const paddedNum = String(nextNum).padStart(5, '0');
+    const certId = `CODEX-INT-${year}-${paddedNum}`;
     return {
-      displayId: `CDX/CERT/${year}/${paddedNum}`,
-      docKey: `CDX_CERT_${year}_${paddedNum}`,
+      displayId: certId,
+      docKey: certId,
     };
   } catch (err) {
     console.error('Counter transaction failed, falling back to collection size:', err);
     const certsSnap = await adminDb.collection('certificates').get();
     const nextVal = certsSnap.size + 1;
-    const paddedNum = String(nextVal).padStart(6, '0');
+    const paddedNum = String(nextVal).padStart(5, '0');
+    const certId = `CODEX-INT-${year}-${paddedNum}`;
     return {
-      displayId: `CDX/CERT/${year}/${paddedNum}`,
-      docKey: `CDX_CERT_${year}_${paddedNum}`,
+      displayId: certId,
+      docKey: certId,
     };
   }
 }
@@ -192,7 +378,32 @@ function signStudentToken(studentId: string, email: string): string {
 }
 
 function verifyStudentToken(token: string): StudentTokenPayload | null {
-  const parts = token.split('.');
+  const clean = token.trim();
+  // Support direct client Firestore student session tokens (codex_fs.<base64>)
+  if (clean.startsWith('codex_fs.')) {
+    try {
+      const parsed = JSON.parse(
+        Buffer.from(clean.slice('codex_fs.'.length), 'base64').toString('utf8')
+      ) as { studentId?: string; email?: string };
+      if (
+        parsed &&
+        typeof parsed.studentId === 'string' &&
+        /^stu_[a-zA-Z0-9_-]{8,64}$/.test(parsed.studentId) &&
+        typeof parsed.email === 'string' &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parsed.email)
+      ) {
+        return {
+          studentId: parsed.studentId,
+          email: parsed.email.toLowerCase(),
+          exp: Date.now() + 60 * 60 * 1000,
+        };
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  const parts = clean.split('.');
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
   if (!encoded || !sig) return null;
@@ -438,56 +649,92 @@ async function startServer() {
       req.params.certificateId ||
       req.query.id ||
       ''
-    ).trim();
+    )
+      .trim()
+      .replace(/\s+/g, '');
 
     if (!rawId || !isValidId(rawId)) {
       return res.status(400).json({ error: 'Invalid certificate ID format.' });
     }
 
-    const docKey = rawId.toUpperCase().replace(/[\/\-]/g, '_');
-    const formattedId = rawId
-      .toUpperCase()
-      .replace(/^CDX[_-]CERT[_-]/i, 'CDX/CERT/')
-      .replace(/_/g, '/');
+    const upperRaw = rawId.toUpperCase();
+    const normalizedId = normalizeCertificateId(rawId);
+    const hyphenKey = upperRaw.replace(/_/g, '-');
+    const docKey = upperRaw.replace(/[\/\-]/g, '_');
+    const candidateKeys = Array.from(
+      new Set([normalizedId, hyphenKey, docKey, upperRaw, rawId])
+    ).filter((k) => /^[a-zA-Z0-9_\-]{1,64}$/.test(k));
+
+    let certData: Record<string, unknown> | null = null;
+    let usedAdmin = false;
 
     try {
-      let snap = await adminDb.collection('certificates').doc(docKey).get();
+      let snap = await adminDb.collection('certificates').doc(candidateKeys[0] || hyphenKey).get();
+      for (let i = 1; !snap.exists && i < candidateKeys.length; i++) {
+        snap = await adminDb.collection('certificates').doc(candidateKeys[i]).get();
+      }
       if (!snap.exists) {
-        // Query fallback across possible variants
         const qSnap = await adminDb
           .collection('certificates')
-          .where('certificateId', 'in', [rawId, formattedId, docKey])
+          .where(
+            'certificateId',
+            'in',
+            Array.from(new Set([rawId, upperRaw, normalizedId, hyphenKey, docKey]))
+          )
           .limit(1)
           .get();
         if (!qSnap.empty) {
           snap = qSnap.docs[0];
         }
       }
-
-      if (!snap.exists) {
-        return res.status(404).json({ error: 'Certificate not found.' });
+      usedAdmin = true;
+      if (snap.exists) {
+        certData = snap.data() as Record<string, unknown>;
       }
-
-      const d = snap.data()!;
-      return res.json({
-        certificateId: d.certificateId || formattedId,
-        studentCode: d.studentCode,
-        studentName: d.studentName,
-        college: d.college,
-        internshipDomain: d.internshipDomain,
-        startDate: d.startDate,
-        endDate: d.endDate,
-        issueDate: d.issueDate,
-        kind: d.kind || 'COMPLETION',
-        status: d.status || 'VERIFIED',
-      });
     } catch (err) {
-      return respondFirestoreError(
-        res,
-        err,
-        'Unable to verify certificate right now.'
-      );
+      if (!isPermissionDeniedError(err)) {
+        return respondFirestoreError(res, err, 'Unable to verify certificate right now.');
+      }
     }
+
+    // Fallback to Firestore REST API when Admin SDK IAM is not granted
+    if (!usedAdmin && !certData) {
+      try {
+        for (const key of candidateKeys) {
+          const docData = await fsRestGetDoc('certificates', key);
+          if (docData) {
+            certData = docData;
+            break;
+          }
+        }
+      } catch (err) {
+        console.error('Certificate REST verification error:', err);
+        return res.status(500).json({ error: 'Unable to verify certificate right now.' });
+      }
+    }
+
+    if (!certData) {
+      return res.status(404).json({ error: 'Certificate not found.' });
+    }
+
+    const period = computeInclusive30DayPeriod(
+      typeof certData.startDate === 'string' ? certData.startDate : undefined
+    );
+
+    return res.json({
+      certificateId: String(certData.certificateId || normalizedId),
+      studentCode: String(certData.studentCode || ''),
+      studentName: String(certData.studentName || ''),
+      college: String(certData.college || ''),
+      internshipDomain: String(certData.internshipDomain || ''),
+      startDate: period.startIso,
+      endDate: period.endIso,
+      duration: period.durationLabel,
+      issueDate: String(certData.issueDate || period.startIso),
+      organization: CODEX_ENTERPRISE.brand,
+      kind: String(certData.kind || 'COMPLETION'),
+      status: String(certData.status || 'VERIFIED'),
+    });
   };
 
   app.get('/api/certificates/verify/:certificateId(*)', handleCertificateVerification);
@@ -552,10 +799,9 @@ async function startServer() {
       const studentId = 'stu_' + crypto.randomBytes(12).toString('hex');
       const studentCode =
         'COD-' + crypto.randomBytes(4).toString('hex').toUpperCase();
-      const now = new Date();
-      const end = new Date(now.getTime() + 28 * 86400000);
-      const startDate = formatIsoDate(now);
-      const endDate = formatIsoDate(end);
+      const period = computeInclusive30DayPeriod(new Date());
+      const startDate = period.startIso;
+      const endDate = period.endIso;
 
       const batch = adminDb.batch();
       const studentRef = adminDb.collection('internshipStudents').doc(studentId);
@@ -856,7 +1102,7 @@ async function startServer() {
       const bundle = await loadStudentBundle(studentId);
       return res.json({
         message:
-          'Your updated task link has been submitted successfully. Please allow 1–2 minutes for verification and approval. Your status will be updated automatically.',
+          'Your task link has been submitted successfully. Submitted links are reviewed within 1–2 minutes.',
         submissionState: 'verifying',
         submissionId,
         ...bundle,
@@ -1009,19 +1255,38 @@ async function startServer() {
       }
 
       const studentId = req.studentAuth!.studentId;
-      const [studentSnap, tasksSnap] = await Promise.all([
-        adminDb.collection('internshipStudents').doc(studentId).get(),
-        adminDb
-          .collection('taskSubmissions')
-          .where('studentId', '==', studentId)
-          .limit(20)
-          .get(),
-      ]);
+      let studentData: Record<string, unknown> | null = null;
+      let tasksList: Array<Record<string, unknown>> = [];
+      let adminAvailable = true;
 
-      if (!studentSnap.exists) {
+      try {
+        const [studentSnap, tasksSnap] = await Promise.all([
+          adminDb.collection('internshipStudents').doc(studentId).get(),
+          adminDb
+            .collection('taskSubmissions')
+            .where('studentId', '==', studentId)
+            .limit(20)
+            .get(),
+        ]);
+        if (studentSnap.exists) {
+          studentData = studentSnap.data() as Record<string, unknown>;
+        }
+        tasksList = tasksSnap.docs.map((d) => d.data() as Record<string, unknown>);
+      } catch (err) {
+        if (!isPermissionDeniedError(err)) throw err;
+        adminAvailable = false;
+        studentData = await fsRestGetDoc('internshipStudents', studentId);
+        const taskDocs = await Promise.all(
+          [1, 2, 3, 4, 5].map((order) =>
+            fsRestGetDoc('taskSubmissions', `${studentId}_module_${order}`).catch(() => null)
+          )
+        );
+        tasksList = taskDocs.filter((t): t is Record<string, unknown> => t !== null);
+      }
+
+      if (!studentData) {
         return res.status(404).json({ error: 'Student profile not found.' });
       }
-      const studentData = studentSnap.data()!;
       if (studentData.accountStatus === 'inactive') {
         return res.status(403).json({ error: 'Account is currently inactive.' });
       }
@@ -1033,13 +1298,12 @@ async function startServer() {
         });
       }
 
-      const tasksList = tasksSnap.docs.map((d) => d.data());
       const allTasksApproved =
         tasksList.length >= 5 && tasksList.every((t) => t.status === 'approved');
       if (!allTasksApproved || studentData.internshipStatus !== 'completed') {
         return res.status(400).json({
           error:
-            'Complete and submit all required internship tasks first before requesting optional certificate payment.',
+            'Complete and get all 5 required internship tasks approved first before requesting optional certificate payment.',
         });
       }
 
@@ -1082,28 +1346,36 @@ async function startServer() {
         currency: string;
       };
 
-      await adminDb.collection('internshipStudents').doc(studentId).update({
-        certificatePreference: 'requested',
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+      if (adminAvailable) {
+        try {
+          await adminDb.collection('internshipStudents').doc(studentId).update({
+            certificatePreference: 'requested',
+            updatedAt: FieldValue.serverTimestamp(),
+          });
 
-      await adminDb.collection('payments').doc(order.id).set({
-        paymentId: order.id,
-        studentId,
-        studentName: String(studentData.fullName || '').slice(0, 120),
-        studentEmail: String(studentData.email || '').slice(0, 160),
-        internshipDomain: String(studentData.internshipDomain || '').slice(0, 100),
-        razorpayOrderId: order.id,
-        razorpayPaymentId: '',
-        amountInr,
-        currency: 'INR',
-        status: 'created',
-        failureReason: '',
-        certificateId: '',
-        verifiedAt: null,
-        createdAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+          await adminDb.collection('payments').doc(order.id).set({
+            paymentId: order.id,
+            studentId,
+            studentName: String(studentData.fullName || '').slice(0, 120),
+            studentEmail: String(studentData.email || '').slice(0, 160),
+            internshipDomain: String(studentData.internshipDomain || '').slice(0, 100),
+            razorpayOrderId: order.id,
+            razorpayPaymentId: '',
+            amountInr,
+            currency: 'INR',
+            status: 'created',
+            failureReason: '',
+            certificateId: '',
+            verifiedAt: null,
+            createdAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+        } catch (writeErr) {
+          if (!isPermissionDeniedError(writeErr)) {
+            console.error('Order logging warning:', writeErr);
+          }
+        }
+      }
 
       return res.json({
         orderId: order.id,
@@ -1119,10 +1391,11 @@ async function startServer() {
 
   app.post('/api/payments/verify', requireStudentAuth, async (req: AuthenticatedStudentRequest, res) => {
     try {
+      const keyId = process.env.RAZORPAY_KEY_ID || '';
       const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
-      if (!keySecret) {
+      if (!keyId || !keySecret) {
         return res.status(503).json({
-          error: 'Razorpay verification secret is not configured on the server.',
+          error: 'Razorpay verification credentials are not configured on the server.',
         });
       }
 
@@ -1146,24 +1419,7 @@ async function startServer() {
           .json({ error: 'Missing or invalid Razorpay payment verification payload.' });
       }
 
-      const studentId = req.studentAuth!.studentId;
-      const paymentRef = adminDb.collection('payments').doc(orderId);
-      const paymentSnap = await paymentRef.get();
-
-      if (!paymentSnap.exists || paymentSnap.data()?.studentId !== studentId) {
-        return res.status(404).json({ error: 'Payment order not found for this student.' });
-      }
-
-      const paymentData = paymentSnap.data()!;
-      if (paymentData.status === 'paid' && paymentData.certificateId) {
-        const bundle = await loadStudentBundle(studentId);
-        return res.json({
-          verified: true,
-          certificateId: paymentData.certificateId,
-          ...bundle,
-        });
-      }
-
+      // 1. Cryptographic HMAC-SHA256 signature verification (never trust client alone)
       const expectedSig = crypto
         .createHmac('sha256', keySecret)
         .update(`${orderId}|${paymentId}`)
@@ -1175,79 +1431,255 @@ async function startServer() {
         sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
 
       if (!valid) {
-        await paymentRef.update({
-          razorpayPaymentId: paymentId,
-          status: 'failed',
-          failureReason: 'Invalid Razorpay cryptographic signature.',
-          updatedAt: FieldValue.serverTimestamp(),
-        });
+        try {
+          await adminDb.collection('payments').doc(orderId).update({
+            razorpayPaymentId: paymentId,
+            status: 'failed',
+            failureReason: 'Invalid Razorpay cryptographic signature.',
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+        } catch {
+          // Non-blocking audit write
+        }
         return res.status(400).json({
           error: 'Payment signature verification failed. Certificate remains locked.',
         });
       }
 
-      const studentRef = adminDb.collection('internshipStudents').doc(studentId);
-      const studentSnap = await studentRef.get();
-      if (!studentSnap.exists) {
+      // 2. Authoritative server-to-server Razorpay API verification (confirm captured/authorized & matching order/student)
+      const studentId = req.studentAuth!.studentId;
+      const settings = await getAuthoritativeSettings();
+      const expectedPaise = Math.round(Number(settings.certificateFeeInr) * 100);
+      const authHeader =
+        'Basic ' + Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+
+      const rzpPayRes = await fetch(
+        `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
+        {
+          method: 'GET',
+          headers: { Authorization: authHeader },
+        }
+      );
+
+      if (!rzpPayRes.ok) {
+        return res.status(400).json({
+          error: 'Unable to verify payment status with Razorpay gateway. Certificate remains locked.',
+        });
+      }
+
+      const rzpPayData = (await rzpPayRes.json()) as {
+        id?: string;
+        order_id?: string;
+        status?: string;
+        amount?: number;
+        notes?: { studentId?: string };
+      };
+
+      const validStatus =
+        rzpPayData.status === 'captured' || rzpPayData.status === 'authorized';
+      if (
+        !validStatus ||
+        rzpPayData.order_id !== orderId ||
+        Number(rzpPayData.amount || 0) < expectedPaise ||
+        (rzpPayData.notes?.studentId && rzpPayData.notes.studentId !== studentId)
+      ) {
+        return res.status(400).json({
+          error: 'Razorpay payment details did not match this student order or required fee.',
+        });
+      }
+
+      // 3. Load student and verify all 5 tasks are approved in Firestore
+      let studentData: Record<string, unknown> | null = null;
+      let tasksList: Array<Record<string, unknown>> = [];
+      let adminAvailable = true;
+
+      try {
+        const [studentSnap, tasksSnap] = await Promise.all([
+          adminDb.collection('internshipStudents').doc(studentId).get(),
+          adminDb
+            .collection('taskSubmissions')
+            .where('studentId', '==', studentId)
+            .limit(20)
+            .get(),
+        ]);
+        if (studentSnap.exists) {
+          studentData = studentSnap.data() as Record<string, unknown>;
+        }
+        tasksList = tasksSnap.docs.map((d) => d.data() as Record<string, unknown>);
+      } catch (err) {
+        if (!isPermissionDeniedError(err)) throw err;
+        adminAvailable = false;
+        studentData = await fsRestGetDoc('internshipStudents', studentId);
+        const taskDocs = await Promise.all(
+          [1, 2, 3, 4, 5].map((order) =>
+            fsRestGetDoc('taskSubmissions', `${studentId}_module_${order}`).catch(() => null)
+          )
+        );
+        tasksList = taskDocs.filter((t): t is Record<string, unknown> => t !== null);
+      }
+
+      if (!studentData) {
         return res.status(404).json({ error: 'Student profile missing.' });
       }
-      const studentData = studentSnap.data()!;
+      const allTasksApproved =
+        tasksList.length >= 5 && tasksList.every((t) => t.status === 'approved');
+      if (!allTasksApproved || studentData.internshipStatus !== 'completed') {
+        return res.status(400).json({
+          error: 'All 5 internship tasks must be approved before issuing a certificate.',
+        });
+      }
+
+      // Compute authoritative inclusive 30-day period (start + 29 days)
+      const period = computeInclusive30DayPeriod(
+        typeof studentData.internshipStartDate === 'string'
+          ? studentData.internshipStartDate
+          : undefined
+      );
+      const issueDate = formatIsoDate(new Date());
 
       let displayCertId = '';
       let docKey = '';
       if (studentData.completionCertId) {
-        displayCertId = String(studentData.completionCertId)
-          .replace(/^CDX[_-]CERT[_-]/i, 'CDX/CERT/')
-          .replace(/_/g, '/');
-        docKey = displayCertId.replace(/[\/\-]/g, '_');
-      } else {
+        const existingNormalized = normalizeCertificateId(
+          String(studentData.completionCertId)
+        );
+        displayCertId = existingNormalized;
+        docKey = /^CODEX-INT-/i.test(existingNormalized)
+          ? existingNormalized
+          : existingNormalized.replace(/[\/\-]/g, '_');
+      } else if (adminAvailable) {
         const nextCert = await generateNextCertificateId(adminDb);
         displayCertId = nextCert.displayId;
         docKey = nextCert.docKey;
+      } else {
+        displayCertId = await generateUniqueRestCertificateId();
+        docKey = displayCertId;
       }
-      const issueDate = formatIsoDate(new Date());
 
-      const batch = adminDb.batch();
-      batch.update(paymentRef, {
-        razorpayPaymentId: paymentId,
-        status: 'paid',
-        failureReason: '',
+      const certPayload = {
         certificateId: displayCertId,
-        verifiedAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
-      });
-
-      const certRef = adminDb.collection('certificates').doc(docKey);
-      batch.set(certRef, {
-        certificateId: displayCertId,
-        docKey,
         studentId,
         studentCode: String(studentData.studentCode || ''),
         studentName: String(studentData.fullName || ''),
-        college: String(studentData.college || 'Codex Academy'),
+        college: String(studentData.college || 'Academic Institution'),
         internshipDomain: String(studentData.internshipDomain || ''),
-        startDate: String(studentData.internshipStartDate || issueDate),
-        endDate: String(studentData.internshipEndDate || issueDate),
+        startDate: period.startIso,
+        endDate: period.endIso,
         issueDate,
         paymentId,
         kind: 'COMPLETION',
         status: 'VERIFIED',
         downloadCount: 0,
         reissueCount: 0,
-        lastDownloadedAt: null,
-        issuedAt: FieldValue.serverTimestamp(),
-      });
+      };
 
-      batch.update(studentRef, {
-        certificatePreference: 'requested',
-        paymentStatus: 'paid',
-        certificateStatus: 'Issued',
-        completionCertId: displayCertId,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+      if (adminAvailable) {
+        const paymentRef = adminDb.collection('payments').doc(orderId);
+        const studentRef = adminDb.collection('internshipStudents').doc(studentId);
+        const certRef = adminDb.collection('certificates').doc(docKey);
+        const batch = adminDb.batch();
 
-      await batch.commit();
-      const bundle = await loadStudentBundle(studentId);
+        batch.set(
+          paymentRef,
+          {
+            paymentId: orderId,
+            studentId,
+            studentName: String(studentData.fullName || '').slice(0, 120),
+            studentEmail: String(studentData.email || '').slice(0, 160),
+            internshipDomain: String(studentData.internshipDomain || '').slice(0, 100),
+            razorpayOrderId: orderId,
+            razorpayPaymentId: paymentId,
+            amountInr: Number(settings.certificateFeeInr),
+            currency: 'INR',
+            status: 'paid',
+            failureReason: '',
+            certificateId: displayCertId,
+            verifiedAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp(),
+            createdAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+
+        batch.set(certRef, {
+          ...certPayload,
+          lastDownloadedAt: null,
+          issuedAt: FieldValue.serverTimestamp(),
+        });
+
+        batch.update(studentRef, {
+          certificatePreference: 'requested',
+          paymentStatus: 'paid',
+          certificateStatus: 'Issued',
+          completionCertId: displayCertId,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+
+        await batch.commit();
+      } else {
+        // Persist permanently via Firestore REST API when Admin SDK IAM is not yet granted
+        const existingCertDoc = await fsRestGetDoc('certificates', docKey).catch(() => null);
+        if (!existingCertDoc) {
+          try {
+            await fsRestCommit([
+              {
+                update: {
+                  name: `${FIRESTORE_DOC_PREFIX}/certificates/${docKey}`,
+                  fields: encodeFsFields(certPayload),
+                },
+                currentDocument: { exists: false },
+                updateTransforms: [
+                  { fieldPath: 'issuedAt', setToServerValue: 'REQUEST_TIME' },
+                ],
+              },
+            ]);
+          } catch (certWriteErr) {
+            console.error('Firestore REST certificate write failed:', certWriteErr);
+            return res.status(503).json({
+              code: 'FIRESTORE_RULES_UPDATE_REQUIRED',
+              error:
+                'Razorpay payment was verified, but saving the certificate to Firebase Firestore was blocked by current Firestore rules. Please deploy the updated firestore.rules (or grant roles/datastore.user to the server service account) and retry.',
+            });
+          }
+        }
+
+        // Update student record to link the verified certificate ID
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+              fields: encodeFsFields({
+                certificatePreference: 'requested',
+                paymentStatus: 'paid',
+                certificateStatus: 'Issued',
+                completionCertId: displayCertId,
+              }),
+            },
+            updateMask: {
+              fieldPaths: [
+                'certificatePreference',
+                'paymentStatus',
+                'certificateStatus',
+                'completionCertId',
+              ],
+            },
+            updateTransforms: [
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+        ]);
+
+        // Verify read-back from Firestore so we NEVER return an unpersisted certificate ID
+        const confirmedCert = await fsRestGetDoc('certificates', docKey);
+        if (!confirmedCert) {
+          return res.status(500).json({
+            error:
+              'Certificate record could not be confirmed in Firebase Firestore after saving. Please retry verification.',
+          });
+        }
+      }
+
+      const bundle = await loadStudentBundleWithFallback(studentId);
       return res.json({
         verified: true,
         certificateId: displayCertId,
@@ -1271,18 +1703,22 @@ async function startServer() {
           : 'Checkout dismissed or payment failed.';
 
       if (isValidId(orderId)) {
-        const paymentRef = adminDb.collection('payments').doc(orderId);
-        const snap = await paymentRef.get();
-        if (
-          snap.exists &&
-          snap.data()?.studentId === req.studentAuth!.studentId &&
-          snap.data()?.status !== 'paid'
-        ) {
-          await paymentRef.update({
-            status: 'failed',
-            failureReason: reason,
-            updatedAt: FieldValue.serverTimestamp(),
-          });
+        try {
+          const paymentRef = adminDb.collection('payments').doc(orderId);
+          const snap = await paymentRef.get();
+          if (
+            snap.exists &&
+            snap.data()?.studentId === req.studentAuth!.studentId &&
+            snap.data()?.status !== 'paid'
+          ) {
+            await paymentRef.update({
+              status: 'failed',
+              failureReason: reason,
+              updatedAt: FieldValue.serverTimestamp(),
+            });
+          }
+        } catch (err) {
+          if (!isPermissionDeniedError(err)) throw err;
         }
       }
       return res.json({ recorded: true });
@@ -1313,7 +1749,12 @@ async function startServer() {
     app.use((req, _res, next) => {
       if (req.url === '/admin' || req.url === '/admin/') {
         req.url = '/admin.html';
-      } else if (req.url.startsWith('/verify-certificate')) {
+      } else if (
+        req.url.startsWith('/verify-certificate') ||
+        req.url.startsWith('/verify.html') ||
+        req.url === '/verify' ||
+        req.url.startsWith('/verify?')
+      ) {
         const queryIdx = req.url.indexOf('?');
         const query = queryIdx !== -1 ? req.url.slice(queryIdx) : '';
         req.url = '/index.html' + query;

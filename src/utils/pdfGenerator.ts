@@ -1,8 +1,13 @@
 import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
 import {
+  BRAND_ASSETS,
   CODEX_ENTERPRISE,
+  computeInclusive30DayPeriod,
+  formatCertificateIdDisplay,
+  formatInternshipDateDisplay,
   getCertificateDomainWording,
+  parseInternshipDate,
 } from '../data/curriculum';
 import type {
   CertificateRecord,
@@ -10,42 +15,128 @@ import type {
   WebsiteSettings,
 } from '../types';
 
-function formatDateDisplay(input?: string | Date | null): string {
-  if (!input) {
-    return formatDateGB(new Date());
-  }
-  if (input instanceof Date) {
-    return formatDateGB(input);
-  }
-  if (/^\d{4}-\d{2}-\d{2}$/.test(input)) {
-    const [y, m, d] = input.split('-');
-    return `${d}/${m}/${y}`;
-  }
-  const parsed = new Date(input);
-  if (!Number.isNaN(parsed.getTime())) {
-    return formatDateGB(parsed);
-  }
-  return input;
+interface LoadedImageAsset {
+  dataUrl: string;
+  format: 'PNG' | 'JPEG';
+  width: number;
+  height: number;
 }
 
-function formatDateGB(date: Date): string {
-  const d = String(date.getDate()).padStart(2, '0');
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const y = date.getFullYear();
-  return `${d}/${m}/${y}`;
+const imageAssetCache = new Map<string, LoadedImageAsset>();
+
+async function loadImageAsset(src: string): Promise<LoadedImageAsset | null> {
+  if (imageAssetCache.has(src)) {
+    return imageAssetCache.get(src)!;
+  }
+  if (typeof window === 'undefined' || typeof Image === 'undefined') {
+    return null;
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx || !canvas.width || !canvas.height) {
+          resolve(null);
+          return;
+        }
+        ctx.drawImage(img, 0, 0);
+        const isJpeg = /\.jpe?g$/i.test(src);
+        const format: 'PNG' | 'JPEG' = isJpeg ? 'JPEG' : 'PNG';
+        const dataUrl = isJpeg
+          ? canvas.toDataURL('image/jpeg', 0.96)
+          : canvas.toDataURL('image/png');
+        const asset: LoadedImageAsset = {
+          dataUrl,
+          format,
+          width: canvas.width,
+          height: canvas.height,
+        };
+        imageAssetCache.set(src, asset);
+        resolve(asset);
+      } catch {
+        resolve(null);
+      }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+function toTitleCaseName(raw: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return 'Student Name';
+  if (trimmed === trimmed.toUpperCase() || trimmed === trimmed.toLowerCase()) {
+    return trimmed
+      .toLowerCase()
+      .split(/\s+/)
+      .map((part) =>
+        part.length > 0 ? part[0].toUpperCase() + part.slice(1) : ''
+      )
+      .join(' ');
+  }
+  return trimmed;
+}
+
+async function renderGoldCursiveNamePng(
+  rawName: string
+): Promise<{ dataUrl: string; width: number; height: number } | null> {
+  if (typeof document === 'undefined') return null;
+  try {
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+    const name = toTitleCaseName(rawName);
+    const canvas = document.createElement('canvas');
+    const W = 1800;
+    const H = 260;
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    let fontSize = 152;
+    ctx.font = `${fontSize}px "Great Vibes", "Playfair Display", Georgia, serif`;
+    while (fontSize > 74 && ctx.measureText(name).width > W - 120) {
+      fontSize -= 6;
+      ctx.font = `${fontSize}px "Great Vibes", "Playfair Display", Georgia, serif`;
+    }
+
+    const grad = ctx.createLinearGradient(0, 40, 0, H - 40);
+    grad.addColorStop(0, '#966510');
+    grad.addColorStop(0.45, '#D8A328');
+    grad.addColorStop(0.75, '#B58016');
+    grad.addColorStop(1, '#8A5B0B');
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = grad;
+    ctx.fillText(name, W / 2, H / 2 + 8);
+
+    return {
+      dataUrl: canvas.toDataURL('image/png'),
+      width: W,
+      height: H,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function formatDateDisplay(
+  input?: string | Date | { toDate?: () => Date; seconds?: number } | null
+): string {
+  return formatInternshipDateDisplay(input);
 }
 
 function parseTimestamp(
   val?: { toDate?: () => Date; seconds?: number } | string | null
 ): Date {
-  if (!val) return new Date();
-  if (typeof val === 'string') {
-    const d = new Date(val);
-    return Number.isNaN(d.getTime()) ? new Date() : d;
-  }
-  if (typeof val.toDate === 'function') return val.toDate();
-  if (typeof val.seconds === 'number') return new Date(val.seconds * 1000);
-  return new Date();
+  return parseInternshipDate(val) || new Date();
 }
 
 function richParagraph(
@@ -179,17 +270,14 @@ function drawContactCircleIcon(
 }
 
 function drawBlueHandwrittenSignature(doc: jsPDF, x: number, y: number): void {
-  // Royal blue fountain-pen style signature "Tharun G."
   doc.setDrawColor(30, 64, 175);
   doc.setLineCap('round');
   doc.setLineJoin('round');
 
-  // "T" horizontal top sweep + stem
   doc.setLineWidth(0.55);
   doc.lines([[10, -1.6, 17, -2.5, 22, -2.1]], x, y - 7.5);
   doc.lines([[-1.2, 3.2, -2.1, 7.2, -3.4, 10.2]], x + 10.2, y - 8.2);
 
-  // "harun" flowing cursive loop
   doc.setLineWidth(0.45);
   doc.lines(
     [
@@ -209,7 +297,6 @@ function drawBlueHandwrittenSignature(doc: jsPDF, x: number, y: number): void {
     y + 0.6
   );
 
-  // "G" capital + descending underline tail + dot
   doc.setLineWidth(0.55);
   doc.lines(
     [
@@ -237,20 +324,19 @@ function drawCodexOfferStamp(doc: jsPDF, cx: number, cy: number): void {
 
   doc.setDrawColor(...NAVY);
   doc.setLineWidth(0.6);
-  doc.circle(cx, cy, 15.8, 'S');
-  doc.setLineWidth(0.28);
-  doc.circle(cx, cy, 10.6, 'S');
+  doc.circle(cx, cy, 14.2, 'S');
+  doc.setLineWidth(0.26);
+  doc.circle(cx, cy, 9.6, 'S');
 
-  // Curved circular header text along top arc
   const ringText = 'SOLUTIONS AND TECHNOLOGIES';
-  const radius = 13.1;
+  const radius = 11.8;
   const startAngleDeg = 196;
   const endAngleDeg = -16;
   const stepDeg = (endAngleDeg - startAngleDeg) / (ringText.length - 1);
 
   doc.setTextColor(...NAVY);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(4.9);
+  doc.setFontSize(4.4);
 
   for (let i = 0; i < ringText.length; i++) {
     const ch = ringText[i];
@@ -266,123 +352,31 @@ function drawCodexOfferStamp(doc: jsPDF, cx: number, cy: number): void {
     });
   }
 
-  // Bottom star inside ring
-  doc.setFontSize(5.5);
-  doc.text('*', cx, cy + 13.7, { align: 'center', baseline: 'middle' });
+  doc.setFontSize(5.0);
+  doc.text('*', cx, cy + 12.2, { align: 'center', baseline: 'middle' });
 
-  // Center horizontal dividers + CODEX wordmark + location
   doc.setDrawColor(...NAVY);
-  doc.setLineWidth(0.22);
-  doc.line(cx - 9.2, cy - 3.6, cx + 9.2, cy - 3.6);
-  doc.line(cx - 9.2, cy + 3.4, cx + 9.2, cy + 3.4);
+  doc.setLineWidth(0.2);
+  doc.line(cx - 8.2, cy - 3.2, cx + 8.2, cy - 3.2);
+  doc.line(cx - 8.2, cy + 3.1, cx + 8.2, cy + 3.1);
 
-  drawCodexBrandWordmark(doc, cx - 7.8, cy + 0.8, 0.27);
+  drawCodexBrandWordmark(doc, cx - 7.0, cy + 0.7, 0.24);
 
   doc.setTextColor(...NAVY);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(4.4);
-  doc.text('Kanchipuram', cx, cy + 6.3, { align: 'center' });
+  doc.setFontSize(4.0);
+  doc.text('Kanchipuram', cx, cy + 5.7, { align: 'center' });
 }
 
-function drawMsmeLockup(doc: jsPDF, cx: number, cy: number): void {
-  const NAVY: [number, number, number] = [13, 30, 68];
-  const GOLD_DARK: [number, number, number] = [184, 134, 42];
-  const GOLD_LIGHT: [number, number, number] = [217, 170, 68];
-
-  // Ashoka Lion Capital vector silhouette
-  doc.setFillColor(...GOLD_DARK);
-  // Top crown domes (3 lions)
-  doc.circle(cx - 2.3, cy - 11.2, 1.35, 'F');
-  doc.circle(cx + 2.3, cy - 11.2, 1.35, 'F');
-  doc.circle(cx, cy - 12.2, 1.65, 'F');
-  // Torso pillar
-  doc.roundedRect(cx - 3.0, cy - 10.6, 6.0, 5.2, 1.2, 1.2, 'F');
-  // Pedestal abacus bar
-  doc.setFillColor(...GOLD_LIGHT);
-  doc.roundedRect(cx - 4.2, cy - 5.4, 8.4, 1.8, 0.5, 0.5, 'F');
-  doc.setFillColor(...GOLD_DARK);
-  doc.circle(cx, cy - 4.5, 0.65, 'F');
-  // Base bell pedestal
-  doc.triangle(cx - 4.4, cy - 2.1, cx + 4.4, cy - 2.1, cx, cy - 3.8, 'F');
-
-  // Bold MSME title
-  doc.setTextColor(...NAVY);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14.5);
-  doc.text('MSME', cx, cy + 3.5, { align: 'center' });
-
-  doc.setDrawColor(...NAVY);
-  doc.setLineWidth(0.35);
-  doc.line(cx - 17, cy + 5.1, cx + 17, cy + 5.1);
-
-  doc.setFontSize(4.35);
-  doc.text('MICRO, SMALL & MEDIUM ENTERPRISES', cx, cy + 7.4, {
-    align: 'center',
-  });
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(4.3);
-  doc.setTextColor(71, 85, 105);
-  doc.text(CODEX_ENTERPRISE.udyamNumber, cx, cy + 10.0, {
-    align: 'center',
-  });
-}
-
-function drawVectorStamp(doc: jsPDF, cx: number, cy: number): void {
-  const NAVY: [number, number, number] = [11, 31, 68];
-  const GOLD: [number, number, number] = [184, 138, 66];
-
-  doc.setDrawColor(...NAVY);
-  doc.setLineWidth(0.7);
-  doc.circle(cx, cy, 12.5, 'S');
-  doc.setLineWidth(0.25);
-  doc.circle(cx, cy, 10.6, 'S');
-  doc.setTextColor(...NAVY);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(4.6);
-  doc.text('CODEX SKILLS', cx, cy - 2.4, { align: 'center' });
-  doc.text('& TECHNOLOGIES', cx, cy + 0.8, { align: 'center' });
-  doc.setFontSize(3.9);
-  doc.setTextColor(...GOLD);
-  doc.text('KANCHIPURAM | MSME', cx, cy + 4.8, { align: 'center' });
-}
-
-function drawGoldSeal(doc: jsPDF, x: number, y: number): void {
-  const NAVY: [number, number, number] = [11, 31, 68];
-  const GOLD: [number, number, number] = [201, 162, 63];
-
-  doc.setFillColor(...GOLD);
-  for (let i = 0; i < 24; i++) {
-    const a = (i * Math.PI) / 12;
-    const b = a + Math.PI / 24;
-    doc.triangle(
-      x + Math.cos(a) * 13.5,
-      y + Math.sin(a) * 13.5,
-      x + Math.cos(b) * 10.5,
-      y + Math.sin(b) * 10.5,
-      x + Math.cos(a + Math.PI / 12) * 13.5,
-      y + Math.sin(a + Math.PI / 12) * 13.5,
-      'F'
-    );
-  }
-  doc.circle(x, y, 11, 'F');
-  doc.setFillColor(...NAVY);
-  doc.circle(x, y, 9.6, 'F');
-  doc.setDrawColor(...GOLD);
-  doc.setLineWidth(0.4);
-  doc.circle(x, y, 8, 'S');
-  doc.setTextColor(...GOLD);
-  doc.setFont('times', 'bold');
-  doc.setFontSize(15);
-  doc.text('C', x, y + 2.4, { align: 'center' });
-  doc.setFontSize(3.6);
-  doc.setFont('helvetica', 'bold');
-  doc.text('CODEX VERIFIED', x, y + 6.2, { align: 'center' });
-}
-
-export function downloadOfferLetterPdf(
+export async function downloadOfferLetterPdf(
   student: InternshipStudent,
   settings?: Partial<WebsiteSettings>
-): void {
+): Promise<void> {
+  const [msmeAsset, startupTnAsset] = await Promise.all([
+    loadImageAsset(BRAND_ASSETS.msmeOfficial),
+    loadImageAsset(BRAND_ASSETS.startupTn),
+  ]);
+
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const W = 210;
   const L = 12;
@@ -394,12 +388,10 @@ export function downloadOfferLetterPdf(
   const INK: [number, number, number] = [24, 32, 48];
 
   const issued = parseTimestamp(student.createdAt);
-  const startDisp = student.internshipStartDate
-    ? formatDateDisplay(student.internshipStartDate)
-    : formatDateGB(issued);
-  const endDisp = student.internshipEndDate
-    ? formatDateDisplay(student.internshipEndDate)
-    : formatDateGB(new Date(issued.getTime() + 28 * 86400000));
+  const period = computeInclusive30DayPeriod(student.internshipStartDate || issued);
+  const startDisp = period.startDisplay;
+  const endDisp = period.endDisplay;
+  const issuedDisp = formatDateDisplay(issued);
   const cleanCode = student.studentCode.replace(/^COD-/i, '').toUpperCase();
   const internId = `CXS/INTERN/${cleanCode}`;
 
@@ -479,7 +471,7 @@ export function downloadOfferLetterPdf(
   doc.setFont('helvetica', 'bold');
   doc.text('Date of Issue:', L, 56.8);
   doc.setFont('helvetica', 'normal');
-  doc.text(formatDateGB(issued), L + 22.5, 56.8);
+  doc.text(issuedDisp, L + 22.5, 56.8);
 
   doc.setTextColor(...NAVY);
   doc.setFont('helvetica', 'bold');
@@ -492,33 +484,36 @@ export function downloadOfferLetterPdf(
   const formattedRightAddr = companyAddress.includes('Gandhi Street,')
     ? companyAddress.replace('Gandhi Street, ', 'Gandhi Street,\n')
     : doc.splitTextToSize(companyAddress, 82);
-  doc.text(formattedRightAddr, R, 56.8, { align: 'right', lineHeightFactor: 1.28 });
+  doc.text(formattedRightAddr, R, 56.8, {
+    align: 'right',
+    lineHeightFactor: 1.28,
+  });
 
   // Main Title with Gold Underline
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(17.5);
   doc.setTextColor(...NAVY);
   const title = 'INTERNSHIP OFFER LETTER';
-  doc.text(title, W / 2, 77.5, { align: 'center' });
+  doc.text(title, W / 2, 76.0, { align: 'center' });
   const tw = doc.getTextWidth(title);
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.55);
-  doc.line(W / 2 - tw / 2, 80.5, W / 2 + tw / 2, 80.5);
+  doc.line(W / 2 - tw / 2, 79.0, W / 2 + tw / 2, 79.0);
 
   // Salutation
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10.2);
   doc.setTextColor(...INK);
-  doc.text('Dear ', L, 91.5);
+  doc.text('Dear ', L, 89.5);
   const dearW = doc.getTextWidth('Dear ');
   doc.setFont('helvetica', 'bold');
-  doc.text(`${student.fullName.toUpperCase()},`, L + dearW, 91.5);
+  doc.text(`${student.fullName.toUpperCase()},`, L + dearW, 89.5);
 
-  // Body Paragraphs Matching Executive Offer Letter Layout
-  doc.setFontSize(10.0);
-  let y = 102.0;
-  const para = (segs: Array<[string, boolean]>, gap = 4.2) => {
-    y = richParagraph(doc, segs, L, y, CW, 5.15);
+  // Body Paragraphs
+  doc.setFontSize(9.9);
+  let y = 99.5;
+  const para = (segs: Array<[string, boolean]>, gap = 4.0) => {
+    y = richParagraph(doc, segs, L, y, CW, 5.05);
     y += gap;
   };
 
@@ -535,13 +530,13 @@ export function downloadOfferLetterPdf(
 
   para([
     ['This internship is a ', false],
-    ['1-Month Virtual Internship Program', true],
+    ['30-Day (1-Month) Virtual Internship Program', true],
     [' with an effective duration from ', false],
     [startDisp, true],
     [' to ', false],
     [endDisp, true],
     [
-      ' (28-day program period). It is designed to provide practical industry exposure, hands-on project experience, and an opportunity to enhance your technical and professional skills through structured learning and real-world assignments.',
+      ` (${period.durationLabel}). It is designed to provide practical industry exposure, hands-on project experience, and an opportunity to enhance your technical and professional skills through structured learning and real-world assignments.`,
       false,
     ],
   ]);
@@ -570,39 +565,93 @@ export function downloadOfferLetterPdf(
     0
   );
 
-  // Signatory, Official Stamp & MSME Block
-  const sy = Math.max(222, Math.min(229, y + 16));
+  // Signatory, Official Stamp, Realistic MSME & StartupTN Accreditation Block
+  const sy = Math.max(216, Math.min(224, y + 12));
   doc.setTextColor(...NAVY);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
+  doc.setFontSize(9.4);
   doc.text('For Codex Solutions and Technologies,', L, sy);
 
-  drawBlueHandwrittenSignature(doc, L + 2.5, sy + 14.5);
+  drawBlueHandwrittenSignature(doc, L + 2.5, sy + 14.0);
 
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.55);
-  doc.line(L, sy + 20.5, L + 52, sy + 20.5);
+  doc.line(L, sy + 19.8, L + 52, sy + 19.8);
 
   doc.setTextColor(...NAVY);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.8);
-  doc.text(signatoryName.toUpperCase(), L, sy + 25.5);
+  doc.setFontSize(9.6);
+  doc.text(signatoryName.toUpperCase(), L, sy + 24.6);
 
   doc.setFont('helvetica', 'italic');
-  doc.setFontSize(8.5);
-  doc.text('Founder & Chief Executive Officer', L, sy + 30.0);
+  doc.setFontSize(8.3);
+  doc.text('Founder & Chief Executive Officer', L, sy + 29.0);
 
   doc.setTextColor(...AMBER_TEXT);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.6);
-  doc.text('AUTHORIZED SIGNATORY', L, sy + 34.8);
+  doc.setFontSize(7.4);
+  doc.text('AUTHORIZED SIGNATORY', L, sy + 33.6);
 
-  // Right Side Stamp + Vertical Gold Divider + MSME Emblem
-  drawCodexOfferStamp(doc, 126, sy + 20);
+  // Circular Codex Stamp
+  drawCodexOfferStamp(doc, 98, sy + 18.5);
+
+  // Vertical Gold Divider
   doc.setDrawColor(...GOLD);
-  doc.setLineWidth(0.45);
-  doc.line(148.5, sy + 7, 148.5, sy + 33);
-  drawMsmeLockup(doc, 175, sy + 22);
+  doc.setLineWidth(0.42);
+  doc.line(118.5, sy + 5.5, 118.5, sy + 32.0);
+
+  // Realistic MSME Official Emblem (exact natural aspect ratio)
+  if (msmeAsset) {
+    const msmeW = 26.5;
+    const msmeH = msmeW * (msmeAsset.height / msmeAsset.width);
+    doc.addImage(
+      msmeAsset.dataUrl,
+      msmeAsset.format,
+      123.5,
+      sy + 5.5,
+      msmeW,
+      msmeH
+    );
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.0);
+    doc.setTextColor(71, 85, 105);
+    doc.text(CODEX_ENTERPRISE.udyamNumber, 123.5 + msmeW / 2, sy + 5.5 + msmeH + 3.2, {
+      align: 'center',
+    });
+  } else {
+    doc.setTextColor(...NAVY);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(12);
+    doc.text('MSME', 136, sy + 18, { align: 'center' });
+    doc.setFontSize(5.2);
+    doc.text(CODEX_ENTERPRISE.udyamNumber, 136, sy + 23, { align: 'center' });
+  }
+
+  // Vertical Gold Divider between MSME & StartupTN
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(0.42);
+  doc.line(154.5, sy + 5.5, 154.5, sy + 32.0);
+
+  // StartupTN Official Logo (Government of Tamil Nadu, exact natural aspect ratio)
+  if (startupTnAsset) {
+    const stnW = 39.0;
+    const stnH = stnW * (startupTnAsset.height / startupTnAsset.width);
+    const stnY = sy + 18.5 - stnH / 2 - 1.5;
+    doc.addImage(
+      startupTnAsset.dataUrl,
+      startupTnAsset.format,
+      158.5,
+      stnY,
+      stnW,
+      stnH
+    );
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.0);
+    doc.setTextColor(71, 85, 105);
+    doc.text('TAMIL NADU STARTUP ECOSYSTEM', 158.5 + stnW / 2, stnY + stnH + 4.2, {
+      align: 'center',
+    });
+  }
 
   // Bottom Services Bar with Gold Separators
   const services = [
@@ -617,11 +666,13 @@ export function downloadOfferLetterPdf(
   const sep = '   |   ';
   const totalSvcW = services.reduce(
     (acc, item, idx) =>
-      acc + doc.getTextWidth(item) + (idx < services.length - 1 ? doc.getTextWidth(sep) : 0),
+      acc +
+      doc.getTextWidth(item) +
+      (idx < services.length - 1 ? doc.getTextWidth(sep) : 0),
     0
   );
   let sx = (W - totalSvcW) / 2;
-  const svcY = 279;
+  const svcY = 278.5;
 
   services.forEach((item, idx) => {
     doc.setTextColor(...NAVY);
@@ -671,26 +722,15 @@ export async function downloadCompletionCertificatePdf(
     : certIdOverride || input.completionCertId;
   const studentName = isCertInput ? input.studentName : input.fullName;
   const studentCode = input.studentCode;
-  const college = input.college || 'Academic Institution';
   const domain = input.internshipDomain;
-  const startDate = formatDateDisplay(
-    isCertInput ? input.startDate : input.internshipStartDate
-  );
-  const endDate = formatDateDisplay(
-    isCertInput ? input.endDate : input.internshipEndDate
-  );
+  const rawStart = isCertInput ? input.startDate : input.internshipStartDate;
+  const period = computeInclusive30DayPeriod(rawStart);
+  const startDate = period.startDisplay;
+  const endDate = period.endDisplay;
   const issueDate = formatDateDisplay(isCertInput ? input.issueDate : new Date());
-  const signatoryName =
-    (isCertInput && input.signatoryName) || CODEX_ENTERPRISE.signatory;
-  const signatoryTitle =
-    (isCertInput && input.signatoryTitle) || CODEX_ENTERPRISE.signatoryTitle;
-  const subtitle =
-    (isCertInput && input.certificateSubtitle) ||
-    'TECHNOLOGY   |   TRAINING   |   CAREERS';
-
-  const formattedCertId = (certId || 'CDX/CERT/2026/000001')
-    .replace(/^CDX[_-]CERT[_-]/i, 'CDX/CERT/')
-    .replace(/_/g, '/');
+  const durationLabel = period.durationLabel;
+  const formattedCertId = formatCertificateIdDisplay(certId);
+  const domainWording = getCertificateDomainWording(domain);
 
   const origin =
     isCertInput && input.verificationBaseUrl
@@ -699,241 +739,224 @@ export async function downloadCompletionCertificatePdf(
       ? window.location.origin
       : `https://${CODEX_ENTERPRISE.website}`;
 
-  const verifyUrl = `${origin}/verify-certificate?id=${encodeURIComponent(formattedCertId)}`;
-  let qrDataUrl = '';
-  try {
-    qrDataUrl = await QRCode.toDataURL(verifyUrl, {
-      margin: 1,
-      width: 240,
-      color: {
-        dark: '#0B1F44',
-        light: '#FFFFFF',
-      },
-    });
-  } catch {
-    qrDataUrl = '';
+  const verifyUrl = `${origin}/verify.html?id=${encodeURIComponent(formattedCertId)}`;
+
+  const [templateAsset, startupTnAsset, cursiveNamePng, qrDataUrl] =
+    await Promise.all([
+      loadImageAsset(BRAND_ASSETS.certificateTemplate),
+      loadImageAsset(BRAND_ASSETS.startupTn),
+      renderGoldCursiveNamePng(studentName),
+      QRCode.toDataURL(verifyUrl, {
+        margin: 1,
+        width: 360,
+        color: {
+          dark: '#0B2351',
+          light: '#FFFFFF',
+        },
+      }).catch(() => ''),
+    ]);
+
+  // Exact A4 Landscape (297mm x 210mm)
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const PAGE_W = 297;
+  const PAGE_H = 210;
+
+  // Clean white page
+  doc.setFillColor(255, 255, 255);
+  doc.rect(0, 0, PAGE_W, PAGE_H, 'F');
+
+  // Place the uploaded blank certificate template preserving exact aspect ratio (zero crop / zero distortion)
+  const tplW = PAGE_W;
+  const tplH = templateAsset
+    ? tplW * (templateAsset.height / templateAsset.width)
+    : 199.88;
+  const tplX = 0;
+  const tplY = (PAGE_H - tplH) / 2;
+
+  // Helper converting CertificatePreview 1020x686 coordinates to exact PDF mm inside the template box
+  const pxX = (px: number) => tplX + (px / 1020) * tplW;
+  const pxY = (px: number) => tplY + (px / 686) * tplH;
+  const pxW = (px: number) => (px / 1020) * tplW;
+  const pxH = (px: number) => (px / 686) * tplH;
+
+  if (templateAsset) {
+    doc.addImage(
+      templateAsset.dataUrl,
+      templateAsset.format,
+      tplX,
+      tplY,
+      tplW,
+      tplH
+    );
   }
 
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  const W = 297;
-  const H = 210;
-  const cx = W / 2;
-  const NAVY: [number, number, number] = [11, 31, 68];
-  const BURGUNDY: [number, number, number] = [154, 20, 74]; // #9A144A
-  const BURGUNDY_DARK: [number, number, number] = [139, 21, 56]; // #8B1538
-  const GOLD: [number, number, number] = [201, 162, 63]; // #C9A23F
-  const GOLD_DARK: [number, number, number] = [155, 116, 33];
-  const INK: [number, number, number] = [15, 23, 42];
-  const MUTED: [number, number, number] = [100, 116, 139];
+  const NAVY: [number, number, number] = [11, 35, 81];
+  const GOLD: [number, number, number] = [212, 160, 36];
+  const GOLD_DARK: [number, number, number] = [168, 118, 22];
+  const INK: [number, number, number] = [30, 41, 59];
+  const MUTED: [number, number, number] = [71, 85, 105];
 
-  // Clean White Background
-  doc.setFillColor(255, 255, 255);
-  doc.rect(0, 0, W, H, 'F');
-
-  // Top-Right Corner Modern Burgundy & Gold Geometric Accents
-  doc.setFillColor(...BURGUNDY);
-  doc.triangle(252, 0, 297, 0, 297, 45, 'F');
-  doc.setFillColor(...GOLD);
-  doc.triangle(247, 0, 252, 0, 297, 45, 'F');
-  doc.triangle(297, 45, 297, 50, 247, 0, 'F');
-  doc.setFillColor(255, 255, 255);
-  doc.triangle(264, 0, 297, 0, 297, 33, 'F');
-  doc.setFillColor(...BURGUNDY_DARK);
-  doc.triangle(276, 0, 297, 0, 297, 21, 'F');
-
-  // Bottom-Left Corner Modern Burgundy & Gold Geometric Accents
-  doc.setFillColor(...BURGUNDY);
-  doc.triangle(0, 165, 0, 210, 45, 210, 'F');
-  doc.setFillColor(...GOLD);
-  doc.triangle(0, 165, 0, 160, 50, 210, 'F');
-  doc.triangle(0, 165, 50, 210, 45, 210, 'F');
-  doc.setFillColor(255, 255, 255);
-  doc.triangle(0, 177, 0, 210, 33, 210, 'F');
-  doc.setFillColor(...BURGUNDY_DARK);
-  doc.triangle(0, 189, 0, 210, 21, 210, 'F');
-
-  // Thin Double-Line Gold Border
-  doc.setDrawColor(...GOLD);
-  doc.setLineWidth(0.65);
-  doc.rect(8, 8, W - 16, H - 16);
-  doc.setLineWidth(0.25);
-  doc.rect(10.5, 10.5, W - 21, H - 21);
-
-  // Top-Left: Company Logo and Branding
-  doc.setFillColor(...NAVY);
-  doc.roundedRect(17, 15, 11, 11, 2, 2, 'F');
-  doc.setTextColor(255, 255, 255);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
-  doc.text('C', 22.5, 22.8, { align: 'center' });
-
-  doc.setTextColor(...NAVY);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15);
-  doc.text('CODEX', 31, 21.5);
-
-  doc.setTextColor(...BURGUNDY);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.8);
-  doc.text('SOLUTIONS AND TECHNOLOGIES', 31, 25.8);
-
-  doc.setTextColor(...MUTED);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(5.2);
-  doc.text('TECHNOLOGY • TRAINING • CAREERS', 31, 29.5);
-
-  // Top-Right: MSME & Udyam Authorized Lockup
-  drawMsmeLockup(doc, 262, 22);
-
-  // Large Centered Heading: CERTIFICATE
-  doc.setTextColor(...BURGUNDY);
-  doc.setFont('times', 'bold');
-  doc.setFontSize(33);
-  doc.text('CERTIFICATE', cx, 48, { align: 'center' });
-
-  // Subtitle: OF INTERNSHIP COMPLETION
-  doc.setTextColor(...NAVY);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.8);
-  doc.text('OF INTERNSHIP COMPLETION', cx, 55, { align: 'center' });
-
-  // Gold Divider Under Subtitle
-  doc.setDrawColor(...GOLD);
-  doc.setLineWidth(0.4);
-  doc.line(cx - 32, 58.5, cx + 32, 58.5);
-
-  // Recipient Intro Line
-  doc.setTextColor(...MUTED);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10.2);
-  doc.text('This certificate is proudly awarded to', cx, 68, { align: 'center' });
-
-  // Student Full Name in Large Elegant Serif Typography
-  doc.setTextColor(...NAVY);
-  doc.setFont('times', 'bold');
-  doc.setFontSize(26);
-  doc.text(studentName.toUpperCase(), cx, 80, { align: 'center' });
-
-  // Underline under Student Name
-  doc.setDrawColor(...GOLD);
-  doc.setLineWidth(0.45);
-  doc.line(cx - 50, 83.5, cx + 50, 83.5);
-
-  // Certificate Description Paragraphs (Exact requested wording)
-  doc.setTextColor(...INK);
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9.8);
-
-  const para1 = `for successfully completing the 1-Month ${domain} Internship at Codex Solutions and Technologies from ${startDate} to ${endDate}.`;
-  const para2 = 'During this internship, the candidate successfully completed the assigned tasks and demonstrated dedication, technical knowledge, practical skills and a commitment to learning.';
-  const para3 = `We congratulate ${studentName} on this achievement and wish them continued success in their professional journey.`;
-
-  const lines1 = doc.splitTextToSize(para1, 218);
-  doc.text(lines1, cx, 91.5, { align: 'center', lineHeightFactor: 1.35 });
-
-  const lines2 = doc.splitTextToSize(para2, 218);
-  doc.text(lines2, cx, 100.5, { align: 'center', lineHeightFactor: 1.35 });
-
-  const lines3 = doc.splitTextToSize(para3, 218);
-  doc.text(lines3, cx, 109.5, { align: 'center', lineHeightFactor: 1.35 });
-
-  // College & Student Registration Metadata Strip
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.2);
-  doc.setTextColor(71, 85, 105);
-  doc.text(
-    `Registered Institution: ${college}   •   Student Code: ${studentCode}`,
-    cx,
-    120,
-    { align: 'center' }
-  );
-
-  // Bottom Section:
-  // 1. Authorized Digital Signature (Tharun G, Founder & CEO)
-  const sigX = 50;
-  drawBlueHandwrittenSignature(doc, sigX - 22, 141);
-  doc.setDrawColor(...GOLD);
-  doc.setLineWidth(0.45);
-  doc.line(sigX - 26, 149, sigX + 26, 149);
-
-  doc.setTextColor(...NAVY);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.text(signatoryName.toUpperCase(), sigX, 154, { align: 'center' });
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.8);
-  doc.setTextColor(...MUTED);
-  doc.text(signatoryTitle, sigX, 158.5, { align: 'center' });
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(6.8);
-  doc.setTextColor(...GOLD_DARK);
-  doc.text('AUTHORIZED SIGNATORY', sigX, 163, { align: 'center' });
-
-  // 2. Issue Date & Certificate ID Details
-  const detX = 94;
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.8);
-  doc.setTextColor(...NAVY);
-  doc.text('Date of issue :', detX, 143);
-  doc.setFont('helvetica', 'normal');
-  doc.text(issueDate, detX + 22, 143);
-
-  doc.setFont('helvetica', 'bold');
-  doc.text('Certificate ID :', detX, 149);
-  doc.setFont('courier', 'bold');
-  doc.setTextColor(...BURGUNDY);
-  doc.text(formattedCertId, detX + 22, 149);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...NAVY);
-  doc.text('Enterprise :', detX, 155);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...MUTED);
-  doc.text('CODEX SKILLS & TECHNOLOGIES', detX + 22, 155);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...NAVY);
-  doc.text('Udyam Reg. :', detX, 161);
-  doc.setFont('helvetica', 'normal');
-  doc.setTextColor(...MUTED);
-  doc.text(CODEX_ENTERPRISE.udyamNumber, detX + 22, 161);
-
-  // 3. Functional QR Code (links to /verify-certificate?id=...)
-  if (qrDataUrl) {
-    const qrX = 176;
-    const qrY = 136;
-    doc.setFillColor(255, 255, 255);
-    doc.rect(qrX - 1, qrY - 1, 26, 26, 'F');
+  // Top Header: Gold Divider + StartupTN Logo in the exact blank space between Meta Tech Provider & Gold Rosette
+  if (startupTnAsset) {
     doc.setDrawColor(...GOLD);
     doc.setLineWidth(0.35);
-    doc.rect(qrX - 1, qrY - 1, 26, 26, 'S');
-    doc.addImage(qrDataUrl, 'PNG', qrX, qrY, 24, 24);
+    doc.line(pxX(646), pxY(50), pxX(646), pxY(126));
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.8);
-    doc.setTextColor(...NAVY);
-    doc.text('SCAN TO VERIFY', qrX + 12, qrY + 28.5, { align: 'center' });
+    const maxBoxW = pxW(146);
+    const maxBoxH = pxH(42);
+    const ratio = startupTnAsset.width / startupTnAsset.height;
+    let drawW = maxBoxW;
+    let drawH = drawW / ratio;
+    if (drawH > maxBoxH) {
+      drawH = maxBoxH;
+      drawW = drawH * ratio;
+    }
+    const drawX = pxX(659) + (maxBoxW - drawW) / 2;
+    const drawY = pxY(65) + (maxBoxH - drawH) / 2;
+
+    doc.setFillColor(255, 255, 255);
+    doc.rect(drawX - 1, drawY - 1, drawW + 2, drawH + 2, 'F');
+    doc.addImage(
+      startupTnAsset.dataUrl,
+      startupTnAsset.format,
+      drawX,
+      drawY,
+      drawW,
+      drawH
+    );
   }
 
-  // 4. Official Company Stamp and Gold Seal
-  drawVectorStamp(doc, 224, 149);
-  drawGoldSeal(doc, 258, 149);
+  // Visual center of the gold frame (matches CertificatePreview left:112 + width:760 => center 492)
+  const centerX = pxX(492);
 
-  // 5. Very Bottom Office & Online Verification Footer
+  // 1. Top Center Heading: CERTIFICATE
+  doc.setTextColor(...NAVY);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(34);
+  doc.text('CERTIFICATE', centerX, pxY(192), {
+    align: 'center',
+    charSpace: 1.6,
+  });
+
+  // 2. Subtitle: OF INTERNSHIP with flanking gold lines
+  doc.setTextColor(...NAVY);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10.5);
+  doc.text('OF INTERNSHIP', centerX, pxY(219), {
+    align: 'center',
+    charSpace: 2.1,
+  });
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(0.38);
+  doc.line(centerX - 42, pxY(215.5), centerX - 24, pxY(215.5));
+  doc.line(centerX + 24, pxY(215.5), centerX + 42, pxY(215.5));
+
+  // 3. Intro Line
+  doc.setTextColor(...MUTED);
+  doc.setFont('times', 'italic');
+  doc.setFontSize(12);
+  doc.text('This certificate is proudly presented to', centerX, pxY(251), {
+    align: 'center',
+  });
+
+  // 4. Student Full Name in Large Elegant Gold Cursive Typography
+  if (cursiveNamePng) {
+    const nameBoxW = pxW(680);
+    const nameBoxH = nameBoxW * (cursiveNamePng.height / cursiveNamePng.width);
+    doc.addImage(
+      cursiveNamePng.dataUrl,
+      'PNG',
+      centerX - nameBoxW / 2,
+      pxY(256),
+      nameBoxW,
+      nameBoxH
+    );
+  } else {
+    doc.setTextColor(...GOLD_DARK);
+    doc.setFont('times', 'bolditalic');
+    doc.setFontSize(32);
+    doc.text(toTitleCaseName(studentName), centerX, pxY(306), {
+      align: 'center',
+    });
+  }
+
+  // Gold Flourish Underline under Name
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(0.45);
+  doc.line(centerX - 62, pxY(336), centerX + 62, pxY(336));
+  doc.setFillColor(...GOLD);
+  doc.circle(centerX, pxY(336), 0.9, 'F');
+
+  // 5. Domain-Specific Completion Description
+  doc.setTextColor(...INK);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10.8);
+  const descLines = doc.splitTextToSize(domainWording, pxW(655));
+  doc.text(descLines, centerX, pxY(362), {
+    align: 'center',
+    lineHeightFactor: 1.48,
+  });
+
+  // 6. Internship Duration & Dates Pill Strip
+  const metaY = pxY(442);
+  const metaText = `Duration: ${durationLabel}   •   Period: ${startDate} to ${endDate}   •   Issued: ${issueDate}`;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.8);
+  const metaW = Math.min(pxW(640), doc.getTextWidth(metaText) + 14);
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(212, 160, 36);
+  doc.setLineWidth(0.28);
+  doc.roundedRect(centerX - metaW / 2, metaY - 5.2, metaW, 8.2, 4, 4, 'FD');
+  doc.setTextColor(...NAVY);
+  doc.text(metaText, centerX, metaY, { align: 'center' });
+
+  // 7. Bottom-Left-Center QR Verification Box (Clear of Corner Ribbon & Circular Stamp)
+  const boxX = pxX(254);
+  const boxY = pxY(506);
+  const boxW = pxW(282);
+  const boxH = pxH(102);
+
+  doc.setFillColor(255, 255, 255);
+  doc.setDrawColor(212, 160, 36);
+  doc.setLineWidth(0.32);
+  doc.roundedRect(boxX, boxY, boxW, boxH, 2.2, 2.2, 'FD');
+
+  if (qrDataUrl) {
+    const qrSize = boxH - 4.4;
+    const qrX = boxX + 2.2;
+    const qrY = boxY + 2.2;
+    doc.setDrawColor(212, 160, 36);
+    doc.setLineWidth(0.2);
+    doc.rect(qrX - 0.5, qrY - 0.5, qrSize + 1, qrSize + 1, 'S');
+    doc.addImage(qrDataUrl, 'PNG', qrX, qrY, qrSize, qrSize);
+  }
+
+  const textX = boxX + (boxH - 4.4) + 5.2;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.4);
+  doc.setTextColor(...GOLD_DARK);
+  doc.text('VERIFIED CREDENTIAL', textX, boxY + 6.4);
+
+  doc.setFont('courier', 'bold');
+  doc.setFontSize(8.2);
+  doc.setTextColor(...NAVY);
+  doc.text(formattedCertId, textX, boxY + 11.6);
+
+  doc.setFont('courier', 'normal');
+  doc.setFontSize(7.2);
+  doc.setTextColor(...MUTED);
+  doc.text(`Intern ID: ${studentCode}`, textX, boxY + 16.6);
+  doc.text(`Issued: ${issueDate}`, textX, boxY + 21.2);
+
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6.5);
-  doc.setTextColor(148, 163, 184);
-  doc.text(
-    `CODEX SOLUTIONS AND TECHNOLOGIES • Registered Office: ${CODEX_ENTERPRISE.address} • Public Verification: ${origin}/verify-certificate?id=${formattedCertId}`,
-    cx,
-    196,
-    { align: 'center' }
-  );
+  doc.setTextColor(100, 116, 139);
+  doc.text('Scan QR to verify online', textX, boxY + 25.8);
 
-  const safeName = studentName.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
-  const fileCertId = formattedCertId.replace(/\//g, '_');
+  const safeName = studentName
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+  const fileCertId = formattedCertId.replace(/[\/\\]+/g, '_');
   doc.save(`Codex_Certificate_${safeName || studentCode}_${fileCertId}.pdf`);
 }
 

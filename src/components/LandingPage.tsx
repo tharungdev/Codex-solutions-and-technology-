@@ -18,8 +18,19 @@ import {
   Target,
   TrendingUp,
 } from 'lucide-react';
-import { CODEX_ENTERPRISE, getModulesForDomain } from '../data/curriculum';
+import {
+  BRAND_ASSETS,
+  CODEX_ENTERPRISE,
+  computeInclusive30DayPeriod,
+  formatCertificateIdDisplay,
+  formatInternshipDateDisplay,
+  getModulesForDomain,
+} from '../data/curriculum';
 import { verifyCertificateById } from '../firebase';
+import {
+  AcademicReachSection,
+  TechnologiesMarqueeSection,
+} from './BrandMarquees';
 import type {
   CertificatePreference,
   CertificateRecord,
@@ -302,14 +313,14 @@ export function LandingPage({
               <span className="text-[#F9A8D4] font-semibold">
                 {CODEX_ENTERPRISE.legalName}
               </span>
-              ). Gain practical project execution experience with instant Offer Letters, automatic task approval, and optional QR-verifiable A4 completion certificates.
+              ). Gain practical project execution experience over our 30-day (1-Month) virtual program with instant Offer Letters, 1–2 minute task link review, and optional QR-verifiable A4 completion certificates.
             </p>
 
             <div data-tour="tour-free-internship" className="grid sm:grid-cols-2 gap-x-6 gap-y-3 mb-8 text-sm text-slate-100">
               {[
                 '100% Free Internship Participation',
                 'Email & Mobile Student Login (No Passwords)',
-                'Automatic Task Approval on Link Submit',
+                'Task Link Review Within 1–2 Minutes',
                 'Optional QR-Verified A4 Certificate',
               ].map((item) => (
                 <div key={item} className="flex items-center gap-2.5">
@@ -347,6 +358,32 @@ export function LandingPage({
               >
                 Student Login
               </button>
+            </div>
+
+            {/* Official Government Recognition Strip: Realistic MSME & StartupTN */}
+            <div className="mt-7 inline-flex flex-wrap items-center gap-4 rounded-xl bg-white/95 border border-white/20 px-4 py-2.5 shadow-lg">
+              <div className="flex items-center gap-2.5 pr-3 border-r border-slate-200">
+                <img
+                  src={BRAND_ASSETS.msmeOfficial}
+                  alt="MSME — Micro, Small & Medium Enterprises Government of India"
+                  className="h-10 w-auto object-contain"
+                />
+                <div className="text-left leading-tight">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[#0D1326]">
+                    MSME Registered
+                  </div>
+                  <div className="text-[10px] font-mono font-semibold text-[#9A144A]">
+                    {CODEX_ENTERPRISE.udyamNumber}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center">
+                <img
+                  src={BRAND_ASSETS.startupTn}
+                  alt="StartupTN — Government of Tamil Nadu"
+                  className="h-7 sm:h-8 w-auto object-contain"
+                />
+              </div>
             </div>
           </div>
 
@@ -581,6 +618,10 @@ export function LandingPage({
         </div>
       </section>
 
+      {/* Academic Reach & Technologies Marquees */}
+      <AcademicReachSection />
+      <TechnologiesMarqueeSection />
+
       {/* 5. Global Reach Vector Map */}
       <section className="py-20 bg-[#FDF7FA] border-t border-[#F3DCE7]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
@@ -746,22 +787,45 @@ export function LandingPage({
 
           <div className="mt-16 pt-12 border-t border-[#ECE8F0] text-center">
             <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#9A144A] font-semibold mb-7">
-              Enterprise Registration &amp; Signatory Details
+              Government Recognition, Enterprise Registration &amp; Signatory Details
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-6 sm:gap-10">
-              <div className="px-6 py-4 rounded-xl border border-[#ECE8F0] bg-[#FDF7FA] text-center">
-                <div className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[#0D1326]">
+            <div className="grid sm:grid-cols-3 gap-5 max-w-5xl mx-auto">
+              <div className="px-6 py-5 rounded-xl border border-[#ECE8F0] bg-white shadow-2xs flex flex-col items-center justify-center text-center">
+                <img
+                  src={BRAND_ASSETS.msmeOfficial}
+                  alt="MSME — Micro, Small & Medium Enterprises Government of India"
+                  className="h-16 sm:h-20 w-auto object-contain mb-3"
+                />
+                <div className="font-display text-sm sm:text-base font-extrabold tracking-tight text-[#0D1326]">
                   MSME / Udyam Registered Enterprise
                 </div>
                 <div className="text-xs font-mono text-[#9A144A] font-semibold mt-1">
                   {CODEX_ENTERPRISE.udyamNumber}
                 </div>
               </div>
-              <div className="px-6 py-4 rounded-xl border border-[#F3DCE7] bg-[#FDF2F6] text-center">
+
+              <div className="px-6 py-5 rounded-xl border border-[#ECE8F0] bg-white shadow-2xs flex flex-col items-center justify-center text-center">
+                <img
+                  src={BRAND_ASSETS.startupTn}
+                  alt="StartupTN — Government of Tamil Nadu"
+                  className="h-10 sm:h-12 w-auto max-w-[220px] object-contain mb-4"
+                />
+                <div className="font-display text-sm sm:text-base font-extrabold tracking-tight text-[#0D1326]">
+                  StartupTN Recognized Ecosystem
+                </div>
+                <div className="text-xs font-mono text-[#475569] mt-1">
+                  Government of Tamil Nadu
+                </div>
+              </div>
+
+              <div className="px-6 py-5 rounded-xl border border-[#F3DCE7] bg-[#FDF2F6] flex flex-col items-center justify-center text-center">
+                <div className="text-[11px] font-mono uppercase tracking-widest text-[#9A144A] font-bold mb-1.5">
+                  Authorized Enterprise
+                </div>
                 <div className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[#0D1326]">
                   {CODEX_ENTERPRISE.legalName}
                 </div>
-                <div className="text-xs font-mono text-[#475569] mt-1">
+                <div className="text-xs font-mono text-[#475569] mt-1.5">
                   Founder &amp; CEO: {CODEX_ENTERPRISE.signatory}
                 </div>
               </div>
@@ -854,7 +918,7 @@ export function LandingPage({
             <p className="text-sm text-[#475569]">
               Enter a Certificate ID (e.g.{' '}
               <code className="font-mono text-[#0D1326]">
-                CDX-CERT-2026-XXXXXX
+                CODEX-INT-2026-00001
               </code>
               ) or scan a certificate QR code to verify status in Cloud Firestore.
             </p>
@@ -870,7 +934,7 @@ export function LandingPage({
                 type="text"
                 value={certQuery}
                 onChange={(e) => setCertQuery(e.target.value)}
-                placeholder="Enter Certificate ID (e.g. CDX-CERT-2026-...)"
+                placeholder="Enter Certificate ID (e.g. CODEX-INT-2026-00001)"
                 className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-sm font-mono text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
               />
             </div>
@@ -885,7 +949,11 @@ export function LandingPage({
 
           {verifyChecked && (
             <div className="mt-5">
-              {verifiedCert ? (
+              {verifiedCert ? (() => {
+                const certPeriod = computeInclusive30DayPeriod(verifiedCert.startDate);
+                const formattedIssue = formatInternshipDateDisplay(verifiedCert.issueDate);
+                const normalizedCertId = formatCertificateIdDisplay(verifiedCert.certificateId);
+                return (
                 <div
                   className={`rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs border ${
                     verifiedCert.status === 'REVOKED'
@@ -909,7 +977,10 @@ export function LandingPage({
                             : 'text-emerald-800'
                         }`}
                       >
-                        {verifiedCert.status} · {verifiedCert.kind} CERTIFICATE
+                        {verifiedCert.status === 'REVOKED'
+                          ? 'REVOKED CREDENTIAL'
+                          : 'VALID DIGITAL CERTIFICATE'}{' '}
+                        · {CODEX_ENTERPRISE.brand}
                       </div>
                       <div className="text-lg font-bold text-[#0D1326] mt-0.5">
                         {verifiedCert.studentName}
@@ -924,16 +995,23 @@ export function LandingPage({
                   </div>
                   <div className="text-left sm:text-right text-xs font-mono text-[#475569] tabular-nums space-y-0.5">
                     <div className="font-bold text-[#0D1326]">
-                      ID: {verifiedCert.certificateId}
+                      ID: {normalizedCertId}
                     </div>
                     <div>
-                      Duration: {verifiedCert.startDate || '—'} to{' '}
-                      {verifiedCert.endDate || '—'}
+                      {certPeriod.durationLabel} · {certPeriod.startDisplay} to{' '}
+                      {certPeriod.endDisplay}
                     </div>
-                    <div>Issued: {verifiedCert.issueDate || 'Confirmed'}</div>
+                    <div>Issued: {formattedIssue}</div>
+                    <a
+                      href={`/verify.html?id=${encodeURIComponent(normalizedCertId)}`}
+                      className="inline-block text-[#9A144A] underline font-sans font-semibold pt-1"
+                    >
+                      Open Full Verification Record →
+                    </a>
                   </div>
                 </div>
-              ) : (
+                );
+              })() : (
                 <div className="bg-white border border-rose-200 rounded-xl p-4 flex items-center gap-3 text-sm text-rose-800">
                   <AlertCircle className="w-5 h-5 shrink-0" />
                   <span>
@@ -1112,7 +1190,7 @@ export function LandingPage({
 
       {/* Clean Public Corporate Footer (Zero Admin Links Exposed) */}
       <footer className="bg-[#090C14] text-slate-300 py-10 border-t border-[#C2185B]/25">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 text-xs">
           <div className="space-y-1">
             <div>
               <span className="text-white font-bold">
@@ -1125,11 +1203,22 @@ export function LandingPage({
               · UDYAM: {CODEX_ENTERPRISE.udyamNumber}
             </div>
             <div className="text-slate-400">{settings.companyAddress}</div>
-          </div>
-          <div className="flex flex-wrap items-center gap-5">
-            <span>
+            <div className="text-slate-400 pt-0.5">
               {settings.companyPhone} · {settings.companyEmail}
-            </span>
+            </div>
+          </div>
+          <div className="inline-flex flex-wrap items-center gap-4 bg-white rounded-xl px-4 py-2 self-start lg:self-auto">
+            <img
+              src={BRAND_ASSETS.msmeOfficial}
+              alt="MSME Registered — Government of India"
+              className="h-9 w-auto object-contain"
+            />
+            <span className="h-6 w-px bg-slate-200" aria-hidden="true" />
+            <img
+              src={BRAND_ASSETS.startupTn}
+              alt="StartupTN — Government of Tamil Nadu"
+              className="h-6 w-auto object-contain"
+            />
           </div>
         </div>
       </footer>
