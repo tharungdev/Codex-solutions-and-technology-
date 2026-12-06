@@ -3,6 +3,7 @@ import {
   getAuth,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInAnonymously,
   signInWithEmailAndPassword,
   signOut,
   type User,
@@ -242,6 +243,21 @@ function parseStudentIdFromToken(token: string): string {
     try {
       const payload = JSON.parse(
         decodeURIComponent(escape(atob(clean.slice('codex_fs.'.length))))
+      ) as { studentId?: string };
+      if (payload?.studentId && /^[a-zA-Z0-9_-]{1,128}$/.test(payload.studentId)) {
+        return payload.studentId;
+      }
+    } catch {
+      // fall through
+    }
+  }
+  if (clean.includes('.')) {
+    try {
+      const part = clean.split('.')[0];
+      const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+      const payload = JSON.parse(
+        decodeURIComponent(escape(atob(padded)))
       ) as { studentId?: string };
       if (payload?.studentId && /^[a-zA-Z0-9_-]{1,128}$/.test(payload.studentId)) {
         return payload.studentId;
@@ -518,6 +534,10 @@ export async function apiRegisterStudent(
     );
   }
 
+  if (!auth.currentUser) {
+    await signInAnonymously(auth).catch(() => null);
+  }
+
   const studentId = `stu_${randomHex(16)}`;
   const studentCode = generateStudentCode();
   const period = computeInclusive30DayPeriod(new Date());
@@ -591,7 +611,19 @@ export async function apiRegisterStudent(
   try {
     await batch.commit();
   } catch (err) {
-    console.error('Registration Firestore write error:', err);
+    console.error('Registration Firestore write error, attempting server fallback:', err);
+    try {
+      const serverRes = await fetch('/api/student/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (serverRes.ok) {
+        return (await serverRes.json()) as StudentSessionData;
+      }
+    } catch {
+      // keep original error
+    }
     throw formatStudentFirestoreError(
       err,
       'Could not save your student registration in Firebase Firestore.'
@@ -637,6 +669,28 @@ export async function apiLoginStudent(
   try {
     idxSnap = await getDoc(doc(db, 'studentEmailIndex', emailHash));
   } catch (err) {
+    try {
+      const serverRes = await fetch('/api/student/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalizedEmail, mobile: cleanMobile }),
+      });
+      if (serverRes.ok) {
+        return (await serverRes.json()) as StudentSessionData;
+      }
+      if (serverRes.status === 401 || serverRes.status === 403) {
+        const errJson = (await serverRes.json().catch(() => ({}))) as { error?: string };
+        if (errJson?.error) throw new Error(errJson.error);
+      }
+    } catch (fallbackErr) {
+      if (
+        fallbackErr instanceof Error &&
+        fallbackErr.message &&
+        !fallbackErr.message.includes('fetch')
+      ) {
+        throw fallbackErr;
+      }
+    }
     throw formatStudentFirestoreError(
       err,
       'Unable to verify your registration in Firebase Firestore.'
@@ -644,6 +698,28 @@ export async function apiLoginStudent(
   }
 
   if (!idxSnap.exists()) {
+    try {
+      const serverRes = await fetch('/api/student/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: normalizedEmail, mobile: cleanMobile }),
+      });
+      if (serverRes.ok) {
+        return (await serverRes.json()) as StudentSessionData;
+      }
+      if (serverRes.status === 401 || serverRes.status === 403) {
+        const errJson = (await serverRes.json().catch(() => ({}))) as { error?: string };
+        if (errJson?.error) throw new Error(errJson.error);
+      }
+    } catch (fallbackErr) {
+      if (
+        fallbackErr instanceof Error &&
+        fallbackErr.message &&
+        !fallbackErr.message.includes('fetch')
+      ) {
+        throw fallbackErr;
+      }
+    }
     throw new Error(
       'No registration found for this email address. Please register first or verify your email.'
     );
@@ -663,6 +739,10 @@ export async function apiLoginStudent(
     throw new Error(
       'The mobile number entered does not match this registered email address.'
     );
+  }
+
+  if (!auth.currentUser) {
+    await signInAnonymously(auth).catch(() => null);
   }
 
   const session = await loadStudentSessionById(idxData.studentId);
@@ -779,6 +859,10 @@ export async function apiSubmitStudentTask(
     throw new Error('Additional demo link must be a valid URL.');
   }
 
+  if (!auth.currentUser) {
+    await signInAnonymously(auth).catch(() => null);
+  }
+
   try {
     await updateDoc(doc(db, 'taskSubmissions', submissionId), {
       submittedLink,
@@ -822,6 +906,9 @@ export async function apiApproveVerifiedTask(
   }
 
   const studentId = parseStudentIdFromToken(token);
+  if (!auth.currentUser) {
+    await signInAnonymously(auth).catch(() => null);
+  }
   try {
     await updateDoc(doc(db, 'taskSubmissions', submissionId), {
       status: 'approved',
@@ -963,7 +1050,11 @@ async function apiJson<T>(
   if (options.token) {
     headers.Authorization = `Bearer ${options.token}`;
   }
-  const res = await fetch(url, { ...options, headers });
+  const fullUrl =
+    typeof window === 'undefined' && url.startsWith('/')
+      ? `http://localhost:3000${url}`
+      : url;
+  const res = await fetch(fullUrl, { ...options, headers });
   const text = await res.text();
   let parsed: Record<string, unknown> = {};
   try {

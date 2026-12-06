@@ -401,7 +401,9 @@ export function StudentPortal({
       });
       onSessionUpdate(updated);
 
-      const noticeMsg = 'Submitted links are reviewed within 1–2 minutes.';
+      const noticeMsg =
+        updated.message ||
+        'Your task link has been submitted successfully. Submitted links are reviewed within 1–2 minutes.';
       onNotify(noticeMsg);
 
       // Track active review countdown
@@ -541,7 +543,15 @@ export function StudentPortal({
             );
             if (verified.certificate) {
               await downloadFromCertificateRecord(
-                verified.certificate,
+                {
+                  ...verified.certificate,
+                  studentName: student.fullName || verified.certificate.studentName,
+                  studentCode: student.studentCode || verified.certificate.studentCode,
+                  college: student.college || verified.certificate.college,
+                  internshipDomain: student.internshipDomain || verified.certificate.internshipDomain,
+                  startDate: student.internshipStartDate || verified.certificate.startDate,
+                  endDate: student.internshipEndDate || verified.certificate.endDate,
+                },
                 certBranding
               );
               try {
@@ -594,9 +604,24 @@ export function StudentPortal({
 
   const handleDownloadCertificate = async () => {
     if (!certificate) return;
+    if (!student.fullName && !certificate.studentName) {
+      onNotify('Student name missing. Cannot generate certificate.');
+      return;
+    }
     setDownloadingPdf(true);
     try {
-      await downloadFromCertificateRecord(certificate, certBranding);
+      await downloadFromCertificateRecord(
+        {
+          ...certificate,
+          studentName: student.fullName || certificate.studentName,
+          studentCode: student.studentCode || certificate.studentCode,
+          college: student.college || certificate.college,
+          internshipDomain: student.internshipDomain || certificate.internshipDomain,
+          startDate: student.internshipStartDate || certificate.startDate,
+          endDate: student.internshipEndDate || certificate.endDate,
+        },
+        certBranding
+      );
       try {
         const tracked = await apiRecordCertificateDownload(
           token,
@@ -1617,16 +1642,16 @@ export function StudentPortal({
                     )}
                   </div>
                   <CertificatePreview
-                    studentName={certificate?.studentName || student.fullName}
-                    studentCode={certificate?.studentCode || student.studentCode}
+                    studentName={student.fullName || certificate?.studentName || ''}
+                    studentCode={student.studentCode || certificate?.studentCode || ''}
                     internshipDomain={
-                      certificate?.internshipDomain || student.internshipDomain
+                      student.internshipDomain || certificate?.internshipDomain || ''
                     }
-                    startDate={certificate?.startDate || student.internshipStartDate}
-                    endDate={certificate?.endDate || student.internshipEndDate}
+                    startDate={student.internshipStartDate || certificate?.startDate}
+                    endDate={student.internshipEndDate || certificate?.endDate}
                     issueDate={certificate?.issueDate || undefined}
                     certificateId={certificate?.certificateId}
-                    college={certificate?.college || student.college}
+                    college={student.college || certificate?.college}
                     isPreviewDraft={!certificate}
                   />
                 </div>

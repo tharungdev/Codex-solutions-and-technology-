@@ -187,12 +187,12 @@ export const TOUR_STEPS: TourStep[] = [
 export const DEMO_TOUR_STUDENT: InternshipStudent = {
   studentId: 'stu_demo_tour_guide',
   studentCode: 'COD-DEMO2026',
-  fullName: 'Karthik Subramanian',
-  email: 'karthik.demo@college.edu',
+  fullName: 'Internship Candidate',
+  email: 'intern.candidate@college.edu',
   mobile: '+919876543210',
   countryCode: '+91',
   nationalMobile: '9876543210',
-  college: 'Anna University College of Engineering',
+  college: 'Technical Institution & Engineering College',
   degree: 'B.E. Computer Science & Engineering',
   internshipDomain: 'Full Stack Web Development',
   registrationDetails: 'Guided Tour Demonstration Profile',
@@ -201,9 +201,9 @@ export const DEMO_TOUR_STUDENT: InternshipStudent = {
   accountStatus: 'active',
   internshipStatus: 'completed',
   certificatePreference: 'requested',
-  paymentStatus: 'paid',
-  certificateStatus: 'Issued',
-  completionCertId: 'CODEX-INT-2026-00001',
+  paymentStatus: 'locked',
+  certificateStatus: 'Unlocked',
+  completionCertId: '',
   linkedinUrl: 'https://linkedin.com/in/demo-intern',
   githubUrl: 'https://github.com/demo-intern',
   ticketIds: [],
@@ -214,7 +214,7 @@ const rawModules = getModulesForDomain('Full Stack Web Development');
 export const DEMO_TOUR_TASKS: TaskSubmission[] = rawModules.map((m) => ({
   submissionId: `stu_demo_tour_guide_module_${m.order}`,
   studentId: 'stu_demo_tour_guide',
-  studentName: 'Karthik Subramanian',
+  studentName: 'Internship Candidate',
   internshipDomain: 'Full Stack Web Development',
   order: m.order,
   kind: m.kind,
@@ -232,19 +232,5 @@ export const DEMO_TOUR_TASKS: TaskSubmission[] = rawModules.map((m) => ({
   adminFeedback: 'Deliverable reviewed and approved.',
 }));
 
-export const DEMO_TOUR_CERTIFICATE: CertificateRecord = {
-  certificateId: 'CODEX-INT-2026-00001',
-  studentId: 'stu_demo_tour_guide',
-  studentCode: 'COD-DEMO2026',
-  studentName: 'Karthik Subramanian',
-  college: 'Anna University College of Engineering',
-  internshipDomain: 'Full Stack Web Development',
-  startDate: '2026-12-05',
-  endDate: '2027-01-03',
-  issueDate: '2026-12-06',
-  paymentId: 'pay_demo_rzp_verified',
-  kind: 'COMPLETION',
-  status: 'VERIFIED',
-  downloadCount: 1,
-  reissueCount: 0,
-};
+export const DEMO_TOUR_CERTIFICATE: CertificateRecord | null = null;
+

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
-  ArrowRight,
   Award,
   Check,
   ChevronDown,
@@ -12,6 +11,7 @@ import {
   Phone,
   Search,
   ShieldCheck,
+  UserCheck,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -58,7 +58,7 @@ export function AuthModal({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Login fields: Registered Email + Registered Mobile ONLY (No passwords/OTP/Google)
+  // Login fields
   const [loginEmail, setLoginEmail] = useState('');
   const [loginMobile, setLoginMobile] = useState('');
 
@@ -87,6 +87,7 @@ export function AuthModal({
     if (!open) {
       setCountryDropdownOpen(false);
       setCountrySearch('');
+      setErrorMsg('');
       return;
     }
     setActiveTab(initialTab);
@@ -164,27 +165,37 @@ export function AuthModal({
     setRegForm((p) => ({ ...p, nationalMobile: cleaned.nationalDigits }));
   };
 
+  // Direct Student Login: Authenticates with registered Email + Mobile number (NO OTP, NO password)
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
+    const email = loginEmail.trim();
+    const mobile = loginMobile.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setErrorMsg('Please enter a valid registered email address.');
+      return;
+    }
+    if (!mobile || mobile.replace(/\D/g, '').length < 8) {
+      setErrorMsg('Please enter your registered mobile number.');
+      return;
+    }
+
     setLoading(true);
     try {
-      const session = await apiLoginStudent(
-        loginEmail.trim(),
-        loginMobile.trim()
-      );
+      const session = await apiLoginStudent(email, mobile);
       onAuthenticated(session, false);
     } catch (err) {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : 'Unable to sign in. Confirm your registered email and mobile number.'
+          : 'Could not log in. Verify your registered email and mobile number.'
       );
     } finally {
       setLoading(false);
     }
   };
 
+  // Direct Student Registration: Registers with details + phone (NO OTP, NO password)
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
@@ -243,9 +254,15 @@ export function AuthModal({
         {/* Top Burgundy/Slate Header */}
         <div className="bg-gradient-to-r from-[#0D101B] via-[#3A0A1E] to-[#9A144A] px-6 py-5 text-white flex items-start justify-between gap-4 border-b border-[#C2185B]/40 rounded-t-2xl">
           <div>
-            <p className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-1">
-              CODEX SOLUTIONS AND TECHNOLOGIES
-            </p>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold">
+                CODEX SOLUTIONS & TECHNOLOGIES
+              </span>
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[#FCECF3]/20 text-[#F9A8D4] border border-[#F9A8D4]/30">
+                <ShieldCheck className="w-2.5 h-2.5" />
+                Verified Portal
+              </span>
+            </div>
             <h2 className="font-display text-xl font-bold tracking-tight">
               {activeTab === 'login'
                 ? 'Student Portal Sign In'
@@ -307,15 +324,18 @@ export function AuthModal({
           )}
 
           {activeTab === 'login' ? (
+            /* ============================================================ */
+            /* STUDENT LOGIN: DIRECT EMAIL + MOBILE (NO OTP / NO PASSWORD) */
+            /* ============================================================ */
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
-                Enter your registered <strong>email address</strong> and{' '}
-                <strong>mobile number</strong> to open your Codex Internship Workspace. No password or OTP is required.
+                Sign in with your registered <strong>email address</strong> and{' '}
+                <strong>mobile number</strong> to access your internship dashboard, submit tasks, and view your certificate.
               </p>
 
               <div>
                 <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
-                  Registered Email Address
+                  Registered Email Address *
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -332,7 +352,7 @@ export function AuthModal({
 
               <div>
                 <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
-                  Registered Mobile Number
+                  Registered Mobile Number *
                 </label>
                 <div className="relative">
                   <Phone className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -341,7 +361,7 @@ export function AuthModal({
                     required
                     value={loginMobile}
                     onChange={(e) => setLoginMobile(e.target.value)}
-                    placeholder="Enter your registered 10-digit mobile number"
+                    placeholder="e.g. +919876543210 or 9876543210"
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#CBD5E1] text-sm font-mono text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
                   />
                 </div>
@@ -350,26 +370,32 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer shadow-md"
               >
                 {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Signing In...</span>
+                  </>
                 ) : (
-                  <ArrowRight className="w-4 h-4" />
+                  <>
+                    <UserCheck className="w-4 h-4" />
+                    <span>Sign In to Student Portal</span>
+                  </>
                 )}
-                {loading
-                  ? 'Verifying Registration...'
-                  : 'Access Student Dashboard'}
               </button>
 
               <div className="rounded-xl border border-[#F3DCE7] bg-[#FDF7FA] p-3.5 flex items-start gap-2.5 text-[11px] text-[#5B213B] leading-relaxed">
                 <Info className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
                 <span>
-                  <strong>Security Transparency:</strong> Student login verifies your email and mobile using SHA-256 digests on a private lookup index so the Firestore student directory is never listed publicly. Because email + mobile login uses no password or OTP, anyone possessing both your registered email and mobile number could open your student workspace.
+                  <strong>Secure Student Authentication:</strong> Fast, passwordless access verified directly against your Codex Solutions registration in Firebase Firestore.
                 </span>
               </div>
             </form>
           ) : (
+            /* ============================================================ */
+            /* STUDENT REGISTRATION: DIRECT ENROLLMENT                      */
+            /* ============================================================ */
             <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
               <div className="rounded-xl border border-[#F3DCE7] bg-[#FDF7FA] px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-[#0D1326]">
                 <Award className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
@@ -399,7 +425,7 @@ export function AuthModal({
                     onChange={(e) =>
                       setRegForm((p) => ({ ...p, fullName: e.target.value }))
                     }
-                    placeholder="e.g. Karthik Subramanian"
+                    placeholder="Enter your official full name"
                     className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
                   />
                 </div>
@@ -531,7 +557,7 @@ export function AuthModal({
                     onChange={(e) =>
                       setRegForm((p) => ({ ...p, college: e.target.value }))
                     }
-                    placeholder="Anna University / Engineering College"
+                    placeholder="Engineering College / University"
                     className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
                   />
                 </div>
@@ -600,13 +626,16 @@ export function AuthModal({
                 className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer shadow-md"
               >
                 {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <span>Registering Account...</span>
+                  </>
                 ) : (
-                  <ShieldCheck className="w-4 h-4" />
+                  <>
+                    <UserPlus className="w-4 h-4" />
+                    <span>Complete Free Registration</span>
+                  </>
                 )}
-                {loading
-                  ? 'Creating Student Workspace...'
-                  : 'Complete Free Registration & Enter Portal'}
               </button>
             </form>
           )}

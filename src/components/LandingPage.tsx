@@ -1128,7 +1128,7 @@ export function LandingPage({
                   onChange={(e) =>
                     setConsultForm((p) => ({ ...p, fullName: e.target.value }))
                   }
-                  placeholder="Karthik Subramanian"
+                  placeholder="Student Full Name"
                   className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#FB3768]"
                 />
               </div>

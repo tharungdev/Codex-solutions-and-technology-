@@ -246,7 +246,7 @@ service cloud.firestore {
         && isValidEmailIndex(incoming())
         && incoming().emailHash == emailHash
         && incoming().createdAt == request.time
-        && existsAfter(/databases/$(database)/documents/internshipStudents/$(incoming().studentId));
+        && existsAfter(/databases/$(database)/documents/internshipStudents/$(request.resource.data.studentId));
       allow update, delete: if false;
     }
 
@@ -314,8 +314,8 @@ service cloud.firestore {
             && incoming().paymentStatus == 'paid'
             && incoming().certificateStatus == 'Issued'
             && isValidId(incoming().completionCertId)
-            && exists(/databases/$(database)/documents/certificates/$(incoming().completionCertId))
-            && get(/databases/$(database)/documents/certificates/$(incoming().completionCertId)).data.studentId == studentId
+            && exists(/databases/$(database)/documents/certificates/$(request.resource.data.completionCertId))
+            && get(/databases/$(database)/documents/certificates/$(request.resource.data.completionCertId)).data.studentId == studentId
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'certificatePreference', 'paymentStatus', 'certificateStatus', 'completionCertId', 'updatedAt'
             ])) ||
@@ -345,7 +345,7 @@ service cloud.firestore {
             incoming().status == 'not_submitted'
             && incoming().approvalMode == 'pending'
             && incoming().submittedLink == ''
-            && existsAfter(/databases/$(database)/documents/internshipStudents/$(incoming().studentId))
+            && existsAfter(/databases/$(database)/documents/internshipStudents/$(request.resource.data.studentId))
           )
         );
       allow update: if isValidId(submissionId)
@@ -358,7 +358,9 @@ service cloud.firestore {
           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
             'status', 'approvalMode', 'adminFeedback', 'updatedAt'
           ])) ||
-          (get(/databases/$(database)/documents/internshipStudents/$(existing().studentId)).data.accountStatus == 'active'
+          (
+            exists(/databases/$(database)/documents/internshipStudents/$(resource.data.studentId))
+            && get(/databases/$(database)/documents/internshipStudents/$(resource.data.studentId)).data.accountStatus == 'active'
             && incoming().submittedLink.size() >= 4
             && (
               (incoming().status == 'submitted' && incoming().approvalMode == 'pending') ||
@@ -366,7 +368,8 @@ service cloud.firestore {
             )
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'submittedLink', 'repositoryUrl', 'liveUrl', 'notes', 'status', 'approvalMode', 'adminFeedback', 'submittedAt', 'updatedAt'
-            ]))
+            ])
+          )
         );
       allow delete: if false;
     }
@@ -384,7 +387,7 @@ service cloud.firestore {
         && isValidCertificate(incoming())
         && incoming().certificateId == certificateId
         && incoming().issuedAt == request.time
-        && exists(/databases/$(database)/documents/internshipStudents/$(incoming().studentId))
+        && exists(/databases/$(database)/documents/internshipStudents/$(request.resource.data.studentId))
         && (
           isAdmin() || (
             incoming().status == 'VERIFIED'
@@ -392,12 +395,12 @@ service cloud.firestore {
             && incoming().reissueCount == 0
             && incoming().paymentId.matches('^pay_[A-Za-z0-9]{10,40}$')
             && certificateId.matches('^CODEX-INT-[0-9]{4}-[A-Z0-9]{5,12}$')
-            && get(/databases/$(database)/documents/internshipStudents/$(incoming().studentId)).data.internshipStatus == 'completed'
-            && get(/databases/$(database)/documents/taskSubmissions/$(incoming().studentId + '_module_1')).data.status == 'approved'
-            && get(/databases/$(database)/documents/taskSubmissions/$(incoming().studentId + '_module_2')).data.status == 'approved'
-            && get(/databases/$(database)/documents/taskSubmissions/$(incoming().studentId + '_module_3')).data.status == 'approved'
-            && get(/databases/$(database)/documents/taskSubmissions/$(incoming().studentId + '_module_4')).data.status == 'approved'
-            && get(/databases/$(database)/documents/taskSubmissions/$(incoming().studentId + '_module_5')).data.status == 'approved'
+            && get(/databases/$(database)/documents/internshipStudents/$(request.resource.data.studentId)).data.internshipStatus == 'completed'
+            && get(/databases/$(database)/documents/taskSubmissions/$(request.resource.data.studentId + '_module_1')).data.status == 'approved'
+            && get(/databases/$(database)/documents/taskSubmissions/$(request.resource.data.studentId + '_module_2')).data.status == 'approved'
+            && get(/databases/$(database)/documents/taskSubmissions/$(request.resource.data.studentId + '_module_3')).data.status == 'approved'
+            && get(/databases/$(database)/documents/taskSubmissions/$(request.resource.data.studentId + '_module_4')).data.status == 'approved'
+            && get(/databases/$(database)/documents/taskSubmissions/$(request.resource.data.studentId + '_module_5')).data.status == 'approved'
           )
         );
       allow update: if isValidId(certificateId)
@@ -471,8 +474,8 @@ service cloud.firestore {
           isAdmin() || (
             incoming().status == 'open'
             && incoming().adminReply == ''
-            && exists(/databases/$(database)/documents/internshipStudents/$(incoming().studentId))
-            && get(/databases/$(database)/documents/internshipStudents/$(incoming().studentId)).data.accountStatus == 'active'
+            && exists(/databases/$(database)/documents/internshipStudents/$(request.resource.data.studentId))
+            && get(/databases/$(database)/documents/internshipStudents/$(request.resource.data.studentId)).data.accountStatus == 'active'
           )
         );
       allow update: if isAdmin()

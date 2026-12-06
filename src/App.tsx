@@ -293,7 +293,7 @@ function AppShell() {
           student={studentSession?.student || DEMO_TOUR_STUDENT}
           tasks={studentSession?.tasks || DEMO_TOUR_TASKS}
           payments={studentSession?.payments || []}
-          certificate={studentSession?.certificate || DEMO_TOUR_CERTIFICATE}
+          certificate={studentSession ? studentSession.certificate : DEMO_TOUR_CERTIFICATE}
           tickets={studentSession?.tickets || []}
           settings={settings}
           razorpayKeyId={razorpayKeyId}
