@@ -1429,7 +1429,7 @@ export function AdminDashboard() {
                       {filteredCertificates.map((c) => (
                         <tr key={c.certificateId}>
                           <td className="py-3 pr-4 font-mono text-xs font-bold text-[#0D1326] tabular-nums">
-                            {c.certificateId}
+                            {c.certificateId?.replace(/^CDX[_-]CERT[_-]/i, 'CDX/CERT/').replace(/_/g, '/')}
                           </td>
                           <td className="py-3 pr-4">
                             <div className="font-semibold text-[#0D1326]">

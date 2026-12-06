@@ -688,6 +688,10 @@ export async function downloadCompletionCertificatePdf(
     (isCertInput && input.certificateSubtitle) ||
     'TECHNOLOGY   |   TRAINING   |   CAREERS';
 
+  const formattedCertId = (certId || 'CDX/CERT/2026/000001')
+    .replace(/^CDX[_-]CERT[_-]/i, 'CDX/CERT/')
+    .replace(/_/g, '/');
+
   const origin =
     isCertInput && input.verificationBaseUrl
       ? input.verificationBaseUrl
@@ -695,7 +699,7 @@ export async function downloadCompletionCertificatePdf(
       ? window.location.origin
       : `https://${CODEX_ENTERPRISE.website}`;
 
-  const verifyUrl = `${origin}/?verify=${encodeURIComponent(certId)}`;
+  const verifyUrl = `${origin}/verify-certificate?id=${encodeURIComponent(formattedCertId)}`;
   let qrDataUrl = '';
   try {
     qrDataUrl = await QRCode.toDataURL(verifyUrl, {
@@ -715,222 +719,222 @@ export async function downloadCompletionCertificatePdf(
   const H = 210;
   const cx = W / 2;
   const NAVY: [number, number, number] = [11, 31, 68];
-  const GOLD: [number, number, number] = [201, 162, 63];
+  const BURGUNDY: [number, number, number] = [154, 20, 74]; // #9A144A
+  const BURGUNDY_DARK: [number, number, number] = [139, 21, 56]; // #8B1538
+  const GOLD: [number, number, number] = [201, 162, 63]; // #C9A23F
   const GOLD_DARK: [number, number, number] = [155, 116, 33];
-  const INK: [number, number, number] = [18, 24, 43];
-  const MUTED: [number, number, number] = [84, 94, 112];
-  const PALE: [number, number, number] = [240, 244, 252];
-  const CREAM: [number, number, number] = [253, 251, 246];
+  const INK: [number, number, number] = [15, 23, 42];
+  const MUTED: [number, number, number] = [100, 116, 139];
 
-  // Parchment Cream Background
-  doc.setFillColor(...CREAM);
+  // Clean White Background
+  doc.setFillColor(255, 255, 255);
   doc.rect(0, 0, W, H, 'F');
 
-  // Subtle corner guilloche rings
-  doc.setDrawColor(232, 221, 198);
-  doc.setLineWidth(0.15);
-  for (let r = 8; r <= 68; r += 4) {
-    doc.circle(0, 0, r, 'S');
-    doc.circle(W, H, r, 'S');
-  }
-  doc.setDrawColor(224, 232, 246);
-  for (let r = 6; r <= 44; r += 4) {
-    doc.circle(W, 0, r, 'S');
-    doc.circle(0, H, r, 'S');
-  }
+  // Top-Right Corner Modern Burgundy & Gold Geometric Accents
+  doc.setFillColor(...BURGUNDY);
+  doc.triangle(252, 0, 297, 0, 297, 45, 'F');
+  doc.setFillColor(...GOLD);
+  doc.triangle(247, 0, 252, 0, 297, 45, 'F');
+  doc.triangle(297, 45, 297, 50, 247, 0, 'F');
+  doc.setFillColor(255, 255, 255);
+  doc.triangle(264, 0, 297, 0, 297, 33, 'F');
+  doc.setFillColor(...BURGUNDY_DARK);
+  doc.triangle(276, 0, 297, 0, 297, 21, 'F');
 
-  // Navy & Metallic Gold Triple Border
-  doc.setDrawColor(...NAVY);
-  doc.setLineWidth(2.4);
-  doc.rect(6, 6, W - 12, H - 12);
+  // Bottom-Left Corner Modern Burgundy & Gold Geometric Accents
+  doc.setFillColor(...BURGUNDY);
+  doc.triangle(0, 165, 0, 210, 45, 210, 'F');
+  doc.setFillColor(...GOLD);
+  doc.triangle(0, 165, 0, 160, 50, 210, 'F');
+  doc.triangle(0, 165, 50, 210, 45, 210, 'F');
+  doc.setFillColor(255, 255, 255);
+  doc.triangle(0, 177, 0, 210, 33, 210, 'F');
+  doc.setFillColor(...BURGUNDY_DARK);
+  doc.triangle(0, 189, 0, 210, 21, 210, 'F');
+
+  // Thin Double-Line Gold Border
   doc.setDrawColor(...GOLD);
-  doc.setLineWidth(1.0);
-  doc.rect(10, 10, W - 20, H - 20);
-  doc.setDrawColor(...NAVY);
+  doc.setLineWidth(0.65);
+  doc.rect(8, 8, W - 16, H - 16);
   doc.setLineWidth(0.25);
-  doc.rect(13, 13, W - 26, H - 26);
+  doc.rect(10.5, 10.5, W - 21, H - 21);
 
-  // Corner Gold Diamonds
-  doc.setFillColor(...GOLD);
-  [
-    [13, 13],
-    [W - 13, 13],
-    [13, H - 13],
-    [W - 13, H - 13],
-  ].forEach(([x, y]) => {
-    doc.triangle(x - 3, y, x, y - 3, x + 3, y, 'F');
-    doc.triangle(x - 3, y, x, y + 3, x + 3, y, 'F');
-  });
-
-  // Side Navy Bars
+  // Top-Left: Company Logo and Branding
   doc.setFillColor(...NAVY);
-  doc.rect(6, 64, 3.2, 82, 'F');
-  doc.rect(W - 9.2, 64, 3.2, 82, 'F');
-
-  // Top Header Crest & Brand Lockup
-  doc.setFillColor(...NAVY);
-  doc.roundedRect(cx - 56, 17, 9, 9, 2, 2, 'F');
-  doc.setTextColor(...GOLD);
+  doc.roundedRect(17, 15, 11, 11, 2, 2, 'F');
+  doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.text('C', cx - 51.5, 23.2, { align: 'center' });
+  doc.setFontSize(13);
+  doc.text('C', 22.5, 22.8, { align: 'center' });
 
   doc.setTextColor(...NAVY);
-  doc.setFont('times', 'bold');
-  doc.setFontSize(19.5);
-  doc.text(CODEX_ENTERPRISE.brand, cx + 6, 23.8, { align: 'center' });
-
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.2);
-  doc.setTextColor(...GOLD_DARK);
-  doc.text(subtitle, cx, 30.5, { align: 'center' });
+  doc.setFontSize(15);
+  doc.text('CODEX', 31, 21.5);
 
-  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...BURGUNDY);
+  doc.setFont('helvetica', 'bold');
   doc.setFontSize(6.8);
-  doc.setTextColor(...MUTED);
-  doc.text(
-    `Certificate Division: ${CODEX_ENTERPRISE.legalName}  •  ${CODEX_ENTERPRISE.address}`,
-    cx,
-    35.5,
-    { align: 'center' }
-  );
+  doc.text('SOLUTIONS AND TECHNOLOGIES', 31, 25.8);
 
-  // Main Certificate Heading
-  doc.setTextColor(...NAVY);
-  doc.setFont('times', 'bold');
-  doc.setFontSize(31);
-  doc.text('CERTIFICATE', cx, 53, { align: 'center' });
-
-  doc.setTextColor(...GOLD_DARK);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.text('OF INTERNSHIP COMPLETION', cx, 60.5, { align: 'center' });
-
-  doc.setDrawColor(...GOLD);
-  doc.setLineWidth(0.45);
-  doc.line(cx - 54, 65, cx - 6, 65);
-  doc.line(cx + 6, 65, cx + 54, 65);
-  doc.setFillColor(...GOLD);
-  doc.triangle(cx - 3, 65, cx, 62.6, cx + 3, 65, 'F');
-  doc.triangle(cx - 3, 65, cx, 67.4, cx + 3, 65, 'F');
-
-  // Recipient Name
   doc.setTextColor(...MUTED);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10.8);
-  doc.text('This certificate is proudly awarded to', cx, 75, { align: 'center' });
+  doc.setFontSize(5.2);
+  doc.text('TECHNOLOGY • TRAINING • CAREERS', 31, 29.5);
 
-  doc.setTextColor(...INK);
-  doc.setFont('times', 'bolditalic');
-  doc.setFontSize(28);
-  doc.text(studentName, cx, 90, { align: 'center' });
+  // Top-Right: MSME & Udyam Authorized Lockup
+  drawMsmeLockup(doc, 262, 22);
 
+  // Large Centered Heading: CERTIFICATE
+  doc.setTextColor(...BURGUNDY);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(33);
+  doc.text('CERTIFICATE', cx, 48, { align: 'center' });
+
+  // Subtitle: OF INTERNSHIP COMPLETION
+  doc.setTextColor(...NAVY);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.8);
+  doc.text('OF INTERNSHIP COMPLETION', cx, 55, { align: 'center' });
+
+  // Gold Divider Under Subtitle
   doc.setDrawColor(...GOLD);
-  doc.setLineWidth(0.55);
-  doc.line(74, 94.5, W - 74, 94.5);
+  doc.setLineWidth(0.4);
+  doc.line(cx - 32, 58.5, cx + 32, 58.5);
 
-  // Dynamic Domain-Specific Paragraph
-  const domainBody = getCertificateDomainWording(domain);
-  doc.setTextColor(...INK);
+  // Recipient Intro Line
+  doc.setTextColor(...MUTED);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10.2);
-  const bodyLines = doc.splitTextToSize(domainBody, 212);
-  doc.text(bodyLines, cx, 102.5, { align: 'center', lineHeightFactor: 1.35 });
+  doc.text('This certificate is proudly awarded to', cx, 68, { align: 'center' });
 
-  // Metadata Strip (Domain, Duration, Institution, Issue Date)
-  const metaY = 123;
-  doc.setFillColor(...PALE);
-  doc.roundedRect(24, metaY - 6, W - 48, 22, 2.5, 2.5, 'F');
-  doc.setDrawColor(214, 224, 240);
-  doc.setLineWidth(0.3);
-  doc.roundedRect(24, metaY - 6, W - 48, 22, 2.5, 2.5, 'S');
+  // Student Full Name in Large Elegant Serif Typography
+  doc.setTextColor(...NAVY);
+  doc.setFont('times', 'bold');
+  doc.setFontSize(26);
+  doc.text(studentName.toUpperCase(), cx, 80, { align: 'center' });
 
-  const metaCols: Array<[number, string, string]> = [
-    [60, 'INTERNSHIP DOMAIN', domain],
-    [130, 'DURATION RECORDED', `${startDate} to ${endDate}`],
-    [200, 'INSTITUTION', college],
-    [253, 'ISSUE DATE', issueDate],
-  ];
-  metaCols.forEach(([x, label, val]) => {
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.6);
-    doc.setTextColor(...GOLD_DARK);
-    doc.text(label, x, metaY - 0.5, { align: 'center' });
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8.2);
-    doc.setTextColor(...NAVY);
-    doc.text(doc.splitTextToSize(val, 58), x, metaY + 5, { align: 'center' });
-  });
+  // Underline under Student Name
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(0.45);
+  doc.line(cx - 50, 83.5, cx + 50, 83.5);
 
-  // Enterprise Registration Footnote Band
-  doc.setTextColor(...MUTED);
+  // Certificate Description Paragraphs (Exact requested wording)
+  doc.setTextColor(...INK);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.2);
+  doc.setFontSize(9.8);
+
+  const para1 = `for successfully completing the 1-Month ${domain} Internship at Codex Solutions and Technologies from ${startDate} to ${endDate}.`;
+  const para2 = 'During this internship, the candidate successfully completed the assigned tasks and demonstrated dedication, technical knowledge, practical skills and a commitment to learning.';
+  const para3 = `We congratulate ${studentName} on this achievement and wish them continued success in their professional journey.`;
+
+  const lines1 = doc.splitTextToSize(para1, 218);
+  doc.text(lines1, cx, 91.5, { align: 'center', lineHeightFactor: 1.35 });
+
+  const lines2 = doc.splitTextToSize(para2, 218);
+  doc.text(lines2, cx, 100.5, { align: 'center', lineHeightFactor: 1.35 });
+
+  const lines3 = doc.splitTextToSize(para3, 218);
+  doc.text(lines3, cx, 109.5, { align: 'center', lineHeightFactor: 1.35 });
+
+  // College & Student Registration Metadata Strip
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.2);
+  doc.setTextColor(71, 85, 105);
   doc.text(
-    `Registered Enterprise: ${CODEX_ENTERPRISE.legalName}  |  Udyam Reg. No.: ${CODEX_ENTERPRISE.udyamNumber}  |  Registered Office: Kanchipuram, Tamil Nadu`,
+    `Registered Institution: ${college}   •   Student Code: ${studentCode}`,
     cx,
-    146,
+    120,
     { align: 'center' }
   );
 
-  // Bottom Left: QR Verification Code + Certificate ID Details
+  // Bottom Section:
+  // 1. Authorized Digital Signature (Tharun G, Founder & CEO)
+  const sigX = 50;
+  drawBlueHandwrittenSignature(doc, sigX - 22, 141);
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(0.45);
+  doc.line(sigX - 26, 149, sigX + 26, 149);
+
+  doc.setTextColor(...NAVY);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.text(signatoryName.toUpperCase(), sigX, 154, { align: 'center' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.8);
+  doc.setTextColor(...MUTED);
+  doc.text(signatoryTitle, sigX, 158.5, { align: 'center' });
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.8);
+  doc.setTextColor(...GOLD_DARK);
+  doc.text('AUTHORIZED SIGNATORY', sigX, 163, { align: 'center' });
+
+  // 2. Issue Date & Certificate ID Details
+  const detX = 94;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.8);
+  doc.setTextColor(...NAVY);
+  doc.text('Date of issue :', detX, 143);
+  doc.setFont('helvetica', 'normal');
+  doc.text(issueDate, detX + 22, 143);
+
+  doc.setFont('helvetica', 'bold');
+  doc.text('Certificate ID :', detX, 149);
+  doc.setFont('courier', 'bold');
+  doc.setTextColor(...BURGUNDY);
+  doc.text(formattedCertId, detX + 22, 149);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...NAVY);
+  doc.text('Enterprise :', detX, 155);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...MUTED);
+  doc.text('CODEX SKILLS & TECHNOLOGIES', detX + 22, 155);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setTextColor(...NAVY);
+  doc.text('Udyam Reg. :', detX, 161);
+  doc.setFont('helvetica', 'normal');
+  doc.setTextColor(...MUTED);
+  doc.text(CODEX_ENTERPRISE.udyamNumber, detX + 22, 161);
+
+  // 3. Functional QR Code (links to /verify-certificate?id=...)
   if (qrDataUrl) {
+    const qrX = 176;
+    const qrY = 136;
     doc.setFillColor(255, 255, 255);
-    doc.roundedRect(22, 154, 30, 30, 1.5, 1.5, 'F');
+    doc.rect(qrX - 1, qrY - 1, 26, 26, 'F');
     doc.setDrawColor(...GOLD);
-    doc.setLineWidth(0.4);
-    doc.roundedRect(22, 154, 30, 30, 1.5, 1.5, 'S');
-    doc.addImage(qrDataUrl, 'PNG', 23.5, 155.5, 27, 27);
+    doc.setLineWidth(0.35);
+    doc.rect(qrX - 1, qrY - 1, 26, 26, 'S');
+    doc.addImage(qrDataUrl, 'PNG', qrX, qrY, 24, 24);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.8);
+    doc.setTextColor(...NAVY);
+    doc.text('SCAN TO VERIFY', qrX + 12, qrY + 28.5, { align: 'center' });
   }
 
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.2);
-  doc.setTextColor(...NAVY);
-  doc.text('Certificate ID:', 56, 161);
-  doc.setFont('courier', 'bold');
-  doc.setTextColor(...INK);
-  doc.text(certId, 56, 166.5);
+  // 4. Official Company Stamp and Gold Seal
+  drawVectorStamp(doc, 224, 149);
+  drawGoldSeal(doc, 258, 149);
 
-  doc.setFont('helvetica', 'bold');
-  doc.setTextColor(...NAVY);
-  doc.text('Student Code:', 56, 173.5);
-  doc.setFont('courier', 'normal');
-  doc.setTextColor(...MUTED);
-  doc.text(studentCode, 56, 178.5);
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.4);
-  doc.setTextColor(18, 134, 76);
-  doc.text('SCAN QR OR VERIFY ONLINE', 22, 190);
-
-  // Bottom Center: Official Stamp & Metallic Gold Seal
-  drawGoldSeal(doc, cx - 8, 171);
-  drawVectorStamp(doc, cx + 26, 171);
-
-  // Bottom Right: Authorized Digital Signature
-  const sx = 244;
-  doc.setFont('times', 'bolditalic');
-  doc.setFontSize(22);
-  doc.setTextColor(...NAVY);
-  doc.text('Tharun G.', sx, 171, { align: 'center' });
-  doc.setDrawColor(...GOLD);
-  doc.setLineWidth(0.5);
-  doc.line(sx - 34, 175, sx + 34, 175);
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10);
-  doc.setTextColor(...INK);
-  doc.text(signatoryName, sx, 180.5, { align: 'center' });
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(...NAVY);
-  doc.text(signatoryTitle, sx, 185.5, { align: 'center' });
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.2);
-  doc.setTextColor(...GOLD_DARK);
-  doc.text(CODEX_ENTERPRISE.brand, sx, 190.2, { align: 'center' });
+  // 5. Very Bottom Office & Online Verification Footer
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(6.5);
+  doc.setTextColor(148, 163, 184);
+  doc.text(
+    `CODEX SOLUTIONS AND TECHNOLOGIES • Registered Office: ${CODEX_ENTERPRISE.address} • Public Verification: ${origin}/verify-certificate?id=${formattedCertId}`,
+    cx,
+    196,
+    { align: 'center' }
+  );
 
   const safeName = studentName.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '');
-  doc.save(`Codex_Certificate_${safeName || studentCode}_${certId}.pdf`);
+  const fileCertId = formattedCertId.replace(/\//g, '_');
+  doc.save(`Codex_Certificate_${safeName || studentCode}_${fileCertId}.pdf`);
 }
 
 export async function downloadFromCertificateRecord(

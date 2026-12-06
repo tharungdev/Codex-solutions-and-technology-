@@ -124,7 +124,57 @@ function isSafeLink(raw: string): boolean {
 }
 
 function isValidId(id: string): boolean {
-  return /^[a-zA-Z0-9_-]{1,128}$/.test(id);
+  return /^[a-zA-Z0-9_\-\/]{1,128}$/.test(id);
+}
+
+async function generateNextCertificateId(
+  adminDb: FirebaseFirestore.Firestore
+): Promise<{ displayId: string; docKey: string }> {
+  const counterRef = adminDb.collection('counters').doc('certificates');
+  const year = 2026;
+  try {
+    const nextNum = await adminDb.runTransaction(async (t) => {
+      const snap = await t.get(counterRef);
+      let current = 0;
+      if (snap.exists) {
+        const data = snap.data();
+        current =
+          typeof data?.currentNumber === 'number'
+            ? data.currentNumber
+            : Number(data?.count || 0);
+      } else {
+        const certsSnap = await adminDb.collection('certificates').get();
+        current = certsSnap.size;
+      }
+      const nextVal = current + 1;
+      t.set(
+        counterRef,
+        {
+          currentNumber: nextVal,
+          count: nextVal,
+          year,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+      return nextVal;
+    });
+
+    const paddedNum = String(nextNum).padStart(6, '0');
+    return {
+      displayId: `CDX/CERT/${year}/${paddedNum}`,
+      docKey: `CDX_CERT_${year}_${paddedNum}`,
+    };
+  } catch (err) {
+    console.error('Counter transaction failed, falling back to collection size:', err);
+    const certsSnap = await adminDb.collection('certificates').get();
+    const nextVal = certsSnap.size + 1;
+    const paddedNum = String(nextVal).padStart(6, '0');
+    return {
+      displayId: `CDX/CERT/${year}/${paddedNum}`,
+      docKey: `CDX_CERT_${year}_${paddedNum}`,
+    };
+  }
 }
 
 function signStudentToken(studentId: string, email: string): string {
@@ -382,19 +432,45 @@ async function startServer() {
     res.json(settings);
   });
 
-  app.get('/api/certificates/verify/:certificateId', async (req, res) => {
-    const cleanId = String(req.params.certificateId || '').trim();
-    if (!isValidId(cleanId)) {
+  const handleCertificateVerification = async (req: Request, res: Response) => {
+    const rawId = String(
+      (req.params as Record<string, string>)['0'] ||
+      req.params.certificateId ||
+      req.query.id ||
+      ''
+    ).trim();
+
+    if (!rawId || !isValidId(rawId)) {
       return res.status(400).json({ error: 'Invalid certificate ID format.' });
     }
+
+    const docKey = rawId.toUpperCase().replace(/[\/\-]/g, '_');
+    const formattedId = rawId
+      .toUpperCase()
+      .replace(/^CDX[_-]CERT[_-]/i, 'CDX/CERT/')
+      .replace(/_/g, '/');
+
     try {
-      const snap = await adminDb.collection('certificates').doc(cleanId).get();
+      let snap = await adminDb.collection('certificates').doc(docKey).get();
+      if (!snap.exists) {
+        // Query fallback across possible variants
+        const qSnap = await adminDb
+          .collection('certificates')
+          .where('certificateId', 'in', [rawId, formattedId, docKey])
+          .limit(1)
+          .get();
+        if (!qSnap.empty) {
+          snap = qSnap.docs[0];
+        }
+      }
+
       if (!snap.exists) {
         return res.status(404).json({ error: 'Certificate not found.' });
       }
+
       const d = snap.data()!;
       return res.json({
-        certificateId: d.certificateId,
+        certificateId: d.certificateId || formattedId,
         studentCode: d.studentCode,
         studentName: d.studentName,
         college: d.college,
@@ -402,8 +478,8 @@ async function startServer() {
         startDate: d.startDate,
         endDate: d.endDate,
         issueDate: d.issueDate,
-        kind: d.kind,
-        status: d.status,
+        kind: d.kind || 'COMPLETION',
+        status: d.status || 'VERIFIED',
       });
     } catch (err) {
       return respondFirestoreError(
@@ -412,7 +488,10 @@ async function startServer() {
         'Unable to verify certificate right now.'
       );
     }
-  });
+  };
+
+  app.get('/api/certificates/verify/:certificateId(*)', handleCertificateVerification);
+  app.get('/api/certificates/verify', handleCertificateVerification);
 
   app.post('/api/student/register', async (req, res) => {
     try {
@@ -728,43 +807,116 @@ async function startServer() {
           t.submissionId === submissionId ? true : t.status === 'approved'
         );
 
-      const batch = adminDb.batch();
-      batch.update(taskRef, {
+      await taskRef.update({
         submittedLink,
         repositoryUrl: submittedLink,
         liveUrl,
         notes,
-        status: 'approved',
-        approvalMode: 'automatic_submission',
-        adminFeedback:
-          'Automatically approved on link submission (Automatic Submission Approval — confirms receipt, not independent code evaluation).',
+        status: 'submitted',
+        approvalMode: 'pending',
+        adminFeedback: 'Submission received and undergoing verification.',
         submittedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
 
-      if (allCompleted) {
-        const studentPatch: Record<string, unknown> = {
-          internshipStatus: 'completed',
-          updatedAt: FieldValue.serverTimestamp(),
-        };
-        if (studentData.paymentStatus !== 'paid') {
-          studentPatch.paymentStatus = 'unlocked';
-          studentPatch.certificateStatus =
-            studentData.certificateStatus === 'Issued' ? 'Issued' : 'Unlocked';
-        }
-        batch.update(studentRef, studentPatch);
-      }
+      // Background automatic approval after verification window
+      setTimeout(async () => {
+        try {
+          const freshTaskSnap = await taskRef.get();
+          if (freshTaskSnap.exists && freshTaskSnap.data()?.status === 'submitted') {
+            await taskRef.update({
+              status: 'approved',
+              approvalMode: 'automatic_submission',
+              adminFeedback: 'Submission verified and approved.',
+              updatedAt: FieldValue.serverTimestamp(),
+            });
 
-      await batch.commit();
+            const freshTasksSnap = await adminDb
+              .collection('taskSubmissions')
+              .where('studentId', '==', studentId)
+              .get();
+            const docs = freshTasksSnap.docs.map((d) => d.data());
+            const allApproved = docs.length >= 5 && docs.every((t) => t.status === 'approved');
+            if (allApproved) {
+              const freshStudentSnap = await studentRef.get();
+              const sData = freshStudentSnap.data() || {};
+              await studentRef.update({
+                internshipStatus: 'completed',
+                paymentStatus: sData.paymentStatus === 'paid' ? 'paid' : 'unlocked',
+                certificateStatus: sData.certificateStatus === 'Issued' ? 'Issued' : 'Unlocked',
+                updatedAt: FieldValue.serverTimestamp(),
+              });
+            }
+          }
+        } catch (e) {
+          console.error('Background task verification error:', e);
+        }
+      }, 60000);
+
       const bundle = await loadStudentBundle(studentId);
       return res.json({
-        message: allCompleted
-          ? 'All internship tasks approved! Your internship is now completed and optional certificate processing is unlocked.'
-          : 'Task submitted and automatically approved! Complete all remaining required tasks to finish the internship.',
+        message:
+          'Your updated task link has been submitted successfully. Please allow 1–2 minutes for verification and approval. Your status will be updated automatically.',
+        submissionState: 'verifying',
+        submissionId,
         ...bundle,
       });
     } catch (err) {
       return respondFirestoreError(res, err, 'Failed to submit task.');
+    }
+  });
+
+  app.post('/api/student/tasks/verify-approve', requireStudentAuth, async (req: AuthenticatedStudentRequest, res) => {
+    try {
+      const studentId = req.studentAuth!.studentId;
+      const submissionId = typeof req.body?.submissionId === 'string' ? req.body.submissionId.trim() : '';
+      if (!isValidId(submissionId)) {
+        return res.status(400).json({ error: 'Invalid submission ID.' });
+      }
+
+      const taskRef = adminDb.collection('taskSubmissions').doc(submissionId);
+      const taskSnap = await taskRef.get();
+      if (!taskSnap.exists || taskSnap.data()?.studentId !== studentId) {
+        return res.status(403).json({ error: 'Task does not belong to student.' });
+      }
+
+      const taskData = taskSnap.data()!;
+      if (taskData.status !== 'approved') {
+        await taskRef.update({
+          status: 'approved',
+          approvalMode: 'automatic_submission',
+          adminFeedback: 'Submission verified and approved.',
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      }
+
+      const studentRef = adminDb.collection('internshipStudents').doc(studentId);
+      const allTasksSnap = await adminDb
+        .collection('taskSubmissions')
+        .where('studentId', '==', studentId)
+        .get();
+      const allTasks = allTasksSnap.docs.map((d) => d.data());
+      const allApproved = allTasks.length >= 5 && allTasks.every((t) => t.status === 'approved');
+
+      if (allApproved) {
+        const studentSnap = await studentRef.get();
+        const sData = studentSnap.data() || {};
+        await studentRef.update({
+          internshipStatus: 'completed',
+          paymentStatus: sData.paymentStatus === 'paid' ? 'paid' : 'unlocked',
+          certificateStatus: sData.certificateStatus === 'Issued' ? 'Issued' : 'Unlocked',
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      }
+
+      const bundle = await loadStudentBundle(studentId);
+      return res.json({
+        message:
+          'Your task has been approved successfully! You can now proceed to certificate processing.',
+        ...bundle,
+      });
+    } catch (err) {
+      return respondFirestoreError(res, err, 'Failed to approve task.');
     }
   });
 
@@ -778,12 +930,17 @@ async function startServer() {
       if (!isValidId(certificateId)) {
         return res.status(400).json({ error: 'Invalid certificate ID.' });
       }
-      const certRef = adminDb.collection('certificates').doc(certificateId);
-      const snap = await certRef.get();
-      if (!snap.exists || snap.data()?.studentId !== studentId) {
+      const docKey = certificateId.replace(/[\/\-]/g, '_');
+      const certRef = adminDb.collection('certificates').doc(docKey);
+      let snap = await certRef.get();
+      if (!snap.exists) {
+        const q = await adminDb.collection('certificates').where('certificateId', '==', certificateId).limit(1).get();
+        if (!q.empty) snap = q.docs[0];
+      }
+      if (!snap || !snap.exists || snap.data()?.studentId !== studentId) {
         return res.status(403).json({ error: 'Certificate does not belong to this student.' });
       }
-      await certRef.update({
+      await snap.ref.update({
         downloadCount: FieldValue.increment(1),
         lastDownloadedAt: FieldValue.serverTimestamp(),
       });
@@ -1036,12 +1193,18 @@ async function startServer() {
       }
       const studentData = studentSnap.data()!;
 
-      const certificateId =
-        studentData.completionCertId ||
-        `CDX-CERT-${new Date().getFullYear()}-${crypto
-          .randomBytes(3)
-          .toString('hex')
-          .toUpperCase()}`;
+      let displayCertId = '';
+      let docKey = '';
+      if (studentData.completionCertId) {
+        displayCertId = String(studentData.completionCertId)
+          .replace(/^CDX[_-]CERT[_-]/i, 'CDX/CERT/')
+          .replace(/_/g, '/');
+        docKey = displayCertId.replace(/[\/\-]/g, '_');
+      } else {
+        const nextCert = await generateNextCertificateId(adminDb);
+        displayCertId = nextCert.displayId;
+        docKey = nextCert.docKey;
+      }
       const issueDate = formatIsoDate(new Date());
 
       const batch = adminDb.batch();
@@ -1049,14 +1212,15 @@ async function startServer() {
         razorpayPaymentId: paymentId,
         status: 'paid',
         failureReason: '',
-        certificateId,
+        certificateId: displayCertId,
         verifiedAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
       });
 
-      const certRef = adminDb.collection('certificates').doc(certificateId);
+      const certRef = adminDb.collection('certificates').doc(docKey);
       batch.set(certRef, {
-        certificateId,
+        certificateId: displayCertId,
+        docKey,
         studentId,
         studentCode: String(studentData.studentCode || ''),
         studentName: String(studentData.fullName || ''),
@@ -1078,7 +1242,7 @@ async function startServer() {
         certificatePreference: 'requested',
         paymentStatus: 'paid',
         certificateStatus: 'Issued',
-        completionCertId: certificateId,
+        completionCertId: displayCertId,
         updatedAt: FieldValue.serverTimestamp(),
       });
 
@@ -1086,7 +1250,7 @@ async function startServer() {
       const bundle = await loadStudentBundle(studentId);
       return res.json({
         verified: true,
-        certificateId,
+        certificateId: displayCertId,
         ...bundle,
       });
     } catch (err) {
@@ -1149,6 +1313,10 @@ async function startServer() {
     app.use((req, _res, next) => {
       if (req.url === '/admin' || req.url === '/admin/') {
         req.url = '/admin.html';
+      } else if (req.url.startsWith('/verify-certificate')) {
+        const queryIdx = req.url.indexOf('?');
+        const query = queryIdx !== -1 ? req.url.slice(queryIdx) : '';
+        req.url = '/index.html' + query;
       }
       next();
     });

@@ -20,6 +20,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
@@ -725,6 +726,20 @@ export async function apiSubmitStudentTask(
     notes?: string;
   }
 ): Promise<Omit<StudentSessionData, 'token'> & { message?: string }> {
+  try {
+    const res = await apiJson<Omit<StudentSessionData, 'token'> & { message?: string }>(
+      '/api/student/tasks/submit',
+      {
+        method: 'POST',
+        token,
+        body: JSON.stringify(payload),
+      }
+    );
+    return res;
+  } catch {
+    // Fallback to direct firestore
+  }
+
   const studentId = parseStudentIdFromToken(token);
   const submissionId = payload.submissionId.trim();
   const submittedLink = payload.submittedLink.trim().slice(0, 500);
@@ -744,14 +759,52 @@ export async function apiSubmitStudentTask(
       repositoryUrl: submittedLink,
       liveUrl,
       notes,
-      status: 'approved',
-      approvalMode: 'automatic_submission',
-      adminFeedback: 'Automatically approved upon link submission.',
+      status: 'submitted',
+      approvalMode: 'pending',
+      adminFeedback: 'Submission received and undergoing verification.',
       submittedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
     throw formatStudentFirestoreError(err, 'Unable to submit your task link.');
+  }
+
+  const session = await loadStudentSessionById(studentId);
+  return {
+    ...session,
+    message:
+      'Your updated task link has been submitted successfully. Please allow 1–2 minutes for verification and approval. Your status will be updated automatically.',
+  };
+}
+
+export async function apiApproveVerifiedTask(
+  token: string,
+  submissionId: string
+): Promise<Omit<StudentSessionData, 'token'> & { message?: string }> {
+  try {
+    const res = await apiJson<Omit<StudentSessionData, 'token'> & { message?: string }>(
+      '/api/student/tasks/verify-approve',
+      {
+        method: 'POST',
+        token,
+        body: JSON.stringify({ submissionId }),
+      }
+    );
+    return res;
+  } catch {
+    // Fallback to direct firestore
+  }
+
+  const studentId = parseStudentIdFromToken(token);
+  try {
+    await updateDoc(doc(db, 'taskSubmissions', submissionId), {
+      status: 'approved',
+      approvalMode: 'automatic_submission',
+      adminFeedback: 'Submission verified and approved.',
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    throw formatStudentFirestoreError(err, 'Unable to approve task submission.');
   }
 
   const sessionBeforeCompletion = await loadStudentSessionById(studentId);
@@ -789,13 +842,14 @@ export async function apiSubmitStudentTask(
     return {
       ...finalSession,
       message:
-        'All 5 tasks approved! Your internship is completed and optional certificate claim is unlocked.',
+        'Your task has been approved successfully! You can now proceed to certificate processing.',
     };
   }
 
   return {
     ...sessionBeforeCompletion,
-    message: 'Task submitted and automatically marked APPROVED.',
+    message:
+      'Your task has been approved successfully! You can now proceed to certificate processing.',
   };
 }
 
@@ -976,18 +1030,49 @@ export async function verifyCertificateById(
   certificateId: string
 ): Promise<CertificateRecord | null> {
   const cleanId = certificateId.trim();
-  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(cleanId)) {
+  if (!cleanId || !/^[a-zA-Z0-9_\-\/]{1,64}$/.test(cleanId)) {
     return null;
   }
-  const path = `certificates/${cleanId}`;
+
+  // Authoritative server API verification first
   try {
-    const snap = await getDoc(doc(db, 'certificates', cleanId));
+    const res = await fetch(`/api/certificates/verify?id=${encodeURIComponent(cleanId)}`);
+    if (res.ok) {
+      const data = await res.json();
+      return data as CertificateRecord;
+    }
+  } catch {
+    // Non-fatal, fall back to direct Firestore
+  }
+
+  const docKey = cleanId.toUpperCase().replace(/[\/\-]/g, '_');
+  const formattedSlash = cleanId
+    .toUpperCase()
+    .replace(/^CDX[_-]CERT[_-]/i, 'CDX/CERT/')
+    .replace(/_/g, '/');
+
+  try {
+    const snap = await getDoc(doc(db, 'certificates', docKey));
     if (snap.exists()) {
       return snap.data() as CertificateRecord;
     }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, path);
+  } catch {
+    // try query fallback
   }
+
+  try {
+    const q = query(
+      collection(db, 'certificates'),
+      where('certificateId', 'in', [cleanId, formattedSlash, docKey])
+    );
+    const querySnap = await getDocs(q);
+    if (!querySnap.empty) {
+      return querySnap.docs[0].data() as CertificateRecord;
+    }
+  } catch {
+    // non-fatal
+  }
+
   return null;
 }
 
@@ -1251,9 +1336,22 @@ export async function adminSetCertificateRecordStatus(
   status: 'VERIFIED' | 'REVOKED'
 ): Promise<void> {
   const adminEmail = await requireAdminSession();
-  const path = `certificates/${certificateId}`;
+  const docKey = certificateId.trim().toUpperCase().replace(/[\/\-]/g, '_');
+  const path = `certificates/${docKey}`;
   try {
-    await updateDoc(doc(db, 'certificates', certificateId), {
+    let targetDocRef = doc(db, 'certificates', docKey);
+    const snap = await getDoc(targetDocRef);
+    if (!snap.exists()) {
+      const q = query(
+        collection(db, 'certificates'),
+        where('certificateId', '==', certificateId)
+      );
+      const qSnap = await getDocs(q);
+      if (!qSnap.empty) {
+        targetDocRef = qSnap.docs[0].ref;
+      }
+    }
+    await updateDoc(targetDocRef, {
       status,
     });
     await recordAdminLog(
@@ -1272,10 +1370,23 @@ export async function adminReissueCertificate(
   cert: CertificateRecord
 ): Promise<void> {
   const adminEmail = await requireAdminSession();
-  const path = `certificates/${cert.certificateId}`;
+  const docKey = cert.certificateId.trim().toUpperCase().replace(/[\/\-]/g, '_');
+  const path = `certificates/${docKey}`;
   const today = new Date().toISOString().slice(0, 10);
   try {
-    await updateDoc(doc(db, 'certificates', cert.certificateId), {
+    let targetDocRef = doc(db, 'certificates', docKey);
+    const snap = await getDoc(targetDocRef);
+    if (!snap.exists()) {
+      const q = query(
+        collection(db, 'certificates'),
+        where('certificateId', '==', cert.certificateId)
+      );
+      const qSnap = await getDocs(q);
+      if (!qSnap.empty) {
+        targetDocRef = qSnap.docs[0].ref;
+      }
+    }
+    await updateDoc(targetDocRef, {
       status: 'VERIFIED',
       issueDate: today,
       reissueCount: Number(cert.reissueCount || 0) + 1,

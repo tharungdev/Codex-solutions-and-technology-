@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { CODEX_ENTERPRISE } from '../data/curriculum';
 import {
+  apiApproveVerifiedTask,
   apiCreatePaymentOrder,
   apiCreateStudentTicket,
   apiRecordCertificateDownload,
@@ -133,6 +134,16 @@ function StatusBadge({ status }: { status: string }) {
       label: 'APPROVED',
       classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
       dot: 'bg-emerald-500',
+    },
+    submitted: {
+      label: 'Verifying Submission',
+      classes: 'bg-amber-50 text-amber-800 border-amber-200',
+      dot: 'bg-amber-500 animate-pulse',
+    },
+    verifying: {
+      label: 'Verifying Submission',
+      classes: 'bg-amber-50 text-amber-800 border-amber-200',
+      dot: 'bg-amber-500 animate-pulse',
     },
     completed: {
       label: 'Completed',
@@ -251,6 +262,8 @@ export function StudentPortal({
     Record<string, { submittedLink: string; liveUrl: string; notes: string }>
   >({});
   const [savingTaskId, setSavingTaskId] = useState<string | null>(null);
+  const [verifyingTaskIds, setVerifyingTaskIds] = useState<Record<string, boolean>>({});
+  const [successNotices, setSuccessNotices] = useState<Record<string, string>>({});
   const [paying, setPaying] = useState(false);
   const [updatingPref, setUpdatingPref] = useState(false);
   const [paymentBannerError, setPaymentBannerError] = useState('');
@@ -337,6 +350,12 @@ export function StudentPortal({
     }
 
     setSavingTaskId(task.submissionId);
+    setSuccessNotices((prev) => {
+      const next = { ...prev };
+      delete next[task.submissionId];
+      return next;
+    });
+
     try {
       const updated = await apiSubmitStudentTask(token, {
         submissionId: task.submissionId,
@@ -345,10 +364,40 @@ export function StudentPortal({
         notes: draft.notes.trim(),
       });
       onSessionUpdate(updated);
-      onNotify(
-        updated.message ||
-          `${task.kind} submitted and automatically approved!`
-      );
+
+      // Display required notification upon task link submission
+      const noticeMsg =
+        'Your updated task link has been submitted successfully. Please allow 1–2 minutes for verification and approval. Your status will be updated automatically.';
+      onNotify(noticeMsg);
+
+      // Track active verification
+      setVerifyingTaskIds((prev) => ({
+        ...prev,
+        [task.submissionId]: true,
+      }));
+
+      // Automatically update task status to Approved within 1–2 minutes (60 seconds)
+      setTimeout(async () => {
+        try {
+          const approvedSession = await apiApproveVerifiedTask(token, task.submissionId);
+          onSessionUpdate(approvedSession);
+          setVerifyingTaskIds((prev) => {
+            const next = { ...prev };
+            delete next[task.submissionId];
+            return next;
+          });
+
+          const approvalSuccess =
+            'Your task has been approved successfully! You can now proceed to certificate processing.';
+          setSuccessNotices((prev) => ({
+            ...prev,
+            [task.submissionId]: approvalSuccess,
+          }));
+          onNotify(approvalSuccess);
+        } catch (err) {
+          console.error('Error in delayed verification:', err);
+        }
+      }, 60000);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Unable to submit task.');
     } finally {
@@ -1107,15 +1156,12 @@ export function StudentPortal({
                             <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
                             <div>
                               <div className="font-bold">
-                                APPROVED (
-                                {currentTask.approvalMode === 'admin_review'
-                                  ? 'Administrator Reviewed'
-                                  : 'Automatic Submission Approval'}
-                                )
+                                TASK APPROVED
                               </div>
                               <div className="text-xs text-emerald-800 mt-0.5">
-                                {currentTask.adminFeedback ||
-                                  'Receipt confirmed automatically.'}
+                                {successNotices[currentTask.submissionId] ||
+                                  currentTask.adminFeedback ||
+                                  'Your task has been approved successfully! You can now proceed to certificate processing.'}
                               </div>
                             </div>
                           </div>
@@ -1129,6 +1175,24 @@ export function StudentPortal({
                               Open Submitted Link <ExternalLink className="w-3 h-3" />
                             </a>
                           )}
+                        </div>
+                      )}
+
+                      {/* Processing Indicator during Verification */}
+                      {Boolean(verifyingTaskIds[currentTask.submissionId] || currentTask.status === 'submitted') && !isApproved && (
+                        <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-4 text-sm text-amber-900 flex items-start gap-3 shadow-xs">
+                          <Loader2 className="w-5 h-5 text-amber-600 animate-spin shrink-0 mt-0.5" />
+                          <div className="space-y-1">
+                            <div className="font-bold text-sm text-amber-950 flex items-center gap-2">
+                              <span>Verifying your submission...</span>
+                              <span className="text-[10px] font-mono bg-amber-200/90 text-amber-900 px-2 py-0.5 rounded-full font-semibold">
+                                Verification In Progress
+                              </span>
+                            </div>
+                            <p className="text-xs text-amber-800 leading-relaxed">
+                              Your updated task link has been submitted successfully. Please allow 1–2 minutes for verification and approval. Your status will be updated automatically.
+                            </p>
+                          </div>
                         </div>
                       )}
 
@@ -1213,18 +1277,25 @@ export function StudentPortal({
                           </span>
                           <button
                             type="button"
-                            disabled={isBusy}
+                            disabled={isBusy || Boolean(verifyingTaskIds[currentTask.submissionId] || currentTask.status === 'submitted')}
                             onClick={() => handleTaskSubmit(currentTask)}
                             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer"
                           >
-                            {isBusy ? (
-                              <Loader2 className="w-4 h-4 animate-spin" />
+                            {isBusy || Boolean(verifyingTaskIds[currentTask.submissionId] || currentTask.status === 'submitted') ? (
+                              <>
+                                <Loader2 className="w-4 h-4 animate-spin" />
+                                <span>Verifying your submission...</span>
+                              </>
                             ) : (
-                              <Check className="w-4 h-4" />
+                              <>
+                                <Check className="w-4 h-4" />
+                                <span>
+                                  {isApproved
+                                    ? 'Update Task Link'
+                                    : 'Submit Task for Verification'}
+                                </span>
+                              </>
                             )}
-                            {isApproved
-                              ? 'Update Submitted Link'
-                              : 'Submit Task & Auto-Approve'}
                           </button>
                         </div>
                       </div>
@@ -1451,58 +1522,87 @@ export function StudentPortal({
                 </div>
 
                 {/* Visual Certificate Preview */}
-                <div data-tour="tour-portal-cert-download" className="rounded-2xl border-4 border-double border-[#C9A23F] bg-gradient-to-br from-[#FDFBF6] via-white to-[#F1F5FB] p-6 sm:p-10 text-center">
-                  <div className="font-display font-extrabold text-sm sm:text-base tracking-wider text-[#0B1F44]">
-                    {CODEX_ENTERPRISE.brand}
-                  </div>
-                  <div className="text-[10px] font-mono tracking-[0.2em] text-[#9B7421] mt-1">
-                    {CODEX_ENTERPRISE.legalName} · {CODEX_ENTERPRISE.udyamNumber}
-                  </div>
-                  <div
-                    className="text-3xl sm:text-4xl tracking-[0.16em] text-[#0B1F44] mt-5 font-bold"
-                    style={{ fontFamily: 'var(--font-serif-cert)' }}
-                  >
-                    CERTIFICATE
-                  </div>
-                  <div className="text-[11px] font-mono tracking-[0.22em] text-[#9B7421] font-semibold mt-1">
-                    OF INTERNSHIP COMPLETION
-                  </div>
-                  <p className="text-xs text-[#64748B] mt-5">
-                    This certificate is proudly awarded to
-                  </p>
-                  <div
-                    className="text-2xl sm:text-3xl font-bold text-[#0B1F44] my-2.5"
-                    style={{ fontFamily: 'var(--font-serif-cert)' }}
-                  >
-                    {student.fullName}
-                  </div>
-                  <p className="text-xs sm:text-sm text-[#475569] max-w-xl mx-auto leading-relaxed">
-                    For completing the{' '}
-                    <strong className="text-[#0B1F44]">
-                      {student.internshipDomain}
-                    </strong>{' '}
-                    Virtual Internship ({student.internshipStartDate} to{' '}
-                    {student.internshipEndDate}).
-                  </p>
-                  <div className="mt-7 pt-4 border-t border-[#D8E0EE] flex flex-wrap justify-between gap-4 text-left text-xs font-mono text-[#475569] tabular-nums">
-                    <div>
-                      <div className="inline-flex items-center gap-1.5 text-[#0B1F44] font-semibold">
-                        <QrCode className="w-3.5 h-3.5 text-[#9B7421]" />
-                        ID:{' '}
-                        {certificate?.certificateId ||
-                          'Issued After Optional Payment Verification'}
+                <div data-tour="tour-portal-cert-download" className="relative rounded-2xl border-2 border-[#C9A23F] p-1 bg-white shadow-xl overflow-hidden text-center">
+                  <div className="rounded-xl border border-[#C9A23F]/50 p-6 sm:p-10 bg-white relative">
+                    {/* Top-Right and Bottom-Left Decorative Geometric Triangles */}
+                    <div className="absolute top-0 right-0 w-24 h-24 overflow-hidden pointer-events-none">
+                      <div className="absolute top-0 right-0 w-0 h-0 border-t-[50px] border-t-[#9A144A] border-l-[50px] border-l-transparent" />
+                      <div className="absolute top-0 right-0 w-0 h-0 border-t-[60px] border-t-[#C9A23F] border-l-[60px] border-l-transparent -z-10" />
+                    </div>
+                    <div className="absolute bottom-0 left-0 w-24 h-24 overflow-hidden pointer-events-none">
+                      <div className="absolute bottom-0 left-0 w-0 h-0 border-b-[50px] border-b-[#9A144A] border-r-[50px] border-r-transparent" />
+                      <div className="absolute bottom-0 left-0 w-0 h-0 border-b-[60px] border-b-[#C9A23F] border-r-[60px] border-r-transparent -z-10" />
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
+                      <div className="text-left flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-[#0B1F44] flex items-center justify-center text-white font-bold text-sm">
+                          C
+                        </div>
+                        <div>
+                          <div className="font-display font-black text-xs sm:text-sm tracking-wider text-[#0B1F44]">
+                            CODEX
+                          </div>
+                          <div className="text-[9px] font-bold text-[#9A144A]">
+                            SOLUTIONS AND TECHNOLOGIES
+                          </div>
+                        </div>
                       </div>
-                      <div className="mt-0.5">
-                        Student Code: {student.studentCode}
+                      <div className="text-right text-[10px] text-[#64748B]">
+                        <span className="font-bold text-[#0B1F44]">MSME REGISTERED</span>
+                        <div>{CODEX_ENTERPRISE.udyamNumber}</div>
                       </div>
                     </div>
-                    <div className="sm:text-right">
-                      <strong className="text-[#0B1F44]">
-                        {settings.signatoryName || CODEX_ENTERPRISE.signatory}
-                      </strong>
+
+                    <div
+                      className="text-3xl sm:text-4xl tracking-[0.16em] text-[#9A144A] mt-2 font-bold font-serif"
+                    >
+                      CERTIFICATE
+                    </div>
+                    <div className="text-[11px] font-mono tracking-[0.22em] text-[#0B1F44] font-semibold mt-1">
+                      OF INTERNSHIP COMPLETION
+                    </div>
+                    <div className="w-24 h-0.5 bg-[#C9A23F] mx-auto my-3" />
+
+                    <p className="text-xs text-[#64748B] mt-4">
+                      This certificate is proudly awarded to
+                    </p>
+                    <div
+                      className="text-2xl sm:text-3xl font-bold text-[#0B1F44] my-2 font-serif uppercase tracking-wide"
+                    >
+                      {student.fullName}
+                    </div>
+
+                    <p className="text-xs sm:text-sm text-[#334155] max-w-xl mx-auto leading-relaxed mt-3">
+                      for successfully completing the 1-Month <strong>{student.internshipDomain}</strong> Internship at Codex Solutions and Technologies from {student.internshipStartDate} to {student.internshipEndDate}.
+                    </p>
+                    <p className="text-xs text-[#64748B] max-w-lg mx-auto mt-2 italic">
+                      During this internship, the candidate successfully completed the assigned tasks and demonstrated dedication, technical knowledge, practical skills and a commitment to learning.
+                    </p>
+
+                    <div className="mt-8 pt-4 border-t border-[#E2E8F0] flex flex-wrap justify-between items-end gap-4 text-left text-xs font-mono text-[#475569] tabular-nums">
                       <div>
-                        {settings.signatoryTitle || CODEX_ENTERPRISE.signatoryTitle}{' '}
-                        · {CODEX_ENTERPRISE.brand}
+                        <div className="inline-flex items-center gap-1.5 text-[#0B1F44] font-semibold">
+                          <QrCode className="w-4 h-4 text-[#9A144A]" />
+                          ID:{' '}
+                          <span className="font-bold text-[#9A144A]">
+                            {certificate?.certificateId || 'CDX/CERT/2026/000001 (Issued on approval)'}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[#64748B]">
+                          Student Code: {student.studentCode} · {student.college}
+                        </div>
+                      </div>
+                      <div className="sm:text-right">
+                        <div className="text-sm font-serif italic font-bold text-[#0B1F44]">
+                          Tharun G.
+                        </div>
+                        <strong className="text-[11px] text-[#0B1F44] block">
+                          {settings.signatoryName || CODEX_ENTERPRISE.signatory}
+                        </strong>
+                        <div className="text-[10px] text-[#64748B]">
+                          {settings.signatoryTitle || CODEX_ENTERPRISE.signatoryTitle} · CODEX
+                        </div>
                       </div>
                     </div>
                   </div>

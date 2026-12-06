@@ -324,7 +324,7 @@ export function AuthModal({
                     required
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="student@college.edu"
+                    placeholder="Enter your registered email address"
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
                   />
                 </div>
@@ -341,7 +341,7 @@ export function AuthModal({
                     required
                     value={loginMobile}
                     onChange={(e) => setLoginMobile(e.target.value)}
-                    placeholder="+919790032690 or 9790032690"
+                    placeholder="Enter your registered 10-digit mobile number"
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#CBD5E1] text-sm font-mono text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
                   />
                 </div>

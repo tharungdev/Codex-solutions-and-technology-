@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Compass, LogOut, Menu, User, X } from 'lucide-react';
 import type { InternshipStudent } from '../types';
 
-export type AppView = 'landing' | 'portal';
+export type AppView = 'landing' | 'portal' | 'verify';
 
 interface NavbarProps {
   currentView: AppView;
@@ -27,6 +27,10 @@ export function Navbar({
 
   const handleSectionLink = (hash: string) => {
     setMobileOpen(false);
+    if (hash === 'verify') {
+      onNavigateView('verify');
+      return;
+    }
     if (currentView !== 'landing') {
       onNavigateView('landing');
       setTimeout(() => {
@@ -64,7 +68,9 @@ export function Navbar({
           <button
             type="button"
             onClick={() => onNavigateView('landing')}
-            className="whitespace-nowrap shrink-0 hover:text-[#9A144A] transition-colors cursor-pointer"
+            className={`whitespace-nowrap shrink-0 hover:text-[#9A144A] transition-colors cursor-pointer ${
+              currentView === 'landing' ? 'text-[#9A144A] font-semibold' : ''
+            }`}
           >
             Home
           </button>
@@ -104,10 +110,12 @@ export function Navbar({
           </button>
           <button
             type="button"
-            onClick={() => handleSectionLink('verify')}
-            className="whitespace-nowrap shrink-0 hover:text-[#9A144A] transition-colors cursor-pointer"
+            onClick={() => onNavigateView('verify')}
+            className={`whitespace-nowrap shrink-0 hover:text-[#9A144A] transition-colors cursor-pointer ${
+              currentView === 'verify' ? 'text-[#9A144A] font-semibold' : ''
+            }`}
           >
-            Verify
+            Verify Certificate
           </button>
         </nav>
 

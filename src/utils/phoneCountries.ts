@@ -9,7 +9,7 @@ export interface PhoneCountry {
 }
 
 export const PHONE_COUNTRIES: PhoneCountry[] = [
-  { iso: 'IN', name: 'India', dialCode: '+91', flag: '🇮🇳', minDigits: 10, maxDigits: 10, placeholder: '9790032690' },
+  { iso: 'IN', name: 'India', dialCode: '+91', flag: '🇮🇳', minDigits: 10, maxDigits: 10, placeholder: '9876543210' },
   { iso: 'US', name: 'United States', dialCode: '+1', flag: '🇺🇸', minDigits: 10, maxDigits: 10, placeholder: '4155552671' },
   { iso: 'GB', name: 'United Kingdom', dialCode: '+44', flag: '🇬🇧', minDigits: 9, maxDigits: 10, placeholder: '7911123456' },
   { iso: 'AE', name: 'United Arab Emirates', dialCode: '+971', flag: '🇦🇪', minDigits: 9, maxDigits: 9, placeholder: '501234567' },

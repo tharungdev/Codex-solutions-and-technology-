@@ -16,6 +16,7 @@ import { LandingPage } from './components/LandingPage';
 import { AuthModal, type AuthModalTab } from './components/AuthModal';
 import { CertificateNoticeModal } from './components/CertificateNoticeModal';
 import { StudentPortal, type PortalTab } from './components/StudentPortal';
+import { CertificateVerificationPage } from './components/CertificateVerificationPage';
 import { TourWelcomeModal } from './components/TourWelcomeModal';
 import { TourCompletionModal } from './components/TourCompletionModal';
 import { GuidedTourOverlay } from './components/GuidedTourOverlay';
@@ -77,10 +78,14 @@ function AppShell() {
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
+      const pathname = window.location.pathname;
       const params = new URLSearchParams(window.location.search);
-      const verifyParam = params.get('verify');
+      const verifyParam = params.get('verify') || params.get('id');
       if (verifyParam) {
         setInitialVerifyId(verifyParam.trim());
+      }
+      if (pathname.startsWith('/verify-certificate') || verifyParam) {
+        setView('verify');
       }
     }
 
@@ -268,6 +273,15 @@ function AppShell() {
           <Loader2 className="w-5 h-5 animate-spin text-[#9A144A]" />
           <span>Loading CODEX SOLUTIONS AND TECHNOLOGIES...</span>
         </div>
+      ) : view === 'verify' ? (
+        <CertificateVerificationPage
+          initialId={initialVerifyId}
+          onNavigateHome={() => {
+            setView('landing');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenPortal={handleOpenLogin}
+        />
       ) : (view === 'portal' && studentSession) || (tourActive && currentStep?.view === 'portal') ? (
         <StudentPortal
           token={studentSession?.token || 'demo-tour-token'}

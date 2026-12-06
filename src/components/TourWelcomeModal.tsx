@@ -59,7 +59,7 @@ export function TourWelcomeModal({
               </li>
               <li className="flex items-start gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#C2185B] mt-1.5 shrink-0" />
-                <span>Downloading your instant Offer Letter and auto-approved task submissions.</span>
+                <span>Downloading your instant Offer Letter and verified task submissions.</span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#C2185B] mt-1.5 shrink-0" />
