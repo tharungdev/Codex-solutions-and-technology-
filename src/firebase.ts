@@ -1162,7 +1162,12 @@ export async function adminFetchAllStudents(): Promise<InternshipStudent[]> {
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as InternshipStudent);
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    try {
+      const fallbackSnap = await getDocs(query(collection(db, 'internshipStudents'), limit(300)));
+      return fallbackSnap.docs.map((d) => d.data() as InternshipStudent);
+    } catch (fallbackError) {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
   }
 }
 
@@ -1178,7 +1183,12 @@ export async function adminFetchAllTasks(): Promise<TaskSubmission[]> {
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as TaskSubmission);
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    try {
+      const fallbackSnap = await getDocs(query(collection(db, 'taskSubmissions'), limit(500)));
+      return fallbackSnap.docs.map((d) => d.data() as TaskSubmission);
+    } catch (fallbackError) {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
   }
 }
 
@@ -1194,7 +1204,12 @@ export async function adminFetchAllPayments(): Promise<PaymentRecord[]> {
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as PaymentRecord);
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    try {
+      const fallbackSnap = await getDocs(query(collection(db, 'payments'), limit(300)));
+      return fallbackSnap.docs.map((d) => d.data() as PaymentRecord);
+    } catch (fallbackError) {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
   }
 }
 
@@ -1210,7 +1225,12 @@ export async function adminFetchAllCertificates(): Promise<CertificateRecord[]> 
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as CertificateRecord);
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    try {
+      const fallbackSnap = await getDocs(query(collection(db, 'certificates'), limit(300)));
+      return fallbackSnap.docs.map((d) => d.data() as CertificateRecord);
+    } catch (fallbackError) {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
   }
 }
 
@@ -1226,7 +1246,12 @@ export async function adminFetchAllTickets(): Promise<SupportTicket[]> {
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as SupportTicket);
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    try {
+      const fallbackSnap = await getDocs(query(collection(db, 'supportTickets'), limit(250)));
+      return fallbackSnap.docs.map((d) => d.data() as SupportTicket);
+    } catch (fallbackError) {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
   }
 }
 
@@ -1242,7 +1267,12 @@ export async function adminFetchActivityLogs(): Promise<AdminActivityLog[]> {
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as AdminActivityLog);
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
+    try {
+      const fallbackSnap = await getDocs(query(collection(db, 'adminActivityLogs'), limit(150)));
+      return fallbackSnap.docs.map((d) => d.data() as AdminActivityLog);
+    } catch (fallbackError) {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
   }
 }
 
