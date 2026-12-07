@@ -35,6 +35,7 @@ import {
   apiApproveVerifiedTask,
   apiCreatePaymentOrder,
   apiCreateStudentTicket,
+  apiReconcilePayment,
   apiRecordCertificateDownload,
   apiRecordPaymentFailure,
   apiSubmitStudentTask,
@@ -289,6 +290,7 @@ export function StudentPortal({
   const [successNotices, setSuccessNotices] = useState<Record<string, string>>({});
   const [paying, setPaying] = useState(false);
   const [paymentBannerError, setPaymentBannerError] = useState('');
+  const [justUnlockedBanner, setJustUnlockedBanner] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [showCertOfferModal, setShowCertOfferModal] = useState(false);
 
@@ -355,9 +357,54 @@ export function StudentPortal({
   const paymentUnlocked = internshipCompleted;
   const paymentPaid =
     Boolean(certificate) &&
-    (student.paymentStatus === 'paid' || student.certificateStatus === 'Issued');
+    (student.paymentStatus === 'paid' ||
+      student.certificatePaymentStatus === 'paid' ||
+      student.certificateUnlocked === true ||
+      student.certificateStatus === 'Issued');
+  const hasFailedAttempt =
+    Boolean(paymentBannerError) ||
+    student.paymentStatus === 'failed' ||
+    student.certificatePaymentStatus === 'failed' ||
+    payments.some((p) => p.status === 'failed');
 
   const isDemoMode = token === 'demo-tour-token';
+
+  // Automatic Payment Recovery: if browser closed after Razorpay payment, reconcile on return/tab open
+  useEffect(() => {
+    if (isDemoMode || !internshipCompleted || paymentPaid) return;
+    let active = true;
+    apiReconcilePayment(token)
+      .then((res) => {
+        if (!active) return;
+        if (
+          res &&
+          res.unlocked &&
+          res.student &&
+          Array.isArray(res.tasks) &&
+          Array.isArray(res.payments)
+        ) {
+          setJustUnlockedBanner(true);
+          onSessionUpdate({
+            student: res.student,
+            tasks: res.tasks,
+            payments: res.payments,
+            certificate: res.certificate ?? null,
+            tickets: res.tickets,
+          });
+          if (res.recovered) {
+            onNotify(
+              `Payment verified! Certificate ${res.certificateId || ''} is unlocked and ready for download.`
+            );
+          }
+        }
+      })
+      .catch(() => {
+        // Silent recovery check
+      });
+    return () => {
+      active = false;
+    };
+  }, [isDemoMode, internshipCompleted, paymentPaid, token, tab]);
 
   // Recover & manage 60s verification timers for any 'submitted' tasks (survives refresh & cleans up on unmount)
   useEffect(() => {
@@ -616,6 +663,24 @@ export function StudentPortal({
         modal: {
           ondismiss: async () => {
             try {
+              const reconciled = await apiReconcilePayment(token, order.orderId);
+              if (
+                reconciled.unlocked &&
+                reconciled.student &&
+                Array.isArray(reconciled.tasks) &&
+                Array.isArray(reconciled.payments)
+              ) {
+                setJustUnlockedBanner(true);
+                onSessionUpdate({
+                  student: reconciled.student,
+                  tasks: reconciled.tasks,
+                  payments: reconciled.payments,
+                  certificate: reconciled.certificate ?? null,
+                  tickets: reconciled.tickets,
+                });
+                setPaying(false);
+                return;
+              }
               await apiRecordPaymentFailure(token, {
                 razorpay_order_id: order.orderId,
                 reason: 'Checkout closed before completing payment.',
@@ -623,15 +688,20 @@ export function StudentPortal({
             } catch {
               // ignore logging error
             }
+            setPaymentBannerError(
+              'Payment checkout was closed before completion. Your certificate remains locked — click PAY ₹100 & UNLOCK CERTIFICATE to try again.'
+            );
             setPaying(false);
           },
         },
         handler: async (resp: RazorpaySuccessResponse) => {
           try {
             const verified = await apiVerifyPayment(token, resp);
+            setJustUnlockedBanner(true);
+            setPaymentBannerError('');
             onSessionUpdate(verified);
             onNotify(
-              `Payment verified! Certificate ${verified.certificateId} is ready for A4 PDF download.`
+              `PAYMENT SUCCESSFUL – CERTIFICATE UNLOCKED! Certificate ${verified.certificateId} is ready for download.`
             );
             if (verified.certificate) {
               await downloadFromCertificateRecord(
@@ -685,11 +755,32 @@ export function StudentPortal({
 
       rzp.open();
     } catch (err) {
-      setPaymentBannerError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to start Razorpay checkout.'
-      );
+      const apiErr = err as Error & {
+        status?: number;
+        data?: Partial<Omit<StudentSessionData, 'token'>>;
+      };
+      if (
+        apiErr?.status === 409 &&
+        apiErr.data?.student &&
+        Array.isArray(apiErr.data.tasks) &&
+        Array.isArray(apiErr.data.payments)
+      ) {
+        setJustUnlockedBanner(true);
+        onSessionUpdate({
+          student: apiErr.data.student,
+          tasks: apiErr.data.tasks,
+          payments: apiErr.data.payments,
+          certificate: apiErr.data.certificate ?? null,
+          tickets: apiErr.data.tickets,
+        });
+        onNotify('Your certificate payment is already verified and unlocked.');
+      } else {
+        setPaymentBannerError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to start Razorpay checkout.'
+        );
+      }
       setPaying(false);
     }
   };
@@ -1575,16 +1666,60 @@ export function StudentPortal({
                       Completion Certificate &amp; Processing
                     </h2>
                     <p className="text-sm text-[#475569]">
-                      Internship participation is 100% free. Complete all {totalCount} required tasks first, then pay the ₹{settings.certificateFeeInr} certificate processing fee to receive your official A4 QR-verified completion certificate.
+                      Internship participation is 100% free. The ₹{settings.certificateFeeInr} fee applies only to official certificate processing, unique ID assignment, and QR verification after completing all {totalCount} required tasks.
                     </p>
                   </div>
-                  <StatusBadge status={student.paymentStatus} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    {paying ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-300 bg-amber-50 text-amber-900 text-xs font-mono font-bold uppercase tracking-wider">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        PROCESSING PAYMENT
+                      </span>
+                    ) : paymentPaid ? (
+                      <>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-mono font-bold uppercase tracking-wider">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          PAYMENT SUCCESSFUL – CERTIFICATE UNLOCKED
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#C9A23F] bg-[#FDF8EC] text-[#0B1F44] text-xs font-mono font-bold uppercase tracking-wider">
+                          <ShieldCheck className="w-3.5 h-3.5 text-[#B5831A]" />
+                          CERTIFICATE READY FOR DOWNLOAD
+                        </span>
+                      </>
+                    ) : hasFailedAttempt && internshipCompleted ? (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-rose-300 bg-rose-50 text-rose-800 text-xs font-mono font-bold uppercase tracking-wider">
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                        PAYMENT FAILED – TRY AGAIN
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#CBD5E1] bg-[#F8FAFC] text-[#0B1F44] text-xs font-mono font-bold uppercase tracking-wider">
+                        <Lock className="w-3.5 h-3.5 text-[#9A144A]" />
+                        LOCKED – PAYMENT REQUIRED
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {paymentBannerError && (
                   <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-start gap-2.5">
                     <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                    <span>{paymentBannerError}</span>
+                    <div>
+                      <div className="font-mono font-bold uppercase tracking-wider text-rose-900 mb-0.5">
+                        PAYMENT FAILED – TRY AGAIN
+                      </div>
+                      <span>{paymentBannerError}</span>
+                    </div>
+                  </div>
+                )}
+
+                {justUnlockedBanner && paymentPaid && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 font-semibold">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>
+                        PAYMENT SUCCESSFUL – CERTIFICATE UNLOCKED · Your verified A4 certificate is now unlocked for unlimited downloads.
+                      </span>
+                    </div>
                   </div>
                 )}
 
@@ -1600,21 +1735,21 @@ export function StudentPortal({
                       <Lock className="w-5 h-5 text-[#9A144A] shrink-0 mt-0.5" />
                       <div>
                         <div className="font-bold text-[#0D1326]">
-                          Complete All Required Tasks First ({approvedCount} / {totalCount} Approved)
+                          Certificate Locked — Complete All Required Tasks First ({approvedCount} / {totalCount} Approved)
                         </div>
                         <div className="text-xs text-[#475569] mt-1">
-                          Submit and finish all {totalCount} internship tasks in the Tasks tab. The ₹{settings.certificateFeeInr} certificate processing payment unlocks only after all {totalCount} required tasks are approved.
+                          Submit and finish all {totalCount} internship tasks in the Tasks tab. The ₹{settings.certificateFeeInr} certificate processing payment becomes available only after all {totalCount} required tasks are approved.
                         </div>
                       </div>
                     </div>
-                  ) : (paymentPaid || student.certificateStatus === 'Issued') && certificate ? (
+                  ) : paymentPaid && certificate ? (
                     <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-5 flex flex-wrap items-center justify-between gap-4">
                       <div className="space-y-1">
                         <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-bold text-emerald-800">
                           <ShieldCheck className="w-4 h-4" />
                           {certificate.status === 'REVOKED'
                             ? 'Certificate Revoked by Administration'
-                            : 'Verified · Certificate Issued'}
+                            : 'CERTIFICATE READY FOR DOWNLOAD · VERIFIED CREDENTIAL'}
                         </div>
                         <div className="text-sm font-bold text-[#0D1326]">
                           Certificate ID:{' '}
@@ -1623,7 +1758,7 @@ export function StudentPortal({
                           </span>
                         </div>
                         <div className="text-xs text-emerald-800 font-mono">
-                          Ref: {certificate.paymentId || 'ADMIN_ISSUED'} · Issued: {certificate.issueDate}
+                          Ref: {certificate.paymentId || student.razorpayPaymentId || 'VERIFIED'} · Issued: {certificate.issueDate}
                           {typeof certificate.downloadCount === 'number'
                             ? ` · Downloads: ${certificate.downloadCount}`
                             : ''}
@@ -1633,14 +1768,14 @@ export function StudentPortal({
                         type="button"
                         disabled={downloadingPdf || certificate.status === 'REVOKED'}
                         onClick={handleDownloadCertificate}
-                        className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer shadow-md border border-[#C9A23F]/50"
+                        className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 disabled:opacity-50 text-white text-sm font-bold cursor-pointer shadow-md border border-[#C9A23F]/50"
                       >
                         {downloadingPdf ? (
                           <Loader2 className="w-4 h-4 animate-spin text-[#E2BE5B]" />
                         ) : (
                           <Download className="w-4 h-4 text-[#E2BE5B]" />
                         )}
-                        Download A4 Certificate PDF (with QR)
+                        DOWNLOAD CERTIFICATE
                       </button>
                     </div>
                   ) : (
@@ -1652,15 +1787,17 @@ export function StudentPortal({
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               All {totalCount} Assigned Tasks Completed &amp; Approved
                             </span>
-                            <span className="text-xs font-mono font-bold text-[#0B1F44] tabular-nums">
-                              Processing Fee: ₹{settings.certificateFeeInr}
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDF8EC] border border-[#E2D3AA] text-xs font-mono font-bold text-[#0B1F44] tabular-nums">
+                              <Lock className="w-3.5 h-3.5 text-[#B5831A]" />
+                              Certificate Processing Fee: ₹{settings.certificateFeeInr}
                             </span>
                           </div>
                           <h3 className="font-display text-xl sm:text-2xl font-extrabold text-[#0B1F44]">
                             Internship Completed Successfully!
                           </h3>
                           <div className="text-xs sm:text-sm text-[#334155] leading-relaxed rounded-xl border border-[#E2D3AA] bg-[#FDF8EC] px-4 py-3.5">
-                            Congratulations on completing all required internship tasks! To generate and download your official A4 Internship Completion Certificate (with unique Certificate ID and QR-code verification), please pay the mandatory{' '}
+                            Internship participation is 100% free. Your completion certificate is currently{' '}
+                            <strong className="text-[#0B1F44] font-bold">LOCKED</strong>. To unlock, generate, and download your official A4 Internship Completion Certificate (with unique Certificate ID and QR-code verification), complete the{' '}
                             <strong className="text-[#0B1F44] font-extrabold tabular-nums">
                               ₹{settings.certificateFeeInr}
                             </strong>{' '}
@@ -1679,11 +1816,11 @@ export function StudentPortal({
                           {paying ? (
                             <Loader2 className="w-4 h-4 animate-spin text-[#E2BE5B]" />
                           ) : (
-                            <CreditCard className="w-4 h-4 text-[#E2BE5B]" />
+                            <Lock className="w-4 h-4 text-[#E2BE5B]" />
                           )}
                           {paying
-                            ? 'Processing Checkout...'
-                            : `Pay ₹${settings.certificateFeeInr} & Get Certificate`}
+                            ? 'PROCESSING PAYMENT...'
+                            : `PAY ₹${settings.certificateFeeInr} & UNLOCK CERTIFICATE`}
                         </button>
                       </div>
                     </div>
@@ -1693,12 +1830,20 @@ export function StudentPortal({
                 {/* Responsive Certificate Preview Matching Uploaded Blank Certificate Template */}
                 <div data-tour="tour-portal-cert-download" className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-mono uppercase tracking-wider font-bold text-[#0B1F44]">
-                      {certificate
-                        ? 'Official Issued Internship Certificate'
-                        : 'Live Certificate Preview (Official ID Assigned Upon Verification)'}
+                    <span className="font-mono uppercase tracking-wider font-bold text-[#0B1F44] inline-flex items-center gap-1.5">
+                      {paymentPaid && certificate ? (
+                        <>
+                          <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                          Official Unlocked A4 Internship Certificate
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="w-3.5 h-3.5 text-[#9A144A]" />
+                          Locked Certificate Preview (Unlocks Automatically After Verified ₹{settings.certificateFeeInr} Payment)
+                        </>
+                      )}
                     </span>
-                    {certificate && certificate.status !== 'REVOKED' && (
+                    {paymentPaid && certificate && certificate.status !== 'REVOKED' && (
                       <a
                         href={`/verify.html?id=${encodeURIComponent(
                           formatCertificateIdDisplay(certificate.certificateId)
@@ -1710,19 +1855,78 @@ export function StudentPortal({
                       </a>
                     )}
                   </div>
-                  <CertificatePreview
-                    studentName={student.fullName || certificate?.studentName || ''}
-                    studentCode={student.studentCode || certificate?.studentCode || ''}
-                    internshipDomain={
-                      student.internshipDomain || certificate?.internshipDomain || ''
-                    }
-                    startDate={student.internshipStartDate || certificate?.startDate}
-                    endDate={student.internshipEndDate || certificate?.endDate}
-                    issueDate={certificate?.issueDate || undefined}
-                    certificateId={certificate?.certificateId}
-                    college={student.college || certificate?.college}
-                    isPreviewDraft={!certificate}
-                  />
+
+                  <div className="relative rounded-xl overflow-hidden">
+                    <div
+                      className={
+                        paymentPaid && certificate
+                          ? ''
+                          : 'blur-[5px] opacity-80 pointer-events-none select-none transition-all duration-300'
+                      }
+                    >
+                      <CertificatePreview
+                        studentName={student.fullName || certificate?.studentName || ''}
+                        studentCode={student.studentCode || certificate?.studentCode || ''}
+                        internshipDomain={
+                          student.internshipDomain || certificate?.internshipDomain || ''
+                        }
+                        startDate={student.internshipStartDate || certificate?.startDate}
+                        endDate={student.internshipEndDate || certificate?.endDate}
+                        issueDate={
+                          paymentPaid && certificate ? certificate.issueDate || undefined : undefined
+                        }
+                        certificateId={
+                          paymentPaid && certificate ? certificate.certificateId : 'LOCKED-UNTIL-PAID'
+                        }
+                        college={student.college || certificate?.college}
+                        isPreviewDraft={!paymentPaid || !certificate}
+                      />
+                    </div>
+
+                    {(!paymentPaid || !certificate) && (
+                      <div className="absolute inset-0 bg-[#07142B]/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+                        <div className="bg-white/95 border-2 border-[#C9A23F] rounded-2xl max-w-md w-full p-5 sm:p-6 text-center shadow-2xl space-y-3">
+                          <div className="w-12 h-12 rounded-2xl bg-[#0B1F44] border border-[#C9A23F] text-[#E2BE5B] flex items-center justify-center mx-auto shadow-md">
+                            <Lock className="w-6 h-6" />
+                          </div>
+                          <div className="text-[11px] font-mono uppercase tracking-[0.16em] font-bold text-[#9A144A]">
+                            {paying
+                              ? 'PROCESSING PAYMENT'
+                              : hasFailedAttempt && internshipCompleted
+                              ? 'PAYMENT FAILED – TRY AGAIN'
+                              : 'LOCKED – PAYMENT REQUIRED'}
+                          </div>
+                          <h4 className="font-display text-lg font-extrabold text-[#0B1F44]">
+                            {internshipCompleted
+                              ? 'Internship Completed Successfully!'
+                              : `Complete All ${totalCount} Required Tasks First`}
+                          </h4>
+                          <p className="text-xs text-[#334155] leading-relaxed">
+                            {internshipCompleted
+                              ? `Your official A4 certificate with unique Certificate ID and QR verification is locked. Complete the ₹${settings.certificateFeeInr} certificate processing fee to unlock and download immediately.`
+                              : `Internship participation is free. Finish your remaining tasks (${approvedCount}/${totalCount} approved) to unlock certificate processing.`}
+                          </p>
+                          {internshipCompleted && (
+                            <button
+                              type="button"
+                              disabled={paying}
+                              onClick={handlePayNow}
+                              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 text-white text-xs sm:text-sm font-bold disabled:opacity-60 cursor-pointer shadow-lg border border-[#C9A23F]/60"
+                            >
+                              {paying ? (
+                                <Loader2 className="w-4 h-4 animate-spin text-[#E2BE5B]" />
+                              ) : (
+                                <CreditCard className="w-4 h-4 text-[#E2BE5B]" />
+                              )}
+                              {paying
+                                ? 'PROCESSING PAYMENT...'
+                                : `PAY ₹${settings.certificateFeeInr} & UNLOCK CERTIFICATE`}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {payments.length > 0 && (
@@ -2113,7 +2317,7 @@ export function StudentPortal({
                   className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 text-white border border-[#C9A23F]/60 text-xs sm:text-sm font-bold shadow-md transition-opacity cursor-pointer"
                 >
                   <CreditCard className="w-4 h-4 text-[#E2BE5B]" />
-                  Pay ₹{settings.certificateFeeInr} &amp; Get Certificate
+                  PAY ₹{settings.certificateFeeInr} &amp; UNLOCK CERTIFICATE
                 </button>
                 <button
                   type="button"

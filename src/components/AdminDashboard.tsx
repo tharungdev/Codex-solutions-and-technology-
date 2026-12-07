@@ -1785,10 +1785,10 @@ export function AdminDashboard() {
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-bold text-[#0D1326]">
-                    Razorpay Payment Ledger (Read-Only)
+                    Razorpay Payment Ledger &amp; Certificate Unlock Status
                   </h2>
                   <p className="text-xs text-[#64748B]">
-                    All certificate processing fee orders and verified signatures created by the backend server. Client edits are disabled in Firestore rules.
+                    Server-verified Razorpay orders, payment signatures, verification timestamps, and certificate unlock statuses.
                   </p>
                 </div>
                 <select
@@ -1798,7 +1798,7 @@ export function AdminDashboard() {
                 >
                   <option value="">All Payment Statuses</option>
                   <option value="paid">Paid &amp; Verified</option>
-                  <option value="created">Created (Pending Checkout)</option>
+                  <option value="created">Pending (Order Created)</option>
                   <option value="failed">Failed / Cancelled</option>
                 </select>
               </div>
@@ -1812,58 +1812,111 @@ export function AdminDashboard() {
                   <table className="w-full text-sm text-left">
                     <thead className="text-xs font-mono uppercase text-[#64748B] border-b border-[#ECE8F0]">
                       <tr>
-                        <th className="py-2.5 pr-4">Order / Payment ID</th>
-                        <th className="py-2.5 pr-4">Student</th>
-                        <th className="py-2.5 pr-4">Amount</th>
-                        <th className="py-2.5 pr-4">Status</th>
-                        <th className="py-2.5">Certificate Ref</th>
+                        <th className="py-2.5 pr-4">Student Name &amp; ID</th>
+                        <th className="py-2.5 pr-4">Payment Status</th>
+                        <th className="py-2.5 pr-4">Razorpay Order / Payment ID</th>
+                        <th className="py-2.5 pr-4">Amount Paid</th>
+                        <th className="py-2.5 pr-4">Verified Date</th>
+                        <th className="py-2.5 pr-4">Certificate ID</th>
+                        <th className="py-2.5">Unlock Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#ECE8F0]">
-                      {filteredPayments.map((p) => (
-                        <tr key={p.paymentId}>
-                          <td className="py-3 pr-4 font-mono text-xs">
-                            <div className="font-bold text-[#0D1326]">
-                              {p.razorpayOrderId}
-                            </div>
-                            <div className="text-[#64748B]">
-                              {p.razorpayPaymentId || 'Awaiting Razorpay payment ID'}
-                            </div>
-                          </td>
-                          <td className="py-3 pr-4">
-                            <div className="font-semibold text-[#0D1326]">
-                              {p.studentName}
-                            </div>
-                            <div className="text-xs text-[#64748B]">
-                              {p.studentEmail} · {p.internshipDomain}
-                            </div>
-                          </td>
-                          <td className="py-3 pr-4 font-mono font-bold tabular-nums">
-                            ₹{p.amountInr} {p.currency}
-                          </td>
-                          <td className="py-3 pr-4">
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-xs font-semibold uppercase ${
-                                p.status === 'paid'
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : p.status === 'failed'
-                                  ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                                  : 'bg-amber-50 text-amber-800 border border-amber-200'
-                              }`}
-                            >
-                              {p.status}
-                            </span>
-                            {p.failureReason && (
-                              <div className="text-[11px] text-rose-700 mt-1">
-                                {p.failureReason}
+                      {filteredPayments.map((p) => {
+                        const matchedStudent = students.find(
+                          (s) => s.studentId === p.studentId
+                        );
+                        const displayStatus =
+                          p.status === 'paid'
+                            ? 'paid'
+                            : p.status === 'failed'
+                            ? 'failed'
+                            : 'pending';
+                        const isUnlocked =
+                          p.status === 'paid' ||
+                          p.certificateUnlocked === true ||
+                          matchedStudent?.certificateUnlocked === true ||
+                          matchedStudent?.paymentStatus === 'paid' ||
+                          Boolean(p.certificateId);
+                        const certIdDisplay =
+                          p.certificateId || matchedStudent?.completionCertId || '';
+
+                        return (
+                          <tr key={p.paymentId}>
+                            <td className="py-3 pr-4">
+                              <div className="font-semibold text-[#0D1326]">
+                                {p.studentName}
                               </div>
-                            )}
-                          </td>
-                          <td className="py-3 font-mono text-xs">
-                            {p.certificateId || '—'}
-                          </td>
-                        </tr>
-                      ))}
+                              <div className="text-xs font-mono text-[#64748B]">
+                                {p.studentCode || matchedStudent?.studentCode || p.studentId}
+                              </div>
+                              <div className="text-[11px] text-[#64748B]">
+                                {p.studentEmail}
+                              </div>
+                            </td>
+                            <td className="py-3 pr-4">
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase ${
+                                  displayStatus === 'paid'
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : displayStatus === 'failed'
+                                    ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                    : 'bg-amber-50 text-amber-800 border border-amber-200'
+                                }`}
+                              >
+                                {displayStatus}
+                              </span>
+                              {p.failureReason && (
+                                <div className="text-[11px] text-rose-700 mt-1 max-w-xs">
+                                  {p.failureReason}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-3 pr-4 font-mono text-xs">
+                              <div className="font-bold text-[#0D1326]">
+                                Order: {p.razorpayOrderId}
+                              </div>
+                              <div className="text-[#64748B]">
+                                Pay: {p.razorpayPaymentId || '—'}
+                              </div>
+                            </td>
+                            <td className="py-3 pr-4 font-mono font-bold tabular-nums">
+                              ₹{p.amountInr} {p.currency}
+                            </td>
+                            <td className="py-3 pr-4 text-xs text-[#475569] font-mono">
+                              {formatTs(
+                                p.verifiedAt || matchedStudent?.paymentVerifiedAt || p.updatedAt
+                              )}
+                            </td>
+                            <td className="py-3 pr-4 font-mono text-xs font-semibold text-[#0B1F44]">
+                              {certIdDisplay
+                                ? formatCertificateIdDisplay(certIdDisplay)
+                                : '—'}
+                            </td>
+                            <td className="py-3">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                                  isUnlocked
+                                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                    : 'bg-slate-100 text-slate-700 border border-slate-200'
+                                }`}
+                              >
+                                {isUnlocked ? (
+                                  <>
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                                    Unlocked
+                                  </>
+                                ) : (
+                                  <>
+                                    <Lock className="w-3.5 h-3.5 text-slate-500" />
+                                    Locked
+                                  </>
+                                )}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
