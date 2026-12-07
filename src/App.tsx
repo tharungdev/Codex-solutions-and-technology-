@@ -38,13 +38,9 @@ function AppShell() {
   const [razorpayKeyId, setRazorpayKeyId] = useState('');
   const [razorpayConfigured, setRazorpayConfigured] = useState(false);
 
-  // In-memory student session & notice acknowledgement (never persisted to storage)
+  // In-memory student session & registration popup state (never persisted to storage)
   const [studentSession, setStudentSession] =
     useState<StudentSessionData | null>(null);
-  const [certificateNoticeAck, setCertificateNoticeAck] = useState<Exclude<
-    CertificatePreference,
-    'undecided'
-  > | null>(null);
   const [noticeModalOpen, setNoticeModalOpen] = useState(false);
   const [pendingRegDomain, setPendingRegDomain] = useState<string | undefined>(
     undefined
@@ -56,7 +52,7 @@ function AppShell() {
     string | undefined
   >(undefined);
   const [authCertPreference, setAuthCertPreference] =
-    useState<CertificatePreference>('free_only');
+    useState<CertificatePreference>('requested');
   const [initialVerifyId, setInitialVerifyId] = useState('');
   const [toastMsg, setToastMsg] = useState('');
 
@@ -131,39 +127,41 @@ function AppShell() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    setNoticeModalOpen(false);
     setAuthInitialTab('login');
     setAuthModalOpen(true);
   };
 
-  const handleStartRegistration = (
-    domain?: string,
-    suggestedPreference: Exclude<CertificatePreference, 'undecided'> = 'free_only'
-  ) => {
+  const handleStartRegistration = (domain?: string) => {
     if (studentSession) {
       setView('portal');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (!certificateNoticeAck) {
-      setPendingRegDomain(domain);
-      setNoticeModalOpen(true);
-      return;
-    }
-    setAuthInitialDomain(domain);
-    setAuthCertPreference(suggestedPreference || certificateNoticeAck);
+    setAuthModalOpen(false);
+    setPendingRegDomain(domain);
+    setNoticeModalOpen(true);
+  };
+
+  const handleContinueFreeRegistration = () => {
+    setNoticeModalOpen(false);
+    setAuthInitialDomain(pendingRegDomain);
+    setAuthCertPreference('requested');
     setAuthInitialTab('register');
     setAuthModalOpen(true);
   };
 
-  const handleChooseNotice = (
-    choice: Exclude<CertificatePreference, 'undecided'>
-  ) => {
-    setCertificateNoticeAck(choice);
+  const handleExploreInternship = () => {
     setNoticeModalOpen(false);
-    setAuthInitialDomain(pendingRegDomain);
-    setAuthCertPreference(choice);
-    setAuthInitialTab('register');
-    setAuthModalOpen(true);
+    setAuthModalOpen(false);
+    if (view !== 'landing') {
+      setView('landing');
+      setTimeout(() => {
+        document.getElementById('academy')?.scrollIntoView({ behavior: 'smooth' });
+      }, 100);
+    } else {
+      document.getElementById('academy')?.scrollIntoView({ behavior: 'smooth' });
+    }
   };
 
   const handleAuthenticated = (
@@ -267,7 +265,7 @@ function AppShell() {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           onOpenPortal={handleOpenLogin}
-          onStartFreeInternship={() => handleStartRegistration(undefined, 'free_only')}
+          onStartFreeInternship={() => handleStartRegistration()}
           onSignOut={handleSignOut}
           onStartTour={handleStartTour}
         />
@@ -327,7 +325,8 @@ function AppShell() {
         open={noticeModalOpen}
         certificateFeeInr={settings.certificateFeeInr}
         onClose={() => setNoticeModalOpen(false)}
-        onChoose={handleChooseNotice}
+        onContinueRegistration={handleContinueFreeRegistration}
+        onExploreInternship={handleExploreInternship}
       />
 
       <AuthModal

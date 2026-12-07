@@ -1,15 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   Award,
-  Check,
-  ChevronDown,
   Info,
   Loader2,
   Lock,
   Mail,
-  Phone,
-  Search,
   ShieldCheck,
   UserCheck,
   UserPlus,
@@ -24,11 +20,7 @@ import type {
 import {
   buildE164Phone,
   DEFAULT_PHONE_COUNTRY,
-  detectCountryFromNetwork,
-  detectInitialPhoneCountry,
-  PHONE_COUNTRIES,
   sanitizeNationalMobileInput,
-  type PhoneCountry,
 } from '../utils/phoneCountries';
 
 export type AuthModalTab = 'login' | 'register';
@@ -48,7 +40,7 @@ export function AuthModal({
   open,
   initialTab = 'login',
   initialDomain,
-  certificatePreference = 'free_only',
+  certificatePreference = 'requested',
   certificateFeeInr = 100,
   domains,
   onClose,
@@ -58,20 +50,11 @@ export function AuthModal({
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Login fields
+  // Login fields (single consistent +91 format — no OTP, no password, no Google Sign-In)
   const [loginEmail, setLoginEmail] = useState('');
-  const [loginMobile, setLoginMobile] = useState('');
+  const [loginNationalMobile, setLoginNationalMobile] = useState('');
 
-  // Country code detection (defaults to India +91 whenever uncertain)
-  const [selectedCountry, setSelectedCountry] = useState<PhoneCountry>(
-    () => detectInitialPhoneCountry().country || DEFAULT_PHONE_COUNTRY
-  );
-  const [countryTouched, setCountryTouched] = useState(false);
-  const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
-  const [countrySearch, setCountrySearch] = useState('');
-  const countryDropdownRef = useRef<HTMLDivElement>(null);
-
-  // Registration fields
+  // Registration fields (single mobile field with consistent +91 format)
   const [regForm, setRegForm] = useState({
     fullName: '',
     email: '',
@@ -85,8 +68,6 @@ export function AuthModal({
 
   useEffect(() => {
     if (!open) {
-      setCountryDropdownOpen(false);
-      setCountrySearch('');
       setErrorMsg('');
       return;
     }
@@ -102,87 +83,45 @@ export function AuthModal({
     }
   }, [open, initialTab, initialDomain, domains]);
 
-  // Background non-blocking IP country check (keeps India +91 if uncertain/offline)
-  useEffect(() => {
-    if (!open || countryTouched) return;
-    const initial = detectInitialPhoneCountry();
-    if (initial.confident) {
-      setSelectedCountry(initial.country);
-      return;
-    }
-    const controller = new AbortController();
-    detectCountryFromNetwork(controller.signal).then((detected) => {
-      if (detected && !countryTouched) {
-        setSelectedCountry(detected);
-      }
-    });
-    return () => controller.abort();
-  }, [open, countryTouched]);
-
-  // Close searchable country menu on outside click / Escape
-  useEffect(() => {
-    if (!countryDropdownOpen) return;
-    const handleOutside = (e: MouseEvent) => {
-      if (
-        countryDropdownRef.current &&
-        !countryDropdownRef.current.contains(e.target as Node)
-      ) {
-        setCountryDropdownOpen(false);
-      }
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setCountryDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutside);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [countryDropdownOpen]);
-
-  const filteredCountries = useMemo(() => {
-    const q = countrySearch.trim().toLowerCase();
-    if (!q) return PHONE_COUNTRIES;
-    return PHONE_COUNTRIES.filter(
-      (c) =>
-        c.name.toLowerCase().includes(q) ||
-        c.dialCode.includes(q) ||
-        c.iso.toLowerCase().includes(q)
-    );
-  }, [countrySearch]);
-
   if (!open) return null;
 
-  const handleMobileChange = (rawValue: string) => {
-    const cleaned = sanitizeNationalMobileInput(selectedCountry, rawValue);
-    if (cleaned.matchedCountry && cleaned.matchedCountry.iso !== selectedCountry.iso) {
-      setSelectedCountry(cleaned.matchedCountry);
-      setCountryTouched(true);
-    }
-    setRegForm((p) => ({ ...p, nationalMobile: cleaned.nationalDigits }));
+  const handleLoginMobileChange = (rawValue: string) => {
+    const cleaned = sanitizeNationalMobileInput(DEFAULT_PHONE_COUNTRY, rawValue);
+    setLoginNationalMobile(cleaned.nationalDigits.slice(0, 10));
   };
 
-  // Direct Student Login: Authenticates with registered Email + Mobile number (NO OTP, NO password)
+  const handleRegMobileChange = (rawValue: string) => {
+    const cleaned = sanitizeNationalMobileInput(DEFAULT_PHONE_COUNTRY, rawValue);
+    setRegForm((p) => ({
+      ...p,
+      nationalMobile: cleaned.nationalDigits.slice(0, 10),
+    }));
+  };
+
+  // Direct Student Login: Registered Email + Registered Mobile Number (NO OTP, NO password)
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
     const email = loginEmail.trim();
-    const mobile = loginMobile.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setErrorMsg('Please enter a valid registered email address.');
       return;
     }
-    if (!mobile || mobile.replace(/\D/g, '').length < 8) {
-      setErrorMsg('Please enter your registered mobile number.');
+
+    const phoneResult = buildE164Phone(
+      DEFAULT_PHONE_COUNTRY,
+      loginNationalMobile
+    );
+    if (!phoneResult.valid) {
+      setErrorMsg(
+        phoneResult.error || 'Please enter your 10-digit registered mobile number.'
+      );
       return;
     }
 
     setLoading(true);
     try {
-      const session = await apiLoginStudent(email, mobile);
+      const session = await apiLoginStudent(email, phoneResult.e164);
       onAuthenticated(session, false);
     } catch (err) {
       setErrorMsg(
@@ -195,7 +134,7 @@ export function AuthModal({
     }
   };
 
-  // Direct Student Registration: Registers with details + phone (NO OTP, NO password)
+  // Direct Student Registration: 100% Free registration (NO payment during registration, NO OTP)
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg('');
@@ -216,9 +155,14 @@ export function AuthModal({
       return;
     }
 
-    const phoneResult = buildE164Phone(selectedCountry, regForm.nationalMobile);
+    const phoneResult = buildE164Phone(
+      DEFAULT_PHONE_COUNTRY,
+      regForm.nationalMobile
+    );
     if (!phoneResult.valid) {
-      setErrorMsg(phoneResult.error || 'Enter a valid mobile number.');
+      setErrorMsg(
+        phoneResult.error || 'Enter a valid 10-digit mobile number.'
+      );
       return;
     }
 
@@ -228,13 +172,13 @@ export function AuthModal({
         fullName,
         email,
         mobile: phoneResult.e164,
-        countryCode: phoneResult.countryCode,
+        countryCode: '+91',
         nationalMobile: phoneResult.nationalMobile,
         college,
         degree: regForm.degree.trim(),
         internshipDomain: regForm.internshipDomain,
         registrationDetails: regForm.registrationDetails.trim(),
-        certificatePreference,
+        certificatePreference: certificatePreference || 'requested',
       });
       onAuthenticated(session, true);
     } catch (err) {
@@ -256,7 +200,7 @@ export function AuthModal({
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold">
-                CODEX SOLUTIONS & TECHNOLOGIES
+                CODEX SOLUTIONS &amp; TECHNOLOGIES
               </span>
               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[#FCECF3]/20 text-[#F9A8D4] border border-[#F9A8D4]/30">
                 <ShieldCheck className="w-2.5 h-2.5" />
@@ -266,7 +210,7 @@ export function AuthModal({
             <h2 className="font-display text-xl font-bold tracking-tight">
               {activeTab === 'login'
                 ? 'Student Portal Sign In'
-                : 'Internship Program Registration'}
+                : 'Free Internship Registration'}
             </h2>
           </div>
           <button
@@ -325,12 +269,12 @@ export function AuthModal({
 
           {activeTab === 'login' ? (
             /* ============================================================ */
-            /* STUDENT LOGIN: DIRECT EMAIL + MOBILE (NO OTP / NO PASSWORD) */
+            /* STUDENT LOGIN: REGISTERED EMAIL + MOBILE (NO OTP / NO PWD)   */
             /* ============================================================ */
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
                 Sign in with your registered <strong>email address</strong> and{' '}
-                <strong>mobile number</strong> to access your internship dashboard, submit tasks, and view your certificate.
+                <strong>mobile number</strong> to access your internship dashboard, submit tasks, and download your certificate.
               </p>
 
               <div>
@@ -344,7 +288,7 @@ export function AuthModal({
                     required
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="Enter your registered email address"
+                    placeholder="student@college.edu"
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
                   />
                 </div>
@@ -354,15 +298,22 @@ export function AuthModal({
                 <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
                   Registered Mobile Number *
                 </label>
-                <div className="relative">
-                  <Phone className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <div className="flex items-center rounded-xl border border-[#CBD5E1] bg-white focus-within:border-[#9A144A] overflow-hidden">
+                  <span
+                    className="inline-flex items-center px-3 py-2.5 bg-[#FDF7FA] border-r border-[#CBD5E1] text-xs font-mono font-semibold text-[#0D1326] shrink-0 select-none"
+                    aria-label="Country code +91"
+                  >
+                    +91
+                  </span>
                   <input
                     type="tel"
+                    inputMode="numeric"
                     required
-                    value={loginMobile}
-                    onChange={(e) => setLoginMobile(e.target.value)}
-                    placeholder="e.g. +919876543210 or 9876543210"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#CBD5E1] text-sm font-mono text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                    maxLength={10}
+                    value={loginNationalMobile}
+                    onChange={(e) => handleLoginMobileChange(e.target.value)}
+                    placeholder="9876543210"
+                    className="w-full min-w-0 px-3.5 py-2.5 text-sm font-mono text-[#0D1326] focus:outline-none bg-transparent"
                   />
                 </div>
               </div>
@@ -388,27 +339,19 @@ export function AuthModal({
               <div className="rounded-xl border border-[#F3DCE7] bg-[#FDF7FA] p-3.5 flex items-start gap-2.5 text-[11px] text-[#5B213B] leading-relaxed">
                 <Info className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
                 <span>
-                  <strong>Secure Student Authentication:</strong> Fast, passwordless access verified directly against your Codex Solutions registration in Firebase Firestore.
+                  <strong>Direct Student Sign In:</strong> Verified directly against your Codex Solutions registration in Firebase Firestore using your registered email and mobile number.
                 </span>
               </div>
             </form>
           ) : (
             /* ============================================================ */
-            /* STUDENT REGISTRATION: DIRECT ENROLLMENT                      */
+            /* STUDENT REGISTRATION: 100% FREE DIRECT ENROLLMENT            */
             /* ============================================================ */
             <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
               <div className="rounded-xl border border-[#F3DCE7] bg-[#FDF7FA] px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-[#0D1326]">
                 <Award className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
                 <span>
-                  {certificatePreference === 'requested' ? (
-                    <>
-                      <strong>Internship + Optional Certificate Track:</strong> Participation is 100% free. The optional ₹{certificateFeeInr} completion certificate processing fee applies only after finishing all required tasks.
-                    </>
-                  ) : (
-                    <>
-                      <strong>Free Internship Participation:</strong> Register and complete your internship for free. An optional certificate remains available after completion if you decide to request it.
-                    </>
-                  )}
+                  <strong>100% Free Internship Registration:</strong> No registration fee or upfront payment. After completing all assigned tasks, a ₹{certificateFeeInr} certificate processing fee is required to receive your official completion certificate.
                 </span>
               </div>
 
@@ -429,101 +372,28 @@ export function AuthModal({
                     className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
                   />
                 </div>
-                <div className="relative" ref={countryDropdownRef}>
+                <div>
                   <label className="block text-xs font-semibold text-[#0D1326] mb-1">
                     Mobile Number *
                   </label>
                   <div className="flex items-center rounded-xl border border-[#CBD5E1] bg-white focus-within:border-[#9A144A] overflow-hidden">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCountryDropdownOpen((prev) => !prev);
-                        setCountrySearch('');
-                      }}
-                      aria-label="Select country dialing code"
-                      aria-expanded={countryDropdownOpen}
-                      className="flex items-center gap-1 px-2.5 py-2.5 bg-[#FDF7FA] border-r border-[#CBD5E1] text-xs font-mono font-semibold text-[#0D1326] hover:bg-[#FCECF3] shrink-0 cursor-pointer"
+                    <span
+                      className="inline-flex items-center px-3 py-2.5 bg-[#FDF7FA] border-r border-[#CBD5E1] text-xs font-mono font-semibold text-[#0D1326] shrink-0 select-none"
+                      aria-label="Country code +91"
                     >
-                      <span className="text-sm leading-none" aria-hidden="true">
-                        {selectedCountry.flag}
-                      </span>
-                      <span>{selectedCountry.dialCode}</span>
-                      <ChevronDown className="w-3 h-3 text-[#64748B]" />
-                    </button>
+                      +91
+                    </span>
                     <input
                       type="tel"
                       inputMode="numeric"
                       required
-                      maxLength={18}
+                      maxLength={10}
                       value={regForm.nationalMobile}
-                      onChange={(e) => handleMobileChange(e.target.value)}
-                      placeholder={selectedCountry.placeholder}
+                      onChange={(e) => handleRegMobileChange(e.target.value)}
+                      placeholder="9876543210"
                       className="w-full min-w-0 px-3 py-2.5 text-sm font-mono text-[#0D1326] focus:outline-none bg-transparent"
                     />
                   </div>
-
-                  {countryDropdownOpen && (
-                    <div className="absolute right-0 sm:left-0 top-full mt-1.5 w-72 max-w-[calc(100vw-3rem)] rounded-xl border border-[#ECE8F0] bg-white shadow-xl z-50 overflow-hidden">
-                      <div className="p-2 border-b border-[#ECE8F0] bg-[#FDF7FA]">
-                        <div className="relative">
-                          <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
-                          <input
-                            type="text"
-                            autoFocus
-                            value={countrySearch}
-                            onChange={(e) => setCountrySearch(e.target.value)}
-                            placeholder="Search country or +code..."
-                            className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-lg border border-[#CBD5E1] bg-white text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
-                          />
-                        </div>
-                      </div>
-                      <ul className="max-h-52 overflow-y-auto py-1 divide-y divide-slate-50">
-                        {filteredCountries.length === 0 ? (
-                          <li className="px-3 py-2.5 text-xs text-[#64748B]">
-                            No matching country found
-                          </li>
-                        ) : (
-                          filteredCountries.map((country) => {
-                            const isSelected =
-                              country.iso === selectedCountry.iso;
-                            return (
-                              <li key={country.iso}>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedCountry(country);
-                                    setCountryTouched(true);
-                                    setCountryDropdownOpen(false);
-                                    setCountrySearch('');
-                                  }}
-                                  className={`w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
-                                    isSelected
-                                      ? 'bg-[#FDF2F6] text-[#9A144A] font-semibold'
-                                      : 'text-[#0D1326] hover:bg-slate-50'
-                                  }`}
-                                >
-                                  <span className="flex items-center gap-2 min-w-0">
-                                    <span className="text-sm leading-none shrink-0">
-                                      {country.flag}
-                                    </span>
-                                    <span className="truncate">
-                                      {country.name}
-                                    </span>
-                                  </span>
-                                  <span className="flex items-center gap-1.5 font-mono text-[11px] text-[#64748B] shrink-0">
-                                    {country.dialCode}
-                                    {isSelected && (
-                                      <Check className="w-3.5 h-3.5 text-[#9A144A]" />
-                                    )}
-                                  </span>
-                                </button>
-                              </li>
-                            );
-                          })
-                        )}
-                      </ul>
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -615,7 +485,7 @@ export function AuthModal({
                       registrationDetails: e.target.value,
                     }))
                   }
-                  placeholder="Optional: Current year, semester, or learning objectives..."
+                  placeholder="Current year, semester, or learning objectives..."
                   className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
                 />
               </div>

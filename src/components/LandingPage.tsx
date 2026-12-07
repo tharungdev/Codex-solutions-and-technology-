@@ -32,7 +32,6 @@ import {
   TechnologiesMarqueeSection,
 } from './BrandMarquees';
 import type {
-  CertificatePreference,
   CertificateRecord,
   InternshipDomain,
   WebsiteSettings,
@@ -42,10 +41,7 @@ interface LandingPageProps {
   settings: WebsiteSettings;
   initialVerifyId?: string;
   onOpenLogin: () => void;
-  onStartRegistration: (
-    domain?: string,
-    suggestedPreference?: Exclude<CertificatePreference, 'undecided'>
-  ) => void;
+  onStartRegistration: (domain?: string) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -241,10 +237,10 @@ export function LandingPage({
 
   const rollingMessages = [
     `CODEX SOLUTIONS AND TECHNOLOGIES · Virtual Internship Admissions Open Across ${domains.length} Tech Tracks`,
-    '100% Free Internship Participation — Optional Completion Certificate Available After Completing All Required Tasks',
+    '100% Free Internship Registration — Complete All Assigned Tasks & Earn Your Official Completion Certificate',
     'Passwordless Student Portal Login via Registered Email & Mobile Number',
     `Govt. MSME Registered Enterprise (${CODEX_ENTERPRISE.legalName}) · ${CODEX_ENTERPRISE.udyamNumber}`,
-    `QR-Verifiable A4 Landscape Completion Certificates (₹${settings.certificateFeeInr} Optional Processing via Razorpay)`,
+    `QR-Verifiable A4 Landscape Completion Certificates (₹${settings.certificateFeeInr} Certificate Processing Fee via Razorpay)`,
   ];
 
   const handleVerifySubmit = async (e: React.FormEvent) => {
@@ -313,15 +309,15 @@ export function LandingPage({
               <span className="text-[#F9A8D4] font-semibold">
                 {CODEX_ENTERPRISE.legalName}
               </span>
-              ). Gain practical project execution experience over our 30-day (1-Month) virtual program with instant Offer Letters, 1–2 minute task link review, and optional QR-verifiable A4 completion certificates.
+              ). Gain practical project execution experience over our 30-day (1-Month) virtual program with instant Offer Letters, 1–2 minute task link review, and official QR-verifiable A4 completion certificates.
             </p>
 
             <div data-tour="tour-free-internship" className="grid sm:grid-cols-2 gap-x-6 gap-y-3 mb-8 text-sm text-slate-100">
               {[
-                '100% Free Internship Participation',
+                '100% Free Internship Registration',
                 'Email & Mobile Student Login (No Passwords)',
                 'Task Link Review Within 1–2 Minutes',
-                'Optional QR-Verified A4 Certificate',
+                'QR-Verified A4 Completion Certificate',
               ].map((item) => (
                 <div key={item} className="flex items-center gap-2.5">
                   <span className="w-5 h-5 rounded-full bg-[#C2185B]/25 border border-[#FB3768]/60 text-[#F9A8D4] flex items-center justify-center shrink-0">
@@ -336,7 +332,7 @@ export function LandingPage({
               <button
                 type="button"
                 data-tour="tour-register-cta"
-                onClick={() => onStartRegistration(selectedTrack, 'free_only')}
+                onClick={() => onStartRegistration(selectedTrack)}
                 className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#FB3768] to-[#C2185B] hover:opacity-95 text-white text-sm font-extrabold transition-opacity cursor-pointer shadow-lg shadow-[#9A144A]/35"
               >
                 Register Free
@@ -345,11 +341,11 @@ export function LandingPage({
               <button
                 type="button"
                 data-tour="tour-certificate-info"
-                onClick={() => onStartRegistration(selectedTrack, 'requested')}
+                onClick={() => scrollToSection('academy')}
                 className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-[#F9A8D4]/40 bg-[#9A144A]/35 hover:bg-[#9A144A]/55 text-white text-sm font-semibold transition-colors cursor-pointer"
               >
                 <Award className="w-4 h-4 text-[#F9A8D4]" />
-                Internship with Certificate
+                Explore Internship
               </button>
               <button
                 type="button"
@@ -852,7 +848,7 @@ export function LandingPage({
             </div>
             <button
               type="button"
-              onClick={() => onStartRegistration(selectedTrack, 'free_only')}
+              onClick={() => onStartRegistration(selectedTrack)}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold transition-opacity cursor-pointer"
             >
               Enroll Free in {selectedTrack}
@@ -1033,27 +1029,20 @@ export function LandingPage({
                 CODEX SOLUTIONS AND TECHNOLOGIES · STUDENT PORTAL
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight mb-3">
-                Join our Free Virtual Internship — optional verified A4 certificate on completion.
+                Join our Free Virtual Internship — earn your QR-verified A4 certificate on completion.
               </h2>
               <p className="text-slate-200 text-sm sm:text-base leading-relaxed">
-                Internship participation is 100% free. Sign in seamlessly with your registered email and mobile number, complete all required tasks, and optionally request your official QR-verified A4 completion certificate (₹{settings.certificateFeeInr} processing fee via Razorpay).
+                Internship registration and participation are 100% free with no upfront payment. Sign in seamlessly with your registered email and mobile number, complete all required tasks, and pay the ₹{settings.certificateFeeInr} certificate processing fee via Razorpay to receive your official QR-verified A4 completion certificate.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
               <button
                 type="button"
-                onClick={() => onStartRegistration(selectedTrack, 'free_only')}
+                onClick={() => onStartRegistration(selectedTrack)}
                 className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white text-[#9A144A] hover:bg-[#FDF2F6] text-sm font-extrabold whitespace-nowrap transition-colors cursor-pointer"
               >
-                Free Internship
+                Register Free Now
                 <ArrowRight className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onStartRegistration(selectedTrack, 'requested')}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#FB3768] hover:bg-[#E11D48] text-white text-sm font-bold whitespace-nowrap transition-colors cursor-pointer"
-              >
-                Internship with Certificate
               </button>
               <button
                 type="button"

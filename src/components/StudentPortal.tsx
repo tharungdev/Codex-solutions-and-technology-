@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -38,7 +38,6 @@ import {
   apiRecordCertificateDownload,
   apiRecordPaymentFailure,
   apiSubmitStudentTask,
-  apiUpdateCertificatePreference,
   apiUpdateStudentProfile,
   apiVerifyPayment,
   verifyCertificateById,
@@ -58,6 +57,7 @@ import {
   downloadFromCertificateRecord,
   downloadOfferLetterPdf,
 } from '../utils/pdfGenerator';
+import { formatCleanMobileDisplay } from '../utils/phoneCountries';
 
 export type PortalTab =
   | 'dashboard'
@@ -113,15 +113,15 @@ const WORKSPACE_MARQUEE = [
   },
   {
     tag: 'COMPLETION',
-    text: 'Complete all 5 required tasks to finish the 30-day internship and optionally request your certificate',
+    text: 'Complete all 5 required tasks to finish the 30-day internship and unlock your official completion certificate',
   },
   {
     tag: 'OFFER LETTER',
     text: 'Download your official Codex Solutions Offer Letter PDF anytime',
   },
   {
-    tag: 'OPTIONAL CERT',
-    text: 'Internship participation is 100% free — optional ₹100 certificate fee applies only after finishing all tasks',
+    tag: 'CERTIFICATE',
+    text: 'Internship registration is 100% free — ₹100 certificate processing fee applies after completing all tasks',
   },
 ];
 
@@ -189,7 +189,7 @@ function StatusBadge({ status }: { status: string }) {
       dot: 'bg-emerald-500',
     },
     unlocked: {
-      label: 'Ready (Optional)',
+      label: 'Ready for Certificate',
       classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
       dot: 'bg-emerald-500',
     },
@@ -288,7 +288,6 @@ export function StudentPortal({
   const [verifyingTaskIds, setVerifyingTaskIds] = useState<Record<string, boolean>>({});
   const [successNotices, setSuccessNotices] = useState<Record<string, string>>({});
   const [paying, setPaying] = useState(false);
-  const [updatingPref, setUpdatingPref] = useState(false);
   const [paymentBannerError, setPaymentBannerError] = useState('');
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [showCertOfferModal, setShowCertOfferModal] = useState(false);
@@ -302,6 +301,34 @@ export function StudentPortal({
     githubUrl: student.githubUrl || '',
   });
   const [savingProfile, setSavingProfile] = useState(false);
+
+  useEffect(() => {
+    setProfileForm({
+      fullName: student.fullName,
+      college: student.college,
+      degree: student.degree,
+      registrationDetails: student.registrationDetails || '',
+      linkedinUrl: student.linkedinUrl || '',
+      githubUrl: student.githubUrl || '',
+    });
+  }, [
+    student.studentId,
+    student.fullName,
+    student.college,
+    student.degree,
+    student.registrationDetails,
+    student.linkedinUrl,
+    student.githubUrl,
+  ]);
+
+  const reviewTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const latestPropsRef = useRef({
+    token,
+    settings,
+    onSessionUpdate,
+    onNotify,
+  });
+  latestPropsRef.current = { token, settings, onSessionUpdate, onNotify };
 
   const [verifyInput, setVerifyInput] = useState('');
   const [verifyLoading, setVerifyLoading] = useState(false);
@@ -326,7 +353,111 @@ export function StudentPortal({
   const internshipCompleted =
     student.internshipStatus === 'completed' && approvedCount >= totalCount;
   const paymentUnlocked = internshipCompleted;
-  const paymentPaid = student.paymentStatus === 'paid' && Boolean(certificate);
+  const paymentPaid =
+    Boolean(certificate) &&
+    (student.paymentStatus === 'paid' || student.certificateStatus === 'Issued');
+
+  const isDemoMode = token === 'demo-tour-token';
+
+  // Recover & manage 60s verification timers for any 'submitted' tasks (survives refresh & cleans up on unmount)
+  useEffect(() => {
+    if (isDemoMode) return;
+    const activeSubmittedIds = new Set<string>();
+
+    for (const t of tasks) {
+      if (t.status !== 'submitted') continue;
+      activeSubmittedIds.add(t.submissionId);
+
+      if (!reviewTimersRef.current[t.submissionId]) {
+        const submittedSec =
+          typeof t.submittedAt === 'object' &&
+          t.submittedAt &&
+          'seconds' in t.submittedAt &&
+          typeof t.submittedAt.seconds === 'number'
+            ? t.submittedAt.seconds
+            : null;
+        const elapsedMs = submittedSec ? Date.now() - submittedSec * 1000 : 0;
+        const remainingMs = Math.max(1500, 60000 - Math.max(0, elapsedMs));
+
+        setVerifyingTaskIds((prev) =>
+          prev[t.submissionId] ? prev : { ...prev, [t.submissionId]: true }
+        );
+
+        reviewTimersRef.current[t.submissionId] = setTimeout(async () => {
+          delete reviewTimersRef.current[t.submissionId];
+          const {
+            token: currentToken,
+            settings: currentSettings,
+            onSessionUpdate: updateSession,
+            onNotify: notifyUser,
+          } = latestPropsRef.current;
+
+          try {
+            const approvedSession = await apiApproveVerifiedTask(
+              currentToken,
+              t.submissionId
+            );
+            updateSession(approvedSession);
+            setVerifyingTaskIds((prev) => {
+              const next = { ...prev };
+              delete next[t.submissionId];
+              return next;
+            });
+
+            const totalApprovedNow = approvedSession.tasks.filter(
+              (item) => item.status === 'approved'
+            ).length;
+            const allDoneNow =
+              totalApprovedNow >= (approvedSession.tasks.length || 5) &&
+              approvedSession.student.paymentStatus !== 'paid' &&
+              approvedSession.student.certificateStatus !== 'Issued';
+
+            const approvalSuccess = allDoneNow
+              ? `Internship Completed Successfully! Complete the ₹${currentSettings.certificateFeeInr} certificate processing fee to receive your official certificate.`
+              : 'Task submission approved! Continue completing your remaining internship tasks.';
+            setSuccessNotices((prev) => ({
+              ...prev,
+              [t.submissionId]: approvalSuccess,
+            }));
+            notifyUser(approvalSuccess);
+
+            if (allDoneNow) {
+              setShowCertOfferModal(true);
+            }
+          } catch (err) {
+            setVerifyingTaskIds((prev) => {
+              const next = { ...prev };
+              delete next[t.submissionId];
+              return next;
+            });
+            notifyUser(
+              err instanceof Error
+                ? err.message
+                : 'Unable to complete task review automatically. Please refresh.'
+            );
+          }
+        }, remainingMs);
+      }
+    }
+
+    // Clear timers for tasks that are no longer in 'submitted' state
+    for (const subId of Object.keys(reviewTimersRef.current)) {
+      if (!activeSubmittedIds.has(subId)) {
+        clearTimeout(reviewTimersRef.current[subId]);
+        delete reviewTimersRef.current[subId];
+      }
+    }
+  }, [tasks, isDemoMode]);
+
+  useEffect(() => {
+    const timers = reviewTimersRef.current;
+    return () => {
+      for (const subId of Object.keys(timers)) {
+        clearTimeout(timers[subId]);
+        delete timers[subId];
+      }
+    };
+  }, []);
 
   const firstName =
     student.fullName.trim().split(/\s+/)[0] || student.fullName;
@@ -401,59 +532,43 @@ export function StudentPortal({
       });
       onSessionUpdate(updated);
 
-      const noticeMsg =
-        updated.message ||
-        'Your task link has been submitted successfully. Submitted links are reviewed within 1–2 minutes.';
-      onNotify(noticeMsg);
+      const updatedTask = updated.tasks.find(
+        (item) => item.submissionId === task.submissionId
+      );
 
-      // Track active review countdown
-      setVerifyingTaskIds((prev) => ({
-        ...prev,
-        [task.submissionId]: true,
-      }));
+      if (updatedTask?.status === 'approved') {
+        const totalApprovedNow = updated.tasks.filter(
+          (item) => item.status === 'approved'
+        ).length;
+        const allDoneNow =
+          totalApprovedNow >= (updated.tasks.length || 5) &&
+          updated.student.paymentStatus !== 'paid' &&
+          updated.student.certificateStatus !== 'Issued';
 
-      // Update task status after the configured 1–2 minute review window (60 seconds)
-      setTimeout(async () => {
-        try {
-          const approvedSession = await apiApproveVerifiedTask(
-            token,
-            task.submissionId
-          );
-          onSessionUpdate(approvedSession);
-          setVerifyingTaskIds((prev) => {
-            const next = { ...prev };
-            delete next[task.submissionId];
-            return next;
-          });
-
-          const totalApprovedNow = approvedSession.tasks.filter(
-            (t) => t.status === 'approved'
-          ).length;
-          const allDoneNow =
-            totalApprovedNow >= (approvedSession.tasks.length || 5) &&
-            approvedSession.student.paymentStatus !== 'paid';
-
-          const approvalSuccess = allDoneNow
-            ? 'All required tasks approved! Your 30-day internship is complete — optional certificate processing is now unlocked.'
-            : 'Task submission approved! Continue completing your remaining internship tasks.';
-          setSuccessNotices((prev) => ({
-            ...prev,
-            [task.submissionId]: approvalSuccess,
-          }));
-          onNotify(approvalSuccess);
-
-          if (allDoneNow) {
-            setShowCertOfferModal(true);
-          }
-        } catch (err) {
-          setVerifyingTaskIds((prev) => {
-            const next = { ...prev };
-            delete next[task.submissionId];
-            return next;
-          });
-          console.error('Error in submission review transition:', err);
+        const approvalSuccess = allDoneNow
+          ? `Internship Completed Successfully! Complete the ₹${settings.certificateFeeInr} certificate processing fee to receive your official certificate.`
+          : updated.message ||
+            'Task submission approved! Continue completing your remaining internship tasks.';
+        setSuccessNotices((prev) => ({
+          ...prev,
+          [task.submissionId]: approvalSuccess,
+        }));
+        onNotify(approvalSuccess);
+        if (allDoneNow) {
+          setShowCertOfferModal(true);
         }
-      }, 60000);
+      } else {
+        const noticeMsg =
+          updated.message ||
+          'Your task link has been submitted successfully. Submitted links are reviewed within 1–2 minutes.';
+        onNotify(noticeMsg);
+
+        // Track active review countdown (approval timer is managed cleanly by the submitted-tasks effect)
+        setVerifyingTaskIds((prev) => ({
+          ...prev,
+          [task.submissionId]: true,
+        }));
+      }
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Unable to submit task.');
     } finally {
@@ -461,34 +576,11 @@ export function StudentPortal({
     }
   };
 
-  const handleSetCertificatePreference = async (
-    pref: 'free_only' | 'requested'
-  ) => {
-    setUpdatingPref(true);
-    try {
-      const updated = await apiUpdateCertificatePreference(token, pref);
-      onSessionUpdate(updated);
-      onNotify(
-        pref === 'free_only'
-          ? 'Saved preference: Free Internship completed without certificate fee.'
-          : 'Optional certificate selected. You may proceed whenever ready.'
-      );
-    } catch (err) {
-      onNotify(
-        err instanceof Error
-          ? err.message
-          : 'Could not update certificate preference.'
-      );
-    } finally {
-      setUpdatingPref(false);
-    }
-  };
-
   const handlePayNow = async () => {
     setPaymentBannerError('');
     if (!internshipCompleted) {
       onNotify(
-        'Complete and submit all 5 required tasks first before optional certificate payment.'
+        'Complete and submit all 5 required tasks first before paying the certificate processing fee.'
       );
       return;
     }
@@ -507,7 +599,7 @@ export function StudentPortal({
         amount: order.amountPaise,
         currency: order.currency,
         name: CODEX_ENTERPRISE.brand,
-        description: `Optional Completion Certificate Processing (${student.internshipDomain})`,
+        description: `Official Completion Certificate Processing (${student.internshipDomain})`,
         order_id: order.orderId,
         prefill: {
           name: student.fullName,
@@ -938,7 +1030,7 @@ export function StudentPortal({
                   </h2>
                   <p className="text-sm text-[#475569] leading-relaxed max-w-2xl mb-3">
                     Domain: <strong className="text-[#0D1326]">{student.internshipDomain}</strong> ·{' '}
-                    {student.college}. Submit all {totalCount} required task links to complete your internship freely. An optional completion certificate (₹{settings.certificateFeeInr}) is available after completion.
+                    {student.college}. Submit all {totalCount} required task links to complete your free internship. After completing all tasks, pay the ₹{settings.certificateFeeInr} certificate processing fee to receive your official completion certificate.
                   </p>
                   <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-[#ECE8F0] text-xs font-mono text-[#0D1326] mb-5 tabular-nums">
                     <span className="font-bold text-[#9A144A]">Duration: {internshipPeriod.durationLabel}</span>
@@ -990,13 +1082,13 @@ export function StudentPortal({
                         onClick={() => setTab('certificates')}
                         className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                           internshipCompleted
-                            ? 'bg-emerald-50 border border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
                             : 'bg-slate-100 text-slate-600 border border-slate-200'
                         }`}
                       >
                         <Award className="w-4 h-4" />
                         {internshipCompleted
-                          ? 'Optional Certificate Unlocked'
+                          ? `Pay ₹${settings.certificateFeeInr} & Get Certificate`
                           : `Complete Tasks (${approvedCount}/${totalCount})`}
                       </button>
                     )}
@@ -1042,7 +1134,7 @@ export function StudentPortal({
                             paymentPaid ? 'text-emerald-600' : 'text-slate-400'
                           }`}
                         />
-                        <span>Optional certificate claim (₹{settings.certificateFeeInr})</span>
+                        <span>Certificate processing fee (₹{settings.certificateFeeInr})</span>
                       </div>
                     </div>
                   </div>
@@ -1068,7 +1160,7 @@ export function StudentPortal({
               <div className="rounded-xl border border-[#F3DCE7] bg-[#FDF7FA] p-4 flex items-start gap-3 text-xs sm:text-sm text-[#5B213B]">
                 <Info className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
                 <div>
-                  <strong>Submission Review Process:</strong> Submit valid GitHub, Google Drive, LinkedIn, or deployed project URLs below. Submitted links are reviewed within 1–2 minutes. Complete all {totalCount} tasks to finish your internship; certificate processing (₹{settings.certificateFeeInr}) remains strictly optional after completion.
+                  <strong>Submission Review Process:</strong> Submit valid GitHub, Google Drive, LinkedIn, or deployed project URLs below. Submitted links are reviewed within 1–2 minutes. Complete all {totalCount} tasks first; after completion, pay the ₹{settings.certificateFeeInr} certificate processing fee to receive your official completion certificate.
                 </div>
               </div>
 
@@ -1316,7 +1408,7 @@ export function StudentPortal({
                               Project / Task URL * (GitHub, Drive, LinkedIn, or Demo URL)
                             </label>
                             <input
-                              type="url"
+                              type="text"
                               value={draft.submittedLink}
                               onChange={(e) =>
                                 updateDraft(
@@ -1372,7 +1464,7 @@ export function StudentPortal({
                         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                           <span className="text-xs text-[#64748B]">
                             {internshipCompleted
-                              ? 'All required tasks approved! Optional certificate is ready.'
+                              ? `Internship Completed Successfully! Proceed to Certificates to pay ₹${settings.certificateFeeInr} & get your certificate.`
                               : `Complete all ${totalCount} tasks (${pendingCount} remaining) to finish internship.`}
                           </span>
                           <button
@@ -1480,10 +1572,10 @@ export function StudentPortal({
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <h2 className="font-display text-xl font-bold text-[#0D1326] mb-1">
-                      Optional Completion Certificate &amp; Processing
+                      Completion Certificate &amp; Processing
                     </h2>
                     <p className="text-sm text-[#475569]">
-                      Internship participation is 100% free. Optional A4 QR-verified certificate processing unlocks once all {totalCount} required tasks are completed and approved.
+                      Internship participation is 100% free. Complete all {totalCount} required tasks first, then pay the ₹{settings.certificateFeeInr} certificate processing fee to receive your official A4 QR-verified completion certificate.
                     </p>
                   </div>
                   <StatusBadge status={student.paymentStatus} />
@@ -1511,7 +1603,7 @@ export function StudentPortal({
                           Complete All Required Tasks First ({approvedCount} / {totalCount} Approved)
                         </div>
                         <div className="text-xs text-[#475569] mt-1">
-                          Submit and finish all {totalCount} internship tasks in the Tasks tab. Optional certificate processing (₹{settings.certificateFeeInr}) becomes available only once all {totalCount} required tasks are approved.
+                          Submit and finish all {totalCount} internship tasks in the Tasks tab. The ₹{settings.certificateFeeInr} certificate processing payment unlocks only after all {totalCount} required tasks are approved.
                         </div>
                       </div>
                     </div>
@@ -1551,44 +1643,29 @@ export function StudentPortal({
                         Download A4 Certificate PDF (with QR)
                       </button>
                     </div>
-                  ) : student.certificatePreference === 'free_only' ? (
-                    <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-bold text-emerald-800">
-                          <CheckCircle2 className="w-4 h-4" />
-                          Internship Successfully Completed (Free Track)
-                        </div>
-                        <h3 className="font-display text-lg font-bold text-[#0D1326]">
-                          You have completed your internship without purchasing a certificate.
-                        </h3>
-                        <p className="text-xs sm:text-sm text-[#475569]">
-                          Note: Certificate processing is optional. If you wish to receive your completion certificate after successfully finishing the internship, a small administrative processing fee of ₹{settings.certificateFeeInr} will apply.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={updatingPref}
-                        onClick={() => handleSetCertificatePreference('requested')}
-                        className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#0B1F44] hover:bg-[#132D5E] text-white text-xs sm:text-sm font-bold shrink-0 cursor-pointer border border-[#C9A23F]/50"
-                      >
-                        <Award className="w-4 h-4 text-[#E2BE5B]" />
-                        Request Optional Certificate
-                      </button>
-                    </div>
                   ) : (
                     <div className="rounded-2xl border-2 border-[#C9A23F] bg-white p-6 shadow-sm space-y-4">
                       <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="space-y-2">
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            All {totalCount} Tasks Approved
-                          </span>
-                          <h3 className="font-display text-lg sm:text-xl font-bold text-[#0B1F44]">
-                            Optional Internship Completion Certificate
+                        <div className="space-y-2.5 w-full">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              All {totalCount} Assigned Tasks Completed &amp; Approved
+                            </span>
+                            <span className="text-xs font-mono font-bold text-[#0B1F44] tabular-nums">
+                              Processing Fee: ₹{settings.certificateFeeInr}
+                            </span>
+                          </div>
+                          <h3 className="font-display text-xl sm:text-2xl font-extrabold text-[#0B1F44]">
+                            Internship Completed Successfully!
                           </h3>
-                          <p className="text-xs sm:text-sm text-[#334155] leading-relaxed rounded-xl border border-[#E2D3AA] bg-[#FDF8EC] px-4 py-3">
-                            Note: Certificate processing is optional. If you wish to receive your completion certificate after successfully finishing the internship, a small administrative processing fee of ₹{settings.certificateFeeInr} will apply.
-                          </p>
+                          <div className="text-xs sm:text-sm text-[#334155] leading-relaxed rounded-xl border border-[#E2D3AA] bg-[#FDF8EC] px-4 py-3.5">
+                            Congratulations on completing all required internship tasks! To generate and download your official A4 Internship Completion Certificate (with unique Certificate ID and QR-code verification), please pay the mandatory{' '}
+                            <strong className="text-[#0B1F44] font-extrabold tabular-nums">
+                              ₹{settings.certificateFeeInr}
+                            </strong>{' '}
+                            certificate processing fee via Razorpay.
+                          </div>
                         </div>
                       </div>
 
@@ -1607,14 +1684,6 @@ export function StudentPortal({
                           {paying
                             ? 'Processing Checkout...'
                             : `Pay ₹${settings.certificateFeeInr} & Get Certificate`}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={updatingPref || paying}
-                          onClick={() => handleSetCertificatePreference('free_only')}
-                          className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#475569] text-sm font-semibold cursor-pointer"
-                        >
-                          Maybe Later
                         </button>
                       </div>
                     </div>
@@ -1768,7 +1837,7 @@ export function StudentPortal({
                     <input
                       type="tel"
                       disabled
-                      value={student.mobile}
+                      value={formatCleanMobileDisplay(student.mobile)}
                       className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm font-mono text-[#64748B]"
                     />
                   </div>
@@ -1988,7 +2057,7 @@ export function StudentPortal({
         </main>
       </div>
 
-      {/* Post-Completion Optional Certificate Payment Popup (Strictly Gated on All 5 Tasks Approved) */}
+      {/* Post-Completion Certificate Payment Popup (Strictly Gated on All 5 Tasks Approved) */}
       {showCertOfferModal && internshipCompleted && !paymentPaid && (
         <div
           className="fixed inset-0 z-50 bg-[#07142B]/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
@@ -2004,20 +2073,20 @@ export function StudentPortal({
                 </div>
                 <div>
                   <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#E2BE5B] font-semibold mb-1">
-                    INTERNSHIP COMPLETED · ALL {totalCount} TASKS APPROVED
+                    ALL {totalCount} TASKS COMPLETED &amp; APPROVED
                   </div>
                   <h2
                     id="post-completion-cert-title"
                     className="font-display text-lg sm:text-xl font-bold tracking-tight text-white leading-snug"
                   >
-                    Optional Completion Certificate
+                    Internship Completed Successfully!
                   </h2>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowCertOfferModal(false)}
-                aria-label="Close optional certificate popup"
+                aria-label="Close certificate payment popup"
                 className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
@@ -2026,11 +2095,11 @@ export function StudentPortal({
 
             <div className="p-6 sm:p-7 space-y-5 bg-white">
               <div className="rounded-xl border border-[#E2D3AA] bg-[#FDF8EC] px-4 py-4 text-sm text-[#0B1F44] leading-relaxed font-medium">
-                Note: Certificate processing is optional. If you wish to receive your completion certificate after successfully finishing the internship, a small administrative processing fee of{' '}
+                You have completed all required internship tasks! Pay the mandatory{' '}
                 <strong className="font-extrabold tabular-nums">
                   ₹{settings.certificateFeeInr}
                 </strong>{' '}
-                will apply.
+                certificate processing fee to receive your official internship completion certificate with a unique Certificate ID and QR-code verification.
               </div>
 
               <div className="flex flex-col sm:flex-row gap-3 pt-1">
@@ -2048,14 +2117,14 @@ export function StudentPortal({
                 </button>
                 <button
                   type="button"
-                  disabled={updatingPref || paying}
-                  onClick={async () => {
+                  disabled={paying}
+                  onClick={() => {
                     setShowCertOfferModal(false);
-                    await handleSetCertificatePreference('free_only');
+                    setTab('certificates');
                   }}
-                  className="flex-1 py-3 px-4 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#475569] text-xs sm:text-sm font-semibold transition-colors cursor-pointer text-center"
+                  className="flex-1 py-3 px-4 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0B1F44] text-xs sm:text-sm font-semibold transition-colors cursor-pointer text-center"
                 >
-                  Maybe Later
+                  Open Certificate Section
                 </button>
               </div>
             </div>

@@ -226,7 +226,7 @@ export function sanitizeNationalMobileInput(
     digits = digits.slice(dialDigits.length);
   }
 
-  // Strip single leading trunk zero (e.g. 09790032690 -> 9790032690)
+  // Strip single leading trunk zero (e.g. 09876543210 -> 9876543210)
   if (digits.startsWith('0') && digits.length > country.minDigits) {
     digits = digits.replace(/^0+/, '');
   }
@@ -234,6 +234,26 @@ export function sanitizeNationalMobileInput(
   return {
     nationalDigits: digits.slice(0, 15),
   };
+}
+
+/**
+ * Formats a stored E.164 or raw mobile number into a single consistent display string
+ * without duplicated country codes (e.g., "+91 9876543210").
+ */
+export function formatCleanMobileDisplay(raw?: string): string {
+  if (!raw) return '';
+  const trimmed = raw.trim();
+  const digits = trimmed.replace(/\D/g, '');
+  if (!digits) return '';
+  // Collapse accidentally repeated Indian country prefixes (+91+91... or 9191...)
+  let clean = digits;
+  while (clean.startsWith('91') && clean.length > 10) {
+    clean = clean.slice(2);
+  }
+  if (clean.length === 10) {
+    return `+91 ${clean}`;
+  }
+  return trimmed.startsWith('+') ? `+${digits}` : `+91 ${clean}`;
 }
 
 export function buildE164Phone(

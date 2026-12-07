@@ -47,7 +47,8 @@ export function GuidedTourOverlay({
 
     let retryCount = 0;
     const maxRetries = 15;
-    let timer: NodeJS.Timeout;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
     const locateTarget = () => {
       const el = document.querySelector(currentStep.targetSelector);
@@ -61,10 +62,10 @@ export function GuidedTourOverlay({
         };
         updateRect();
         // Give time for smooth scrolling to settle
-        setTimeout(updateRect, 300);
+        settleTimer = setTimeout(updateRect, 300);
       } else if (retryCount < maxRetries) {
         retryCount += 1;
-        timer = setTimeout(locateTarget, 100);
+        retryTimer = setTimeout(locateTarget, 100);
       } else {
         // Fallback to center if element not in DOM
         setTargetRect(null);
@@ -85,7 +86,8 @@ export function GuidedTourOverlay({
     window.addEventListener('resize', handleScrollOrResize);
 
     return () => {
-      clearTimeout(timer);
+      if (retryTimer) clearTimeout(retryTimer);
+      if (settleTimer) clearTimeout(settleTimer);
       window.removeEventListener('scroll', handleScrollOrResize, true);
       window.removeEventListener('resize', handleScrollOrResize);
     };

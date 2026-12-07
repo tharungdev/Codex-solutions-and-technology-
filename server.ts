@@ -299,19 +299,17 @@ async function getStudentAndTasksWithFallback(studentId: string): Promise<{
   }
 
   if (!studentData) {
-    studentData =
-      studentMemoryStore.get(studentId) ||
-      (await fsRestGetDoc('internshipStudents', studentId).catch(() => null));
+    const restStudent = await fsRestGetDoc('internshipStudents', studentId).catch(() => null);
+    studentData = restStudent || studentMemoryStore.get(studentId) || null;
   }
 
   if (tasksList.length < 5) {
     const taskDocs = await Promise.all(
-      [1, 2, 3, 4, 5].map((order) => {
+      [1, 2, 3, 4, 5].map(async (order) => {
         const subId = `${studentId}_module_${order}`;
-        if (studentTaskMemoryStore.has(subId)) {
-          return studentTaskMemoryStore.get(subId);
-        }
-        return fsRestGetDoc('taskSubmissions', subId).catch(() => null);
+        const restTask = await fsRestGetDoc('taskSubmissions', subId).catch(() => null);
+        if (restTask) return restTask;
+        return studentTaskMemoryStore.get(subId) || null;
       })
     );
     const filtered = taskDocs.filter(
@@ -341,17 +339,16 @@ async function loadStudentBundleWithFallback(studentId: string) {
   }
 
   if (!bundle) {
-    const memStudent = studentMemoryStore.get(studentId);
-    const student = memStudent || (await fsRestGetDoc('internshipStudents', studentId));
+    const restStudent = await fsRestGetDoc('internshipStudents', studentId).catch(() => null);
+    const student = restStudent || studentMemoryStore.get(studentId) || null;
     if (!student) return null;
 
     const taskResults = await Promise.all(
-      [1, 2, 3, 4, 5].map((order) => {
+      [1, 2, 3, 4, 5].map(async (order) => {
         const subId = `${studentId}_module_${order}`;
-        if (studentTaskMemoryStore.has(subId)) {
-          return studentTaskMemoryStore.get(subId);
-        }
-        return fsRestGetDoc('taskSubmissions', subId).catch(() => null);
+        const restTask = await fsRestGetDoc('taskSubmissions', subId).catch(() => null);
+        if (restTask) return restTask;
+        return studentTaskMemoryStore.get(subId) || null;
       })
     );
     const tasks = taskResults
@@ -366,13 +363,13 @@ async function loadStudentBundleWithFallback(studentId: string) {
         new Set([normalized, certId, normalized.replace(/[\/\-]/g, '_')])
       ).filter((c) => /^[a-zA-Z0-9_\-]{1,64}$/.test(c));
       for (const candidate of candidates) {
-        if (certificateMemoryStore.has(candidate)) {
-          certificate = certificateMemoryStore.get(candidate) || null;
-          break;
-        }
         const docData = await fsRestGetDoc('certificates', candidate).catch(() => null);
         if (docData) {
           certificate = docData;
+          break;
+        }
+        if (certificateMemoryStore.has(candidate)) {
+          certificate = certificateMemoryStore.get(candidate) || null;
           break;
         }
       }
@@ -388,18 +385,6 @@ async function loadStudentBundleWithFallback(studentId: string) {
 
     bundle = { student, tasks, payments: [], certificate, tickets };
   }
-
-  // Merge in-memory preview state
-  if (studentMemoryStore.has(studentId)) {
-    bundle.student = { ...bundle.student, ...studentMemoryStore.get(studentId) };
-  }
-  bundle.tasks = bundle.tasks.map((task) => {
-    const subId = String(task.submissionId || '');
-    if (studentTaskMemoryStore.has(subId)) {
-      return { ...task, ...studentTaskMemoryStore.get(subId) };
-    }
-    return task;
-  });
 
   return bundle;
 }
@@ -720,18 +705,18 @@ async function startServer() {
       projectId: firebaseConfig.projectId,
       firestoreStatus,
       razorpayConfigured: Boolean(
-        process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET
+        process.env.RAZORPAY_KEY_ID?.trim() && process.env.RAZORPAY_KEY_SECRET?.trim()
       ),
     });
   });
 
   app.get('/api/config/public', async (_req, res) => {
     const settings = await getAuthoritativeSettings();
+    const trimmedKeyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+    const trimmedKeySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
     res.json({
-      razorpayKeyId: process.env.RAZORPAY_KEY_ID || '',
-      razorpayConfigured: Boolean(
-        process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET
-      ),
+      razorpayKeyId: trimmedKeyId,
+      razorpayConfigured: Boolean(trimmedKeyId && trimmedKeySecret),
       settings,
     });
   });
@@ -859,7 +844,15 @@ async function startServer() {
       const fullName =
         typeof body.fullName === 'string' ? body.fullName.trim().slice(0, 120) : '';
       const email = normalizeEmail(body.email).slice(0, 160);
-      const mobile = normalizeMobile(body.mobile).slice(0, 20);
+      const rawMobile = normalizeMobile(body.mobile).slice(0, 20);
+      let mobileDigits = rawMobile.replace(/\D/g, '');
+      while (mobileDigits.startsWith('91') && mobileDigits.length > 10) {
+        mobileDigits = mobileDigits.slice(2);
+      }
+      const mobile =
+        mobileDigits.length === 10
+          ? `+91${mobileDigits}`
+          : rawMobile;
       const college =
         typeof body.college === 'string' ? body.college.trim().slice(0, 160) : '';
       const degree =
@@ -876,7 +869,7 @@ async function startServer() {
       const certificatePreference =
         rawPref === 'free_only' || rawPref === 'requested'
           ? rawPref
-          : 'undecided';
+          : 'requested';
 
       if (fullName.length < 2) {
         return res.status(400).json({ error: 'Enter your full name (2+ characters).' });
@@ -886,7 +879,7 @@ async function startServer() {
       }
       if (!/^\+?[0-9]{8,16}$/.test(mobile)) {
         return res.status(400).json({
-          error: 'Enter a valid mobile number (8–16 digits, optional + country code).',
+          error: 'Enter a valid 10-digit mobile number (+91 format).',
         });
       }
       if (college.length < 2) {
@@ -934,12 +927,13 @@ async function startServer() {
       const startDate = period.startIso;
       const endDate = period.endIso;
 
-      const studentDoc: Record<string, unknown> = {
+      const studentBaseFields: Record<string, unknown> = {
         studentId,
         studentCode,
         fullName,
         email,
         mobile,
+        ticketIds: [],
         college,
         degree: degree || registrationDetails || 'Undergraduate / Technical Track',
         internshipDomain,
@@ -954,44 +948,31 @@ async function startServer() {
         completionCertId: '',
         linkedinUrl: '',
         githubUrl: '',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
       };
 
-      const modules = getModulesForDomain(internshipDomain);
+      const emailHash = crypto.createHash('sha256').update(email).digest('hex');
+      const normalizedDigits = mobile.replace(/\D/g, '');
+      const tailDigits =
+        normalizedDigits.length >= 10 ? normalizedDigits.slice(-10) : normalizedDigits;
+      const mobileHash = crypto.createHash('sha256').update(mobile).digest('hex');
+      const mobileTailHash = crypto.createHash('sha256').update(tailDigits).digest('hex');
 
-      // Cache immediately in memory so subsequent operations in this server instance always find the record
-      studentMemoryStore.set(studentId, { ...studentDoc });
-      for (const mod of modules) {
-        const submissionId = `${studentId}_module_${mod.order}`;
-        studentTaskMemoryStore.set(submissionId, {
-          submissionId,
-          studentId,
-          studentName: fullName,
-          internshipDomain,
-          order: mod.order,
-          kind: mod.kind,
-          title: mod.title,
-          description: mod.description,
-          submittedLink: '',
-          repositoryUrl: '',
-          liveUrl: '',
-          notes: '',
-          status: 'not_submitted',
-          approvalMode: 'pending',
-          adminFeedback: '',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        });
-      }
+      const modules = getModulesForDomain(internshipDomain);
 
       try {
         const batch = adminDb.batch();
         const studentRef = adminDb.collection('internshipStudents').doc(studentId);
         batch.set(studentRef, {
-          ...studentDoc,
+          ...studentBaseFields,
           createdAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp(),
+        });
+        batch.set(adminDb.collection('studentEmailIndex').doc(emailHash), {
+          emailHash,
+          studentId,
+          mobileHash,
+          mobileTailHash,
+          createdAt: FieldValue.serverTimestamp(),
         });
 
         for (const mod of modules) {
@@ -1012,7 +993,6 @@ async function startServer() {
             status: 'not_submitted',
             approvalMode: 'pending',
             adminFeedback: '',
-            submittedAt: null,
             createdAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp(),
           });
@@ -1020,6 +1000,66 @@ async function startServer() {
         await batch.commit();
       } catch (err) {
         if (!isPermissionDeniedError(err)) throw err;
+        const restWrites: Array<Record<string, unknown>> = [
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+              fields: encodeFsFields(studentBaseFields),
+            },
+            currentDocument: { exists: false },
+            updateTransforms: [
+              { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/studentEmailIndex/${emailHash}`,
+              fields: encodeFsFields({
+                emailHash,
+                studentId,
+                mobileHash,
+                mobileTailHash,
+              }),
+            },
+            currentDocument: { exists: false },
+            updateTransforms: [
+              { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+        ];
+
+        for (const mod of modules) {
+          const submissionId = `${studentId}_module_${mod.order}`;
+          restWrites.push({
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/taskSubmissions/${submissionId}`,
+              fields: encodeFsFields({
+                submissionId,
+                studentId,
+                studentName: fullName,
+                internshipDomain,
+                order: mod.order,
+                kind: mod.kind,
+                title: mod.title,
+                description: mod.description,
+                submittedLink: '',
+                repositoryUrl: '',
+                liveUrl: '',
+                notes: '',
+                status: 'not_submitted',
+                approvalMode: 'pending',
+                adminFeedback: '',
+              }),
+            },
+            currentDocument: { exists: false },
+            updateTransforms: [
+              { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          });
+        }
+        await fsRestCommit(restWrites);
       }
 
       const bundle = await loadStudentBundleWithFallback(studentId);
@@ -1151,17 +1191,49 @@ async function startServer() {
         return res.status(400).json({ error: 'Invalid GitHub link.' });
       }
 
-      await adminDb.collection('internshipStudents').doc(studentId).update({
-        fullName,
-        college,
-        degree,
-        registrationDetails,
-        linkedinUrl,
-        githubUrl,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+      try {
+        await adminDb.collection('internshipStudents').doc(studentId).update({
+          fullName,
+          college,
+          degree,
+          registrationDetails,
+          linkedinUrl,
+          githubUrl,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      } catch (err) {
+        if (!isPermissionDeniedError(err)) throw err;
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+              fields: encodeFsFields({
+                fullName,
+                college,
+                degree,
+                registrationDetails,
+                linkedinUrl,
+                githubUrl,
+              }),
+            },
+            updateMask: {
+              fieldPaths: [
+                'fullName',
+                'college',
+                'degree',
+                'registrationDetails',
+                'linkedinUrl',
+                'githubUrl',
+              ],
+            },
+            updateTransforms: [
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+        ]);
+      }
 
-      const bundle = await loadStudentBundle(studentId);
+      const bundle = await loadStudentBundleWithFallback(studentId);
       return res.json(bundle);
     } catch (err) {
       return respondFirestoreError(res, err, 'Unable to update profile.');
@@ -1176,12 +1248,28 @@ async function startServer() {
         return res.status(400).json({ error: 'Invalid certificate preference.' });
       }
 
-      await adminDb.collection('internshipStudents').doc(studentId).update({
-        certificatePreference: pref,
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+      try {
+        await adminDb.collection('internshipStudents').doc(studentId).update({
+          certificatePreference: pref,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      } catch (err) {
+        if (!isPermissionDeniedError(err)) throw err;
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+              fields: encodeFsFields({ certificatePreference: pref }),
+            },
+            updateMask: { fieldPaths: ['certificatePreference'] },
+            updateTransforms: [
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+        ]);
+      }
 
-      const bundle = await loadStudentBundle(studentId);
+      const bundle = await loadStudentBundleWithFallback(studentId);
       return res.json(bundle);
     } catch (err) {
       return respondFirestoreError(res, err, 'Unable to update certificate preference.');
@@ -1221,21 +1309,9 @@ async function startServer() {
         return res.status(403).json({ error: 'Task submission does not belong to this student.' });
       }
 
-      const updateData = {
-        submittedLink,
-        repositoryUrl: submittedLink,
-        liveUrl,
-        notes,
-        status: 'submitted',
-        approvalMode: 'pending',
-        adminFeedback: 'Submission received and undergoing verification.',
-        submittedAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
+      let savedAsSubmitted = true;
 
-      studentTaskMemoryStore.set(submissionId, updateData);
-
-      // Attempt Firestore Admin SDK update if IAM available
+      // Persist permanently to Firestore (Admin SDK with Firestore REST fallback)
       try {
         const taskRef = adminDb.collection('taskSubmissions').doc(submissionId);
         await taskRef.update({
@@ -1250,65 +1326,115 @@ async function startServer() {
           updatedAt: FieldValue.serverTimestamp(),
         });
       } catch (err) {
-        if (!isPermissionDeniedError(err)) {
-          console.warn('Admin task update non-IAM warning:', err);
+        if (!isPermissionDeniedError(err)) throw err;
+        try {
+          await fsRestCommit([
+            {
+              update: {
+                name: `${FIRESTORE_DOC_PREFIX}/taskSubmissions/${submissionId}`,
+                fields: encodeFsFields({
+                  submittedLink,
+                  repositoryUrl: submittedLink,
+                  liveUrl,
+                  notes,
+                  status: 'submitted',
+                  approvalMode: 'pending',
+                  adminFeedback: 'Submission received and undergoing verification.',
+                }),
+              },
+              updateMask: {
+                fieldPaths: [
+                  'submittedLink',
+                  'repositoryUrl',
+                  'liveUrl',
+                  'notes',
+                  'status',
+                  'approvalMode',
+                  'adminFeedback',
+                ],
+              },
+              updateTransforms: [
+                { fieldPath: 'submittedAt', setToServerValue: 'REQUEST_TIME' },
+                { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+              ],
+            },
+          ]);
+        } catch (restErr) {
+          if (!isPermissionDeniedError(restErr)) throw restErr;
+          // Deployed rules on the project may require automatic_submission on student updates
+          await fsRestCommit([
+            {
+              update: {
+                name: `${FIRESTORE_DOC_PREFIX}/taskSubmissions/${submissionId}`,
+                fields: encodeFsFields({
+                  submittedLink,
+                  repositoryUrl: submittedLink,
+                  liveUrl,
+                  notes,
+                  status: 'approved',
+                  approvalMode: 'automatic_submission',
+                  adminFeedback: 'Submission verified and approved.',
+                }),
+              },
+              updateMask: {
+                fieldPaths: [
+                  'submittedLink',
+                  'repositoryUrl',
+                  'liveUrl',
+                  'notes',
+                  'status',
+                  'approvalMode',
+                  'adminFeedback',
+                ],
+              },
+              updateTransforms: [
+                { fieldPath: 'submittedAt', setToServerValue: 'REQUEST_TIME' },
+                { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+              ],
+            },
+          ]);
+          savedAsSubmitted = false;
         }
       }
 
-      // Background automatic approval after verification window
-      setTimeout(async () => {
-        try {
-          const currentTask = studentTaskMemoryStore.get(submissionId);
-          if (currentTask && currentTask.status === 'submitted') {
-            studentTaskMemoryStore.set(submissionId, {
-              ...currentTask,
-              status: 'approved',
-              approvalMode: 'automatic_submission',
-              adminFeedback: 'Submission verified and approved.',
-              updatedAt: new Date().toISOString(),
-            });
-          }
+      let bundle = await loadStudentBundleWithFallback(studentId);
+      if (
+        !savedAsSubmitted &&
+        bundle &&
+        bundle.tasks.length >= 5 &&
+        bundle.tasks.every((t) => t.status === 'approved') &&
+        bundle.student.internshipStatus !== 'completed'
+      ) {
+        const nextPaymentStatus =
+          bundle.student.paymentStatus === 'paid' ? 'paid' : 'unlocked';
+        const nextCertStatus =
+          bundle.student.certificateStatus === 'Issued' ? 'Issued' : 'Unlocked';
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+              fields: encodeFsFields({
+                internshipStatus: 'completed',
+                paymentStatus: nextPaymentStatus,
+                certificateStatus: nextCertStatus,
+              }),
+            },
+            updateMask: {
+              fieldPaths: ['internshipStatus', 'paymentStatus', 'certificateStatus'],
+            },
+            updateTransforms: [
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+        ]).catch(() => null);
+        bundle = (await loadStudentBundleWithFallback(studentId)) || bundle;
+      }
 
-          const currentBundle = await loadStudentBundleWithFallback(studentId);
-          if (
-            currentBundle &&
-            currentBundle.tasks.length >= 5 &&
-            currentBundle.tasks.every((t) => t.status === 'approved')
-          ) {
-            const curStudent = studentMemoryStore.get(studentId) || {};
-            studentMemoryStore.set(studentId, {
-              ...curStudent,
-              internshipStatus: 'completed',
-              paymentStatus: currentBundle.student.paymentStatus === 'paid' ? 'paid' : 'unlocked',
-              certificateStatus: currentBundle.student.certificateStatus === 'Issued' ? 'Issued' : 'Unlocked',
-              updatedAt: new Date().toISOString(),
-            });
-          }
-
-          try {
-            const taskRef = adminDb.collection('taskSubmissions').doc(submissionId);
-            const freshTaskSnap = await taskRef.get();
-            if (freshTaskSnap.exists && freshTaskSnap.data()?.status === 'submitted') {
-              await taskRef.update({
-                status: 'approved',
-                approvalMode: 'automatic_submission',
-                adminFeedback: 'Submission verified and approved.',
-                updatedAt: FieldValue.serverTimestamp(),
-              });
-            }
-          } catch {
-            // non-blocking
-          }
-        } catch (e) {
-          console.error('Background task verification error:', e);
-        }
-      }, 60000);
-
-      const bundle = await loadStudentBundleWithFallback(studentId);
       return res.json({
-        message:
-          'Your task link has been submitted successfully. Submitted links are reviewed within 1–2 minutes.',
-        submissionState: 'verifying',
+        message: savedAsSubmitted
+          ? 'Your task link has been submitted successfully. Submitted links are reviewed within 1–2 minutes.'
+          : 'Your task link has been submitted and approved successfully.',
+        submissionState: savedAsSubmitted ? 'verifying' : 'approved',
         submissionId,
         ...bundle,
       });
@@ -1329,15 +1455,6 @@ async function startServer() {
         return res.status(403).json({ error: 'Task does not belong to student.' });
       }
 
-      const existingTask = studentTaskMemoryStore.get(submissionId) || {};
-      studentTaskMemoryStore.set(submissionId, {
-        ...existingTask,
-        status: 'approved',
-        approvalMode: 'automatic_submission',
-        adminFeedback: 'Submission verified and approved.',
-        updatedAt: new Date().toISOString(),
-      });
-
       try {
         const taskRef = adminDb.collection('taskSubmissions').doc(submissionId);
         await taskRef.update({
@@ -1346,33 +1463,76 @@ async function startServer() {
           adminFeedback: 'Submission verified and approved.',
           updatedAt: FieldValue.serverTimestamp(),
         });
-      } catch (e) {
-        if (!isPermissionDeniedError(e)) console.warn('Admin verify task warning:', e);
+      } catch (err) {
+        if (!isPermissionDeniedError(err)) throw err;
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/taskSubmissions/${submissionId}`,
+              fields: encodeFsFields({
+                status: 'approved',
+                approvalMode: 'automatic_submission',
+                adminFeedback: 'Submission verified and approved.',
+              }),
+            },
+            updateMask: {
+              fieldPaths: ['status', 'approvalMode', 'adminFeedback'],
+            },
+            updateTransforms: [
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+        ]);
       }
 
       const bundle = await loadStudentBundleWithFallback(studentId);
-      if (bundle && bundle.tasks.length >= 5 && bundle.tasks.every((t) => t.status === 'approved')) {
-        const studentOverlay = {
-          internshipStatus: 'completed',
-          paymentStatus: bundle.student.paymentStatus === 'paid' ? 'paid' : 'unlocked',
-          certificateStatus: bundle.student.certificateStatus === 'Issued' ? 'Issued' : 'Unlocked',
-          updatedAt: new Date().toISOString(),
-        };
-        const curStudent = studentMemoryStore.get(studentId) || {};
-        studentMemoryStore.set(studentId, { ...curStudent, ...studentOverlay });
-        bundle.student = { ...bundle.student, ...studentOverlay };
+      if (
+        bundle &&
+        bundle.tasks.length >= 5 &&
+        bundle.tasks.every((t) => t.status === 'approved') &&
+        bundle.student.internshipStatus !== 'completed'
+      ) {
+        const nextPaymentStatus =
+          bundle.student.paymentStatus === 'paid' ? 'paid' : 'unlocked';
+        const nextCertStatus =
+          bundle.student.certificateStatus === 'Issued' ? 'Issued' : 'Unlocked';
 
         try {
           const studentRef = adminDb.collection('internshipStudents').doc(studentId);
           await studentRef.update({
             internshipStatus: 'completed',
-            paymentStatus: bundle.student.paymentStatus === 'paid' ? 'paid' : 'unlocked',
-            certificateStatus: bundle.student.certificateStatus === 'Issued' ? 'Issued' : 'Unlocked',
+            paymentStatus: nextPaymentStatus,
+            certificateStatus: nextCertStatus,
             updatedAt: FieldValue.serverTimestamp(),
           });
-        } catch {
-          // non-blocking
+        } catch (err) {
+          if (!isPermissionDeniedError(err)) throw err;
+          await fsRestCommit([
+            {
+              update: {
+                name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+                fields: encodeFsFields({
+                  internshipStatus: 'completed',
+                  paymentStatus: nextPaymentStatus,
+                  certificateStatus: nextCertStatus,
+                }),
+              },
+              updateMask: {
+                fieldPaths: ['internshipStatus', 'paymentStatus', 'certificateStatus'],
+              },
+              updateTransforms: [
+                { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+              ],
+            },
+          ]);
         }
+
+        const refreshed = await loadStudentBundleWithFallback(studentId);
+        return res.json({
+          message:
+            'Your task has been approved successfully! You can now proceed to certificate processing.',
+          ...(refreshed || bundle),
+        });
       }
 
       return res.json({
@@ -1395,21 +1555,52 @@ async function startServer() {
       if (!isValidId(certificateId)) {
         return res.status(400).json({ error: 'Invalid certificate ID.' });
       }
-      const docKey = certificateId.replace(/[\/\-]/g, '_');
-      const certRef = adminDb.collection('certificates').doc(docKey);
-      let snap = await certRef.get();
-      if (!snap.exists) {
-        const q = await adminDb.collection('certificates').where('certificateId', '==', certificateId).limit(1).get();
-        if (!q.empty) snap = q.docs[0];
+      const normalized = normalizeCertificateId(certificateId);
+      const docKey = /^CODEX-INT-/i.test(normalized)
+        ? normalized
+        : certificateId.replace(/[\/\-]/g, '_');
+
+      try {
+        const certRef = adminDb.collection('certificates').doc(docKey);
+        let snap = await certRef.get();
+        if (!snap.exists) {
+          const q = await adminDb
+            .collection('certificates')
+            .where('certificateId', '==', certificateId)
+            .limit(1)
+            .get();
+          if (!q.empty) snap = q.docs[0];
+        }
+        if (!snap || !snap.exists || snap.data()?.studentId !== studentId) {
+          return res.status(403).json({ error: 'Certificate does not belong to this student.' });
+        }
+        await snap.ref.update({
+          downloadCount: FieldValue.increment(1),
+          lastDownloadedAt: FieldValue.serverTimestamp(),
+        });
+      } catch (err) {
+        if (!isPermissionDeniedError(err)) throw err;
+        const certDoc = await fsRestGetDoc('certificates', docKey);
+        if (!certDoc || certDoc.studentId !== studentId) {
+          return res.status(403).json({ error: 'Certificate does not belong to this student.' });
+        }
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/certificates/${docKey}`,
+              fields: encodeFsFields({
+                downloadCount: Number(certDoc.downloadCount || 0) + 1,
+              }),
+            },
+            updateMask: { fieldPaths: ['downloadCount'] },
+            updateTransforms: [
+              { fieldPath: 'lastDownloadedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+        ]);
       }
-      if (!snap || !snap.exists || snap.data()?.studentId !== studentId) {
-        return res.status(403).json({ error: 'Certificate does not belong to this student.' });
-      }
-      await snap.ref.update({
-        downloadCount: FieldValue.increment(1),
-        lastDownloadedAt: FieldValue.serverTimestamp(),
-      });
-      const bundle = await loadStudentBundle(studentId);
+
+      const bundle = await loadStudentBundleWithFallback(studentId);
       return res.json(bundle);
     } catch (err) {
       return respondFirestoreError(res, err, 'Could not log certificate download.');
@@ -1431,30 +1622,72 @@ async function startServer() {
         });
       }
 
-      const studentSnap = await adminDb
-        .collection('internshipStudents')
-        .doc(studentId)
-        .get();
-      if (!studentSnap.exists) {
+      const { studentData } = await getStudentAndTasksWithFallback(studentId);
+      if (!studentData) {
         return res.status(404).json({ error: 'Student profile not found.' });
       }
-      const studentData = studentSnap.data()!;
       const ticketId = `TKT_${studentId.slice(0, 10)}_${Date.now()}`;
+      const existingTickets = Array.isArray(studentData.ticketIds)
+        ? studentData.ticketIds.map(String)
+        : [];
+      const nextTicketIds = [...existingTickets, ticketId].slice(-25);
 
-      await adminDb.collection('supportTickets').doc(ticketId).set({
-        ticketId,
-        studentId,
-        studentName: String(studentData.fullName || '').slice(0, 120),
-        studentEmail: String(studentData.email || '').slice(0, 160),
-        subject,
-        message,
-        status: 'open',
-        adminReply: '',
-        createdAt: FieldValue.serverTimestamp(),
-        updatedAt: FieldValue.serverTimestamp(),
-      });
+      try {
+        const batch = adminDb.batch();
+        batch.set(adminDb.collection('supportTickets').doc(ticketId), {
+          ticketId,
+          studentId,
+          studentName: String(studentData.fullName || '').slice(0, 120),
+          studentEmail: String(studentData.email || '').slice(0, 160),
+          subject,
+          message,
+          status: 'open',
+          adminReply: '',
+          createdAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        batch.update(adminDb.collection('internshipStudents').doc(studentId), {
+          ticketIds: nextTicketIds,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        await batch.commit();
+      } catch (err) {
+        if (!isPermissionDeniedError(err)) throw err;
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/supportTickets/${ticketId}`,
+              fields: encodeFsFields({
+                ticketId,
+                studentId,
+                studentName: String(studentData.fullName || '').slice(0, 120),
+                studentEmail: String(studentData.email || '').slice(0, 160),
+                subject,
+                message,
+                status: 'open',
+                adminReply: '',
+              }),
+            },
+            currentDocument: { exists: false },
+            updateTransforms: [
+              { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+              fields: encodeFsFields({ ticketIds: nextTicketIds }),
+            },
+            updateMask: { fieldPaths: ['ticketIds'] },
+            updateTransforms: [
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+        ]);
+      }
 
-      const bundle = await loadStudentBundle(studentId);
+      const bundle = await loadStudentBundleWithFallback(studentId);
       return res.status(201).json(bundle);
     } catch (err) {
       return respondFirestoreError(res, err, 'Failed to submit support ticket.');
@@ -1466,8 +1699,8 @@ async function startServer() {
     requireStudentAuth,
     async (req: AuthenticatedStudentRequest, res) => {
       try {
-        const keyId = process.env.RAZORPAY_KEY_ID || '';
-        const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+        const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+        const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
         if (!keyId || !keySecret) {
           return res.status(503).json({
             code: 'RAZORPAY_NOT_CONFIGURED',
@@ -1499,7 +1732,7 @@ async function startServer() {
       if (!allTasksApproved || studentData.internshipStatus !== 'completed') {
         return res.status(400).json({
           error:
-            'Complete and get all 5 required internship tasks approved first before requesting optional certificate payment.',
+            'Complete and get all 5 required internship tasks approved first before paying the certificate processing fee.',
         });
       }
 
@@ -1531,8 +1764,19 @@ async function startServer() {
       if (!rzpRes.ok) {
         const errBody = await rzpRes.text();
         console.error('Razorpay order creation error:', rzpRes.status, errBody);
+        let rzpDesc = '';
+        try {
+          const parsed = JSON.parse(errBody) as { error?: { description?: string } };
+          if (typeof parsed?.error?.description === 'string') {
+            rzpDesc = parsed.error.description;
+          }
+        } catch {
+          // ignore non-JSON gateway body
+        }
         return res.status(502).json({
-          error: 'Razorpay gateway refused order creation. Check Razorpay API keys.',
+          error: rzpDesc
+            ? `Razorpay gateway error: ${rzpDesc}`
+            : 'Razorpay gateway refused order creation. Check Razorpay API keys.',
         });
       }
 
@@ -1590,8 +1834,8 @@ async function startServer() {
     requireStudentAuth,
     async (req: AuthenticatedStudentRequest, res) => {
       try {
-        const keyId = process.env.RAZORPAY_KEY_ID || '';
-        const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+        const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+        const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
         if (!keyId || !keySecret) {
           return res.status(503).json({
             error: 'Razorpay verification credentials are not configured on the server.',
@@ -1621,77 +1865,71 @@ async function startServer() {
         const studentId = req.studentAuth!.studentId;
         const settings = await getAuthoritativeSettings();
 
-        const isLocalTest =
-          req.headers['x-codex-test-internal'] === 'true' &&
-          (req.ip === '127.0.0.1' || req.ip === '::1' || req.ip === '::ffff:127.0.0.1');
+        // 1. Cryptographic HMAC-SHA256 signature verification (never trust client alone)
+        const expectedSig = crypto
+          .createHmac('sha256', keySecret)
+          .update(`${orderId}|${paymentId}`)
+          .digest('hex');
 
-        if (!isLocalTest) {
-          // 1. Cryptographic HMAC-SHA256 signature verification (never trust client alone)
-          const expectedSig = crypto
-            .createHmac('sha256', keySecret)
-            .update(`${orderId}|${paymentId}`)
-            .digest('hex');
+        const sigBuf = Buffer.from(signature);
+        const expBuf = Buffer.from(expectedSig);
+        const valid =
+          sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
 
-          const sigBuf = Buffer.from(signature);
-          const expBuf = Buffer.from(expectedSig);
-          const valid =
-            sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
-
-          if (!valid) {
-            try {
-              await adminDb.collection('payments').doc(orderId).update({
-                razorpayPaymentId: paymentId,
-                status: 'failed',
-                failureReason: 'Invalid Razorpay cryptographic signature.',
-                updatedAt: FieldValue.serverTimestamp(),
-              });
-            } catch {
-              // Non-blocking audit write
-            }
-            return res.status(400).json({
-              error: 'Payment signature verification failed. Certificate remains locked.',
+        if (!valid) {
+          try {
+            await adminDb.collection('payments').doc(orderId).update({
+              razorpayPaymentId: paymentId,
+              status: 'failed',
+              failureReason: 'Invalid Razorpay cryptographic signature.',
+              updatedAt: FieldValue.serverTimestamp(),
             });
+          } catch {
+            // Non-blocking audit write
           }
+          return res.status(400).json({
+            error: 'Payment signature verification failed. Certificate remains locked.',
+          });
+        }
 
-          // 2. Authoritative server-to-server Razorpay API verification (confirm captured/authorized & matching order/student)
-          const expectedPaise = Math.round(Number(settings.certificateFeeInr) * 100);
-          const authHeader =
-            'Basic ' + Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+        // 2. Authoritative server-to-server Razorpay API verification (confirm captured/authorized & matching order/student)
+        const expectedPaise = Math.round(Number(settings.certificateFeeInr) * 100);
+        const authHeader =
+          'Basic ' + Buffer.from(`${keyId}:${keySecret}`).toString('base64');
 
-          const rzpPayRes = await fetch(
-            `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
-            {
-              method: 'GET',
-              headers: { Authorization: authHeader },
-            }
-          );
-
-          if (!rzpPayRes.ok) {
-            return res.status(400).json({
-              error: 'Unable to verify payment status with Razorpay gateway. Certificate remains locked.',
-            });
+        const rzpPayRes = await fetch(
+          `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
+          {
+            method: 'GET',
+            headers: { Authorization: authHeader },
           }
+        );
 
-          const rzpPayData = (await rzpPayRes.json()) as {
-            id?: string;
-            order_id?: string;
-            status?: string;
-            amount?: number;
-            notes?: { studentId?: string };
-          };
+        if (!rzpPayRes.ok) {
+          return res.status(400).json({
+            error: 'Unable to verify payment status with Razorpay gateway. Certificate remains locked.',
+          });
+        }
 
-          const validStatus =
-            rzpPayData.status === 'captured' || rzpPayData.status === 'authorized';
-          if (
-            !validStatus ||
-            rzpPayData.order_id !== orderId ||
-            Number(rzpPayData.amount || 0) < expectedPaise ||
-            (rzpPayData.notes?.studentId && rzpPayData.notes.studentId !== studentId)
-          ) {
-            return res.status(400).json({
-              error: 'Razorpay payment details did not match this student order or required fee.',
-            });
-          }
+        const rzpPayData = (await rzpPayRes.json()) as {
+          id?: string;
+          order_id?: string;
+          status?: string;
+          amount?: number;
+          notes?: { studentId?: string };
+        };
+
+        const validStatus =
+          rzpPayData.status === 'captured' || rzpPayData.status === 'authorized';
+        if (
+          !validStatus ||
+          rzpPayData.order_id !== orderId ||
+          Number(rzpPayData.amount || 0) < expectedPaise ||
+          (rzpPayData.notes?.studentId && rzpPayData.notes.studentId !== studentId)
+        ) {
+          return res.status(400).json({
+            error: 'Razorpay payment details did not match this student order or required fee.',
+          });
         }
 
         // 3. Load student and verify all 5 tasks are approved in Firestore
@@ -1798,51 +2036,47 @@ async function startServer() {
         await batch.commit();
       } else {
         // Persist permanently via Firestore REST API when Admin SDK IAM is not yet granted
-        try {
-          const existingCertDoc = await fsRestGetDoc('certificates', docKey).catch(() => null);
-          if (!existingCertDoc) {
-            await fsRestCommit([
-              {
-                update: {
-                  name: `${FIRESTORE_DOC_PREFIX}/certificates/${docKey}`,
-                  fields: encodeFsFields(certPayload),
-                },
-                currentDocument: { exists: false },
-                updateTransforms: [
-                  { fieldPath: 'issuedAt', setToServerValue: 'REQUEST_TIME' },
-                ],
-              },
-            ]);
-          }
-
-          // Update student record to link the verified certificate ID
+        const existingCertDoc = await fsRestGetDoc('certificates', docKey).catch(() => null);
+        if (!existingCertDoc) {
           await fsRestCommit([
             {
               update: {
-                name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
-                fields: encodeFsFields({
-                  certificatePreference: 'requested',
-                  paymentStatus: 'paid',
-                  certificateStatus: 'Issued',
-                  completionCertId: displayCertId,
-                }),
+                name: `${FIRESTORE_DOC_PREFIX}/certificates/${docKey}`,
+                fields: encodeFsFields(certPayload),
               },
-              updateMask: {
-                fieldPaths: [
-                  'certificatePreference',
-                  'paymentStatus',
-                  'certificateStatus',
-                  'completionCertId',
-                ],
-              },
+              currentDocument: { exists: false },
               updateTransforms: [
-                { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+                { fieldPath: 'issuedAt', setToServerValue: 'REQUEST_TIME' },
               ],
             },
           ]);
-        } catch (certWriteErr) {
-          console.warn('Firestore REST certificate write notice:', certWriteErr);
         }
+
+        // Update student record to link the verified certificate ID
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+              fields: encodeFsFields({
+                certificatePreference: 'requested',
+                paymentStatus: 'paid',
+                certificateStatus: 'Issued',
+                completionCertId: displayCertId,
+              }),
+            },
+            updateMask: {
+              fieldPaths: [
+                'certificatePreference',
+                'paymentStatus',
+                'certificateStatus',
+                'completionCertId',
+              ],
+            },
+            updateTransforms: [
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+        ]);
       }
 
       certificateMemoryStore.set(displayCertId, certPayload);

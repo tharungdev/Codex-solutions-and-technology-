@@ -58,11 +58,11 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'certificate-info',
     stepNumber: 4,
-    title: 'Optional Certificate Processing',
+    title: 'Certificate Processing Policy',
     category: 'Certificate Policy',
     description:
-      'An official QR-verifiable A4 completion certificate endorsed by our Founder & CEO is strictly optional. A small ₹100 administrative fee applies only if you choose to claim it after completing all 5 tasks.',
-    tip: 'Students who choose not to purchase a certificate can still participate and complete the internship.',
+      'Internship registration and participation are 100% FREE with no upfront payment. After completing all 5 assigned tasks, a ₹100 certificate processing fee must be paid to receive your official QR-verifiable completion certificate.',
+    tip: 'Your certificate includes a unique Certificate ID and live QR-code verification.',
     targetSelector: '[data-tour="tour-certificate-info"]',
     view: 'landing',
     preferredPlacement: 'bottom',
@@ -73,7 +73,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Simple Student Registration',
     category: 'Registration',
     description:
-      'Click "Register Free" to create your workspace. Fill in your full name, email, mobile number (with automatic country code detection), college name, and chosen domain.',
+      'Click "Register Free" to create your workspace. Fill in your full name, email, +91 mobile number, college name, and chosen domain.',
     tip: 'Your mobile number and email serve as your future login credentials—no password creation needed!',
     targetSelector: '[data-tour="tour-register-cta"]',
     view: 'landing',
@@ -149,8 +149,8 @@ export const TOUR_STEPS: TourStep[] = [
     title: 'Internship Completion Status',
     category: 'Program Completion',
     description:
-      'Once all 5 required tasks are submitted and approved after review, your internship status advances to "Completed" and optional certificate processing unlocks.',
-    tip: 'All 5 tasks must be completed and approved before certificate processing is available.',
+      'Once all 5 required tasks are submitted and approved after review, your internship status advances to "Completed" and the certificate payment section unlocks.',
+    tip: 'All 5 tasks must be completed and approved before certificate payment is unlocked.',
     targetSelector: '[data-tour="tour-portal-status"]',
     view: 'portal',
     portalTab: 'dashboard',
@@ -159,11 +159,11 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'certificate-request',
     stepNumber: 12,
-    title: 'Optional Certificate Request',
-    category: 'Certificate Claim',
+    title: 'Completion Certificate Payment',
+    category: 'Certificate Payment',
     description:
-      'After completing all 5 tasks, open the Certificate tab. You can either stay on the free completed track or proceed with the optional ₹100 certificate claim via Razorpay.',
-    tip: 'Students who choose the free option can still change their mind and request a certificate later.',
+      'After completing all 5 tasks, open the Certificate tab and click "Pay ₹100 & Get Certificate" via Razorpay to receive your official completion certificate.',
+    tip: 'No payment is collected during registration — only after completing all assigned tasks.',
     targetSelector: '[data-tour="tour-portal-cert-request"]',
     view: 'portal',
     portalTab: 'certificates',

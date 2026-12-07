@@ -84,7 +84,12 @@ type AdminTab =
 function safeExternalHref(raw?: string): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
-  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/.*)?$/.test(trimmed)) {
+    return `https://${trimmed}`;
+  }
+  return null;
 }
 
 function formatTs(
@@ -308,7 +313,10 @@ export function AdminDashboard() {
     ).length;
     const activeInterns = Math.max(0, totalStudents - completedInternships);
     const pendingTasks = tasks.filter(
-      (t) => t.status === 'not_submitted' || t.status === 'rejected'
+      (t) =>
+        t.status === 'not_submitted' ||
+        t.status === 'submitted' ||
+        t.status === 'rejected'
     ).length;
     const approvedTasks = tasks.filter((t) => t.status === 'approved').length;
     const certificateRequests = students.filter(
@@ -999,15 +1007,23 @@ export function AdminDashboard() {
                           <button
                             type="button"
                             onClick={async () => {
-                              const reply =
-                                replyDrafts[tkt.ticketId] ?? tkt.adminReply;
-                              await adminRespondToTicket(
-                                tkt.ticketId,
-                                'resolved',
-                                reply
-                              );
-                              await loadAdminData();
-                              notify('Support ticket resolved.');
+                              try {
+                                const reply =
+                                  replyDrafts[tkt.ticketId] ?? tkt.adminReply;
+                                await adminRespondToTicket(
+                                  tkt.ticketId,
+                                  'resolved',
+                                  reply
+                                );
+                                await loadAdminData();
+                                notify('Support ticket resolved.');
+                              } catch (err) {
+                                notify(
+                                  err instanceof Error
+                                    ? err.message
+                                    : 'Could not resolve support ticket.'
+                                );
+                              }
                             }}
                             className="px-4 py-2 rounded-lg bg-[#9A144A] text-white text-xs font-semibold hover:bg-[#C2185B] cursor-pointer"
                           >
@@ -1194,6 +1210,12 @@ export function AdminDashboard() {
                                   );
                                   await loadAdminData();
                                   notify(`Student account marked ${next}.`);
+                                } catch (err) {
+                                  notify(
+                                    err instanceof Error
+                                      ? err.message
+                                      : 'Could not update student account status.'
+                                  );
                                 } finally {
                                   setBusyId(null);
                                 }
@@ -1294,6 +1316,7 @@ export function AdminDashboard() {
                   >
                     <option value="">All Statuses</option>
                     <option value="approved">Approved</option>
+                    <option value="submitted">Pending Review (Submitted)</option>
                     <option value="not_submitted">Pending / Not Submitted</option>
                     <option value="rejected">Update Needed (Rejected)</option>
                   </select>
@@ -1325,6 +1348,12 @@ export function AdminDashboard() {
                         );
                         await loadAdminData();
                         notify(`Task marked ${nextStatus}.`);
+                      } catch (err) {
+                        notify(
+                          err instanceof Error
+                            ? err.message
+                            : 'Could not update task review status.'
+                        );
                       } finally {
                         setBusyId(null);
                       }
@@ -1570,6 +1599,12 @@ export function AdminDashboard() {
                                   notify(
                                     `Certificate eligibility rejected; ${s.fullName} returned to active internship status.`
                                   );
+                                } catch (err) {
+                                  notify(
+                                    err instanceof Error
+                                      ? err.message
+                                      : 'Could not update internship status.'
+                                  );
                                 } finally {
                                   setBusyId(null);
                                 }
@@ -1687,6 +1722,12 @@ export function AdminDashboard() {
                                       notify(
                                         `Certificate ${displayId} reissued.`
                                       );
+                                    } catch (err) {
+                                      notify(
+                                        err instanceof Error
+                                          ? err.message
+                                          : 'Could not reissue certificate.'
+                                      );
                                     } finally {
                                       setBusyId(null);
                                     }
@@ -1712,6 +1753,12 @@ export function AdminDashboard() {
                                       );
                                       await loadAdminData();
                                       notify(`Certificate marked ${next}.`);
+                                    } catch (err) {
+                                      notify(
+                                        err instanceof Error
+                                          ? err.message
+                                          : 'Could not update certificate status.'
+                                      );
                                     } finally {
                                       setBusyId(null);
                                     }
@@ -1741,7 +1788,7 @@ export function AdminDashboard() {
                     Razorpay Payment Ledger (Read-Only)
                   </h2>
                   <p className="text-xs text-[#64748B]">
-                    All optional certificate fee orders and verified signatures created by the backend server. Client edits are disabled in Firestore rules.
+                    All certificate processing fee orders and verified signatures created by the backend server. Client edits are disabled in Firestore rules.
                   </p>
                 </div>
                 <select
@@ -1839,7 +1886,7 @@ export function AdminDashboard() {
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
-                      Optional Certificate Fee (INR ₹)
+                      Certificate Processing Fee (INR ₹)
                     </label>
                     <input
                       type="number"
