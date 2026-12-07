@@ -340,10 +340,10 @@ export function AuthModal({
                 <Info className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
                   <div className="font-bold text-[#5B213B]">
-                    Secure Registration Match
+                    Your Internship. Your Journey. Your Access.
                   </div>
                   <p>
-                    Your access is validated against your original internship registration record. Your registered email address and mobile number must match the details submitted during enrolment.
+                    Continue with the email address and mobile number you used during registration to securely access your Codex Solutions internship portal.
                   </p>
                 </div>
               </div>

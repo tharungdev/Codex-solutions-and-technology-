@@ -449,8 +449,11 @@ export async function apiFetchPublicConfig(): Promise<{
     // Keep defaults if settings doc hasn't been initialized yet
   }
 
-  let razorpayKeyId = '';
-  let razorpayConfigured = false;
+  let razorpayKeyId =
+    (
+      (import.meta.env?.VITE_RAZORPAY_KEY_ID as string | undefined) || ''
+    ).trim();
+  let razorpayConfigured = true;
   try {
     const res = await fetch('/api/config/public', { method: 'GET' });
     const contentType = res.headers.get('content-type') || '';
@@ -459,11 +462,15 @@ export async function apiFetchPublicConfig(): Promise<{
         razorpayKeyId?: string;
         razorpayConfigured?: boolean;
       };
-      razorpayKeyId = data.razorpayKeyId || '';
-      razorpayConfigured = Boolean(data.razorpayConfigured);
+      if (typeof data.razorpayKeyId === 'string' && data.razorpayKeyId.trim()) {
+        razorpayKeyId = data.razorpayKeyId.trim();
+      }
+      if (typeof data.razorpayConfigured === 'boolean') {
+        razorpayConfigured = data.razorpayConfigured;
+      }
     }
   } catch {
-    // Payment gateway optional when server proxy is unavailable
+    // Keep optimistic default so temporary network issues do not show a false missing-keys warning
   }
 
   return {

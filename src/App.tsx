@@ -36,7 +36,7 @@ function AppShell() {
     DEFAULT_PUBLIC_SETTINGS
   );
   const [razorpayKeyId, setRazorpayKeyId] = useState('');
-  const [razorpayConfigured, setRazorpayConfigured] = useState(false);
+  const [razorpayConfigured, setRazorpayConfigured] = useState(true);
 
   // In-memory student session & registration popup state (never persisted to storage)
   const [studentSession, setStudentSession] =
