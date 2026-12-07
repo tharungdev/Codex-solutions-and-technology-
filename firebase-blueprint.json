@@ -97,6 +97,29 @@
           "type": "string",
           "maxLength": 64
         },
+        "certificatePaymentStatus": {
+          "type": "string",
+          "enum": ["pending", "paid", "failed"]
+        },
+        "certificateUnlocked": {
+          "type": "boolean"
+        },
+        "razorpayOrderId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "razorpayPaymentId": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "certificateId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "paymentVerifiedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
         "linkedinUrl": {
           "type": "string",
           "maxLength": 250

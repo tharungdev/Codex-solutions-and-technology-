@@ -338,9 +338,14 @@ export function AuthModal({
 
               <div className="rounded-xl border border-[#F3DCE7] bg-[#FDF7FA] p-3.5 flex items-start gap-2.5 text-[11px] text-[#5B213B] leading-relaxed">
                 <Info className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
-                <span>
-                  <strong>Direct Student Sign In:</strong> Verified directly against your Codex Solutions registration in Firebase Firestore using your registered email and mobile number.
-                </span>
+                <div className="space-y-0.5">
+                  <div className="font-bold text-[#5B213B]">
+                    Secure Registration Match
+                  </div>
+                  <p>
+                    Your access is validated against your original internship registration record. Your registered email address and mobile number must match the details submitted during enrolment.
+                  </p>
+                </div>
               </div>
             </form>
           ) : (

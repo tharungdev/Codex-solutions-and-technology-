@@ -11,7 +11,7 @@ service firebase.storage {
         && request.auth.token.email_verified == true
         && (
           request.auth.token.email == 'gtharun525@gmail.com' ||
-          exists(/databases/ai-studio-980864e4-5ec6-43f5-94db-8d0f57f0a2b3/documents/admins/$(request.auth.uid))
+          exists(/databases/(default)/documents/admins/$(request.auth.uid))
         );
     }
   }

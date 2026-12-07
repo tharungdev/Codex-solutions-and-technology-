@@ -62,7 +62,11 @@ function hasValidFirebaseConfig(): boolean {
 
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db =
+  firebaseConfig.firestoreDatabaseId &&
+  firebaseConfig.firestoreDatabaseId !== '(default)'
+    ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+    : getFirestore(app);
 
 export enum OperationType {
   CREATE = 'create',
@@ -1113,10 +1117,16 @@ async function apiJson<T>(
       typeof parsed.error === 'string'
         ? parsed.error
         : `Payment request failed (HTTP ${res.status})`;
-    const err = new Error(errMsg) as Error & { code?: string };
+    const err = new Error(errMsg) as Error & {
+      code?: string;
+      status?: number;
+      data?: Record<string, unknown>;
+    };
     if (typeof parsed.code === 'string') {
       err.code = parsed.code;
     }
+    err.status = res.status;
+    err.data = parsed;
     throw err;
   }
   return parsed as T;
@@ -1146,6 +1156,8 @@ export async function apiVerifyPayment(
 ): Promise<
   Omit<StudentSessionData, 'token'> & {
     verified: boolean;
+    unlocked?: boolean;
+    alreadyVerified?: boolean;
     certificateId: string;
   }
 > {
@@ -1153,6 +1165,24 @@ export async function apiVerifyPayment(
     method: 'POST',
     token,
     body: JSON.stringify(payload),
+  });
+}
+
+export async function apiReconcilePayment(
+  token: string,
+  orderId?: string
+): Promise<
+  Partial<Omit<StudentSessionData, 'token'>> & {
+    recovered: boolean;
+    unlocked: boolean;
+    alreadyPaid?: boolean;
+    certificateId?: string;
+  }
+> {
+  return apiJson('/api/payments/reconcile', {
+    method: 'POST',
+    token,
+    body: JSON.stringify(orderId ? { razorpay_order_id: orderId } : {}),
   });
 }
 

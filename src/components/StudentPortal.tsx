@@ -433,7 +433,7 @@ export function StudentPortal({
             notifyUser(
               err instanceof Error
                 ? err.message
-                : 'Unable to complete task review automatically. Please refresh.'
+                : 'Unable to refresh task review status right now. Please refresh.'
             );
           }
         }, remainingMs);

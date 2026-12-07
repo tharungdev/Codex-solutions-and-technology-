@@ -15,6 +15,7 @@ export type AccountStatus = 'active' | 'inactive';
 export type InternshipStatus = 'active' | 'completed';
 export type CertificatePreference = 'undecided' | 'free_only' | 'requested';
 export type PaymentStatus = 'locked' | 'unlocked' | 'paid' | 'failed';
+export type CertificatePaymentStatus = 'pending' | 'paid' | 'failed';
 export type CertificateStatus = 'Locked' | 'Unlocked' | 'Issued';
 export type TaskStatus = 'not_submitted' | 'submitted' | 'approved' | 'rejected';
 export type ApprovalMode = 'pending' | 'automatic_submission' | 'admin_review';
@@ -49,6 +50,12 @@ export interface InternshipStudent {
   paymentStatus: PaymentStatus;
   certificateStatus: CertificateStatus;
   completionCertId: string;
+  certificatePaymentStatus?: CertificatePaymentStatus;
+  certificateUnlocked?: boolean;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  certificateId?: string;
+  paymentVerifiedAt?: FirestoreTimestampLike | string | null;
   linkedinUrl: string;
   githubUrl: string;
   createdAt?: FirestoreTimestampLike | string | null;
@@ -79,6 +86,7 @@ export interface TaskSubmission {
 export interface PaymentRecord {
   paymentId: string;
   studentId: string;
+  studentCode?: string;
   studentName: string;
   studentEmail: string;
   internshipDomain: string;
@@ -89,6 +97,7 @@ export interface PaymentRecord {
   status: 'created' | 'paid' | 'failed';
   failureReason: string;
   certificateId: string;
+  certificateUnlocked?: boolean;
   verifiedAt?: FirestoreTimestampLike | string | null;
   createdAt?: FirestoreTimestampLike | string | null;
   updatedAt?: FirestoreTimestampLike | string | null;

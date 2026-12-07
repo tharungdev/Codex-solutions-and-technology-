@@ -58,6 +58,8 @@ service cloud.firestore {
         'college', 'degree', 'internshipDomain', 'registrationDetails',
         'internshipStartDate', 'internshipEndDate', 'accountStatus', 'internshipStatus',
         'certificatePreference', 'paymentStatus', 'certificateStatus', 'completionCertId',
+        'certificatePaymentStatus', 'certificateUnlocked', 'razorpayOrderId',
+        'razorpayPaymentId', 'certificateId', 'paymentVerifiedAt',
         'linkedinUrl', 'githubUrl', 'createdAt', 'updatedAt'
       ])
       && isValidId(data.studentId)
@@ -80,6 +82,12 @@ service cloud.firestore {
       && data.paymentStatus in ['locked', 'unlocked', 'paid', 'failed']
       && data.certificateStatus in ['Locked', 'Unlocked', 'Issued']
       && data.completionCertId is string && data.completionCertId.size() <= 64
+      && (!('certificatePaymentStatus' in data) || data.certificatePaymentStatus in ['pending', 'paid', 'failed'])
+      && (!('certificateUnlocked' in data) || data.certificateUnlocked is bool)
+      && (!('razorpayOrderId' in data) || (data.razorpayOrderId is string && data.razorpayOrderId.size() <= 100))
+      && (!('razorpayPaymentId' in data) || (data.razorpayPaymentId is string && data.razorpayPaymentId.size() <= 100))
+      && (!('certificateId' in data) || (data.certificateId is string && data.certificateId.size() <= 64))
+      && (!('paymentVerifiedAt' in data) || data.paymentVerifiedAt == null || data.paymentVerifiedAt is timestamp)
       && data.linkedinUrl is string && data.linkedinUrl.size() <= 250
       && data.githubUrl is string && data.githubUrl.size() <= 250
       && data.createdAt is timestamp
@@ -265,6 +273,11 @@ service cloud.firestore {
             && incoming().paymentStatus == 'locked'
             && incoming().certificateStatus == 'Locked'
             && incoming().completionCertId == ''
+            && (!('certificateUnlocked' in incoming()) || incoming().certificateUnlocked == false)
+            && (!('certificatePaymentStatus' in incoming()) || incoming().certificatePaymentStatus == 'pending')
+            && (!('certificateId' in incoming()) || incoming().certificateId == '')
+            && (!('razorpayOrderId' in incoming()) || incoming().razorpayOrderId == '')
+            && (!('razorpayPaymentId' in incoming()) || incoming().razorpayPaymentId == '')
           )
         );
       allow update: if isValidId(studentId)
@@ -278,7 +291,8 @@ service cloud.firestore {
         && (
           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
             'accountStatus', 'internshipStatus', 'certificatePreference',
-            'certificateStatus', 'completionCertId', 'updatedAt'
+            'certificateStatus', 'completionCertId', 'certificateId',
+            'certificateUnlocked', 'updatedAt'
           ])) ||
           (existing().accountStatus == 'active'
             && incoming().accountStatus == existing().accountStatus
@@ -316,8 +330,14 @@ service cloud.firestore {
             && isValidId(incoming().completionCertId)
             && exists(/databases/$(database)/documents/certificates/$(request.resource.data.completionCertId))
             && get(/databases/$(database)/documents/certificates/$(request.resource.data.completionCertId)).data.studentId == studentId
+            && (!('certificateId' in incoming()) || incoming().certificateId == incoming().completionCertId)
+            && (!('certificatePaymentStatus' in incoming()) || incoming().certificatePaymentStatus == 'paid')
+            && (!('certificateUnlocked' in incoming()) || incoming().certificateUnlocked == true)
+            && (!('paymentVerifiedAt' in incoming()) || incoming().paymentVerifiedAt == request.time)
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'certificatePreference', 'paymentStatus', 'certificateStatus', 'completionCertId', 'updatedAt'
+              'certificatePreference', 'paymentStatus', 'certificateStatus', 'completionCertId',
+              'certificateId', 'certificatePaymentStatus', 'certificateUnlocked',
+              'razorpayOrderId', 'razorpayPaymentId', 'paymentVerifiedAt', 'updatedAt'
             ])) ||
           (existing().accountStatus == 'active'
             && incoming().accountStatus == existing().accountStatus
