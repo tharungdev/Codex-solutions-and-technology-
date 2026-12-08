@@ -23,6 +23,38 @@ export type CertificateKind = 'COMPLETION' | 'INTERNSHIP';
 export type CertificateRecordStatus = 'VERIFIED' | 'REVOKED';
 export type TicketStatus = 'open' | 'resolved';
 
+export type PortalTab =
+  | 'dashboard'
+  | 'tasks'
+  | 'offer'
+  | 'lor'
+  | 'rewards'
+  | 'workshops'
+  | 'certificates'
+  | 'placement'
+  | 'support'
+  | 'profile'
+  | 'refer';
+
+export type WorkshopStatus = 'upcoming' | 'live' | 'completed';
+export type RewardEligibilityRule =
+  | 'all_students'
+  | 'tasks_completed'
+  | 'certificate_verified';
+export type RewardRedemptionStatus =
+  | 'pending'
+  | 'approved'
+  | 'fulfilled'
+  | 'rejected';
+export type PlacementOpportunityType =
+  | 'internship'
+  | 'full_time'
+  | 'part_time'
+  | 'freelance'
+  | 'apprenticeship';
+export type LorStatus = 'requested' | 'approved' | 'rejected';
+export type ReferralStatus = 'registered' | 'eligible' | 'approved' | 'rejected';
+
 export interface FirestoreTimestampLike {
   toDate?: () => Date;
   seconds: number;
@@ -58,6 +90,7 @@ export interface InternshipStudent {
   paymentVerifiedAt?: FirestoreTimestampLike | string | null;
   linkedinUrl: string;
   githubUrl: string;
+  referredByCode?: string;
   createdAt?: FirestoreTimestampLike | string | null;
   updatedAt?: FirestoreTimestampLike | string | null;
 }
@@ -135,6 +168,12 @@ export interface WebsiteSettings {
   updatedAt?: FirestoreTimestampLike | string | null;
 }
 
+export interface SupportMessage {
+  sender: 'student' | 'admin';
+  text: string;
+  sentAt: string;
+}
+
 export interface SupportTicket {
   ticketId: string;
   studentId: string;
@@ -144,6 +183,7 @@ export interface SupportTicket {
   message: string;
   status: TicketStatus;
   adminReply: string;
+  messages?: SupportMessage[];
   createdAt?: FirestoreTimestampLike | string | null;
   updatedAt?: FirestoreTimestampLike | string | null;
 }
@@ -178,4 +218,134 @@ export interface RegistrationPayload {
   internshipDomain: InternshipDomain;
   registrationDetails?: string;
   certificatePreference?: CertificatePreference;
+  referredByCode?: string;
+}
+
+export interface WorkshopSession {
+  workshopId: string;
+  title: string;
+  description: string;
+  domain: string;
+  instructor: string;
+  scheduledDate: string;
+  scheduledTime: string;
+  durationMinutes: number;
+  meetingUrl: string;
+  recordingUrl: string;
+  status: WorkshopStatus;
+  isPublished: boolean;
+  createdAt?: FirestoreTimestampLike | string | null;
+  updatedAt?: FirestoreTimestampLike | string | null;
+}
+
+export interface WorkshopRegistration {
+  registrationId: string;
+  workshopId: string;
+  studentId: string;
+  studentCode: string;
+  studentName: string;
+  studentEmail: string;
+  internshipDomain: string;
+  status: 'registered' | 'cancelled';
+  registeredAt?: FirestoreTimestampLike | string | null;
+  updatedAt?: FirestoreTimestampLike | string | null;
+}
+
+export interface CareerReward {
+  rewardId: string;
+  title: string;
+  description: string;
+  category: string;
+  eligibilityRule: RewardEligibilityRule;
+  terms: string;
+  isActive: boolean;
+  createdAt?: FirestoreTimestampLike | string | null;
+  updatedAt?: FirestoreTimestampLike | string | null;
+}
+
+export interface RewardRedemption {
+  redemptionId: string;
+  rewardId: string;
+  rewardTitle: string;
+  studentId: string;
+  studentCode: string;
+  studentName: string;
+  studentEmail: string;
+  internshipDomain: string;
+  status: RewardRedemptionStatus;
+  studentNote: string;
+  adminRemarks: string;
+  requestedAt?: FirestoreTimestampLike | string | null;
+  updatedAt?: FirestoreTimestampLike | string | null;
+}
+
+export interface PlacementOpportunity {
+  opportunityId: string;
+  title: string;
+  company: string;
+  location: string;
+  domain: string;
+  opportunityType: PlacementOpportunityType;
+  experienceLevel: string;
+  description: string;
+  applyUrl: string;
+  deadline: string;
+  isActive: boolean;
+  createdAt?: FirestoreTimestampLike | string | null;
+  updatedAt?: FirestoreTimestampLike | string | null;
+}
+
+export interface RecommendationLetter {
+  lorId: string;
+  lorCode: string;
+  studentId: string;
+  studentCode: string;
+  studentName: string;
+  studentEmail: string;
+  college: string;
+  internshipDomain: string;
+  internshipStartDate: string;
+  internshipEndDate: string;
+  purpose: string;
+  studentNotes: string;
+  status: LorStatus;
+  adminRemarks: string;
+  performanceSummary: string;
+  issuedDate: string;
+  reviewedBy: string;
+  requestedAt?: FirestoreTimestampLike | string | null;
+  updatedAt?: FirestoreTimestampLike | string | null;
+}
+
+export interface ReferralSettings {
+  isEnabled: boolean;
+  programTitle: string;
+  eligibilityRules: string;
+  rewardDescription: string;
+  terms: string;
+  updatedAt?: FirestoreTimestampLike | string | null;
+}
+
+export interface ReferralCodeIndex {
+  referralCode: string;
+  referrerStudentId: string;
+  referralCount: number;
+  verifiedCount: number;
+  referralIds: string[];
+  createdAt?: FirestoreTimestampLike | string | null;
+  updatedAt?: FirestoreTimestampLike | string | null;
+}
+
+export interface ReferralRecord {
+  referralId: string;
+  referralCode: string;
+  referrerStudentId: string;
+  referredStudentId: string;
+  referredStudentName: string;
+  referredStudentCode: string;
+  referredDomain: string;
+  status: ReferralStatus;
+  adminNote: string;
+  createdAt?: FirestoreTimestampLike | string | null;
+  updatedAt?: FirestoreTimestampLike | string | null;
 }

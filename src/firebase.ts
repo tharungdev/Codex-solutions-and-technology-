@@ -124,7 +124,7 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-function formatStudentFirestoreError(error: unknown, fallback: string): Error {
+export function formatStudentFirestoreError(error: unknown, fallback: string): Error {
   if (!hasValidFirebaseConfig()) {
     return new Error(
       'Firebase configuration is missing or incomplete. Check firebase-applet-config.json.'
@@ -215,7 +215,7 @@ async function sha256Hex(value: string): Promise<string> {
     .join('');
 }
 
-function randomHex(byteCount: number): string {
+export function randomHex(byteCount: number): string {
   const arr = new Uint8Array(byteCount);
   crypto.getRandomValues(arr);
   return Array.from(arr)
@@ -240,7 +240,7 @@ function makeStudentSessionToken(studentId: string, email: string): string {
   return `codex_fs.${encoded}`;
 }
 
-function parseStudentIdFromToken(token: string): string {
+export function parseStudentIdFromToken(token: string): string {
   const clean = token.trim();
   if (clean.startsWith('codex_fs.')) {
     try {
@@ -275,7 +275,7 @@ function parseStudentIdFromToken(token: string): string {
   throw new Error('Student session invalid or expired. Please sign in again.');
 }
 
-function isSafeLink(raw: string): boolean {
+export function isSafeLink(raw: string): boolean {
   const trimmed = raw.trim();
   if (!trimmed || trimmed.length < 4 || trimmed.length > 500) return false;
   const lower = trimmed.toLowerCase();
@@ -336,7 +336,7 @@ function splitPhoneFields(
   return { mobile: cleanMobile };
 }
 
-async function loadStudentSessionById(
+export async function loadStudentSessionById(
   studentId: string
 ): Promise<Omit<StudentSessionData, 'token'>> {
   const studentPath = `internshipStudents/${studentId}`;
@@ -603,6 +603,48 @@ export async function apiRegisterStudent(
     studentRecord.nationalMobile = phone.nationalMobile;
   }
 
+  const normalizedRefCode = (payload.referredByCode || '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, '');
+  const validRefCode = /^COD-[A-Z0-9]{4,16}$/.test(normalizedRefCode)
+    ? normalizedRefCode
+    : '';
+  if (validRefCode && validRefCode !== studentCode) {
+    studentRecord.referredByCode = validRefCode;
+  }
+
+  let validReferrerIndex: {
+    referralCode: string;
+    referrerStudentId: string;
+    referralCount: number;
+    referralIds: string[];
+  } | null = null;
+
+  if (validRefCode && validRefCode !== studentCode) {
+    try {
+      const refIdxSnap = await getDoc(doc(db, 'referralCodeIndex', validRefCode));
+      if (refIdxSnap.exists()) {
+        const d = refIdxSnap.data() as {
+          referralCode?: string;
+          referrerStudentId?: string;
+          referralCount?: number;
+          referralIds?: string[];
+        };
+        if (d.referrerStudentId && d.referrerStudentId !== studentId) {
+          validReferrerIndex = {
+            referralCode: validRefCode,
+            referrerStudentId: d.referrerStudentId,
+            referralCount: Number(d.referralCount || 0),
+            referralIds: Array.isArray(d.referralIds) ? d.referralIds : [],
+          };
+        }
+      }
+    } catch {
+      // Non-blocking referral lookup
+    }
+  }
+
   const batch = writeBatch(db);
   batch.set(doc(db, 'internshipStudents', studentId), studentRecord);
   batch.set(doc(db, 'studentEmailIndex', emailHash), {
@@ -612,6 +654,36 @@ export async function apiRegisterStudent(
     mobileTailHash,
     createdAt: serverTimestamp(),
   });
+  batch.set(doc(db, 'referralCodeIndex', studentCode), {
+    referralCode: studentCode,
+    referrerStudentId: studentId,
+    referralCount: 0,
+    verifiedCount: 0,
+    referralIds: [],
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+
+  if (validReferrerIndex && validReferrerIndex.referralIds.length < 60) {
+    const referralId = `ref_${studentId}`;
+    batch.set(doc(db, 'referrals', referralId), {
+      referralId,
+      referralCode: validReferrerIndex.referralCode,
+      referrerStudentId: validReferrerIndex.referrerStudentId,
+      referredStudentId: studentId,
+      referredStudentName: fullName,
+      referredDomain: internshipDomain,
+      status: 'registered',
+      adminNote: '',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'referralCodeIndex', validReferrerIndex.referralCode), {
+      referralCount: validReferrerIndex.referralCount + 1,
+      referralIds: [...validReferrerIndex.referralIds, referralId],
+      updatedAt: serverTimestamp(),
+    });
+  }
 
   const modules = getModulesForDomain(internshipDomain);
   for (const mod of modules) {
@@ -1090,6 +1162,13 @@ export async function apiCreateStudentTicket(
       message,
       status: 'open',
       adminReply: '',
+      messages: [
+        {
+          sender: 'student',
+          text: message,
+          sentAt: new Date().toISOString(),
+        },
+      ],
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -1331,7 +1410,7 @@ export async function checkIsAdminUser(user: User | null): Promise<boolean> {
   }
 }
 
-async function requireAdminSession(): Promise<string> {
+export async function requireAdminSession(): Promise<string> {
   const current = auth.currentUser;
   const authorized = await checkIsAdminUser(current);
   if (!authorized || !current?.email) {
@@ -1343,7 +1422,7 @@ async function requireAdminSession(): Promise<string> {
   return current.email;
 }
 
-async function recordAdminLog(
+export async function recordAdminLog(
   adminEmail: string,
   action: string,
   targetType: string,
@@ -1761,10 +1840,42 @@ export async function adminRespondToTicket(
 ): Promise<void> {
   const adminEmail = await requireAdminSession();
   const path = `supportTickets/${ticketId}`;
+  const cleanReply = adminReply.trim().slice(0, 1000);
   try {
-    await updateDoc(doc(db, 'supportTickets', ticketId), {
+    const ticketRef = doc(db, 'supportTickets', ticketId);
+    const snap = await getDoc(ticketRef);
+    const existingData = snap.exists() ? (snap.data() as SupportTicket) : null;
+    const baseMessages = Array.isArray(existingData?.messages) && existingData.messages.length > 0
+      ? [...existingData.messages]
+      : existingData
+        ? [
+            {
+              sender: 'student' as const,
+              text: existingData.message,
+              sentAt: new Date().toISOString(),
+            },
+            ...(existingData.adminReply
+              ? [
+                  {
+                    sender: 'admin' as const,
+                    text: existingData.adminReply,
+                    sentAt: new Date().toISOString(),
+                  },
+                ]
+              : []),
+          ]
+        : [];
+    if (cleanReply) {
+      baseMessages.push({
+        sender: 'admin',
+        text: cleanReply,
+        sentAt: new Date().toISOString(),
+      });
+    }
+    await updateDoc(ticketRef, {
       status,
-      adminReply: adminReply.trim().slice(0, 1000),
+      adminReply: cleanReply || existingData?.adminReply || '',
+      messages: baseMessages.slice(-30),
       updatedAt: serverTimestamp(),
     });
     await recordAdminLog(
@@ -1772,7 +1883,7 @@ export async function adminRespondToTicket(
       'RESPOND_SUPPORT_TICKET',
       'ticket',
       ticketId,
-      `Resolved ticket (${adminReply.trim().slice(0, 100)})`
+      `Updated ticket (${status}): ${(cleanReply || 'status updated').slice(0, 100)}`
     );
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);

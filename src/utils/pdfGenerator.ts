@@ -12,6 +12,7 @@ import {
 import type {
   CertificateRecord,
   InternshipStudent,
+  RecommendationLetter,
   WebsiteSettings,
 } from '../types';
 
@@ -1011,4 +1012,316 @@ export async function downloadFromCertificateRecord(
     signatoryTitle: branding?.signatoryTitle,
     certificateSubtitle: branding?.certificateSubtitle,
   });
+}
+
+/**
+ * Generates an official A4 Portrait Codex Solutions Letter of Recommendation PDF.
+ * Should only be invoked after administrator approval (`lor.status === 'approved'`).
+ */
+export async function downloadRecommendationLetterPdf(
+  lor: RecommendationLetter,
+  settings?: Partial<WebsiteSettings>
+): Promise<void> {
+  if (lor.status !== 'approved') {
+    throw new Error('Letter of Recommendation can only be downloaded after administrator approval.');
+  }
+
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const W = 210;
+  const L = 16;
+  const R = W - 16;
+  const CW = R - L;
+
+  const companyPhone = settings?.companyPhone || CODEX_ENTERPRISE.phone;
+  const companyWebsite = settings?.companyWebsite || CODEX_ENTERPRISE.website;
+  const companyEmail = settings?.companyEmail || CODEX_ENTERPRISE.email;
+  const companyAddress = settings?.companyAddress || CODEX_ENTERPRISE.address;
+  const signatoryName = settings?.signatoryName || CODEX_ENTERPRISE.signatory;
+  const signatoryTitle = settings?.signatoryTitle || 'Founder & Chief Executive Officer';
+
+  const period = computeInclusive30DayPeriod(lor.internshipStartDate);
+  const startDisp = formatInternshipDateDisplay(period.startIso);
+  const endDisp = formatInternshipDateDisplay(period.endIso);
+  const issuedDisp = formatInternshipDateDisplay(
+    lor.issuedDate || new Date().toISOString().slice(0, 10)
+  );
+  const cityPinSummary = companyAddress.includes('Chennai')
+    ? 'Chennai, Tamil Nadu - 600054'
+    : companyAddress.slice(0, 44);
+
+  const NAVY: [number, number, number] = [11, 35, 81];
+  const GOLD: [number, number, number] = [212, 160, 36];
+  const INK: [number, number, number] = [30, 41, 59];
+  const AMBER_TEXT: [number, number, number] = [168, 118, 22];
+
+  const [msmeAsset, startupTnAsset] = await Promise.all([
+    loadImageAsset(BRAND_ASSETS.msmeOfficial),
+    loadImageAsset(BRAND_ASSETS.startupTn),
+  ]);
+
+  // Crisp White Page
+  doc.setFillColor(255, 255, 255);
+  doc.rect(0, 0, W, 297, 'F');
+
+  // Subtle CODEX watermark
+  doc.setFillColor(242, 244, 248);
+  doc.triangle(78, 174, 96, 174, 172, 252, 'F');
+  doc.triangle(78, 174, 154, 252, 172, 252, 'F');
+  doc.setFillColor(253, 247, 230);
+  doc.triangle(72, 254, 90, 254, 210, 148, 'F');
+  doc.triangle(72, 254, 210, 134, 210, 148, 'F');
+
+  // Header Left
+  drawCodexBrandWordmark(doc, L + 1.5, 21.5, 1.0);
+  doc.setTextColor(...NAVY);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.2);
+  doc.text('SOLUTIONS AND TECHNOLOGIES', L + 2.0, 27.4, { charSpace: 0.45 });
+  doc.setFontSize(6.6);
+  doc.text('BUILD   •   DEVELOP   •   INNOVATE', L + 4.8, 33.0, {
+    charSpace: 0.45,
+  });
+
+  // Vertical Gold Divider
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(0.45);
+  doc.line(129, 10, 129, 36.5);
+
+  // Header Right Contact Info
+  const contactRows: Array<{
+    kind: 'phone' | 'web' | 'email' | 'pin';
+    text: string;
+    y: number;
+  }> = [
+    { kind: 'phone', text: companyPhone, y: 12.6 },
+    { kind: 'web', text: companyWebsite, y: 19.3 },
+    { kind: 'email', text: companyEmail, y: 26.0 },
+    { kind: 'pin', text: cityPinSummary, y: 32.7 },
+  ];
+  contactRows.forEach((row) => {
+    drawContactCircleIcon(doc, 136, row.y - 1.0, row.kind);
+    doc.setTextColor(...INK);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    doc.text(row.text, 141.5, row.y);
+  });
+
+  // Horizontal Navy Header Divider + Right Slanted Gold Ribbon Tab
+  doc.setDrawColor(...NAVY);
+  doc.setLineWidth(0.55);
+  doc.line(0, 42.5, W, 42.5);
+  doc.setFillColor(...GOLD);
+  doc.triangle(174, 42.5, 179, 40.3, W, 40.3, 'F');
+  doc.triangle(174, 42.5, W, 42.5, W, 40.3, 'F');
+
+  // Reference & Date Row
+  doc.setTextColor(...INK);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.8);
+  doc.text('LOR Ref:', L, 51.5);
+  doc.setFont('helvetica', 'normal');
+  doc.text(lor.lorCode || lor.studentCode, L + 16.5, 51.5);
+
+  doc.setFont('helvetica', 'bold');
+  doc.text('Intern ID:', L, 56.8);
+  doc.setFont('helvetica', 'normal');
+  doc.text(lor.studentCode, L + 17.5, 56.8);
+
+  doc.setFont('helvetica', 'bold');
+  doc.text('Date of Issue:', L, 62.1);
+  doc.setFont('helvetica', 'normal');
+  doc.text(issuedDisp, L + 22.5, 62.1);
+
+  doc.setTextColor(...NAVY);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.2);
+  doc.text('Codex Solutions and Technologies', R, 51.5, { align: 'right' });
+
+  doc.setTextColor(...INK);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.4);
+  const formattedRightAddr = companyAddress.includes('Gandhi Street,')
+    ? companyAddress.replace('Gandhi Street, ', 'Gandhi Street,\n')
+    : doc.splitTextToSize(companyAddress, 82);
+  doc.text(formattedRightAddr, R, 56.8, {
+    align: 'right',
+    lineHeightFactor: 1.28,
+  });
+
+  // Main Title
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(16.8);
+  doc.setTextColor(...NAVY);
+  const title = 'LETTER OF RECOMMENDATION';
+  doc.text(title, W / 2, 76.5, { align: 'center' });
+  const tw = doc.getTextWidth(title);
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(0.55);
+  doc.line(W / 2 - tw / 2, 79.5, W / 2 + tw / 2, 79.5);
+
+  // Salutation
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10.2);
+  doc.setTextColor(...NAVY);
+  doc.text('TO WHOM IT MAY CONCERN,', L, 90.0);
+
+  // Body Paragraphs
+  doc.setFontSize(9.8);
+  let y = 99.0;
+  const para = (segs: Array<[string, boolean]>, gap = 4.2) => {
+    y = richParagraph(doc, segs, L, y, CW, 5.05);
+    y += gap;
+  };
+
+  para([
+    ['It is our pleasure to recommend ', false],
+    [lor.studentName.toUpperCase(), true],
+    [' (Intern ID: ', false],
+    [lor.studentCode, true],
+    [', ', false],
+    [lor.college || 'Academic Institution', false],
+    ['), who successfully completed the ', false],
+    [`${lor.internshipDomain} Virtual Internship Program`, true],
+    [' at ', false],
+    ['Codex Solutions and Technologies', true],
+    [' from ', false],
+    [startDisp, true],
+    [' to ', false],
+    [endDisp, true],
+    ['.', false],
+  ]);
+
+  para([
+    ['During the course of the ', false],
+    [`${period.durationLabel} structured internship`, true],
+    [
+      ', the candidate completed all five assigned technical project milestones and demonstrated strong dedication, analytical problem-solving, clean implementation discipline, and timely delivery across every review stage.',
+      false,
+    ],
+  ]);
+
+  if (lor.performanceSummary && lor.performanceSummary.trim().length > 0) {
+    para([
+      ['Mentor Evaluation: ', true],
+      [lor.performanceSummary.trim(), false],
+    ]);
+  } else {
+    para([
+      [
+        `Throughout their engagement in ${lor.internshipDomain}, ${lor.studentName} exhibited professionalism, curiosity, and readiness to collaborate effectively in real-world engineering workflows.`,
+        false,
+      ],
+    ]);
+  }
+
+  para(
+    [
+      [
+        `We confidently recommend ${lor.studentName} for `,
+        false,
+      ],
+      [lor.purpose || 'academic and professional opportunities', true],
+      [
+        ' and wish them continued success in all future endeavors. Should you require verification of this recommendation, please contact us using our official email address listed above.',
+        false,
+      ],
+    ],
+    0
+  );
+
+  // Signatory, Official Stamp, MSME & StartupTN Accreditation Block
+  const sy = Math.max(212, Math.min(224, y + 12));
+  doc.setTextColor(...NAVY);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.4);
+  doc.text('For Codex Solutions and Technologies,', L, sy);
+
+  drawBlueHandwrittenSignature(doc, L + 2.5, sy + 14.0);
+
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(0.55);
+  doc.line(L, sy + 19.8, L + 52, sy + 19.8);
+
+  doc.setTextColor(...NAVY);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.6);
+  doc.text(signatoryName.toUpperCase(), L, sy + 24.6);
+
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(8.3);
+  doc.text(signatoryTitle, L, sy + 29.0);
+
+  doc.setTextColor(...AMBER_TEXT);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.4);
+  doc.text('AUTHORIZED SIGNATORY', L, sy + 33.6);
+
+  drawCodexOfferStamp(doc, 98, sy + 18.5);
+
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(0.42);
+  doc.line(118.5, sy + 5.5, 118.5, sy + 32.0);
+
+  if (msmeAsset) {
+    const msmeW = 26.5;
+    const msmeH = msmeW * (msmeAsset.height / msmeAsset.width);
+    doc.addImage(
+      msmeAsset.dataUrl,
+      msmeAsset.format,
+      123.5,
+      sy + 5.5,
+      msmeW,
+      msmeH
+    );
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.0);
+    doc.setTextColor(71, 85, 105);
+    doc.text(CODEX_ENTERPRISE.udyamNumber, 123.5 + msmeW / 2, sy + 5.5 + msmeH + 3.2, {
+      align: 'center',
+    });
+  }
+
+  doc.setDrawColor(...GOLD);
+  doc.setLineWidth(0.42);
+  doc.line(154.5, sy + 5.5, 154.5, sy + 32.0);
+
+  if (startupTnAsset) {
+    const stnW = 39.0;
+    const stnH = stnW * (startupTnAsset.height / startupTnAsset.width);
+    const stnY = sy + 18.5 - stnH / 2 - 1.5;
+    doc.addImage(
+      startupTnAsset.dataUrl,
+      startupTnAsset.format,
+      158.5,
+      stnY,
+      stnW,
+      stnH
+    );
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(5.0);
+    doc.setTextColor(71, 85, 105);
+    doc.text('TAMIL NADU STARTUP ECOSYSTEM', 158.5 + stnW / 2, stnY + stnH + 4.2, {
+      align: 'center',
+    });
+  }
+
+  // Bottom Navy & Gold Ribbon Footer
+  doc.setFillColor(...NAVY);
+  doc.rect(0, 287.5, W, 9.5, 'F');
+  doc.setFillColor(...GOLD);
+  doc.rect(0, 286.2, W, 1.3, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.text(
+    `Codex Solutions and Technologies  •  ${companyWebsite}  •  ${companyEmail}`,
+    W / 2,
+    293.3,
+    { align: 'center' }
+  );
+
+  const safeName = lor.studentName
+    .replace(/[^a-zA-Z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+  doc.save(`Codex_LOR_${safeName || lor.studentCode}_${lor.lorCode || lor.studentCode}.pdf`);
 }

@@ -5,25 +5,32 @@ import {
   ArrowRight,
   Award,
   Bookmark,
+  Briefcase,
   Check,
   CheckCircle2,
   Compass,
   CreditCard,
   Download,
   ExternalLink,
+  FileBadge2,
   FileText,
+  Gift,
   HelpCircle,
   Info,
   LayoutDashboard,
   Link2,
+  Linkedin,
   ListChecks,
   Loader2,
   Lock,
   LogOut,
   Menu,
   Search,
+  Send,
+  Share2,
   ShieldCheck,
   User as UserIcon,
+  Video,
   X,
 } from 'lucide-react';
 import {
@@ -43,30 +50,38 @@ import {
   apiVerifyPayment,
   verifyCertificateById,
 } from '../firebase';
+import { apiReplyStudentTicket } from '../portalApi';
 import type {
   CertificateRecord,
   InternshipStudent,
   PaymentRecord,
+  PortalTab,
   StudentSessionData,
+  SupportMessage,
   SupportTicket,
   TaskSubmission,
   WebsiteSettings,
 } from '../types';
 import { CertificatePreview } from './CertificatePreview';
 import { OfferLetterPreview } from './OfferLetterPreview';
+import { GraduationTrackerCard } from './portal/GraduationTrackerCard';
+import { LorSection } from './portal/LorSection';
+import { CareerRewardsSection } from './portal/CareerRewardsSection';
+import { WorkshopsSection } from './portal/WorkshopsSection';
+import { PlacementSection } from './portal/PlacementSection';
+import { ReferEarnSection } from './portal/ReferEarnSection';
+import { StudentDashboardTour } from './portal/StudentDashboardTour';
 import {
   downloadFromCertificateRecord,
   downloadOfferLetterPdf,
 } from '../utils/pdfGenerator';
 import { formatCleanMobileDisplay } from '../utils/phoneCountries';
 
-export type PortalTab =
-  | 'dashboard'
-  | 'tasks'
-  | 'offer'
-  | 'certificates'
-  | 'profile'
-  | 'support';
+export type { PortalTab };
+
+const CODEX_LINKEDIN_URL =
+  'https://www.linkedin.com/in/codex-skills-and-technologies-617b48454?utm_source=share_via&utm_content=profile&utm_medium=member_android';
+const DASHBOARD_TOUR_SEEN_KEY = 'codex_dashboard_tour_seen_v1';
 
 interface RazorpaySuccessResponse {
   razorpay_order_id: string;
@@ -342,6 +357,10 @@ export function StudentPortal({
   const [ticketSubject, setTicketSubject] = useState('');
   const [ticketMessage, setTicketMessage] = useState('');
   const [sendingTicket, setSendingTicket] = useState(false);
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyingTicketId, setReplyingTicketId] = useState<string | null>(null);
+  const [dashboardTourOpen, setDashboardTourOpen] = useState(false);
+  const [dashboardTourStep, setDashboardTourStep] = useState(0);
 
   const approvedCount = tasks.filter((t) => t.status === 'approved').length;
   const totalCount = tasks.length || 5;
@@ -368,6 +387,35 @@ export function StudentPortal({
     payments.some((p) => p.status === 'failed');
 
   const isDemoMode = token === 'demo-tour-token';
+
+  // Offer the interactive student dashboard tour automatically on first visit
+  useEffect(() => {
+    if (isDemoMode || typeof window === 'undefined') return;
+    try {
+      const seen = window.localStorage.getItem(DASHBOARD_TOUR_SEEN_KEY);
+      if (!seen) {
+        setDashboardTourStep(0);
+        setDashboardTourOpen(true);
+      }
+    } catch {
+      // ignore storage access issues
+    }
+  }, [isDemoMode]);
+
+  const handleCloseDashboardTour = () => {
+    setDashboardTourOpen(false);
+    try {
+      window.localStorage.setItem(DASHBOARD_TOUR_SEEN_KEY, '1');
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleStartDashboardTour = () => {
+    setMobileSidebarOpen(false);
+    setDashboardTourStep(0);
+    setDashboardTourOpen(true);
+  };
 
   // Automatic Payment Recovery: if browser closed after Razorpay payment, reconcile on return/tab open
   useEffect(() => {
@@ -875,7 +923,50 @@ export function StudentPortal({
     }
   };
 
-  const navItems: Array<{
+  const handleTicketReply = async (ticketId: string) => {
+    const text = (replyDrafts[ticketId] || '').trim();
+    if (text.length < 2) {
+      onNotify('Enter a reply message before sending.');
+      return;
+    }
+    setReplyingTicketId(ticketId);
+    try {
+      const updated = await apiReplyStudentTicket(token, ticketId, text);
+      onSessionUpdate(updated);
+      setReplyDrafts((prev) => ({ ...prev, [ticketId]: '' }));
+      onNotify('Reply added to your support ticket.');
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'Unable to send ticket reply.'
+      );
+    } finally {
+      setReplyingTicketId(null);
+    }
+  };
+
+  const formatRegistrationDate = () => {
+    const raw = student.createdAt;
+    if (raw && typeof raw === 'object' && 'seconds' in raw && typeof raw.seconds === 'number') {
+      return new Date(raw.seconds * 1000).toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
+    }
+    if (typeof raw === 'string' && raw.trim()) {
+      const d = new Date(raw);
+      if (!Number.isNaN(d.getTime())) {
+        return d.toLocaleDateString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        });
+      }
+    }
+    return student.internshipStartDate || 'Registered';
+  };
+
+  const coreNavItems: Array<{
     id: PortalTab;
     label: string;
     icon: typeof LayoutDashboard;
@@ -883,17 +974,91 @@ export function StudentPortal({
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'tasks', label: 'Tasks', icon: ListChecks },
     { id: 'offer', label: 'Offer Letter', icon: FileText },
-    { id: 'certificates', label: 'Certificate', icon: Award },
-    { id: 'support', label: 'Support', icon: HelpCircle },
-    { id: 'profile', label: 'My Profile', icon: UserIcon },
   ];
 
-  const activeTitle = navItems.find((n) => n.id === tab)?.label || 'Dashboard';
+  const featureNavItems: Array<{
+    id: PortalTab;
+    label: string;
+    icon: typeof LayoutDashboard;
+  }> = [
+    { id: 'lor', label: 'Letter of Recommendation', icon: FileBadge2 },
+    { id: 'rewards', label: 'Career Rewards', icon: Gift },
+    { id: 'workshops', label: 'Workshop & Live Class', icon: Video },
+    { id: 'certificates', label: 'Certificate', icon: Award },
+    { id: 'placement', label: 'Placement', icon: Briefcase },
+    { id: 'support', label: 'Support', icon: HelpCircle },
+    { id: 'profile', label: 'My Profile', icon: UserIcon },
+    { id: 'refer', label: 'Refer and Earn', icon: Share2 },
+  ];
 
-  // Restored White Sidebar with Burgundy Active Pill Matching Reference Screenshots
+  const allNavItems = [...coreNavItems, ...featureNavItems];
+  const activeTitle = allNavItems.find((n) => n.id === tab)?.label || 'Dashboard';
+
+  // Upgraded Codex Solutions Sidebar (Codomax-inspired structure + Graduation Tracker)
+  const renderNavButton = (item: {
+    id: PortalTab;
+    label: string;
+    icon: typeof LayoutDashboard;
+  }) => {
+    const Icon = item.icon;
+    const active = tab === item.id;
+    const isCertItem = item.id === 'certificates';
+
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => {
+          setTab(item.id);
+          setMobileSidebarOpen(false);
+        }}
+        className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all text-left cursor-pointer ${
+          active
+            ? 'bg-[#9A144A] text-white shadow-sm'
+            : isCertItem && paymentUnlocked
+            ? 'bg-emerald-50/80 border border-emerald-200 text-emerald-800 hover:bg-emerald-100/60'
+            : 'text-[#475569] hover:bg-[#FDF2F6] hover:text-[#9A144A]'
+        }`}
+      >
+        <span className="flex items-center gap-3 min-w-0">
+          <Icon className="w-4 h-4 shrink-0" />
+          <span className="truncate">{item.label}</span>
+        </span>
+        {item.id === 'tasks' && pendingCount > 0 && (
+          <span
+            className={`px-2 py-0.5 rounded-full text-[11px] font-mono tabular-nums shrink-0 ${
+              active
+                ? 'bg-white/20 text-white'
+                : 'bg-[#FDF2F6] text-[#9A144A]'
+            }`}
+          >
+            {pendingCount}
+          </span>
+        )}
+        {isCertItem && (
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
+              active
+                ? 'bg-white/20 text-white'
+                : paymentPaid || paymentUnlocked
+                ? 'bg-emerald-100 text-emerald-800'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {paymentPaid
+              ? 'Issued'
+              : paymentUnlocked
+              ? 'Unlocked'
+              : `${approvedCount}/${totalCount}`}
+          </span>
+        )}
+      </button>
+    );
+  };
+
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white text-[#0D1326] border-r border-[#ECE8F0]">
-      <div className="px-5 h-16 flex items-center justify-between border-b border-[#ECE8F0]">
+      <div className="px-5 h-16 flex items-center justify-between border-b border-[#ECE8F0] shrink-0">
         <button
           type="button"
           onClick={onBackToSite}
@@ -921,94 +1086,85 @@ export function StudentPortal({
         </button>
       </div>
 
-      <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active = tab === item.id;
-          const isCertItem = item.id === 'certificates';
+      <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
+        <div className="px-3 pt-1 pb-1 text-[10px] font-mono uppercase tracking-[0.14em] text-[#94A3B8] font-semibold">
+          Internship Core
+        </div>
+        {coreNavItems.map(renderNavButton)}
 
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                setTab(item.id);
-                setMobileSidebarOpen(false);
-              }}
-              className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all text-left cursor-pointer ${
-                active
-                  ? 'bg-[#9A144A] text-white shadow-sm'
-                  : isCertItem && paymentUnlocked
-                  ? 'bg-emerald-50/80 border border-emerald-200 text-emerald-800 hover:bg-emerald-100/60'
-                  : 'text-[#475569] hover:bg-[#FDF2F6] hover:text-[#9A144A]'
-              }`}
-            >
-              <span className="flex items-center gap-3 truncate">
-                <Icon className="w-4 h-4 shrink-0" />
-                <span className="truncate">{item.label}</span>
-              </span>
-              {item.id === 'tasks' && pendingCount > 0 && (
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-mono tabular-nums ${
-                    active
-                      ? 'bg-white/20 text-white'
-                      : 'bg-[#FDF2F6] text-[#9A144A]'
-                  }`}
-                >
-                  {pendingCount}
-                </span>
-              )}
-              {isCertItem && (
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                    active
-                      ? 'bg-white/20 text-white'
-                      : paymentPaid
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : paymentUnlocked
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-slate-100 text-slate-600'
-                  }`}
-                >
-                  {paymentPaid
-                    ? 'Issued'
-                    : paymentUnlocked
-                    ? 'Unlocked'
-                    : `${approvedCount}/${totalCount}`}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+        <div className="px-3 pt-3 pb-1 text-[10px] font-mono uppercase tracking-[0.14em] text-[#94A3B8] font-semibold">
+          Career &amp; Growth
+        </div>
+        {featureNavItems
+          .filter((item) =>
+            ['lor', 'rewards', 'workshops', 'certificates', 'placement'].includes(item.id)
+          )
+          .map(renderNavButton)}
 
-      <div className="p-3 border-t border-[#ECE8F0] space-y-1.5">
-        {onStartTour && (
-          <button
-            type="button"
-            onClick={onStartTour}
-            className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#9A144A] bg-[#FDF2F6] hover:bg-[#F3DCE7] transition-colors cursor-pointer"
-          >
-            <Compass className="w-3.5 h-3.5 text-[#FB3768]" />
-            Guided Tour (13 Steps)
-          </button>
-        )}
+        <div className="px-3 pt-3 pb-1 text-[10px] font-mono uppercase tracking-[0.14em] text-[#94A3B8] font-semibold">
+          Account &amp; Community
+        </div>
+        {featureNavItems
+          .filter((item) => ['support', 'profile'].includes(item.id))
+          .map(renderNavButton)}
+
         <button
           type="button"
-          onClick={onBackToSite}
-          className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#475569] hover:bg-[#FDF2F6] hover:text-[#9A144A] transition-colors cursor-pointer"
+          onClick={handleStartDashboardTour}
+          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-[#475569] hover:bg-[#FDF2F6] hover:text-[#9A144A] transition-all text-left cursor-pointer"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Website
+          <Compass className="w-4 h-4 shrink-0 text-[#FB3768]" />
+          <span className="truncate">Dashboard Tour</span>
         </button>
+
+        {featureNavItems
+          .filter((item) => item.id === 'refer')
+          .map(renderNavButton)}
+
+        <a
+          href={CODEX_LINKEDIN_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-[#0A66C2] bg-[#0A66C2]/6 hover:bg-[#0A66C2]/12 transition-all"
+        >
+          <span className="flex items-center gap-3 min-w-0">
+            <Linkedin className="w-4 h-4 shrink-0" />
+            <span className="truncate">Codex Solutions LinkedIn</span>
+          </span>
+          <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-75" />
+        </a>
+
         <button
           type="button"
           onClick={onSignOut}
-          className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
         >
-          <LogOut className="w-3.5 h-3.5" />
-          Sign Out
+          <LogOut className="w-4 h-4 shrink-0" />
+          <span>Logout</span>
         </button>
+
+        <button
+          type="button"
+          onClick={onBackToSite}
+          className="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-medium text-[#64748B] hover:bg-slate-50 hover:text-[#0D1326] transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+          <span>Back to Website</span>
+        </button>
+      </nav>
+
+      {/* Prominent Green Graduation Tracker Card at Bottom of Sidebar */}
+      <div className="p-3 border-t border-[#ECE8F0] shrink-0 bg-white">
+        <GraduationTrackerCard
+          approvedCount={approvedCount}
+          totalCount={totalCount}
+          allTasksApproved={approvedCount >= totalCount}
+          paymentPaid={paymentPaid}
+          onAction={() => {
+            setTab(approvedCount >= totalCount ? 'certificates' : 'tasks');
+            setMobileSidebarOpen(false);
+          }}
+        />
       </div>
     </div>
   );
@@ -1046,15 +1202,23 @@ export function StudentPortal({
           </div>
 
           <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={handleStartDashboardTour}
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#9A144A]/30 bg-[#FDF2F6] hover:bg-[#F3DCE7] text-[#9A144A] text-xs font-semibold cursor-pointer transition-colors shadow-2xs"
+              title="Start or replay the interactive student dashboard tour"
+            >
+              <Compass className="w-3.5 h-3.5 text-[#FB3768]" />
+              <span>Dashboard Tour</span>
+            </button>
             {onStartTour && (
               <button
                 type="button"
                 onClick={onStartTour}
-                className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#9A144A]/30 bg-[#FDF2F6] hover:bg-[#F3DCE7] text-[#9A144A] text-xs font-semibold cursor-pointer transition-colors shadow-2xs"
-                title="Start or restart the interactive guided tour"
+                className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#ECE8F0] bg-white hover:bg-[#FAF9FC] text-[#475569] text-xs font-semibold cursor-pointer transition-colors"
+                title="Full site & portal tour"
               >
-                <Compass className="w-3.5 h-3.5 text-[#FB3768]" />
-                <span>Guided Tour</span>
+                <span>Site Tour</span>
               </button>
             )}
             <div className="hidden sm:block">
@@ -2006,169 +2170,249 @@ export function StudentPortal({
             </div>
           )}
 
+          {tab === 'lor' && (
+            <LorSection
+              token={token}
+              student={student}
+              approvedCount={approvedCount}
+              totalCount={totalCount}
+              allTasksApproved={approvedCount >= totalCount}
+              settings={settings}
+              onNotify={onNotify}
+              onGoToTasks={() => setTab('tasks')}
+            />
+          )}
+
+          {tab === 'rewards' && (
+            <CareerRewardsSection
+              token={token}
+              student={student}
+              allTasksApproved={approvedCount >= totalCount}
+              paymentPaid={paymentPaid}
+              onNotify={onNotify}
+            />
+          )}
+
+          {tab === 'workshops' && (
+            <WorkshopsSection
+              token={token}
+              student={student}
+              onNotify={onNotify}
+            />
+          )}
+
+          {tab === 'placement' && <PlacementSection student={student} />}
+
+          {tab === 'refer' && (
+            <ReferEarnSection
+              token={token}
+              student={student}
+              onNotify={onNotify}
+            />
+          )}
+
           {tab === 'profile' && (
-            <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6">
-              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-1">
-                Student Registration Profile
-              </h2>
-              <p className="text-sm text-[#475569] mb-6">
-                Login uses your registered email and mobile number. Update your institution or portfolio links below.
-              </p>
+            <div className="space-y-6">
+              {/* Verified Registered Account Summary (Locked Sensitive Details) */}
+              <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 sm:p-7 space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#9A144A] font-semibold">
+                      Verified Intern Identity
+                    </span>
+                    <h2 className="font-display text-xl font-bold text-[#0D1326] mt-0.5">
+                      My Profile
+                    </h2>
+                    <p className="text-sm text-[#475569] mt-1">
+                      Sensitive registration details are locked to protect your certificate and Offer Letter integrity. Contact Support if an administrator needs to verify a correction.
+                    </p>
+                  </div>
+                  <StatusBadge status={student.internshipStatus || 'active'} />
+                </div>
 
-              <form onSubmit={handleProfileSave} className="space-y-4">
-                <div className="grid sm:grid-cols-2 gap-4">
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">
+                      <span>Full Name</span>
+                      <Lock className="w-3 h-3 text-slate-400" />
+                    </div>
+                    <div className="text-sm font-bold text-[#0D1326] mt-1">
+                      {student.fullName}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">
+                      <span>Student ID</span>
+                      <Lock className="w-3 h-3 text-slate-400" />
+                    </div>
+                    <div className="text-sm font-mono font-bold text-[#9A144A] mt-1">
+                      {student.studentCode}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">
+                      <span>Email Address</span>
+                      <Lock className="w-3 h-3 text-slate-400" />
+                    </div>
+                    <div className="text-sm font-semibold text-[#0D1326] mt-1 truncate">
+                      {student.email}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">
+                      <span>Mobile Number</span>
+                      <Lock className="w-3 h-3 text-slate-400" />
+                    </div>
+                    <div className="text-sm font-mono font-semibold text-[#0D1326] mt-1">
+                      {formatCleanMobileDisplay(student.mobile)}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">
+                      <span>Internship Domain</span>
+                      <Lock className="w-3 h-3 text-slate-400" />
+                    </div>
+                    <div className="text-sm font-bold text-[#0D1326] mt-1">
+                      {student.internshipDomain}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">
+                      <span>Registration Date</span>
+                      <Lock className="w-3 h-3 text-slate-400" />
+                    </div>
+                    <div className="text-sm font-semibold text-[#0D1326] mt-1">
+                      {formatRegistrationDate()}
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4 sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#64748B]">
+                        Internship Status &amp; Program Window
+                      </div>
+                      <div className="text-sm font-bold text-[#0D1326] mt-0.5">
+                        {student.internshipStatus === 'completed'
+                          ? 'Completed (All 5 Assigned Tasks Approved)'
+                          : 'Active Intern (In Progress)'}{' '}
+                        • {internshipPeriod.startIso} to {internshipPeriod.endIso}
+                      </div>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#64748B]">
+                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                      Admin-Locked Account Identity
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Editable Academic & Portfolio Links */}
+              <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 sm:p-7">
+                <h3 className="font-display text-lg font-bold text-[#0D1326] mb-1">
+                  Academic &amp; Portfolio Links
+                </h3>
+                <p className="text-xs sm:text-sm text-[#475569] mb-5">
+                  Update your institution details and public LinkedIn/GitHub links below. Sensitive account credentials (Name, Email, Mobile, Domain, Student ID) require admin verification to change.
+                </p>
+
+                <form onSubmit={handleProfileSave} className="space-y-4">
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#0D1326] mb-1">
+                        College / Institution
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={profileForm.college}
+                        onChange={(e) =>
+                          setProfileForm((p) => ({
+                            ...p,
+                            college: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#0D1326] mb-1">
+                        Degree / Department
+                      </label>
+                      <input
+                        type="text"
+                        value={profileForm.degree}
+                        onChange={(e) =>
+                          setProfileForm((p) => ({ ...p, degree: e.target.value }))
+                        }
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
+                      />
+                    </div>
+                  </div>
+
                   <div>
                     <label className="block text-xs font-semibold text-[#0D1326] mb-1">
-                      Full Name
+                      Registration Details
                     </label>
                     <input
                       type="text"
-                      required
-                      value={profileForm.fullName}
+                      maxLength={500}
+                      value={profileForm.registrationDetails}
                       onChange={(e) =>
                         setProfileForm((p) => ({
                           ...p,
-                          fullName: e.target.value,
+                          registrationDetails: e.target.value,
                         }))
                       }
                       className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0D1326] mb-1">
-                      Registered Mobile Number (Login ID)
-                    </label>
-                    <input
-                      type="tel"
-                      disabled
-                      value={formatCleanMobileDisplay(student.mobile)}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm font-mono text-[#64748B]"
-                    />
-                  </div>
-                </div>
 
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0D1326] mb-1">
-                      College / Institution
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={profileForm.college}
-                      onChange={(e) =>
-                        setProfileForm((p) => ({
-                          ...p,
-                          college: e.target.value,
-                        }))
-                      }
-                      className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
-                    />
+                  <div className="grid sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#0D1326] mb-1">
+                        LinkedIn Profile Link (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={profileForm.linkedinUrl}
+                        onChange={(e) =>
+                          setProfileForm((p) => ({
+                            ...p,
+                            linkedinUrl: e.target.value,
+                          }))
+                        }
+                        placeholder="https://www.linkedin.com/in/..."
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#0D1326] mb-1">
+                        GitHub Profile Link (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={profileForm.githubUrl}
+                        onChange={(e) =>
+                          setProfileForm((p) => ({
+                            ...p,
+                            githubUrl: e.target.value,
+                          }))
+                        }
+                        placeholder="https://github.com/..."
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0D1326] mb-1">
-                      Degree / Department
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.degree}
-                      onChange={(e) =>
-                        setProfileForm((p) => ({ ...p, degree: e.target.value }))
-                      }
-                      className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
-                    />
-                  </div>
-                </div>
 
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0D1326] mb-1">
-                      Registered Email (Login ID)
-                    </label>
-                    <input
-                      type="email"
-                      disabled
-                      value={student.email}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#64748B]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0D1326] mb-1">
-                      Internship Domain
-                    </label>
-                    <input
-                      type="text"
-                      disabled
-                      value={student.internshipDomain}
-                      className="w-full rounded-lg border border-[#CBD5E1] bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#64748B]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-[#0D1326] mb-1">
-                    Registration Details
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={500}
-                    value={profileForm.registrationDetails}
-                    onChange={(e) =>
-                      setProfileForm((p) => ({
-                        ...p,
-                        registrationDetails: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
-                  />
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0D1326] mb-1">
-                      LinkedIn Profile Link (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.linkedinUrl}
-                      onChange={(e) =>
-                        setProfileForm((p) => ({
-                          ...p,
-                          linkedinUrl: e.target.value,
-                        }))
-                      }
-                      placeholder="https://www.linkedin.com/in/..."
-                      className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0D1326] mb-1">
-                      GitHub Profile Link (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.githubUrl}
-                      onChange={(e) =>
-                        setProfileForm((p) => ({
-                          ...p,
-                          githubUrl: e.target.value,
-                        }))
-                      }
-                      placeholder="https://github.com/..."
-                      className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={savingProfile}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer"
-                >
-                  {savingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
-                  Save Profile Changes
-                </button>
-              </form>
+                  <button
+                    type="submit"
+                    disabled={savingProfile}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer"
+                  >
+                    {savingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
+                    Save Academic &amp; Portfolio Links
+                  </button>
+                </form>
+              </div>
             </div>
           )}
 
@@ -2179,7 +2423,7 @@ export function StudentPortal({
                   Student Support Desk
                 </h2>
                 <p className="text-sm text-[#475569] mb-5">
-                  Questions regarding task submissions, Razorpay payments, or certificate PDF downloads? Send a message to our desk.
+                  Questions regarding task submissions, Razorpay payments, LOR requests, or certificate PDF downloads? Submit a ticket or reply directly inside any open conversation below.
                 </p>
                 <form onSubmit={handleTicketSubmit} className="space-y-4">
                   <div>
@@ -2223,36 +2467,125 @@ export function StudentPortal({
 
               <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6">
                 <h3 className="text-base font-bold text-[#0D1326] mb-4">
-                  Your Support Tickets
+                  Your Support Tickets ({tickets.length})
                 </h3>
                 {tickets.length === 0 ? (
                   <p className="text-sm text-[#64748B]">
                     No support tickets submitted yet.
                   </p>
                 ) : (
-                  <div className="space-y-3">
-                    {tickets.map((tkt) => (
-                      <div
-                        key={tkt.ticketId}
-                        className="rounded-xl border border-[#ECE8F0] p-4 space-y-2"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-sm text-[#0D1326]">
-                            {tkt.subject}
-                          </span>
-                          <StatusBadge status={tkt.status} />
-                        </div>
-                        <p className="text-sm text-[#475569]">{tkt.message}</p>
-                        {tkt.adminReply && (
-                          <div className="rounded-lg bg-[#FDF7FA] border border-[#F3DCE7] p-3 text-sm text-[#0D1326]">
-                            <span className="text-xs font-mono text-[#9A144A] font-semibold block mb-0.5">
-                              Admin Reply
-                            </span>
-                            {tkt.adminReply}
+                  <div className="space-y-4">
+                    {tickets.map((tkt) => {
+                      const thread: SupportMessage[] =
+                        Array.isArray(tkt.messages) && tkt.messages.length > 0
+                          ? tkt.messages
+                          : [
+                              {
+                                sender: 'student',
+                                text: tkt.message,
+                                sentAt: '',
+                              },
+                              ...(tkt.adminReply
+                                ? [
+                                    {
+                                      sender: 'admin' as const,
+                                      text: tkt.adminReply,
+                                      sentAt: '',
+                                    },
+                                  ]
+                                : []),
+                            ];
+
+                      return (
+                        <div
+                          key={tkt.ticketId}
+                          className="rounded-xl border border-[#ECE8F0] p-4 space-y-3"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#ECE8F0]">
+                            <div>
+                              <span className="font-semibold text-sm text-[#0D1326]">
+                                {tkt.subject}
+                              </span>
+                              <span className="ml-2 text-[11px] font-mono text-[#94A3B8]">
+                                #{tkt.ticketId}
+                              </span>
+                            </div>
+                            <StatusBadge status={tkt.status} />
                           </div>
-                        )}
-                      </div>
-                    ))}
+
+                          <div className="space-y-2.5">
+                            {thread.map((msg, idx) => (
+                              <div
+                                key={`${tkt.ticketId}-msg-${idx}`}
+                                className={`rounded-xl p-3 text-sm ${
+                                  msg.sender === 'admin'
+                                    ? 'bg-[#FDF7FA] border border-[#F3DCE7] text-[#0D1326]'
+                                    : 'bg-[#FAF9FC] border border-[#ECE8F0] text-[#334155]'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                  <span
+                                    className={`text-[11px] font-mono font-semibold ${
+                                      msg.sender === 'admin'
+                                        ? 'text-[#9A144A]'
+                                        : 'text-[#0B1F44]'
+                                    }`}
+                                  >
+                                    {msg.sender === 'admin'
+                                      ? 'Codex Support Team'
+                                      : 'You'}
+                                  </span>
+                                  {msg.sentAt && (
+                                    <span className="text-[10px] font-mono text-[#94A3B8]">
+                                      {new Date(msg.sentAt).toLocaleString('en-IN', {
+                                        day: '2-digit',
+                                        month: 'short',
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                      })}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="whitespace-pre-wrap leading-relaxed">
+                                  {msg.text}
+                                </p>
+                              </div>
+                            ))}
+                          </div>
+
+                          {tkt.status === 'open' && (
+                            <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-[#ECE8F0]">
+                              <input
+                                type="text"
+                                maxLength={1200}
+                                value={replyDrafts[tkt.ticketId] || ''}
+                                onChange={(e) =>
+                                  setReplyDrafts((prev) => ({
+                                    ...prev,
+                                    [tkt.ticketId]: e.target.value,
+                                  }))
+                                }
+                                placeholder="Write a follow-up reply to this ticket..."
+                                className="flex-1 rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-[#9A144A]"
+                              />
+                              <button
+                                type="button"
+                                disabled={replyingTicketId === tkt.ticketId}
+                                onClick={() => handleTicketReply(tkt.ticketId)}
+                                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#0B1F44] hover:opacity-95 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer shrink-0"
+                              >
+                                {replyingTicketId === tkt.ticketId ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Send className="w-3.5 h-3.5 text-[#E2BE5B]" />
+                                )}
+                                Send Reply
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -2260,6 +2593,15 @@ export function StudentPortal({
           )}
         </main>
       </div>
+
+      {/* Interactive Student Dashboard Walkthrough */}
+      <StudentDashboardTour
+        open={dashboardTourOpen}
+        stepIndex={dashboardTourStep}
+        onStepChange={setDashboardTourStep}
+        onSelectTab={setTab}
+        onClose={handleCloseDashboardTour}
+      />
 
       {/* Post-Completion Certificate Payment Popup (Strictly Gated on All 5 Tasks Approved) */}
       {showCertOfferModal && internshipCompleted && !paymentPaid && (

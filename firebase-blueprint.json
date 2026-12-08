@@ -532,6 +532,9 @@
           "type": "string",
           "maxLength": 1000
         },
+        "messages": {
+          "type": "array"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -680,6 +683,215 @@
         }
       },
       "required": ["currentNumber", "count", "year", "updatedAt"]
+    },
+    "WorkshopSession": {
+      "title": "WorkshopSession",
+      "description": "Administrator-managed live class or workshop session.",
+      "type": "object",
+      "properties": {
+        "workshopId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "domain": { "type": "string", "maxLength": 100 },
+        "instructor": { "type": "string", "maxLength": 120 },
+        "scheduledDate": { "type": "string", "maxLength": 32 },
+        "scheduledTime": { "type": "string", "maxLength": 32 },
+        "durationMinutes": { "type": "integer" },
+        "meetingUrl": { "type": "string", "maxLength": 500 },
+        "recordingUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["upcoming", "live", "completed"] },
+        "isPublished": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "workshopId", "title", "description", "domain", "instructor",
+        "scheduledDate", "scheduledTime", "durationMinutes",
+        "meetingUrl", "recordingUrl", "status", "isPublished",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "WorkshopRegistration": {
+      "title": "WorkshopRegistration",
+      "description": "Student registration for a workshop or live class.",
+      "type": "object",
+      "properties": {
+        "registrationId": { "type": "string", "maxLength": 160 },
+        "workshopId": { "type": "string", "maxLength": 128 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentCode": { "type": "string", "maxLength": 32 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "studentEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "internshipDomain": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["registered", "cancelled"] },
+        "registeredAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "registrationId", "workshopId", "studentId", "studentCode",
+        "studentName", "studentEmail", "internshipDomain", "status",
+        "registeredAt", "updatedAt"
+      ]
+    },
+    "CareerReward": {
+      "title": "CareerReward",
+      "description": "Administrator-configured student career reward and eligibility criteria.",
+      "type": "object",
+      "properties": {
+        "rewardId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "category": { "type": "string", "maxLength": 80 },
+        "eligibilityRule": { "type": "string", "enum": ["all_students", "tasks_completed", "certificate_verified"] },
+        "terms": { "type": "string", "maxLength": 600 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "rewardId", "title", "description", "category", "eligibilityRule",
+        "terms", "isActive", "createdAt", "updatedAt"
+      ]
+    },
+    "RewardRedemption": {
+      "title": "RewardRedemption",
+      "description": "Student redemption request for an admin-configured career reward.",
+      "type": "object",
+      "properties": {
+        "redemptionId": { "type": "string", "maxLength": 160 },
+        "rewardId": { "type": "string", "maxLength": 128 },
+        "rewardTitle": { "type": "string", "maxLength": 160 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentCode": { "type": "string", "maxLength": 32 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "studentEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "internshipDomain": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["pending", "approved", "fulfilled", "rejected"] },
+        "studentNote": { "type": "string", "maxLength": 500 },
+        "adminRemarks": { "type": "string", "maxLength": 500 },
+        "requestedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "redemptionId", "rewardId", "rewardTitle", "studentId", "studentCode",
+        "studentName", "studentEmail", "internshipDomain", "status",
+        "studentNote", "adminRemarks", "requestedAt", "updatedAt"
+      ]
+    },
+    "PlacementOpportunity": {
+      "title": "PlacementOpportunity",
+      "description": "Administrator-managed career or placement opportunity listing.",
+      "type": "object",
+      "properties": {
+        "opportunityId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "company": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "location": { "type": "string", "maxLength": 120 },
+        "domain": { "type": "string", "maxLength": 100 },
+        "opportunityType": { "type": "string", "enum": ["internship", "full_time", "part_time", "freelance", "apprenticeship"] },
+        "experienceLevel": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "applyUrl": { "type": "string", "maxLength": 500 },
+        "deadline": { "type": "string", "maxLength": 32 },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "opportunityId", "title", "company", "location", "domain",
+        "opportunityType", "experienceLevel", "description", "applyUrl",
+        "deadline", "isActive", "createdAt", "updatedAt"
+      ]
+    },
+    "RecommendationLetter": {
+      "title": "RecommendationLetter",
+      "description": "Student Letter of Recommendation request and admin approval/issuance record.",
+      "type": "object",
+      "properties": {
+        "lorId": { "type": "string", "maxLength": 128 },
+        "lorCode": { "type": "string", "maxLength": 64 },
+        "studentId": { "type": "string", "maxLength": 128 },
+        "studentCode": { "type": "string", "maxLength": 32 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "studentEmail": { "type": "string", "format": "email", "maxLength": 160 },
+        "college": { "type": "string", "maxLength": 160 },
+        "internshipDomain": { "type": "string", "maxLength": 100 },
+        "internshipStartDate": { "type": "string", "maxLength": 32 },
+        "internshipEndDate": { "type": "string", "maxLength": 32 },
+        "purpose": { "type": "string", "maxLength": 200 },
+        "studentNotes": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["requested", "approved", "rejected"] },
+        "adminRemarks": { "type": "string", "maxLength": 800 },
+        "performanceSummary": { "type": "string", "maxLength": 1200 },
+        "issuedDate": { "type": "string", "maxLength": 32 },
+        "reviewedBy": { "type": "string", "maxLength": 160 },
+        "requestedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "lorId", "lorCode", "studentId", "studentCode", "studentName",
+        "studentEmail", "college", "internshipDomain", "internshipStartDate",
+        "internshipEndDate", "purpose", "studentNotes", "status",
+        "adminRemarks", "performanceSummary", "issuedDate", "reviewedBy",
+        "requestedAt", "updatedAt"
+      ]
+    },
+    "ReferralSettings": {
+      "title": "ReferralSettings",
+      "description": "Administrator-configured referral program rules and eligibility terms.",
+      "type": "object",
+      "properties": {
+        "isEnabled": { "type": "boolean" },
+        "programTitle": { "type": "string", "maxLength": 120 },
+        "eligibilityRules": { "type": "string", "maxLength": 1000 },
+        "rewardDescription": { "type": "string", "maxLength": 1000 },
+        "terms": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "isEnabled", "programTitle", "eligibilityRules", "rewardDescription",
+        "terms", "updatedAt"
+      ]
+    },
+    "ReferralCodeIndex": {
+      "title": "ReferralCodeIndex",
+      "description": "Zero-PII referral code mapping and counter.",
+      "type": "object",
+      "properties": {
+        "referralCode": { "type": "string", "maxLength": 32 },
+        "referrerStudentId": { "type": "string", "maxLength": 128 },
+        "referralCount": { "type": "integer" },
+        "verifiedCount": { "type": "integer" },
+        "referralIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referralCode", "referrerStudentId", "referralCount",
+        "verifiedCount", "referralIds", "createdAt", "updatedAt"
+      ]
+    },
+    "ReferralRecord": {
+      "title": "ReferralRecord",
+      "description": "Tracked student referral record managed by administrators.",
+      "type": "object",
+      "properties": {
+        "referralId": { "type": "string", "maxLength": 128 },
+        "referralCode": { "type": "string", "maxLength": 32 },
+        "referrerStudentId": { "type": "string", "maxLength": 128 },
+        "referredStudentId": { "type": "string", "maxLength": 128 },
+        "referredStudentName": { "type": "string", "maxLength": 120 },
+        "referredDomain": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["registered", "eligible", "approved", "rejected"] },
+        "adminNote": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "referralId", "referralCode", "referrerStudentId", "referredStudentId",
+        "referredStudentName", "referredDomain", "status", "adminNote",
+        "createdAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -713,7 +925,43 @@
     },
     "/supportTickets/{ticketId}": {
       "schema": "SupportTicket",
-      "description": "Student support requests and administrator responses."
+      "description": "Student support requests, conversation threads, and administrator responses."
+    },
+    "/workshops/{workshopId}": {
+      "schema": "WorkshopSession",
+      "description": "Administrator-managed workshops and live classes."
+    },
+    "/workshopRegistrations/{registrationId}": {
+      "schema": "WorkshopRegistration",
+      "description": "Student workshop registrations keyed by studentId_workshopId."
+    },
+    "/careerRewards/{rewardId}": {
+      "schema": "CareerReward",
+      "description": "Administrator-configured career rewards."
+    },
+    "/rewardRedemptions/{redemptionId}": {
+      "schema": "RewardRedemption",
+      "description": "Student reward redemption requests keyed by studentId_rewardId."
+    },
+    "/placementOpportunities/{opportunityId}": {
+      "schema": "PlacementOpportunity",
+      "description": "Administrator-managed career and placement opportunities."
+    },
+    "/recommendationLetters/{studentId}": {
+      "schema": "RecommendationLetter",
+      "description": "Student Letter of Recommendation requests and admin issuance records."
+    },
+    "/referralSettings/{settingId}": {
+      "schema": "ReferralSettings",
+      "description": "Administrator-configured referral program rules and terms."
+    },
+    "/referralCodeIndex/{referralCode}": {
+      "schema": "ReferralCodeIndex",
+      "description": "Zero-PII referral code mapping and counter."
+    },
+    "/referrals/{referralId}": {
+      "schema": "ReferralRecord",
+      "description": "Tracked student referral records."
     },
     "/adminActivityLogs/{logId}": {
       "schema": "AdminActivityLog",

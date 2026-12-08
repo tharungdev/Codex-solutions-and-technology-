@@ -26,7 +26,11 @@ service cloud.firestore {
     }
 
     function isValidId(id) {
-      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() >= 1 && id.size() <= 160 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidReferralCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 32 && code.matches('^COD-[A-Z0-9]{4,16}$');
     }
 
     function isValidSha256(hash) {
@@ -39,6 +43,12 @@ service cloud.firestore {
 
     function existing() {
       return resource.data;
+    }
+
+    function isActiveStudent(studentId) {
+      return isValidId(studentId)
+        && exists(/databases/$(database)/documents/internshipStudents/$(studentId))
+        && get(/databases/$(database)/documents/internshipStudents/$(studentId)).data.accountStatus == 'active';
     }
 
     // -------------------------------------------------------------------------
@@ -60,10 +70,10 @@ service cloud.firestore {
         'certificatePreference', 'paymentStatus', 'certificateStatus', 'completionCertId',
         'certificatePaymentStatus', 'certificateUnlocked', 'razorpayOrderId',
         'razorpayPaymentId', 'certificateId', 'paymentVerifiedAt',
-        'linkedinUrl', 'githubUrl', 'createdAt', 'updatedAt'
+        'linkedinUrl', 'githubUrl', 'referredByCode', 'createdAt', 'updatedAt'
       ])
       && isValidId(data.studentId)
-      && data.studentCode is string && data.studentCode.size() >= 6 && data.studentCode.size() <= 32 && data.studentCode.matches('^COD-[A-Z0-9]{4,16}$')
+      && isValidReferralCode(data.studentCode)
       && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
       && data.email is string && data.email.size() >= 5 && data.email.size() <= 160 && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
       && data.mobile is string && data.mobile.size() >= 8 && data.mobile.size() <= 20 && data.mobile.matches('^\\+?[0-9]{8,16}$')
@@ -90,6 +100,7 @@ service cloud.firestore {
       && (!('paymentVerifiedAt' in data) || data.paymentVerifiedAt == null || data.paymentVerifiedAt is timestamp)
       && data.linkedinUrl is string && data.linkedinUrl.size() <= 250
       && data.githubUrl is string && data.githubUrl.size() <= 250
+      && (!('referredByCode' in data) || (data.referredByCode is string && data.referredByCode.size() <= 32))
       && data.createdAt is timestamp
       && data.updatedAt is timestamp;
     }
@@ -199,7 +210,7 @@ service cloud.firestore {
       ])
       && data.keys().hasOnly([
         'ticketId', 'studentId', 'studentName', 'studentEmail',
-        'subject', 'message', 'status', 'adminReply', 'createdAt', 'updatedAt'
+        'subject', 'message', 'status', 'adminReply', 'messages', 'createdAt', 'updatedAt'
       ])
       && isValidId(data.ticketId)
       && isValidId(data.studentId)
@@ -209,6 +220,225 @@ service cloud.firestore {
       && data.message is string && data.message.size() >= 5 && data.message.size() <= 1500
       && data.status in ['open', 'resolved']
       && data.adminReply is string && data.adminReply.size() <= 1000
+      && (!('messages' in data) || (data.messages is list && data.messages.size() <= 30))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkshop(data) {
+      return data.keys().hasAll([
+        'workshopId', 'title', 'description', 'domain', 'instructor',
+        'scheduledDate', 'scheduledTime', 'durationMinutes',
+        'meetingUrl', 'recordingUrl', 'status', 'isPublished',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'workshopId', 'title', 'description', 'domain', 'instructor',
+        'scheduledDate', 'scheduledTime', 'durationMinutes',
+        'meetingUrl', 'recordingUrl', 'status', 'isPublished',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.workshopId)
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+      && data.description is string && data.description.size() <= 1200
+      && data.domain is string && data.domain.size() >= 2 && data.domain.size() <= 100
+      && data.instructor is string && data.instructor.size() >= 2 && data.instructor.size() <= 120
+      && data.scheduledDate is string && data.scheduledDate.size() >= 4 && data.scheduledDate.size() <= 32
+      && data.scheduledTime is string && data.scheduledTime.size() >= 2 && data.scheduledTime.size() <= 32
+      && data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 600
+      && data.meetingUrl is string && data.meetingUrl.size() <= 500
+      && data.recordingUrl is string && data.recordingUrl.size() <= 500
+      && data.status in ['upcoming', 'live', 'completed']
+      && data.isPublished is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkshopRegistration(data) {
+      return data.keys().hasAll([
+        'registrationId', 'workshopId', 'studentId', 'studentCode',
+        'studentName', 'studentEmail', 'internshipDomain', 'status',
+        'registeredAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'registrationId', 'workshopId', 'studentId', 'studentCode',
+        'studentName', 'studentEmail', 'internshipDomain', 'status',
+        'registeredAt', 'updatedAt'
+      ])
+      && isValidId(data.registrationId)
+      && isValidId(data.workshopId)
+      && isValidId(data.studentId)
+      && data.studentCode is string && data.studentCode.size() >= 6 && data.studentCode.size() <= 32
+      && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+      && data.studentEmail is string && data.studentEmail.size() >= 5 && data.studentEmail.size() <= 160
+      && data.internshipDomain is string && data.internshipDomain.size() >= 2 && data.internshipDomain.size() <= 100
+      && data.status in ['registered', 'cancelled']
+      && data.registeredAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCareerReward(data) {
+      return data.keys().hasAll([
+        'rewardId', 'title', 'description', 'category', 'eligibilityRule',
+        'terms', 'isActive', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'rewardId', 'title', 'description', 'category', 'eligibilityRule',
+        'terms', 'isActive', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.rewardId)
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+      && data.description is string && data.description.size() >= 3 && data.description.size() <= 1200
+      && data.category is string && data.category.size() >= 2 && data.category.size() <= 80
+      && data.eligibilityRule in ['all_students', 'tasks_completed', 'certificate_verified']
+      && data.terms is string && data.terms.size() <= 600
+      && data.isActive is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidRewardRedemption(data) {
+      return data.keys().hasAll([
+        'redemptionId', 'rewardId', 'rewardTitle', 'studentId', 'studentCode',
+        'studentName', 'studentEmail', 'internshipDomain', 'status',
+        'studentNote', 'adminRemarks', 'requestedAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'redemptionId', 'rewardId', 'rewardTitle', 'studentId', 'studentCode',
+        'studentName', 'studentEmail', 'internshipDomain', 'status',
+        'studentNote', 'adminRemarks', 'requestedAt', 'updatedAt'
+      ])
+      && isValidId(data.redemptionId)
+      && isValidId(data.rewardId)
+      && data.rewardTitle is string && data.rewardTitle.size() >= 3 && data.rewardTitle.size() <= 160
+      && isValidId(data.studentId)
+      && data.studentCode is string && data.studentCode.size() >= 6 && data.studentCode.size() <= 32
+      && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+      && data.studentEmail is string && data.studentEmail.size() >= 5 && data.studentEmail.size() <= 160
+      && data.internshipDomain is string && data.internshipDomain.size() >= 2 && data.internshipDomain.size() <= 100
+      && data.status in ['pending', 'approved', 'fulfilled', 'rejected']
+      && data.studentNote is string && data.studentNote.size() <= 500
+      && data.adminRemarks is string && data.adminRemarks.size() <= 500
+      && data.requestedAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPlacementOpportunity(data) {
+      return data.keys().hasAll([
+        'opportunityId', 'title', 'company', 'location', 'domain',
+        'opportunityType', 'experienceLevel', 'description', 'applyUrl',
+        'deadline', 'isActive', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'opportunityId', 'title', 'company', 'location', 'domain',
+        'opportunityType', 'experienceLevel', 'description', 'applyUrl',
+        'deadline', 'isActive', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.opportunityId)
+      && data.title is string && data.title.size() >= 3 && data.title.size() <= 160
+      && data.company is string && data.company.size() >= 2 && data.company.size() <= 120
+      && data.location is string && data.location.size() >= 2 && data.location.size() <= 120
+      && data.domain is string && data.domain.size() >= 2 && data.domain.size() <= 100
+      && data.opportunityType in ['internship', 'full_time', 'part_time', 'freelance', 'apprenticeship']
+      && data.experienceLevel is string && data.experienceLevel.size() <= 80
+      && data.description is string && data.description.size() >= 5 && data.description.size() <= 1200
+      && data.applyUrl is string && data.applyUrl.size() <= 500
+      && data.deadline is string && data.deadline.size() <= 32
+      && data.isActive is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidRecommendationLetter(data) {
+      return data.keys().hasAll([
+        'lorId', 'lorCode', 'studentId', 'studentCode', 'studentName',
+        'studentEmail', 'college', 'internshipDomain', 'internshipStartDate',
+        'internshipEndDate', 'purpose', 'studentNotes', 'status',
+        'adminRemarks', 'performanceSummary', 'issuedDate', 'reviewedBy',
+        'requestedAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'lorId', 'lorCode', 'studentId', 'studentCode', 'studentName',
+        'studentEmail', 'college', 'internshipDomain', 'internshipStartDate',
+        'internshipEndDate', 'purpose', 'studentNotes', 'status',
+        'adminRemarks', 'performanceSummary', 'issuedDate', 'reviewedBy',
+        'requestedAt', 'updatedAt'
+      ])
+      && isValidId(data.lorId)
+      && data.lorCode is string && data.lorCode.size() <= 64
+      && isValidId(data.studentId)
+      && data.studentCode is string && data.studentCode.size() >= 6 && data.studentCode.size() <= 32
+      && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+      && data.studentEmail is string && data.studentEmail.size() >= 5 && data.studentEmail.size() <= 160
+      && data.college is string && data.college.size() >= 2 && data.college.size() <= 160
+      && data.internshipDomain is string && data.internshipDomain.size() >= 2 && data.internshipDomain.size() <= 100
+      && data.internshipStartDate is string && data.internshipStartDate.size() <= 32
+      && data.internshipEndDate is string && data.internshipEndDate.size() <= 32
+      && data.purpose is string && data.purpose.size() >= 2 && data.purpose.size() <= 200
+      && data.studentNotes is string && data.studentNotes.size() <= 600
+      && data.status in ['requested', 'approved', 'rejected']
+      && data.adminRemarks is string && data.adminRemarks.size() <= 800
+      && data.performanceSummary is string && data.performanceSummary.size() <= 1200
+      && data.issuedDate is string && data.issuedDate.size() <= 32
+      && data.reviewedBy is string && data.reviewedBy.size() <= 160
+      && data.requestedAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidReferralSettings(data) {
+      return data.keys().hasAll([
+        'isEnabled', 'programTitle', 'eligibilityRules', 'rewardDescription',
+        'terms', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'isEnabled', 'programTitle', 'eligibilityRules', 'rewardDescription',
+        'terms', 'updatedAt'
+      ])
+      && data.isEnabled is bool
+      && data.programTitle is string && data.programTitle.size() >= 3 && data.programTitle.size() <= 120
+      && data.eligibilityRules is string && data.eligibilityRules.size() <= 1000
+      && data.rewardDescription is string && data.rewardDescription.size() <= 1000
+      && data.terms is string && data.terms.size() <= 1000
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidReferralCodeIndex(data) {
+      return data.keys().hasAll([
+        'referralCode', 'referrerStudentId', 'referralCount',
+        'verifiedCount', 'referralIds', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'referralCode', 'referrerStudentId', 'referralCount',
+        'verifiedCount', 'referralIds', 'createdAt', 'updatedAt'
+      ])
+      && isValidReferralCode(data.referralCode)
+      && isValidId(data.referrerStudentId)
+      && data.referralCount is int && data.referralCount >= 0 && data.referralCount <= 500
+      && data.verifiedCount is int && data.verifiedCount >= 0 && data.verifiedCount <= 500
+      && data.referralIds is list && data.referralIds.size() <= 60
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidReferralRecord(data) {
+      return data.keys().hasAll([
+        'referralId', 'referralCode', 'referrerStudentId', 'referredStudentId',
+        'referredStudentName', 'referredDomain', 'status', 'adminNote',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'referralId', 'referralCode', 'referrerStudentId', 'referredStudentId',
+        'referredStudentName', 'referredDomain', 'status', 'adminNote',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.referralId)
+      && isValidReferralCode(data.referralCode)
+      && isValidId(data.referrerStudentId)
+      && isValidId(data.referredStudentId)
+      && data.referredStudentName is string && data.referredStudentName.size() >= 2 && data.referredStudentName.size() <= 120
+      && data.referredDomain is string && data.referredDomain.size() >= 2 && data.referredDomain.size() <= 100
+      && data.status in ['registered', 'eligible', 'approved', 'rejected']
+      && data.adminNote is string && data.adminNote.size() <= 400
       && data.createdAt is timestamp
       && data.updatedAt is timestamp;
     }
@@ -246,7 +476,6 @@ service cloud.firestore {
     // Collection Rules
     // -------------------------------------------------------------------------
 
-    // Zero-PII SHA-256 index for passwordless Email + Mobile login & duplicate checks
     match /studentEmailIndex/{emailHash} {
       allow get: if isValidSha256(emailHash);
       allow list: if false;
@@ -379,8 +608,7 @@ service cloud.firestore {
             'status', 'approvalMode', 'adminFeedback', 'updatedAt'
           ])) ||
           (
-            exists(/databases/$(database)/documents/internshipStudents/$(resource.data.studentId))
-            && get(/databases/$(database)/documents/internshipStudents/$(resource.data.studentId)).data.accountStatus == 'active'
+            isActiveStudent(existing().studentId)
             && incoming().submittedLink.size() >= 4
             && (
               (incoming().status == 'submitted' && incoming().approvalMode == 'pending') ||
@@ -494,19 +722,277 @@ service cloud.firestore {
           isAdmin() || (
             incoming().status == 'open'
             && incoming().adminReply == ''
-            && exists(/databases/$(database)/documents/internshipStudents/$(request.resource.data.studentId))
-            && get(/databases/$(database)/documents/internshipStudents/$(request.resource.data.studentId)).data.accountStatus == 'active'
+            && isActiveStudent(incoming().studentId)
           )
         );
-      allow update: if isAdmin()
-        && isValidId(ticketId)
+      allow update: if isValidId(ticketId)
         && isValidSupportTicket(incoming())
         && incoming().ticketId == existing().ticketId
         && incoming().studentId == existing().studentId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'adminReply', 'messages', 'updatedAt'
+          ])) ||
+          (
+            isActiveStudent(existing().studentId)
+            && existing().status == 'open'
+            && incoming().status == 'open'
+            && incoming().adminReply == existing().adminReply
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'messages', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Upgraded Student Dashboard Feature Collections
+    // -------------------------------------------------------------------------
+
+    match /workshops/{workshopId} {
+      allow get: if isAdmin() || (isValidId(workshopId) && existing().isPublished == true);
+      allow list: if isAdmin() || existing().isPublished == true;
+      allow create: if isAdmin()
+        && isValidId(workshopId)
+        && isValidWorkshop(incoming())
+        && incoming().workshopId == workshopId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(workshopId)
+        && isValidWorkshop(incoming())
+        && incoming().workshopId == existing().workshopId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /workshopRegistrations/{registrationId} {
+      allow get: if isAdmin() || isValidId(registrationId);
+      allow list: if isAdmin();
+      allow create: if isValidId(registrationId)
+        && isValidWorkshopRegistration(incoming())
+        && incoming().registrationId == registrationId
+        && registrationId == (incoming().studentId + '_' + incoming().workshopId)
+        && incoming().registeredAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/workshops/$(request.resource.data.workshopId))
+        && (isAdmin() || (isActiveStudent(incoming().studentId) && incoming().status == 'registered'));
+      allow update: if isValidId(registrationId)
+        && isValidWorkshopRegistration(incoming())
+        && incoming().registrationId == existing().registrationId
+        && incoming().workshopId == existing().workshopId
+        && incoming().studentId == existing().studentId
+        && incoming().registeredAt == existing().registeredAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            isActiveStudent(existing().studentId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    match /careerRewards/{rewardId} {
+      allow get: if isAdmin() || (isValidId(rewardId) && existing().isActive == true);
+      allow list: if isAdmin() || existing().isActive == true;
+      allow create: if isAdmin()
+        && isValidId(rewardId)
+        && isValidCareerReward(incoming())
+        && incoming().rewardId == rewardId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(rewardId)
+        && isValidCareerReward(incoming())
+        && incoming().rewardId == existing().rewardId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /rewardRedemptions/{redemptionId} {
+      allow get: if isAdmin() || isValidId(redemptionId);
+      allow list: if isAdmin();
+      allow create: if isValidId(redemptionId)
+        && isValidRewardRedemption(incoming())
+        && incoming().redemptionId == redemptionId
+        && redemptionId == (incoming().studentId + '_' + incoming().rewardId)
+        && incoming().requestedAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/careerRewards/$(request.resource.data.rewardId))
+        && get(/databases/$(database)/documents/careerRewards/$(request.resource.data.rewardId)).data.isActive == true
+        && (
+          isAdmin() || (
+            isActiveStudent(incoming().studentId)
+            && incoming().status == 'pending'
+            && incoming().adminRemarks == ''
+          )
+        );
+      allow update: if isAdmin()
+        && isValidId(redemptionId)
+        && isValidRewardRedemption(incoming())
+        && incoming().redemptionId == existing().redemptionId
+        && incoming().rewardId == existing().rewardId
+        && incoming().studentId == existing().studentId
+        && incoming().requestedAt == existing().requestedAt
+        && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'status', 'adminReply', 'updatedAt'
+          'status', 'adminRemarks', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /placementOpportunities/{opportunityId} {
+      allow get: if isAdmin() || (isValidId(opportunityId) && existing().isActive == true);
+      allow list: if isAdmin() || existing().isActive == true;
+      allow create: if isAdmin()
+        && isValidId(opportunityId)
+        && isValidPlacementOpportunity(incoming())
+        && incoming().opportunityId == opportunityId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(opportunityId)
+        && isValidPlacementOpportunity(incoming())
+        && incoming().opportunityId == existing().opportunityId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    match /recommendationLetters/{studentId} {
+      allow get: if isAdmin() || isValidId(studentId);
+      allow list: if isAdmin();
+      allow create: if isValidId(studentId)
+        && isValidRecommendationLetter(incoming())
+        && incoming().lorId == studentId
+        && incoming().studentId == studentId
+        && incoming().requestedAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            isActiveStudent(studentId)
+            && incoming().status == 'requested'
+            && incoming().lorCode == ''
+            && incoming().adminRemarks == ''
+            && incoming().performanceSummary == ''
+            && incoming().issuedDate == ''
+            && incoming().reviewedBy == ''
+            && get(/databases/$(database)/documents/taskSubmissions/$(studentId + '_module_1')).data.status == 'approved'
+            && get(/databases/$(database)/documents/taskSubmissions/$(studentId + '_module_2')).data.status == 'approved'
+            && get(/databases/$(database)/documents/taskSubmissions/$(studentId + '_module_3')).data.status == 'approved'
+            && get(/databases/$(database)/documents/taskSubmissions/$(studentId + '_module_4')).data.status == 'approved'
+            && get(/databases/$(database)/documents/taskSubmissions/$(studentId + '_module_5')).data.status == 'approved'
+          )
+        );
+      allow update: if isValidId(studentId)
+        && isValidRecommendationLetter(incoming())
+        && incoming().lorId == existing().lorId
+        && incoming().studentId == existing().studentId
+        && incoming().requestedAt == existing().requestedAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'lorCode', 'adminRemarks', 'performanceSummary',
+            'issuedDate', 'reviewedBy', 'updatedAt'
+          ])) ||
+          (
+            isActiveStudent(studentId)
+            && existing().status == 'rejected'
+            && incoming().status == 'requested'
+            && incoming().lorCode == ''
+            && incoming().issuedDate == ''
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'purpose', 'studentNotes', 'status', 'lorCode', 'issuedDate', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /referralSettings/{settingId} {
+      allow get: if settingId == 'public' || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'public'
+        && isValidReferralSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'public'
+        && isValidReferralSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /referralCodeIndex/{referralCode} {
+      allow get: if isAdmin() || isValidReferralCode(referralCode);
+      allow list: if isAdmin();
+      allow create: if isValidReferralCode(referralCode)
+        && isValidReferralCodeIndex(incoming())
+        && incoming().referralCode == referralCode
+        && incoming().referralCount == 0
+        && incoming().verifiedCount == 0
+        && incoming().referralIds.size() == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          existsAfter(/databases/$(database)/documents/internshipStudents/$(request.resource.data.referrerStudentId))
+        );
+      allow update: if isValidReferralCode(referralCode)
+        && isValidReferralCodeIndex(incoming())
+        && incoming().referralCode == existing().referralCode
+        && incoming().referrerStudentId == existing().referrerStudentId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            incoming().referralCount == existing().referralCount + 1
+            && incoming().verifiedCount == existing().verifiedCount
+            && incoming().referralIds.size() == existing().referralIds.size() + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'referralCount', 'referralIds', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /referrals/{referralId} {
+      allow get: if isAdmin() || isValidId(referralId);
+      allow list: if isAdmin();
+      allow create: if isValidId(referralId)
+        && isValidReferralRecord(incoming())
+        && incoming().referralId == referralId
+        && referralId == ('ref_' + incoming().referredStudentId)
+        && incoming().referrerStudentId != incoming().referredStudentId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/referralCodeIndex/$(request.resource.data.referralCode))
+        && (
+          isAdmin() || (
+            incoming().status == 'registered'
+            && incoming().adminNote == ''
+            && existsAfter(/databases/$(database)/documents/internshipStudents/$(request.resource.data.referredStudentId))
+          )
+        );
+      allow update: if isAdmin()
+        && isValidId(referralId)
+        && isValidReferralRecord(incoming())
+        && incoming().referralId == existing().referralId
+        && incoming().referrerStudentId == existing().referrerStudentId
+        && incoming().referredStudentId == existing().referredStudentId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNote', 'updatedAt'
         ]);
       allow delete: if false;
     }

@@ -64,6 +64,7 @@ export function AuthModal({
     internshipDomain:
       initialDomain || domains[0] || 'Full Stack Web Development',
     registrationDetails: '',
+    referredByCode: '',
   });
 
   useEffect(() => {
@@ -73,14 +74,21 @@ export function AuthModal({
     }
     setActiveTab(initialTab);
     setErrorMsg('');
-    if (initialDomain) {
-      setRegForm((prev) => ({ ...prev, internshipDomain: initialDomain }));
-    } else if (
-      domains.length > 0 &&
-      !domains.includes(regForm.internshipDomain)
-    ) {
-      setRegForm((prev) => ({ ...prev, internshipDomain: domains[0] }));
-    }
+    const urlRef =
+      typeof window !== 'undefined'
+        ? (new URLSearchParams(window.location.search).get('ref') || '')
+            .trim()
+            .toUpperCase()
+        : '';
+    setRegForm((prev) => ({
+      ...prev,
+      internshipDomain:
+        initialDomain ||
+        (domains.length > 0 && !domains.includes(prev.internshipDomain)
+          ? domains[0]
+          : prev.internshipDomain),
+      referredByCode: prev.referredByCode || urlRef,
+    }));
   }, [open, initialTab, initialDomain, domains]);
 
   if (!open) return null;
@@ -179,6 +187,7 @@ export function AuthModal({
         internshipDomain: regForm.internshipDomain,
         registrationDetails: regForm.registrationDetails.trim(),
         certificatePreference: certificatePreference || 'requested',
+        referredByCode: regForm.referredByCode.trim().toUpperCase() || undefined,
       });
       onAuthenticated(session, true);
     } catch (err) {
@@ -492,6 +501,25 @@ export function AuthModal({
                   }
                   placeholder="Current year, semester, or learning objectives..."
                   className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#0D1326] mb-1">
+                  Referral Code (Optional)
+                </label>
+                <input
+                  type="text"
+                  maxLength={32}
+                  value={regForm.referredByCode}
+                  onChange={(e) =>
+                    setRegForm((p) => ({
+                      ...p,
+                      referredByCode: e.target.value.toUpperCase(),
+                    }))
+                  }
+                  placeholder="e.g. COD-XXXXXXXX"
+                  className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2 text-sm font-mono text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
                 />
               </div>
 
