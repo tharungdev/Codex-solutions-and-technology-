@@ -6,8 +6,26 @@ import { createApiApp } from './server/apiApp.ts';
 async function startServer() {
   const app = createApiApp({ includeCatchAll: true });
 
-  // Private /admin route rewrite and SPA fallback in both dev and production
+  // Serve machine-readable SEO files explicitly before Vite / SPA fallback
   const isProd = process.env.NODE_ENV === 'production';
+  const seoStaticDir = path.resolve(process.cwd(), isProd ? 'dist' : 'public');
+  app.get('/sitemap.xml', (_req, res) => {
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.sendFile(path.join(seoStaticDir, 'sitemap.xml'));
+  });
+  app.get('/robots.txt', (_req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.sendFile(path.join(seoStaticDir, 'robots.txt'));
+  });
+  app.get('/llms.txt', (_req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.sendFile(path.join(seoStaticDir, 'llms.txt'));
+  });
+
+  // Private /admin route rewrite and SPA fallback in both dev and production
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({

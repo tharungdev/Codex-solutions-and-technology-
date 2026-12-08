@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Codex Solutions and Technologies logo">
+  <defs>
+    <linearGradient id="codexGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FB3768" />
+      <stop offset="55%" stop-color="#C2185B" />
+      <stop offset="100%" stop-color="#7B0E3B" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#codexGrad)" />
+  <rect x="28" y="28" width="456" height="456" rx="88" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="6" />
+  <path
+    d="M342 184c-18-24-47-38-82-38-63 0-108 46-108 110s45 110 108 110c36 0 66-15 84-41l44 33c-29 41-75 64-130 64-98 0-168-69-168-166s70-166 168-166c54 0 99 22 128 61l-44 33z"
+    fill="#FFFFFF"
+  />
+</svg>

@@ -31,6 +31,8 @@ import {
   AcademicReachSection,
   TechnologiesMarqueeSection,
 } from './BrandMarquees';
+import { PUBLIC_FAQ_ITEMS } from '../seo';
+import { PublicFooter } from './PublicInfoPages';
 import type {
   CertificateRecord,
   InternshipDomain,
@@ -42,6 +44,7 @@ interface LandingPageProps {
   initialVerifyId?: string;
   onOpenLogin: () => void;
   onStartRegistration: (domain?: string) => void;
+  onNavigatePath?: (path: string) => void;
   onNotify: (msg: string) => void;
 }
 
@@ -178,6 +181,7 @@ export function LandingPage({
   initialVerifyId = '',
   onOpenLogin,
   onStartRegistration,
+  onNavigatePath,
   onNotify,
 }: LandingPageProps) {
   const domains =
@@ -1056,6 +1060,76 @@ export function LandingPage({
         </div>
       </section>
 
+      {/* Factual Frequently Asked Questions (Matches FAQPage Schema.org JSON-LD) */}
+      <section
+        id="faq"
+        className="py-20 bg-[#FDF7FA] border-t border-[#F3DCE7]"
+        aria-labelledby="faq-section-heading"
+      >
+        <div className="max-w-5xl mx-auto px-5 sm:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#9A144A] font-semibold mb-2">
+              Questions &amp; Answers
+            </p>
+            <h2
+              id="faq-section-heading"
+              className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0D1326] mb-3"
+            >
+              Frequently Asked Questions
+            </h2>
+            <p className="text-[#475569] text-sm sm:text-base leading-relaxed">
+              Clear information on Codex Solutions and Technologies, virtual internship enrollment, project modules, optional certificate processing, and software development services.
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-5">
+            {PUBLIC_FAQ_ITEMS.map((item) => (
+              <article
+                key={item.question}
+                className="rounded-2xl border border-[#ECE8F0] bg-white p-6"
+              >
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-1.5">
+                  {item.category}
+                </div>
+                <h3 className="font-display text-base font-bold text-[#0D1326] mb-2">
+                  {item.question}
+                </h3>
+                <p className="text-sm text-[#475569] leading-relaxed">
+                  {item.answer}
+                </p>
+              </article>
+            ))}
+          </div>
+
+          <div className="mt-8 text-center flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="/faq"
+              onClick={(e) => {
+                if (onNavigatePath) {
+                  e.preventDefault();
+                  onNavigatePath('/faq');
+                }
+              }}
+              className="px-5 py-2.5 rounded-xl border border-[#ECE8F0] bg-white hover:bg-[#FDF2F6] text-sm font-semibold text-[#0D1326] transition-colors"
+            >
+              View Dedicated FAQ Page
+            </a>
+            <a
+              href="/verify-certificate"
+              onClick={(e) => {
+                if (onNavigatePath) {
+                  e.preventDefault();
+                  onNavigatePath('/verify-certificate');
+                }
+              }}
+              className="px-5 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold transition-colors"
+            >
+              Open Certificate Verification
+            </a>
+          </div>
+        </div>
+      </section>
+
       {/* 9. Dark Burgundy Corporate Consultation Section */}
       <section
         id="contact"
@@ -1177,40 +1251,17 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* Clean Public Corporate Footer (Zero Admin Links Exposed) */}
-      <footer className="bg-[#090C14] text-slate-300 py-10 border-t border-[#C2185B]/25">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 text-xs">
-          <div className="space-y-1">
-            <div>
-              <span className="text-white font-bold">
-                {CODEX_ENTERPRISE.brand}
-              </span>{' '}
-              · Certificate Enterprise:{' '}
-              <span className="text-[#F9A8D4]">
-                {CODEX_ENTERPRISE.legalName}
-              </span>{' '}
-              · UDYAM: {CODEX_ENTERPRISE.udyamNumber}
-            </div>
-            <div className="text-slate-400">{settings.companyAddress}</div>
-            <div className="text-slate-400 pt-0.5">
-              {settings.companyPhone} · {settings.companyEmail}
-            </div>
-          </div>
-          <div className="inline-flex flex-wrap items-center gap-4 bg-white rounded-xl px-4 py-2 self-start lg:self-auto">
-            <img
-              src={BRAND_ASSETS.msmeOfficial}
-              alt="MSME Registered — Government of India"
-              className="h-9 w-auto object-contain"
-            />
-            <span className="h-6 w-px bg-slate-200" aria-hidden="true" />
-            <img
-              src={BRAND_ASSETS.startupTn}
-              alt="StartupTN — Government of Tamil Nadu"
-              className="h-6 w-auto object-contain"
-            />
-          </div>
-        </div>
-      </footer>
+      {/* Clean Public Corporate Footer with Semantic Internal Links (Zero Admin Links Exposed) */}
+      <PublicFooter
+        settings={settings}
+        onNavigatePath={(path) => {
+          if (onNavigatePath) {
+            onNavigatePath(path);
+          } else {
+            window.location.href = path;
+          }
+        }}
+      />
     </main>
   );
 }

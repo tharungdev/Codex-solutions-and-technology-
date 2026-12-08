@@ -53,6 +53,14 @@ import {
   listRecentRazorpayOrders,
   verifyRazorpaySignature,
 } from './razorpay';
+import { resolvePublicRoute } from '../src/seo';
+import {
+  buildLlmsTxt,
+  buildRobotsTxt,
+  buildSitemapXml,
+  injectPageSeoIntoHtml,
+  isStaticNonHtmlAssetPath,
+} from './seoResponses';
 import type { Env, ExecutionContext, StudentTokenPayload } from './types';
 
 export type { AssetsBinding, Env, ExecutionContext } from './types';
@@ -2007,9 +2015,89 @@ export default {
   ): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
+    const reqMethod = request.method.toUpperCase();
 
-    // Pass all non-/api/* routes straight to Cloudflare Static Assets
+    // Machine-readable SEO & AI discovery endpoints (handled before any SPA fallback)
+    if (reqMethod === 'GET' || reqMethod === 'HEAD') {
+      if (pathname === '/sitemap.xml') {
+        const xml = buildSitemapXml();
+        return new Response(reqMethod === 'HEAD' ? null : xml, {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/xml; charset=utf-8',
+            'Cache-Control': 'public, max-age=3600',
+          },
+        });
+      }
+
+      if (pathname === '/robots.txt') {
+        const txt = buildRobotsTxt();
+        return new Response(reqMethod === 'HEAD' ? null : txt, {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'public, max-age=3600',
+          },
+        });
+      }
+
+      if (pathname === '/llms.txt') {
+        const txt = buildLlmsTxt();
+        return new Response(reqMethod === 'HEAD' ? null : txt, {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'public, max-age=3600',
+          },
+        });
+      }
+    }
+
+    // Handle non-/api/* routes via Static Assets + edge SEO head injection & real HTTP 404s
     if (pathname !== '/api' && !pathname.startsWith('/api/')) {
+      if (isStaticNonHtmlAssetPath(pathname)) {
+        return env.ASSETS.fetch(request);
+      }
+
+      if (pathname === '/admin' || pathname === '/admin/' || pathname === '/admin.html') {
+        const adminRes = await env.ASSETS.fetch(
+          new Request(new URL('/admin.html', request.url), {
+            method: reqMethod === 'HEAD' ? 'HEAD' : 'GET',
+          })
+        );
+        const headers = new Headers(adminRes.headers);
+        headers.set('X-Robots-Tag', 'noindex, nofollow');
+        return new Response(reqMethod === 'HEAD' ? null : adminRes.body, {
+          status: adminRes.status,
+          headers,
+        });
+      }
+
+      if (reqMethod === 'GET' || reqMethod === 'HEAD') {
+        const resolved = resolvePublicRoute(pathname, url.search);
+        const assetRes = await env.ASSETS.fetch(
+          new Request(new URL('/index.html', request.url), { method: 'GET' })
+        );
+        if (!assetRes.ok) {
+          return assetRes;
+        }
+        const rawHtml = await assetRes.text();
+        const enhancedHtml = injectPageSeoIntoHtml(rawHtml, resolved.key);
+        const status = resolved.key === 'not-found' ? 404 : 200;
+        const headers = new Headers({
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control':
+            status === 404 ? 'no-store' : 'public, max-age=300, stale-while-revalidate=600',
+        });
+        if (status === 404) {
+          headers.set('X-Robots-Tag', 'noindex, follow');
+        }
+        return new Response(reqMethod === 'HEAD' ? null : enhancedHtml, {
+          status,
+          headers,
+        });
+      }
+
       return env.ASSETS.fetch(request);
     }
 

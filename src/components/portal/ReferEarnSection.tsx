@@ -36,7 +36,7 @@ export function ReferEarnSection({
   const referralLink =
     typeof window !== 'undefined'
       ? `${window.location.origin}/?ref=${encodeURIComponent(referralCode)}`
-      : `https://codexsolutions.in/?ref=${encodeURIComponent(referralCode)}`;
+      : `https://codexskillsandtechnologies.in/?ref=${encodeURIComponent(referralCode)}`;
 
   useEffect(() => {
     let active = true;

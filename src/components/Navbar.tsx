@@ -2,22 +2,41 @@ import { useState } from 'react';
 import { ArrowRight, Compass, LogOut, Menu, User, X } from 'lucide-react';
 import type { InternshipStudent } from '../types';
 
-export type AppView = 'landing' | 'portal' | 'verify';
+export type AppView =
+  | 'landing'
+  | 'services'
+  | 'internships'
+  | 'about'
+  | 'faq'
+  | 'contact'
+  | 'portal'
+  | 'verify'
+  | 'not-found';
 
 interface NavbarProps {
   currentView: AppView;
   student: InternshipStudent | null;
-  onNavigateView: (view: AppView) => void;
+  onNavigatePath: (path: string) => void;
   onOpenPortal: () => void;
   onStartFreeInternship: () => void;
   onSignOut: () => void;
   onStartTour?: () => void;
 }
 
+const NAV_LINKS: Array<{ label: string; path: string; view: AppView }> = [
+  { label: 'Home', path: '/', view: 'landing' },
+  { label: 'Services', path: '/services', view: 'services' },
+  { label: 'Internships', path: '/internships', view: 'internships' },
+  { label: 'About', path: '/about', view: 'about' },
+  { label: 'Verify Certificate', path: '/verify-certificate', view: 'verify' },
+  { label: 'FAQ', path: '/faq', view: 'faq' },
+  { label: 'Contact', path: '/contact', view: 'contact' },
+];
+
 export function Navbar({
   currentView,
   student,
-  onNavigateView,
+  onNavigatePath,
   onOpenPortal,
   onStartFreeInternship,
   onSignOut,
@@ -25,29 +44,25 @@ export function Navbar({
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const handleSectionLink = (hash: string) => {
-    setMobileOpen(false);
-    if (hash === 'verify') {
-      onNavigateView('verify');
+  const handleAnchorNav = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    path: string
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
       return;
     }
-    if (currentView !== 'landing') {
-      onNavigateView('landing');
-      setTimeout(() => {
-        document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
-      }, 80);
-    } else {
-      document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth' });
-    }
+    e.preventDefault();
+    setMobileOpen(false);
+    onNavigatePath(path);
   };
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#ECE8F0]">
-      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand Wordmark */}
-        <button
-          type="button"
-          onClick={() => onNavigateView('landing')}
+        <a
+          href="/"
+          onClick={(e) => handleAnchorNav(e, '/')}
           className="flex items-center gap-3 shrink-0 cursor-pointer text-left"
         >
           <span className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#C2185B] to-[#9A144A] text-white font-display font-extrabold text-sm flex items-center justify-center tracking-tight shadow-xs">
@@ -61,40 +76,25 @@ export function Navbar({
               AND TECHNOLOGIES
             </div>
           </div>
-        </button>
+        </a>
 
-        {/* Clean Single-Line Navigation */}
-        <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#475569]">
-          <button
-            type="button"
-            onClick={() => onNavigateView('landing')}
-            className={`whitespace-nowrap shrink-0 hover:text-[#9A144A] transition-colors cursor-pointer ${
-              currentView === 'landing' ? 'text-[#9A144A] font-semibold' : ''
-            }`}
-          >
-            Home
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSectionLink('services')}
-            className="whitespace-nowrap shrink-0 hover:text-[#9A144A] transition-colors cursor-pointer"
-          >
-            Services
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSectionLink('industries')}
-            className="whitespace-nowrap shrink-0 hover:text-[#9A144A] transition-colors cursor-pointer"
-          >
-            Industries
-          </button>
-          <button
-            type="button"
-            onClick={() => handleSectionLink('academy')}
-            className="whitespace-nowrap shrink-0 hover:text-[#9A144A] transition-colors cursor-pointer"
-          >
-            Academy
-          </button>
+        {/* Clean Single-Line Semantic Navigation */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden xl:flex items-center gap-5 text-sm font-medium text-[#475569]"
+        >
+          {NAV_LINKS.map((link) => (
+            <a
+              key={link.path}
+              href={link.path}
+              onClick={(e) => handleAnchorNav(e, link.path)}
+              className={`whitespace-nowrap shrink-0 hover:text-[#9A144A] transition-colors ${
+                currentView === link.view ? 'text-[#9A144A] font-semibold' : ''
+              }`}
+            >
+              {link.label}
+            </a>
+          ))}
           <button
             type="button"
             onClick={() => {
@@ -103,24 +103,15 @@ export function Navbar({
             }}
             className="whitespace-nowrap shrink-0 hover:text-[#9A144A] transition-colors cursor-pointer inline-flex items-center gap-1.5"
           >
-            <span>Free Internship</span>
+            <span>Register</span>
             <span className="px-1.5 py-0.5 rounded bg-[#9A144A] text-white text-[10px] font-bold tracking-wide leading-none">
               FREE
             </span>
           </button>
-          <button
-            type="button"
-            onClick={() => onNavigateView('verify')}
-            className={`whitespace-nowrap shrink-0 hover:text-[#9A144A] transition-colors cursor-pointer ${
-              currentView === 'verify' ? 'text-[#9A144A] font-semibold' : ''
-            }`}
-          >
-            Verify Certificate
-          </button>
         </nav>
 
         {/* Right CTA */}
-        <div className="hidden lg:flex items-center gap-3 shrink-0">
+        <div className="hidden xl:flex items-center gap-2.5 shrink-0">
           {onStartTour && (
             <button
               type="button"
@@ -167,12 +158,13 @@ export function Navbar({
           )}
         </div>
 
-        {/* Mobile Menu Trigger */}
+        {/* Mobile / Tablet Menu Trigger */}
         <button
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-label="Toggle menu"
-          className="lg:hidden p-2 rounded-lg border border-[#ECE8F0] text-[#0D1326] cursor-pointer"
+          aria-expanded={mobileOpen}
+          className="xl:hidden p-2 rounded-lg border border-[#ECE8F0] text-[#0D1326] cursor-pointer"
         >
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
@@ -180,57 +172,34 @@ export function Navbar({
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden border-t border-[#ECE8F0] bg-white px-5 py-4 space-y-3">
-          <div className="grid grid-cols-2 gap-2 text-sm font-medium text-[#475569]">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onNavigateView('landing');
-              }}
-              className="text-left py-2 hover:text-[#9A144A]"
-            >
-              Home
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSectionLink('services')}
-              className="text-left py-2 hover:text-[#9A144A]"
-            >
-              Services
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSectionLink('industries')}
-              className="text-left py-2 hover:text-[#9A144A]"
-            >
-              Industries
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSectionLink('academy')}
-              className="text-left py-2 hover:text-[#9A144A]"
-            >
-              Academy
-            </button>
+        <div className="xl:hidden border-t border-[#ECE8F0] bg-white px-5 py-4 space-y-3">
+          <nav
+            aria-label="Mobile navigation"
+            className="grid grid-cols-2 gap-2 text-sm font-medium text-[#475569]"
+          >
+            {NAV_LINKS.map((link) => (
+              <a
+                key={link.path}
+                href={link.path}
+                onClick={(e) => handleAnchorNav(e, link.path)}
+                className={`text-left py-2 hover:text-[#9A144A] ${
+                  currentView === link.view ? 'text-[#9A144A] font-semibold' : ''
+                }`}
+              >
+                {link.label}
+              </a>
+            ))}
             <button
               type="button"
               onClick={() => {
                 setMobileOpen(false);
                 onStartFreeInternship();
               }}
-              className="text-left py-2 font-semibold text-[#9A144A]"
+              className="text-left py-2 font-semibold text-[#9A144A] cursor-pointer"
             >
               Free Internship
             </button>
-            <button
-              type="button"
-              onClick={() => handleSectionLink('verify')}
-              className="text-left py-2 hover:text-[#9A144A]"
-            >
-              Verify Certificate
-            </button>
-          </div>
+          </nav>
           {onStartTour && (
             <button
               type="button"
@@ -251,7 +220,7 @@ export function Navbar({
                 setMobileOpen(false);
                 onOpenPortal();
               }}
-              className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] text-white text-sm font-semibold text-center"
+              className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] text-white text-sm font-semibold text-center cursor-pointer"
             >
               {student ? 'Open Dashboard' : 'Student Login'}
             </button>
@@ -262,7 +231,7 @@ export function Navbar({
                   setMobileOpen(false);
                   onSignOut();
                 }}
-                className="py-2.5 px-4 rounded-xl border border-[#ECE8F0] text-sm font-semibold text-[#0D1326]"
+                className="py-2.5 px-4 rounded-xl border border-[#ECE8F0] text-sm font-semibold text-[#0D1326] cursor-pointer"
               >
                 Sign Out
               </button>

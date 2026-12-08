@@ -1,0 +1,20 @@
+# robots.txt for Codex Solutions and Technologies
+# Official Website: https://codexskillsandtechnologies.in
+#
+# Standard search crawling rules:
+# - Public informational pages, services, internships, FAQ, contact, and certificate verification are open to crawling.
+# - Private admin, student portal, authentication, and backend API routes are excluded from crawling.
+# - Static CSS, JavaScript, fonts, and public image assets remain accessible for proper page rendering.
+
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /login
+Disallow: /register
+
+Sitemap: https://codexskillsandtechnologies.in/sitemap.xml

@@ -17,6 +17,14 @@ import { AuthModal, type AuthModalTab } from './components/AuthModal';
 import { CertificateNoticeModal } from './components/CertificateNoticeModal';
 import { StudentPortal, type PortalTab } from './components/StudentPortal';
 import { CertificateVerificationPage } from './components/CertificateVerificationPage';
+import {
+  AboutPage,
+  ContactPage,
+  FaqPage,
+  InternshipsPage,
+  NotFoundPage,
+  ServicesPage,
+} from './components/PublicInfoPages';
 import { TourWelcomeModal } from './components/TourWelcomeModal';
 import { TourCompletionModal } from './components/TourCompletionModal';
 import { GuidedTourOverlay } from './components/GuidedTourOverlay';
@@ -26,11 +34,30 @@ import {
   DEMO_TOUR_TASKS,
   TOUR_STEPS,
 } from './data/tourData';
+import {
+  applyClientSeo,
+  resolvePublicRoute,
+  type PublicPageKey,
+} from './seo';
 
 const TOUR_STORAGE_KEY = 'codex_student_tour_completed_v1';
 
+function pageKeyToView(key: PublicPageKey): AppView {
+  return key === 'home' ? 'landing' : key;
+}
+
+function viewToPageKey(view: AppView): PublicPageKey {
+  if (view === 'landing' || view === 'portal') return 'home';
+  return view;
+}
+
 function AppShell() {
-  const [view, setView] = useState<AppView>('landing');
+  const initialRoute =
+    typeof window !== 'undefined'
+      ? resolvePublicRoute(window.location.pathname, window.location.search)
+      : { key: 'home' as PublicPageKey };
+
+  const [view, setView] = useState<AppView>(pageKeyToView(initialRoute.key));
   const [initializing, setInitializing] = useState(true);
   const [settings, setSettings] = useState<WebsiteSettings>(
     DEFAULT_PUBLIC_SETTINGS
@@ -53,7 +80,9 @@ function AppShell() {
   >(undefined);
   const [authCertPreference, setAuthCertPreference] =
     useState<CertificatePreference>('requested');
-  const [initialVerifyId, setInitialVerifyId] = useState('');
+  const [initialVerifyId, setInitialVerifyId] = useState(
+    initialRoute.verifyId || ''
+  );
   const [toastMsg, setToastMsg] = useState('');
 
   // Interactive Guided Tour State
@@ -72,24 +101,47 @@ function AppShell() {
     }, 3800);
   }, []);
 
-  useEffect(() => {
+  const navigateToPath = useCallback((targetPath: string) => {
+    const cleanTarget = targetPath.startsWith('/') ? targetPath : `/${targetPath}`;
     if (typeof window !== 'undefined') {
-      const pathname = window.location.pathname;
-      const params = new URLSearchParams(window.location.search);
-      const verifyParam = params.get('verify') || params.get('id');
-      if (verifyParam) {
-        setInitialVerifyId(verifyParam.trim());
+      if (window.location.pathname + window.location.search !== cleanTarget) {
+        window.history.pushState({}, '', cleanTarget);
       }
-      if (
-        pathname.startsWith('/verify-certificate') ||
-        pathname === '/verify.html' ||
-        pathname === '/verify' ||
-        verifyParam
-      ) {
-        setView('verify');
+      const resolved = resolvePublicRoute(
+        window.location.pathname,
+        window.location.search
+      );
+      if (resolved.verifyId) {
+        setInitialVerifyId(resolved.verifyId);
       }
+      setView(pageKeyToView(resolved.key));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      const resolved = resolvePublicRoute(
+        window.location.pathname,
+        window.location.search
+      );
+      if (resolved.verifyId) {
+        setInitialVerifyId(resolved.verifyId);
+      }
+      setView(pageKeyToView(resolved.key));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Keep document title, meta description, canonical URL, Open Graph, Twitter Card & JSON-LD synced
+  useEffect(() => {
+    const isPrivatePortal = view === 'portal';
+    applyClientSeo(viewToPageKey(view), isPrivatePortal);
+  }, [view]);
+
+  useEffect(() => {
     let mounted = true;
     Promise.all([testConnection(), apiFetchPublicConfig()])
       .then(([, cfg]) => {
@@ -101,17 +153,18 @@ function AppShell() {
       .finally(() => {
         if (mounted) {
           setInitializing(false);
-          // Check for first-time visitor tour
-          try {
-            const hasSeen = localStorage.getItem(TOUR_STORAGE_KEY);
-            if (!hasSeen) {
-              // Delay slightly so layout stabilizes before showing welcome modal
-              setTimeout(() => {
-                setTourWelcomeOpen(true);
-              }, 500);
+          // Check for first-time visitor tour only on the main home landing page
+          if (initialRoute.key === 'home') {
+            try {
+              const hasSeen = localStorage.getItem(TOUR_STORAGE_KEY);
+              if (!hasSeen) {
+                setTimeout(() => {
+                  setTourWelcomeOpen(true);
+                }, 500);
+              }
+            } catch {
+              // LocalStorage might be restricted
             }
-          } catch {
-            // LocalStorage might be restricted
           }
         }
       });
@@ -119,7 +172,7 @@ function AppShell() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [initialRoute.key]);
 
   const handleOpenLogin = () => {
     if (studentSession) {
@@ -155,10 +208,7 @@ function AppShell() {
     setNoticeModalOpen(false);
     setAuthModalOpen(false);
     if (view !== 'landing') {
-      setView('landing');
-      setTimeout(() => {
-        document.getElementById('academy')?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
+      navigateToPath('/internships');
     } else {
       document.getElementById('academy')?.scrollIntoView({ behavior: 'smooth' });
     }
@@ -185,7 +235,7 @@ function AppShell() {
 
   const handleSignOut = () => {
     setStudentSession(null);
-    setView('landing');
+    navigateToPath('/');
     notify('Signed out of Student Workspace.');
   };
 
@@ -197,6 +247,9 @@ function AppShell() {
     setNoticeModalOpen(false);
     setTourStepIndex(0);
     setPortalTabOverride(undefined);
+    if (typeof window !== 'undefined' && window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
     setView('landing');
     setTourActive(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -213,7 +266,6 @@ function AppShell() {
         setView('landing');
       }
     } else {
-      // Completed all 13 steps!
       setTourActive(false);
       try {
         localStorage.setItem(TOUR_STORAGE_KEY, 'completed');
@@ -253,6 +305,13 @@ function AppShell() {
   };
 
   const currentStep = tourActive ? TOUR_STEPS[tourStepIndex] : null;
+  const publicPageProps = {
+    settings,
+    onNavigatePath: navigateToPath,
+    onStartRegistration: handleStartRegistration,
+    onOpenLogin: handleOpenLogin,
+    onNotify: notify,
+  };
 
   return (
     <div className="min-h-screen bg-white text-[#0D1326]">
@@ -260,10 +319,7 @@ function AppShell() {
         <Navbar
           currentView={view}
           student={studentSession?.student || null}
-          onNavigateView={(next) => {
-            setView(next);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onNavigatePath={navigateToPath}
           onOpenPortal={handleOpenLogin}
           onStartFreeInternship={() => handleStartRegistration()}
           onSignOut={handleSignOut}
@@ -279,10 +335,7 @@ function AppShell() {
       ) : view === 'verify' ? (
         <CertificateVerificationPage
           initialId={initialVerifyId}
-          onNavigateHome={() => {
-            setView('landing');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }}
+          onNavigateHome={() => navigateToPath('/')}
           onOpenPortal={handleOpenLogin}
         />
       ) : (view === 'portal' && studentSession) || (tourActive && currentStep?.view === 'portal') ? (
@@ -302,8 +355,7 @@ function AppShell() {
             if (tourActive) {
               handleTourSkip();
             } else {
-              setView('landing');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              navigateToPath('/');
             }
           }}
           onNotify={notify}
@@ -311,12 +363,25 @@ function AppShell() {
           onControlledTabChange={setPortalTabOverride}
           onStartTour={handleStartTour}
         />
+      ) : view === 'services' ? (
+        <ServicesPage {...publicPageProps} />
+      ) : view === 'internships' ? (
+        <InternshipsPage {...publicPageProps} />
+      ) : view === 'about' ? (
+        <AboutPage {...publicPageProps} />
+      ) : view === 'faq' ? (
+        <FaqPage {...publicPageProps} />
+      ) : view === 'contact' ? (
+        <ContactPage {...publicPageProps} />
+      ) : view === 'not-found' ? (
+        <NotFoundPage {...publicPageProps} />
       ) : (
         <LandingPage
           settings={settings}
           initialVerifyId={initialVerifyId}
           onOpenLogin={handleOpenLogin}
           onStartRegistration={handleStartRegistration}
+          onNavigatePath={navigateToPath}
           onNotify={notify}
         />
       )}
@@ -371,12 +436,11 @@ function AppShell() {
         open={tourCompletionOpen}
         onExploreWebsite={() => {
           setTourCompletionOpen(false);
-          setView('landing');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          navigateToPath('/');
         }}
         onGoToRegistration={() => {
           setTourCompletionOpen(false);
-          setView('landing');
+          navigateToPath('/');
           handleStartRegistration();
         }}
       />

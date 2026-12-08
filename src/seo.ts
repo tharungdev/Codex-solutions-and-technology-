@@ -1,0 +1,506 @@
+import {
+  CODEX_ENTERPRISE,
+  SERVICE_OFFERINGS,
+  TRACK_MODULES,
+} from './data/curriculum';
+
+export const SITE_ORIGIN = CODEX_ENTERPRISE.officialUrl;
+export const LOGO_URL = `${SITE_ORIGIN}/codex-logo.svg`;
+export const OG_IMAGE_URL = `${SITE_ORIGIN}/og-image.jpg`;
+export const LAST_MOD_DATE = '2026-12-08';
+
+export const VERIFIED_SOCIAL_LINKS: readonly string[] = [
+  CODEX_ENTERPRISE.linkedinUrl,
+];
+
+export type PublicPageKey =
+  | 'home'
+  | 'services'
+  | 'internships'
+  | 'about'
+  | 'verify'
+  | 'faq'
+  | 'contact'
+  | 'not-found';
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+  category: 'Company' | 'Internships' | 'Certificates' | 'Services';
+}
+
+export const PUBLIC_FAQ_ITEMS: FaqItem[] = [
+  {
+    category: 'Company',
+    question: 'What is Codex Solutions and Technologies?',
+    answer:
+      'Codex Solutions and Technologies (registered enterprise: Codex Skills & Technologies, MSME/Udyam registration UDYAM-TN-08-0155390), founded by Tharun G in Kanchipuram, Tamil Nadu, India, provides software development services and structured 30-day online virtual internship programs for students.',
+  },
+  {
+    category: 'Company',
+    question: 'What is the official website of Codex Solutions and Technologies?',
+    answer:
+      'The official website of Codex Solutions and Technologies (Codex Skills and Technologies) is https://codexskillsandtechnologies.in. All internship registrations, student portal logins, and certificate verifications are served through this official domain.',
+  },
+  {
+    category: 'Internships',
+    question: 'Is internship registration at Codex Solutions and Technologies free?',
+    answer:
+      'Yes. Internship registration, access to your official Offer Letter PDF, task curriculum modules, and project link submissions are 100% free with no upfront fee.',
+  },
+  {
+    category: 'Internships',
+    question: 'Which internship domains are available?',
+    answer:
+      'We offer structured 30-day (1-Month) online virtual internship tracks across Full Stack Web Development, Web Development, Python Programming, Java Development, UI/UX Design, AI & Machine Learning, Data Science, and Digital Marketing.',
+  },
+  {
+    category: 'Internships',
+    question: 'How long is the virtual internship and how many tasks are required?',
+    answer:
+      'Each virtual internship runs for 30 days (1 Month) and consists of 5 modules: 1 onboarding prerequisite (downloading your Offer Letter and sharing your onboarding link) followed by 4 weekly hands-on project modules.',
+  },
+  {
+    category: 'Certificates',
+    question: 'How does the optional completion certificate and processing fee work?',
+    answer:
+      'Once all 5 internship modules are submitted and approved in your Student Portal, you can optionally pay the ₹100 certificate processing fee securely via Razorpay to unlock and download your QR-verifiable A4 landscape Completion Certificate PDF.',
+  },
+  {
+    category: 'Certificates',
+    question: 'How can employers or colleges verify a Codex internship certificate?',
+    answer:
+      'Anyone can verify a Codex Solutions and Technologies certificate online at https://codexskillsandtechnologies.in/verify-certificate by entering the unique Certificate ID (for example, CODEX-INT-2026-00001) or scanning the QR code printed on the certificate.',
+  },
+  {
+    category: 'Services',
+    question: 'What software and web development services does Codex Solutions and Technologies provide?',
+    answer:
+      'We deliver Website Development, interactive React Web Applications, Mobile App Development, Custom Software Development, CRM Solutions, UI/UX Design, Cloud & Firebase Database Engineering, and Digital Marketing & Technical SEO.',
+  },
+  {
+    category: 'Internships',
+    question: 'How do students sign in to the Student Portal?',
+    answer:
+      'Students sign in passwordlessly through the Student Portal using their registered email address and mobile number. Sessions are protected using server-signed HMAC-SHA256 authentication tokens.',
+  },
+  {
+    category: 'Services',
+    question: 'How can businesses or students contact Codex Solutions and Technologies?',
+    answer:
+      'You can reach Codex Solutions and Technologies by email at info@codexsolutions.tech, by phone at +91 97900 32690, via the Contact page at https://codexskillsandtechnologies.in/contact, or through our official LinkedIn profile.',
+  },
+];
+
+export interface PageSeoMeta {
+  key: PublicPageKey;
+  path: string;
+  canonicalUrl: string;
+  title: string;
+  description: string;
+  robots: string;
+  ogType: 'website';
+  breadcrumbName: string;
+}
+
+export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
+  home: {
+    key: 'home',
+    path: '/',
+    canonicalUrl: `${SITE_ORIGIN}/`,
+    title: 'Codex Solutions and Technologies — Web Development & Virtual Internships',
+    description:
+      'Official website of Codex Solutions and Technologies (Codex Skills & Technologies). Explore web & app development services, 30-day free virtual internships, and QR certificate verification.',
+    robots: 'index, follow',
+    ogType: 'website',
+    breadcrumbName: 'Home',
+  },
+  services: {
+    key: 'services',
+    path: '/services',
+    canonicalUrl: `${SITE_ORIGIN}/services`,
+    title: 'Web, App & Software Development Services — Codex Solutions',
+    description:
+      'Explore Website Development, React Web Applications, Mobile App Development, Custom Software, CRM Solutions, UI/UX Design, Cloud Databases, and SEO services by Codex Solutions and Technologies.',
+    robots: 'index, follow',
+    ogType: 'website',
+    breadcrumbName: 'Services',
+  },
+  internships: {
+    key: 'internships',
+    path: '/internships',
+    canonicalUrl: `${SITE_ORIGIN}/internships`,
+    title: 'Virtual Internship Programs (30 Days) — Codex Solutions and Technologies',
+    description:
+      'Register free for 30-day online virtual internships in Full Stack, Web Development, Python, Java, UI/UX, AI/ML, Data Science, and Digital Marketing with QR-verified certificates.',
+    robots: 'index, follow',
+    ogType: 'website',
+    breadcrumbName: 'Internships',
+  },
+  about: {
+    key: 'about',
+    path: '/about',
+    canonicalUrl: `${SITE_ORIGIN}/about`,
+    title: 'About Codex Solutions and Technologies — Founder Tharun G',
+    description:
+      'Learn about Codex Solutions and Technologies (Codex Skills & Technologies), MSME/Udyam registered enterprise founded by Tharun G in Kanchipuram, Tamil Nadu, India.',
+    robots: 'index, follow',
+    ogType: 'website',
+    breadcrumbName: 'About',
+  },
+  verify: {
+    key: 'verify',
+    path: '/verify-certificate',
+    canonicalUrl: `${SITE_ORIGIN}/verify-certificate`,
+    title: 'Verify Internship Certificate — Codex Solutions and Technologies',
+    description:
+      'Verify the authenticity of Codex Solutions and Technologies internship completion certificates using a Certificate ID or QR code against our official Firestore registry.',
+    robots: 'index, follow',
+    ogType: 'website',
+    breadcrumbName: 'Verify Certificate',
+  },
+  faq: {
+    key: 'faq',
+    path: '/faq',
+    canonicalUrl: `${SITE_ORIGIN}/faq`,
+    title: 'Frequently Asked Questions — Codex Solutions and Technologies',
+    description:
+      'Get factual answers about Codex Solutions and Technologies internship registration, 30-day curriculum modules, optional ₹100 certificate fee, QR verification, and software services.',
+    robots: 'index, follow',
+    ogType: 'website',
+    breadcrumbName: 'FAQ',
+  },
+  contact: {
+    key: 'contact',
+    path: '/contact',
+    canonicalUrl: `${SITE_ORIGIN}/contact`,
+    title: 'Contact Codex Solutions and Technologies — Kanchipuram, India',
+    description:
+      'Contact Codex Solutions and Technologies for website development, custom software projects, or internship inquiries. Email info@codexsolutions.tech or call +91 97900 32690.',
+    robots: 'index, follow',
+    ogType: 'website',
+    breadcrumbName: 'Contact',
+  },
+  'not-found': {
+    key: 'not-found',
+    path: '/404',
+    canonicalUrl: `${SITE_ORIGIN}/`,
+    title: 'Page Not Found (404) — Codex Solutions and Technologies',
+    description:
+      'The requested page could not be found on Codex Solutions and Technologies. Explore our services, virtual internships, FAQ, or certificate verification.',
+    robots: 'noindex, follow',
+    ogType: 'website',
+    breadcrumbName: 'Not Found',
+  },
+};
+
+export function normalizePathname(pathname: string): string {
+  const clean = pathname.trim() || '/';
+  if (clean.length > 1 && clean.endsWith('/')) {
+    return clean.slice(0, -1);
+  }
+  return clean;
+}
+
+export function resolvePublicRoute(
+  pathname: string,
+  search = ''
+): { key: PublicPageKey; verifyId?: string } {
+  const clean = normalizePathname(pathname);
+  const params = new URLSearchParams(search);
+  const queryVerifyId = (params.get('verify') || params.get('id') || '').trim();
+
+  if (clean === '/' || clean === '/index.html') {
+    if (queryVerifyId) {
+      return { key: 'verify', verifyId: queryVerifyId };
+    }
+    return { key: 'home' };
+  }
+  if (clean === '/services') return { key: 'services' };
+  if (clean === '/internships' || clean === '/academy') return { key: 'internships' };
+  if (clean === '/about') return { key: 'about' };
+  if (clean === '/faq') return { key: 'faq' };
+  if (clean === '/contact') return { key: 'contact' };
+  if (clean === '/verify-certificate' || clean === '/verify' || clean === '/verify.html') {
+    return { key: 'verify', verifyId: queryVerifyId || undefined };
+  }
+  if (clean.startsWith('/verify-certificate/')) {
+    const suffix = decodeURIComponent(clean.slice('/verify-certificate/'.length)).trim();
+    return { key: 'verify', verifyId: suffix || queryVerifyId || undefined };
+  }
+
+  return { key: 'not-found' };
+}
+
+export function buildOrganizationSchema(): Record<string, unknown> {
+  return {
+    '@type': 'Organization',
+    '@id': `${SITE_ORIGIN}/#organization`,
+    name: 'Codex Solutions and Technologies',
+    alternateName: ['Codex Skills and Technologies', CODEX_ENTERPRISE.legalName],
+    legalName: CODEX_ENTERPRISE.legalName,
+    url: SITE_ORIGIN,
+    logo: {
+      '@type': 'ImageObject',
+      url: LOGO_URL,
+      width: 512,
+      height: 512,
+    },
+    image: OG_IMAGE_URL,
+    description:
+      'Codex Solutions and Technologies (Codex Skills & Technologies) is an MSME-registered technology services and virtual internship training enterprise founded by Tharun G in Kanchipuram, Tamil Nadu, India.',
+    founder: {
+      '@type': 'Person',
+      name: 'Tharun G',
+      jobTitle: CODEX_ENTERPRISE.signatoryTitle,
+    },
+    email: CODEX_ENTERPRISE.email,
+    telephone: CODEX_ENTERPRISE.phone,
+    identifier: {
+      '@type': 'PropertyValue',
+      propertyID: 'UDYAM',
+      value: CODEX_ENTERPRISE.udyamNumber,
+    },
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: 'No. 65, Gandhi Street',
+      addressLocality: 'Kanchipuram',
+      addressRegion: 'Tamil Nadu',
+      postalCode: '600096',
+      addressCountry: 'IN',
+    },
+    sameAs: [...VERIFIED_SOCIAL_LINKS],
+    contactPoint: [
+      {
+        '@type': 'ContactPoint',
+        telephone: CODEX_ENTERPRISE.phone,
+        email: CODEX_ENTERPRISE.email,
+        contactType: 'customer support',
+        availableLanguage: ['English', 'Tamil'],
+      },
+    ],
+  };
+}
+
+export function buildWebSiteSchema(): Record<string, unknown> {
+  return {
+    '@type': 'WebSite',
+    '@id': `${SITE_ORIGIN}/#website`,
+    url: SITE_ORIGIN,
+    name: 'Codex Solutions and Technologies',
+    alternateName: 'Codex Skills and Technologies',
+    inLanguage: 'en-IN',
+    publisher: { '@id': `${SITE_ORIGIN}/#organization` },
+  };
+}
+
+export function buildServiceSchemas(): Array<Record<string, unknown>> {
+  const extraServices = [
+    {
+      title: 'CRM Solutions',
+      description:
+        'Custom-tailored CRM platforms and integrations to streamline customer communication, optimize sales pipelines, and track metrics.',
+    },
+    {
+      title: 'Digital Marketing & Technical SEO',
+      description:
+        'Search visibility engineering, technical SEO optimization, structured data architecture, and content strategy.',
+    },
+  ];
+  const combined = [
+    ...SERVICE_OFFERINGS.map((s) => ({ title: s.title, description: s.description })),
+    ...extraServices,
+  ];
+  return combined.map((srv, idx) => ({
+    '@type': 'Service',
+    '@id': `${SITE_ORIGIN}/services#service-${idx + 1}`,
+    name: srv.title,
+    serviceType: srv.title,
+    description: srv.description,
+    provider: { '@id': `${SITE_ORIGIN}/#organization` },
+    url: `${SITE_ORIGIN}/services`,
+  }));
+}
+
+export function buildInternshipCourseSchemas(): Array<Record<string, unknown>> {
+  return Object.entries(TRACK_MODULES).map(([domain, modules], idx) => ({
+    '@type': 'Course',
+    '@id': `${SITE_ORIGIN}/internships#course-${idx + 1}`,
+    name: `${domain} — 30-Day Virtual Internship`,
+    description: `Structured 30-day (1-Month) online project-based virtual internship in ${domain} with ${modules.length} guided modules and practical deliverables.`,
+    provider: { '@id': `${SITE_ORIGIN}/#organization` },
+    url: `${SITE_ORIGIN}/internships`,
+    inLanguage: 'en',
+    isAccessibleForFree: true,
+    hasCourseInstance: {
+      '@type': 'CourseInstance',
+      courseMode: 'online',
+      courseWorkload: 'P30D',
+    },
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'INR',
+      category: 'Free Internship Registration',
+      availability: 'https://schema.org/InStock',
+      url: `${SITE_ORIGIN}/internships`,
+    },
+  }));
+}
+
+export function buildFaqPageSchema(): Record<string, unknown> {
+  return {
+    '@type': 'FAQPage',
+    '@id': `${SITE_ORIGIN}/faq#faqpage`,
+    mainEntity: PUBLIC_FAQ_ITEMS.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  };
+}
+
+export function buildStructuredDataGraph(pageKey: PublicPageKey): Record<string, unknown> {
+  const meta = PUBLIC_PAGE_META[pageKey];
+  const graph: Array<Record<string, unknown>> = [
+    buildOrganizationSchema(),
+    buildWebSiteSchema(),
+  ];
+
+  if (pageKey !== 'not-found') {
+    graph.push({
+      '@type': 'WebPage',
+      '@id': `${meta.canonicalUrl}#webpage`,
+      url: meta.canonicalUrl,
+      name: meta.title,
+      description: meta.description,
+      inLanguage: 'en-IN',
+      isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+      about: { '@id': `${SITE_ORIGIN}/#organization` },
+    });
+
+    const breadcrumbItems: Array<Record<string, unknown>> = [
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Home',
+        item: `${SITE_ORIGIN}/`,
+      },
+    ];
+    if (pageKey !== 'home') {
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: 2,
+        name: meta.breadcrumbName,
+        item: meta.canonicalUrl,
+      });
+    }
+    graph.push({
+      '@type': 'BreadcrumbList',
+      '@id': `${meta.canonicalUrl}#breadcrumb`,
+      itemListElement: breadcrumbItems,
+    });
+  }
+
+  if (pageKey === 'home') {
+    graph.push(...buildServiceSchemas());
+    graph.push(buildFaqPageSchema());
+  } else if (pageKey === 'services') {
+    graph.push(...buildServiceSchemas());
+  } else if (pageKey === 'internships') {
+    graph.push(...buildInternshipCourseSchemas());
+  } else if (pageKey === 'faq') {
+    graph.push(buildFaqPageSchema());
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  };
+}
+
+export function serializeJsonLdSafe(data: unknown): string {
+  return JSON.stringify(data)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+function upsertMeta(attr: 'name' | 'property', key: string, content: string): void {
+  let el = document.head.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function upsertCanonical(href: string): void {
+  let el = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+  if (!el) {
+    el = document.createElement('link');
+    el.setAttribute('rel', 'canonical');
+    document.head.appendChild(el);
+  }
+  el.setAttribute('href', href);
+}
+
+export function applyClientSeo(pageKey: PublicPageKey, isPrivatePortal = false): void {
+  if (typeof document === 'undefined') return;
+
+  if (isPrivatePortal) {
+    document.title = 'Student Portal — Codex Solutions and Technologies';
+    upsertMeta(
+      'name',
+      'description',
+      'Private student internship workspace for Codex Solutions and Technologies.'
+    );
+    upsertMeta('name', 'robots', 'noindex, nofollow');
+    upsertCanonical(`${SITE_ORIGIN}/`);
+    return;
+  }
+
+  const meta = PUBLIC_PAGE_META[pageKey];
+  document.title = meta.title;
+  upsertMeta('name', 'description', meta.description);
+  upsertMeta('name', 'robots', meta.robots);
+  upsertCanonical(meta.canonicalUrl);
+
+  upsertMeta('property', 'og:type', meta.ogType);
+  upsertMeta('property', 'og:site_name', 'Codex Solutions and Technologies');
+  upsertMeta('property', 'og:locale', 'en_IN');
+  upsertMeta('property', 'og:title', meta.title);
+  upsertMeta('property', 'og:description', meta.description);
+  upsertMeta('property', 'og:url', meta.canonicalUrl);
+  upsertMeta('property', 'og:image', OG_IMAGE_URL);
+  upsertMeta(
+    'property',
+    'og:image:alt',
+    'Codex Solutions and Technologies — Software Development and Virtual Internship Programs'
+  );
+
+  upsertMeta('name', 'twitter:card', 'summary_large_image');
+  upsertMeta('name', 'twitter:title', meta.title);
+  upsertMeta('name', 'twitter:description', meta.description);
+  upsertMeta('name', 'twitter:image', OG_IMAGE_URL);
+  upsertMeta(
+    'name',
+    'twitter:image:alt',
+    'Codex Solutions and Technologies — Software Development and Virtual Internship Programs'
+  );
+
+  let scriptEl = document.getElementById('codex-structured-data') as HTMLScriptElement | null;
+  if (!scriptEl) {
+    scriptEl = document.createElement('script');
+    scriptEl.id = 'codex-structured-data';
+    scriptEl.type = 'application/ld+json';
+    document.head.appendChild(scriptEl);
+  }
+  scriptEl.textContent = serializeJsonLdSafe(buildStructuredDataGraph(pageKey));
+}

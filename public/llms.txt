@@ -1,0 +1,30 @@
+# Codex Solutions and Technologies
+
+> Official website of Codex Solutions and Technologies (Registered Enterprise: Codex Skills & Technologies), founded by Tharun G in Kanchipuram, Tamil Nadu, India. Provides software engineering services (website development, web applications, mobile app development, custom software, CRM solutions, UI/UX design, cloud & database engineering, and digital marketing/SEO) alongside structured 30-day online virtual internship programs with QR-verifiable completion certificates.
+
+## Company Overview
+
+- **Brand Name**: Codex Solutions and Technologies
+- **Legal Enterprise Name**: Codex Skills & Technologies
+- **Founder & CEO**: Tharun G
+- **Official Website**: https://codexskillsandtechnologies.in
+- **MSME / Udyam Registration**: UDYAM-TN-08-0155390 (Micro Enterprise, Services)
+- **Location**: No. 65, Gandhi Street, Kanchipuram, Tamil Nadu - 600096, India
+- **Email**: info@codexsolutions.tech
+- **Phone**: +91 97900 32690
+- **LinkedIn**: https://www.linkedin.com/in/codex-skills-and-technologies-617b48454
+
+## Public Pages
+
+- [Home](https://codexskillsandtechnologies.in/): Overview of Codex Solutions and Technologies, software services, virtual internship tracks, certificate verification, FAQ, and consultation contact.
+- [Services](https://codexskillsandtechnologies.in/services): Website development, web applications, mobile app development, custom software, CRM solutions, UI/UX design, cloud & database engineering, and technical SEO services.
+- [Virtual Internships](https://codexskillsandtechnologies.in/internships): 30-day (1-Month) online project-based virtual internship tracks across Full Stack Web Development, Web Development, Python Programming, Java Development, UI/UX Design, AI & Machine Learning, Data Science, and Digital Marketing. Free registration and participation; optional INR 100 certificate processing fee upon completing all 5 approved modules.
+- [About Us](https://codexskillsandtechnologies.in/about): Organization background, leadership (Tharun G, Founder & CEO), MSME/Udyam enterprise details, and delivery principles.
+- [Verify Certificate](https://codexskillsandtechnologies.in/verify-certificate): Public credential registry to verify Codex Solutions and Technologies internship completion certificates by Certificate ID or QR code.
+- [Frequently Asked Questions](https://codexskillsandtechnologies.in/faq): Factual answers regarding internship eligibility, duration, curriculum modules, free registration, optional certificate processing fee, verification, and software development services.
+- [Contact](https://codexskillsandtechnologies.in/contact): Direct business email, phone number, Kanchipuram address, verified LinkedIn profile, and project consultation inquiry form.
+
+## Machine-Readable Discovery
+
+- [XML Sitemap](https://codexskillsandtechnologies.in/sitemap.xml)
+- [Robots Policy](https://codexskillsandtechnologies.in/robots.txt)
