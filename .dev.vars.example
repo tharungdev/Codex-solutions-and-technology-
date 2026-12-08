@@ -1,0 +1,19 @@
+# Local development secrets for Cloudflare Wrangler (`npx wrangler dev`)
+# Copy this file to `.dev.vars` (which is gitignored) and fill in real values locally.
+# Never commit `.dev.vars` or put real secret values into this example file.
+
+# Razorpay Credentials (Test Mode during Stage 5 testing, Live Mode in Stage 6/7)
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+
+# Student Session Signing Secret (generate a strong 32+ byte random string)
+CODEX_SESSION_SECRET=
+
+# Existing Firebase Project Configuration (`codex-solutions-live`)
+FIREBASE_PROJECT_ID=codex-solutions-live
+FIREBASE_CLIENT_EMAIL=
+FIREBASE_PRIVATE_KEY=
+FIREBASE_SERVICE_ACCOUNT_JSON=
+
+# Optional comma-separated extra allowed CORS origins (same-origin requests work automatically)
+ALLOWED_ORIGINS=

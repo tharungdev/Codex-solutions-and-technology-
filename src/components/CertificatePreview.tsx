@@ -43,14 +43,17 @@ function toTitleCaseName(raw: string): string {
 
 function getDynamicNameFontSizePx(name: string): number {
   const len = name.length;
-  if (len <= 14) return 54;
-  if (len <= 20) return 46;
-  if (len <= 26) return 40;
-  if (len <= 32) return 34;
-  if (len <= 40) return 29;
-  if (len <= 48) return 25;
-  return 22;
+  if (len <= 14) return 46;
+  if (len <= 20) return 40;
+  if (len <= 26) return 35;
+  if (len <= 33) return 31;
+  if (len <= 42) return 27;
+  if (len <= 52) return 23;
+  return 20;
 }
+
+const NAME_BOX_MAX_TEXT_WIDTH = 636;
+const NAME_BOX_MAX_HEIGHT = 76;
 
 export function CertificatePreview({
   studentName,
@@ -76,33 +79,98 @@ export function CertificatePreview({
   const domainDescription = getCertificateDomainWording(internshipDomain);
   const displayName = toTitleCaseName(studentName);
   const baseFontSize = getDynamicNameFontSizePx(displayName);
-  const [measuredFontSize, setMeasuredFontSize] = useState(baseFontSize);
+  const [nameFit, setNameFit] = useState<{ fontSize: number; wrap: boolean }>({
+    fontSize: baseFontSize,
+    wrap: false,
+  });
 
   useEffect(() => {
-    setMeasuredFontSize(baseFontSize);
+    setNameFit({ fontSize: baseFontSize, wrap: false });
   }, [baseFontSize, displayName]);
 
-  // Dynamically refine font size if rendered cursive glyphs exceed dedicated horizontal bounds (680px)
+  // Measure rendered cursive glyphs in a single pass and scale/wrap cleanly inside the 660x82 dedicated name zone
   useEffect(() => {
-    const el = nameRef.current;
-    if (!el) return;
-    const maxAllowedWidth = 680;
-    const adjust = () => {
-      if (!nameRef.current) return;
-      const scrollW = nameRef.current.scrollWidth;
-      if (scrollW > maxAllowedWidth && measuredFontSize > 20) {
-        const ratio = maxAllowedWidth / scrollW;
-        const nextSize = Math.max(20, Math.floor(measuredFontSize * ratio) - 1);
-        if (nextSize < measuredFontSize) {
-          setMeasuredFontSize(nextSize);
+    let cancelled = false;
+
+    const fitNameInBox = () => {
+      const el = nameRef.current;
+      if (!el || cancelled) return;
+
+      const prevFontSize = el.style.fontSize;
+      const prevWhiteSpace = el.style.whiteSpace;
+      const prevLineHeight = el.style.lineHeight;
+      const prevMaxWidth = el.style.maxWidth;
+
+      let chosenSize = baseFontSize;
+      let chosenWrap = false;
+
+      el.style.whiteSpace = 'nowrap';
+      el.style.maxWidth = 'none';
+      el.style.lineHeight = '1.24';
+      el.style.fontSize = `${chosenSize}px`;
+
+      while (chosenSize > 20 && el.scrollWidth > NAME_BOX_MAX_TEXT_WIDTH) {
+        chosenSize = Math.max(20, chosenSize - 1);
+        el.style.fontSize = `${chosenSize}px`;
+      }
+
+      if (el.scrollWidth > NAME_BOX_MAX_TEXT_WIDTH) {
+        if (displayName.includes(' ')) {
+          chosenWrap = true;
+          el.style.whiteSpace = 'normal';
+          el.style.maxWidth = `${NAME_BOX_MAX_TEXT_WIDTH}px`;
+          el.style.lineHeight = '1.16';
+          chosenSize = Math.min(24, chosenSize + 1);
+          el.style.fontSize = `${chosenSize}px`;
+
+          while (
+            chosenSize > 15 &&
+            (el.scrollHeight > NAME_BOX_MAX_HEIGHT ||
+              el.scrollWidth > NAME_BOX_MAX_TEXT_WIDTH)
+          ) {
+            chosenSize -= 1;
+            el.style.fontSize = `${chosenSize}px`;
+          }
+        } else {
+          while (chosenSize > 14 && el.scrollWidth > NAME_BOX_MAX_TEXT_WIDTH) {
+            chosenSize -= 1;
+            el.style.fontSize = `${chosenSize}px`;
+          }
         }
       }
+
+      el.style.fontSize = prevFontSize;
+      el.style.whiteSpace = prevWhiteSpace;
+      el.style.lineHeight = prevLineHeight;
+      el.style.maxWidth = prevMaxWidth;
+
+      if (!cancelled) {
+        setNameFit((prev) =>
+          prev.fontSize === chosenSize && prev.wrap === chosenWrap
+            ? prev
+            : { fontSize: chosenSize, wrap: chosenWrap }
+        );
+      }
     };
-    adjust();
-    if (typeof document !== 'undefined' && document.fonts?.ready) {
-      document.fonts.ready.then(adjust).catch(() => {});
+
+    fitNameInBox();
+
+    if (typeof document !== 'undefined' && document.fonts) {
+      if (typeof document.fonts.load === 'function') {
+        document.fonts
+          .load('48px "Great Vibes"')
+          .then(fitNameInBox)
+          .catch(() => {});
+      }
+      if (document.fonts.ready) {
+        document.fonts.ready.then(fitNameInBox).catch(() => {});
+      }
     }
-  }, [displayName, measuredFontSize]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [baseFontSize, displayName]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -200,23 +268,23 @@ export function CertificatePreview({
         </div>
 
         {/* Dedicated Non-Overlapping Zones for Title, Subtitle, Student Name, and Description */}
-        {/* Zone 1: Certificate Title & Subtitle (Y: 146px to 216px) */}
+        {/* Zone 1: Certificate Title & Subtitle (Y: 134px to 198px) */}
         <div
           className="absolute flex flex-col items-center text-center"
           style={{
             left: '132px',
-            top: '146px',
+            top: '134px',
             width: '720px',
           }}
         >
           <div
             className="font-serif font-bold tracking-[0.14em] text-[#0B2351] leading-none"
-            style={{ fontSize: '42px' }}
+            style={{ fontSize: '38px' }}
           >
             CERTIFICATE
           </div>
 
-          <div className="flex items-center justify-center gap-3.5 mt-2.5">
+          <div className="flex items-center justify-center gap-3.5 mt-2">
             <span className="h-[1.5px] w-14 bg-gradient-to-r from-transparent to-[#D4A024]" />
             <span
               className="font-sans font-extrabold tracking-[0.32em] text-[#0B2351] uppercase"
@@ -228,54 +296,57 @@ export function CertificatePreview({
           </div>
         </div>
 
-        {/* Zone 2: Presentation Line (Y: 228px to 250px) */}
+        {/* Zone 2: Presentation Line (Y: 218px to 242px — Clear 20px gap below title) */}
         <div
           className="absolute flex items-center justify-center text-center text-[#475569] italic font-serif"
           style={{
             left: '132px',
-            top: '228px',
+            top: '218px',
             width: '720px',
-            height: '22px',
+            height: '24px',
             fontSize: '15.5px',
           }}
         >
           This certificate is proudly presented to
         </div>
 
-        {/* Zone 3: Dedicated Student Name Box (Y: 256px to 322px — Strictly Isolated from Title & Subtitle) */}
+        {/* Zone 3: Dedicated Student Name Box (Y: 266px to 348px — Strictly Isolated Lower Zone) */}
         <div
           className="absolute flex items-center justify-center text-center overflow-visible"
           style={{
-            left: '132px',
-            top: '256px',
-            width: '720px',
-            height: '66px',
+            left: '162px',
+            top: '266px',
+            width: '660px',
+            height: '82px',
           }}
         >
           <div
             ref={nameRef}
-            className="px-4 leading-none whitespace-nowrap text-center"
+            className={`px-4 py-2 text-center ${
+              nameFit.wrap ? 'whitespace-normal' : 'whitespace-nowrap'
+            }`}
             style={{
               fontFamily: "'Great Vibes', 'Playfair Display', Georgia, serif",
-              fontSize: `${measuredFontSize}px`,
+              fontSize: `${nameFit.fontSize}px`,
+              lineHeight: nameFit.wrap ? 1.16 : 1.24,
               background:
                 'linear-gradient(180deg, #9A6B13 0%, #D9A528 45%, #8F5F0D 100%)',
               WebkitBackgroundClip: 'text',
               WebkitTextFillColor: 'transparent',
               color: '#B5831A',
-              maxWidth: '696px',
+              maxWidth: nameFit.wrap ? `${NAME_BOX_MAX_TEXT_WIDTH}px` : 'none',
             }}
           >
             {displayName}
           </div>
         </div>
 
-        {/* Zone 4: Subtle Gold Flourish Underline (Y: 326px to 334px) */}
+        {/* Zone 4: Subtle Gold Flourish Underline (Y: 354px to 362px) */}
         <div
           className="absolute flex items-center justify-center gap-2"
           style={{
             left: '132px',
-            top: '326px',
+            top: '354px',
             width: '720px',
             height: '8px',
           }}
@@ -285,18 +356,18 @@ export function CertificatePreview({
           <span className="h-[1.5px] w-44 bg-gradient-to-l from-transparent via-[#D4A024] to-[#D4A024]" />
         </div>
 
-        {/* Zone 5: Internship Completion Description & Duration Pill (Y: 346px to 468px) */}
+        {/* Zone 5: Internship Completion Description & Duration Pill (Y: 376px to 484px) */}
         <div
           className="absolute flex flex-col items-center text-center"
           style={{
             left: '132px',
-            top: '346px',
+            top: '376px',
             width: '720px',
           }}
         >
           <p
             className="text-[#1E293B] font-sans leading-[1.52] max-w-[655px]"
-            style={{ fontSize: '13.8px' }}
+            style={{ fontSize: '13.5px' }}
           >
             {domainDescription}
           </p>
@@ -325,7 +396,7 @@ export function CertificatePreview({
           className="absolute flex items-center gap-3 bg-white/92 rounded-lg border border-[#D4A024]/50 px-2.5 py-2 shadow-xs"
           style={{
             left: '254px',
-            top: '506px',
+            top: '512px',
             width: '282px',
           }}
         >

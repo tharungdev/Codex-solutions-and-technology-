@@ -234,10 +234,67 @@ function generateStudentCode(): string {
   return `COD-${code}`;
 }
 
-function makeStudentSessionToken(studentId: string, email: string): string {
-  const json = JSON.stringify({ studentId, email });
-  const encoded = btoa(unescape(encodeURIComponent(json)));
-  return `codex_fs.${encoded}`;
+async function exchangeForServerSessionToken(
+  email: string,
+  mobile: string,
+  retries = 2
+): Promise<string> {
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch('/api/student/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, mobile }),
+      });
+
+      const text = await res.text();
+      let data: Record<string, unknown> = {};
+      try {
+        data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+      } catch {
+        data = {};
+      }
+
+      if (
+        res.ok &&
+        typeof data.token === 'string' &&
+        data.token.includes('.') &&
+        !data.token.startsWith('codex_fs.')
+      ) {
+        return data.token;
+      }
+
+      if (res.status === 403) {
+        throw new Error(
+          typeof data.error === 'string'
+            ? data.error
+            : 'This student account is currently inactive.'
+        );
+      }
+
+      if (res.status === 401 && attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        continue;
+      }
+
+      if (typeof data.error === 'string' && data.error) {
+        throw new Error(data.error);
+      }
+    } catch (err) {
+      if (attempt >= retries) {
+        if (err instanceof Error && err.message && !err.message.includes('fetch')) {
+          throw err;
+        }
+        throw new Error(
+          'Unable to obtain a signed student session from the authentication server. Please try again.'
+        );
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  }
+  throw new Error(
+    'Unable to obtain a signed student session from the authentication server.'
+  );
 }
 
 export function parseStudentIdFromToken(token: string): string {
@@ -731,9 +788,10 @@ export async function apiRegisterStudent(
     );
   }
 
+  const signedToken = await exchangeForServerSessionToken(email, phone.mobile);
   const session = await loadStudentSessionById(studentId);
   return {
-    token: makeStudentSessionToken(studentId, email),
+    token: signedToken,
     ...session,
   };
 }
@@ -842,9 +900,13 @@ export async function apiLoginStudent(
     );
   }
 
+  const signedToken = await exchangeForServerSessionToken(
+    normalizedEmail,
+    cleanMobile
+  );
   const session = await loadStudentSessionById(idxData.studentId);
   return {
-    token: makeStudentSessionToken(idxData.studentId, normalizedEmail),
+    token: signedToken,
     ...session,
   };
 }
