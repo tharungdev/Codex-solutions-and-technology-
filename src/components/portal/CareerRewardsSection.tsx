@@ -121,7 +121,7 @@ export function CareerRewardsSection({
               Career Rewards
             </h2>
             <p className="text-sm text-[#475569] mt-1 max-w-2xl">
-              Explore official rewards configured by Codex Solutions administrators. Eligibility and redemption statuses sync directly with your Firestore internship progress.
+              View career rewards currently available for your internship track. Eligibility and redemption statuses reflect your real internship progress.
             </p>
           </div>
           <div className="text-right text-xs text-[#64748B]">
@@ -145,10 +145,10 @@ export function CareerRewardsSection({
           <div className="rounded-2xl border border-dashed border-[#CBD5E1] bg-[#FAF9FC] p-8 text-center">
             <Gift className="w-9 h-9 text-[#9A144A]/70 mx-auto mb-3" />
             <h3 className="font-display text-base font-bold text-[#0D1326]">
-              No Career Rewards Configured Yet
+              No Career Rewards Currently Available
             </h3>
             <p className="text-sm text-[#475569] mt-1.5 max-w-md mx-auto">
-              Administrators have not published active career rewards at this time. Any rewards added by Codex Solutions will automatically appear here along with your live eligibility status.
+              There are no active career rewards configured at the moment. Genuine rewards available for your internship program will appear here with your live eligibility status.
             </p>
           </div>
         ) : (
@@ -235,7 +235,7 @@ export function CareerRewardsSection({
                       </div>
                       {redemption.adminRemarks && (
                         <p className="text-[#475569]">
-                          <strong className="text-[#0D1326]">Admin Note: </strong>
+                          <strong className="text-[#0D1326]">Status Note: </strong>
                           {redemption.adminRemarks}
                         </p>
                       )}
@@ -252,7 +252,7 @@ export function CareerRewardsSection({
                             [reward.rewardId]: e.target.value,
                           }))
                         }
-                        placeholder="Optional note for administrator..."
+                        placeholder="Optional note with your request..."
                         className="w-full rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs focus:outline-none focus:border-[#9A144A]"
                       />
                       <button

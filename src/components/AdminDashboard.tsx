@@ -5,14 +5,11 @@ import {
   AlertCircle,
   ArrowLeft,
   Award,
-  Briefcase,
   CheckCircle2,
   CreditCard,
   Download,
   ExternalLink,
   Eye,
-  FileBadge2,
-  Gift,
   HelpCircle,
   KeyRound,
   LayoutDashboard,
@@ -27,12 +24,10 @@ import {
   RotateCcw,
   Search,
   Settings,
-  Share2,
   ShieldAlert,
   ShieldCheck,
   Trash2,
   Users,
-  Video,
   X,
 } from 'lucide-react';
 import {
@@ -75,14 +70,6 @@ import type {
   WebsiteSettings,
 } from '../types';
 import { CertificatePreview } from './CertificatePreview';
-import {
-  AdminLorPanel,
-  AdminPlacementPanel,
-  AdminReferralsPanel,
-  AdminRewardsPanel,
-  AdminSupportPanel,
-  AdminWorkshopsPanel,
-} from './AdminFeaturePanels';
 import { downloadFromCertificateRecord } from '../utils/pdfGenerator';
 
 type AdminTab =
@@ -91,12 +78,6 @@ type AdminTab =
   | 'tasks'
   | 'certificates'
   | 'payments'
-  | 'lor'
-  | 'workshops'
-  | 'rewards'
-  | 'placement'
-  | 'referrals'
-  | 'support'
   | 'settings'
   | 'logs';
 
@@ -689,17 +670,6 @@ export function AdminDashboard() {
       label: 'Payment Management',
       icon: CreditCard,
       badge: payments.length,
-    },
-    { id: 'lor', label: 'LOR Requests', icon: FileBadge2 },
-    { id: 'workshops', label: 'Workshops & Live Class', icon: Video },
-    { id: 'rewards', label: 'Career Rewards', icon: Gift },
-    { id: 'placement', label: 'Placement Hub', icon: Briefcase },
-    { id: 'referrals', label: 'Refer & Earn', icon: Share2 },
-    {
-      id: 'support',
-      label: 'Support Tickets',
-      icon: HelpCircle,
-      badge: tickets.filter((t) => t.status === 'open').length || undefined,
     },
     { id: 'settings', label: 'Settings & Branding', icon: Settings },
     { id: 'logs', label: 'Activity Log', icon: Activity, badge: logs.length },
@@ -2232,41 +2202,6 @@ export function AdminDashboard() {
                 </div>
               )}
             </div>
-          )}
-          {/* TAB: LOR APPROVALS */}
-          {tab === 'lor' && (
-            <AdminLorPanel settings={settingsForm} notify={notify} />
-          )}
-
-          {/* TAB: WORKSHOPS & LIVE CLASSES */}
-          {tab === 'workshops' && (
-            <AdminWorkshopsPanel
-              domains={settingsForm.domains}
-              notify={notify}
-            />
-          )}
-
-          {/* TAB: CAREER REWARDS & REDEMPTIONS */}
-          {tab === 'rewards' && <AdminRewardsPanel notify={notify} />}
-
-          {/* TAB: PLACEMENT OPPORTUNITIES */}
-          {tab === 'placement' && (
-            <AdminPlacementPanel
-              domains={settingsForm.domains}
-              notify={notify}
-            />
-          )}
-
-          {/* TAB: REFER & EARN */}
-          {tab === 'referrals' && <AdminReferralsPanel notify={notify} />}
-
-          {/* TAB: SUPPORT TICKETS */}
-          {tab === 'support' && (
-            <AdminSupportPanel
-              tickets={tickets}
-              onRefresh={loadAdminData}
-              notify={notify}
-            />
           )}
         </main>
       </div>

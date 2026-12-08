@@ -8,15 +8,11 @@ import {
   Share2,
   Users,
 } from 'lucide-react';
-import {
-  DEFAULT_REFERRAL_SETTINGS,
-  fetchStudentReferralData,
-} from '../../portalApi';
+import { fetchStudentReferralData } from '../../portalApi';
 import type {
   InternshipStudent,
   ReferralCodeIndex,
   ReferralRecord,
-  ReferralSettings,
 } from '../../types';
 
 interface ReferEarnSectionProps {
@@ -33,9 +29,6 @@ export function ReferEarnSection({
   const [loading, setLoading] = useState(true);
   const [codeIndex, setCodeIndex] = useState<ReferralCodeIndex | null>(null);
   const [referrals, setReferrals] = useState<ReferralRecord[]>([]);
-  const [settings, setSettings] = useState<ReferralSettings>(
-    DEFAULT_REFERRAL_SETTINGS
-  );
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -53,7 +46,6 @@ export function ReferEarnSection({
         if (!active) return;
         setCodeIndex(res.codeIndex);
         setReferrals(res.referrals);
-        setSettings(res.settings);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -82,7 +74,10 @@ export function ReferEarnSection({
 
   const handleNativeShare = async () => {
     const shareText = `Join the free 30-day virtual internship program at Codex Solutions and Technologies using my referral code ${referralCode}: ${referralLink}`;
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.share === 'function'
+    ) {
       try {
         await navigator.share({
           title: 'Codex Solutions Internship Referral',
@@ -113,27 +108,15 @@ export function ReferEarnSection({
               Student Community
             </span>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D1326] mt-1">
-              {settings.programTitle || 'Refer and Earn'}
+              Refer and Earn
             </h2>
             <p className="text-sm text-[#475569] mt-1 max-w-2xl">
-              Share your unique Codex Solutions referral link with classmates and peers. Registrations using your link are tracked directly in Firebase Firestore.
+              Share your automatically generated Codex Solutions referral code and registration link with classmates and peers. Every signup using your link is tracked directly in your account.
             </p>
           </div>
-          <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-semibold ${
-              settings.isEnabled
-                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : 'bg-slate-100 text-slate-700 border-slate-200'
-            }`}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                settings.isEnabled ? 'bg-emerald-500' : 'bg-slate-400'
-              }`}
-            />
-            {settings.isEnabled
-              ? 'Program Active'
-              : 'Tracking Active • Rewards Not Configured'}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200 text-xs font-semibold">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            Referral Tracking Active
           </span>
         </div>
 
@@ -208,7 +191,7 @@ export function ReferEarnSection({
           </div>
           <div className="rounded-xl border border-[#ECE8F0] p-4">
             <div className="text-xs text-[#64748B] font-medium">
-              Admin-Verified Referrals
+              Verified Referrals
             </div>
             <div className="text-2xl font-extrabold text-emerald-700 mt-1 tabular-nums">
               {verifiedReferrals}
@@ -216,37 +199,39 @@ export function ReferEarnSection({
           </div>
           <div className="rounded-xl border border-[#ECE8F0] p-4">
             <div className="text-xs text-[#64748B] font-medium">
-              Reward Issuance Mode
+              Reward Policy
             </div>
             <div className="text-sm font-bold text-[#0D1326] mt-1.5">
-              Admin-Verified Rules Only
+              Verified Eligibility Only
             </div>
           </div>
         </div>
       </div>
 
-      {/* Admin-Configured Eligibility & Terms */}
+      {/* Transparent Referral Program Policy */}
       <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 space-y-4">
         <div className="flex items-center gap-2 text-sm font-bold text-[#0D1326]">
           <Info className="w-4 h-4 text-[#9A144A]" />
-          Program Eligibility &amp; Terms (Admin-Managed)
+          How Referral Tracking Works
         </div>
         <div className="grid md:grid-cols-3 gap-4 text-xs sm:text-sm">
           <div className="rounded-xl bg-[#FAF9FC] border border-[#ECE8F0] p-4 space-y-1">
-            <div className="font-bold text-[#0D1326]">Configured Benefits</div>
+            <div className="font-bold text-[#0D1326]">Automatic Attribution</div>
             <p className="text-[#475569] leading-relaxed">
-              {settings.rewardDescription}
+              When a new student registers through your shareable link or enters your unique referral code, the referral is recorded automatically in Firestore.
             </p>
           </div>
           <div className="rounded-xl bg-[#FAF9FC] border border-[#ECE8F0] p-4 space-y-1">
-            <div className="font-bold text-[#0D1326]">Eligibility Rules</div>
+            <div className="font-bold text-[#0D1326]">Fair Use &amp; Integrity</div>
             <p className="text-[#475569] leading-relaxed">
-              {settings.eligibilityRules}
+              Self-referrals and duplicate accounts are excluded. Each referral reflects genuine student registrations under the Codex Solutions internship portal.
             </p>
           </div>
           <div className="rounded-xl bg-[#FAF9FC] border border-[#ECE8F0] p-4 space-y-1">
-            <div className="font-bold text-[#0D1326]">Verification Terms</div>
-            <p className="text-[#475569] leading-relaxed">{settings.terms}</p>
+            <div className="font-bold text-[#0D1326]">Reward Notice</div>
+            <p className="text-[#475569] leading-relaxed">
+              No monetary or automatic referral payouts are currently issued. Referral benefits apply only when officially announced and verified.
+            </p>
           </div>
         </div>
       </div>
@@ -275,7 +260,7 @@ export function ReferEarnSection({
                   <th className="py-2.5 pr-4 font-semibold">Referred Student</th>
                   <th className="py-2.5 pr-4 font-semibold">Internship Domain</th>
                   <th className="py-2.5 pr-4 font-semibold">Status</th>
-                  <th className="py-2.5 font-semibold">Admin Note</th>
+                  <th className="py-2.5 font-semibold">Notes</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#ECE8F0]">
@@ -306,7 +291,7 @@ export function ReferEarnSection({
                       </span>
                     </td>
                     <td className="py-3 text-[#64748B]">
-                      {ref.adminNote || 'Pending admin review'}
+                      {ref.adminNote || 'Tracked registration'}
                     </td>
                   </tr>
                 ))}

@@ -172,7 +172,7 @@ export function PlacementSection({ student }: PlacementSectionProps) {
         </div>
       </div>
 
-      {/* Admin-Managed Opportunities */}
+      {/* Configured Opportunities */}
       <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 sm:p-7 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -210,7 +210,7 @@ export function PlacementSection({ student }: PlacementSectionProps) {
                 : 'No Opportunities Match Your Filter'}
             </h3>
             <p className="text-sm text-[#475569] mt-1.5 max-w-md mx-auto">
-              Verified roles and apprenticeship openings published by administrators appear here directly from Firestore. Use the resume and interview checklists above to stay ready.
+              Available roles and apprenticeship openings configured for Codex Solutions interns appear here. Use the resume checklist and interview preparation guide above to stay ready.
             </p>
           </div>
         ) : (

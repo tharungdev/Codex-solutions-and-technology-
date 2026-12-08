@@ -1,6 +1,5 @@
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -14,47 +13,23 @@ import {
 import {
   db,
   formatStudentFirestoreError,
-  handleFirestoreError,
-  isSafeLink,
   loadStudentSessionById,
-  OperationType,
   parseStudentIdFromToken,
-  randomHex,
-  recordAdminLog,
-  requireAdminSession,
 } from './firebase';
 import type {
   CareerReward,
   InternshipStudent,
-  LorStatus,
   PlacementOpportunity,
-  PlacementOpportunityType,
   RecommendationLetter,
   ReferralCodeIndex,
   ReferralRecord,
-  ReferralSettings,
-  ReferralStatus,
-  RewardEligibilityRule,
   RewardRedemption,
-  RewardRedemptionStatus,
   StudentSessionData,
   SupportMessage,
   SupportTicket,
   WorkshopRegistration,
   WorkshopSession,
-  WorkshopStatus,
 } from './types';
-
-export const DEFAULT_REFERRAL_SETTINGS: ReferralSettings = {
-  isEnabled: false,
-  programTitle: 'Codex Solutions Student Referral Program',
-  eligibilityRules:
-    'Referral benefits are reviewed by administrators only after the program is enabled and eligibility rules are published.',
-  rewardDescription:
-    'No referral rewards have been configured by the administrator yet. Referrals are tracked accurately in Firestore once shared.',
-  terms:
-    'Self-referrals are not permitted. Rewards are never automatically issued without administrator verification and published eligibility rules.',
-};
 
 // ---------------------------------------------------------------------------
 // Student Support Ticket Follow-Up Replies
@@ -82,7 +57,9 @@ export async function apiReplyStudentTicket(
       throw new Error('You can only reply to your own support tickets.');
     }
     if (ticket.status !== 'open') {
-      throw new Error('This ticket is resolved. Please create a new support ticket for further assistance.');
+      throw new Error(
+        'This ticket is resolved. Please create a new support ticket for further assistance.'
+      );
     }
 
     const baseMessages: SupportMessage[] =
@@ -123,7 +100,7 @@ export async function apiReplyStudentTicket(
 }
 
 // ---------------------------------------------------------------------------
-// Workshops & Live Classes (Student + Admin)
+// Workshops & Live Classes (Student Read & Registration)
 // ---------------------------------------------------------------------------
 
 export async function fetchPublishedWorkshops(): Promise<WorkshopSession[]> {
@@ -136,7 +113,9 @@ export async function fetchPublishedWorkshops(): Promise<WorkshopSession[]> {
     const snap = await getDocs(q);
     return snap.docs
       .map((d) => d.data() as WorkshopSession)
-      .sort((a, b) => (a.scheduledDate || '').localeCompare(b.scheduledDate || ''));
+      .sort((a, b) =>
+        (a.scheduledDate || '').localeCompare(b.scheduledDate || '')
+      );
   } catch (error) {
     console.warn('Could not load workshops:', error);
     return [];
@@ -158,7 +137,7 @@ export async function fetchStudentWorkshopRegistrations(
           map[workshopId] = snap.data() as WorkshopRegistration;
         }
       } catch {
-        // Ignore single missing record
+        // Ignore missing registration record
       }
     })
   );
@@ -214,123 +193,8 @@ export async function apiToggleWorkshopRegistration(
   }
 }
 
-export async function adminFetchAllWorkshops(): Promise<WorkshopSession[]> {
-  await requireAdminSession();
-  const path = 'workshops';
-  try {
-    const snap = await getDocs(query(collection(db, 'workshops'), limit(150)));
-    return snap.docs
-      .map((d) => d.data() as WorkshopSession)
-      .sort((a, b) => (b.scheduledDate || '').localeCompare(a.scheduledDate || ''));
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
-  }
-}
-
-export async function adminFetchAllWorkshopRegistrations(): Promise<WorkshopRegistration[]> {
-  await requireAdminSession();
-  const path = 'workshopRegistrations';
-  try {
-    const snap = await getDocs(
-      query(collection(db, 'workshopRegistrations'), limit(500))
-    );
-    return snap.docs.map((d) => d.data() as WorkshopRegistration);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, path);
-  }
-}
-
-export async function adminSaveWorkshop(payload: {
-  workshopId?: string;
-  title: string;
-  description: string;
-  domain: string;
-  instructor: string;
-  scheduledDate: string;
-  scheduledTime: string;
-  durationMinutes: number;
-  meetingUrl: string;
-  recordingUrl: string;
-  status: WorkshopStatus;
-  isPublished: boolean;
-}): Promise<WorkshopSession> {
-  const adminEmail = await requireAdminSession();
-  const title = payload.title.trim().slice(0, 160);
-  if (title.length < 3) {
-    throw new Error('Workshop title must be at least 3 characters.');
-  }
-  const meetingUrl = payload.meetingUrl.trim().slice(0, 500);
-  const recordingUrl = payload.recordingUrl.trim().slice(0, 500);
-  if (meetingUrl && !isSafeLink(meetingUrl)) {
-    throw new Error('Meeting link must be a valid URL.');
-  }
-  if (recordingUrl && !isSafeLink(recordingUrl)) {
-    throw new Error('Recording link must be a valid URL.');
-  }
-
-  const isEdit = Boolean(payload.workshopId);
-  const workshopId = payload.workshopId || `wrk_${randomHex(8)}`;
-  const ref = doc(db, 'workshops', workshopId);
-  const baseData = {
-    workshopId,
-    title,
-    description: payload.description.trim().slice(0, 1200),
-    domain: (payload.domain || 'All Domains').trim().slice(0, 100),
-    instructor: (payload.instructor || 'Codex Mentor Team').trim().slice(0, 120),
-    scheduledDate: payload.scheduledDate.trim().slice(0, 32),
-    scheduledTime: payload.scheduledTime.trim().slice(0, 32),
-    durationMinutes: Math.max(5, Math.min(600, Math.round(Number(payload.durationMinutes) || 60))),
-    meetingUrl,
-    recordingUrl,
-    status: payload.status,
-    isPublished: Boolean(payload.isPublished),
-    updatedAt: serverTimestamp(),
-  };
-
-  try {
-    if (isEdit) {
-      const snap = await getDoc(ref);
-      await setDoc(ref, {
-        ...baseData,
-        createdAt: snap.exists() ? snap.data()?.createdAt || serverTimestamp() : serverTimestamp(),
-      });
-    } else {
-      await setDoc(ref, {
-        ...baseData,
-        createdAt: serverTimestamp(),
-      });
-    }
-    await recordAdminLog(
-      adminEmail,
-      isEdit ? 'UPDATE_WORKSHOP' : 'CREATE_WORKSHOP',
-      'workshop',
-      workshopId,
-      `${title} (${payload.status})`
-    );
-    return { ...baseData, createdAt: null, updatedAt: null };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `workshops/${workshopId}`);
-  }
-}
-
-export async function adminDeleteWorkshop(workshopId: string): Promise<void> {
-  const adminEmail = await requireAdminSession();
-  try {
-    await deleteDoc(doc(db, 'workshops', workshopId));
-    await recordAdminLog(
-      adminEmail,
-      'DELETE_WORKSHOP',
-      'workshop',
-      workshopId,
-      `Deleted workshop ${workshopId}`
-    );
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, `workshops/${workshopId}`);
-  }
-}
-
 // ---------------------------------------------------------------------------
-// Career Rewards & Redemptions (Student + Admin)
+// Career Rewards & Redemptions (Student Read & Redemption Tracking)
 // ---------------------------------------------------------------------------
 
 export async function fetchActiveCareerRewards(): Promise<CareerReward[]> {
@@ -363,7 +227,7 @@ export async function fetchStudentRewardRedemptions(
           map[rewardId] = snap.data() as RewardRedemption;
         }
       } catch {
-        // Ignore single missing record
+        // Ignore missing record
       }
     })
   );
@@ -414,132 +278,13 @@ export async function apiRequestRewardRedemption(
   }
 }
 
-export async function adminFetchAllCareerRewards(): Promise<CareerReward[]> {
-  await requireAdminSession();
-  try {
-    const snap = await getDocs(query(collection(db, 'careerRewards'), limit(150)));
-    return snap.docs.map((d) => d.data() as CareerReward);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'careerRewards');
-  }
-}
-
-export async function adminFetchAllRewardRedemptions(): Promise<RewardRedemption[]> {
-  await requireAdminSession();
-  try {
-    const snap = await getDocs(
-      query(collection(db, 'rewardRedemptions'), limit(300))
-    );
-    return snap.docs.map((d) => d.data() as RewardRedemption);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'rewardRedemptions');
-  }
-}
-
-export async function adminSaveCareerReward(payload: {
-  rewardId?: string;
-  title: string;
-  description: string;
-  category: string;
-  eligibilityRule: RewardEligibilityRule;
-  terms: string;
-  isActive: boolean;
-}): Promise<CareerReward> {
-  const adminEmail = await requireAdminSession();
-  const title = payload.title.trim().slice(0, 160);
-  const description = payload.description.trim().slice(0, 1200);
-  if (title.length < 3 || description.length < 3) {
-    throw new Error('Reward title and description are required (3+ characters).');
-  }
-  const isEdit = Boolean(payload.rewardId);
-  const rewardId = payload.rewardId || `rwd_${randomHex(8)}`;
-  const ref = doc(db, 'careerRewards', rewardId);
-  const baseData = {
-    rewardId,
-    title,
-    description,
-    category: (payload.category || 'Career Benefit').trim().slice(0, 80),
-    eligibilityRule: payload.eligibilityRule,
-    terms: payload.terms.trim().slice(0, 600),
-    isActive: Boolean(payload.isActive),
-    updatedAt: serverTimestamp(),
-  };
-
-  try {
-    if (isEdit) {
-      const snap = await getDoc(ref);
-      await setDoc(ref, {
-        ...baseData,
-        createdAt: snap.exists() ? snap.data()?.createdAt || serverTimestamp() : serverTimestamp(),
-      });
-    } else {
-      await setDoc(ref, {
-        ...baseData,
-        createdAt: serverTimestamp(),
-      });
-    }
-    await recordAdminLog(
-      adminEmail,
-      isEdit ? 'UPDATE_CAREER_REWARD' : 'CREATE_CAREER_REWARD',
-      'reward',
-      rewardId,
-      `${title} (${payload.eligibilityRule})`
-    );
-    return { ...baseData, createdAt: null, updatedAt: null };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, `careerRewards/${rewardId}`);
-  }
-}
-
-export async function adminDeleteCareerReward(rewardId: string): Promise<void> {
-  const adminEmail = await requireAdminSession();
-  try {
-    await deleteDoc(doc(db, 'careerRewards', rewardId));
-    await recordAdminLog(
-      adminEmail,
-      'DELETE_CAREER_REWARD',
-      'reward',
-      rewardId,
-      `Deleted career reward ${rewardId}`
-    );
-  } catch (error) {
-    handleFirestoreError(error, OperationType.DELETE, `careerRewards/${rewardId}`);
-  }
-}
-
-export async function adminUpdateRewardRedemption(
-  redemptionId: string,
-  status: RewardRedemptionStatus,
-  adminRemarks: string
-): Promise<void> {
-  const adminEmail = await requireAdminSession();
-  try {
-    await updateDoc(doc(db, 'rewardRedemptions', redemptionId), {
-      status,
-      adminRemarks: adminRemarks.trim().slice(0, 500),
-      updatedAt: serverTimestamp(),
-    });
-    await recordAdminLog(
-      adminEmail,
-      'UPDATE_REWARD_REDEMPTION',
-      'redemption',
-      redemptionId,
-      `Marked redemption ${status}`
-    );
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      OperationType.UPDATE,
-      `rewardRedemptions/${redemptionId}`
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
-// Placement Opportunities (Student + Admin)
+// Placement Opportunities (Student Read)
 // ---------------------------------------------------------------------------
 
-export async function fetchActivePlacementOpportunities(): Promise<PlacementOpportunity[]> {
+export async function fetchActivePlacementOpportunities(): Promise<
+  PlacementOpportunity[]
+> {
   try {
     const q = query(
       collection(db, 'placementOpportunities'),
@@ -554,116 +299,8 @@ export async function fetchActivePlacementOpportunities(): Promise<PlacementOppo
   }
 }
 
-export async function adminFetchAllPlacementOpportunities(): Promise<PlacementOpportunity[]> {
-  await requireAdminSession();
-  try {
-    const snap = await getDocs(
-      query(collection(db, 'placementOpportunities'), limit(150))
-    );
-    return snap.docs.map((d) => d.data() as PlacementOpportunity);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'placementOpportunities');
-  }
-}
-
-export async function adminSavePlacementOpportunity(payload: {
-  opportunityId?: string;
-  title: string;
-  company: string;
-  location: string;
-  domain: string;
-  opportunityType: PlacementOpportunityType;
-  experienceLevel: string;
-  description: string;
-  applyUrl: string;
-  deadline: string;
-  isActive: boolean;
-}): Promise<PlacementOpportunity> {
-  const adminEmail = await requireAdminSession();
-  const title = payload.title.trim().slice(0, 160);
-  const company = payload.company.trim().slice(0, 120);
-  const description = payload.description.trim().slice(0, 1200);
-  const applyUrl = payload.applyUrl.trim().slice(0, 500);
-
-  if (title.length < 3 || company.length < 2 || description.length < 5) {
-    throw new Error('Role title, company name, and description are required.');
-  }
-  if (applyUrl && !isSafeLink(applyUrl)) {
-    throw new Error('Application link must be a valid URL.');
-  }
-
-  const isEdit = Boolean(payload.opportunityId);
-  const opportunityId = payload.opportunityId || `opp_${randomHex(8)}`;
-  const ref = doc(db, 'placementOpportunities', opportunityId);
-  const baseData = {
-    opportunityId,
-    title,
-    company,
-    location: (payload.location || 'Remote / India').trim().slice(0, 120),
-    domain: (payload.domain || 'All Domains').trim().slice(0, 100),
-    opportunityType: payload.opportunityType,
-    experienceLevel: (payload.experienceLevel || 'Fresher / Intern').trim().slice(0, 80),
-    description,
-    applyUrl,
-    deadline: payload.deadline.trim().slice(0, 32),
-    isActive: Boolean(payload.isActive),
-    updatedAt: serverTimestamp(),
-  };
-
-  try {
-    if (isEdit) {
-      const snap = await getDoc(ref);
-      await setDoc(ref, {
-        ...baseData,
-        createdAt: snap.exists() ? snap.data()?.createdAt || serverTimestamp() : serverTimestamp(),
-      });
-    } else {
-      await setDoc(ref, {
-        ...baseData,
-        createdAt: serverTimestamp(),
-      });
-    }
-    await recordAdminLog(
-      adminEmail,
-      isEdit ? 'UPDATE_PLACEMENT_OPPORTUNITY' : 'CREATE_PLACEMENT_OPPORTUNITY',
-      'placement',
-      opportunityId,
-      `${title} at ${company}`
-    );
-    return { ...baseData, createdAt: null, updatedAt: null };
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      OperationType.WRITE,
-      `placementOpportunities/${opportunityId}`
-    );
-  }
-}
-
-export async function adminDeletePlacementOpportunity(
-  opportunityId: string
-): Promise<void> {
-  const adminEmail = await requireAdminSession();
-  try {
-    await deleteDoc(doc(db, 'placementOpportunities', opportunityId));
-    await recordAdminLog(
-      adminEmail,
-      'DELETE_PLACEMENT_OPPORTUNITY',
-      'placement',
-      opportunityId,
-      `Deleted opportunity ${opportunityId}`
-    );
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      OperationType.DELETE,
-      `placementOpportunities/${opportunityId}`
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
-// Letter of Recommendation (Student + Admin)
+// Letter of Recommendation (Student Request & Status Tracking)
 // ---------------------------------------------------------------------------
 
 export async function fetchStudentLor(
@@ -690,7 +327,9 @@ export async function apiRequestLor(
   const purpose = payload.purpose.trim().slice(0, 200);
   const studentNotes = payload.studentNotes.trim().slice(0, 600);
   if (purpose.length < 2) {
-    throw new Error('Please specify the purpose of your Letter of Recommendation (e.g., Campus Placement, Higher Studies, Job Application).');
+    throw new Error(
+      'Please specify the purpose of your Letter of Recommendation (e.g., Campus Placement, Higher Studies, Job Application).'
+    );
   }
 
   const lorRef = doc(db, 'recommendationLetters', studentId);
@@ -753,88 +392,9 @@ export async function apiRequestLor(
   }
 }
 
-export async function adminFetchAllLors(): Promise<RecommendationLetter[]> {
-  await requireAdminSession();
-  try {
-    const snap = await getDocs(
-      query(collection(db, 'recommendationLetters'), limit(300))
-    );
-    return snap.docs.map((d) => d.data() as RecommendationLetter);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'recommendationLetters');
-  }
-}
-
-export async function adminReviewLor(
-  lor: RecommendationLetter,
-  status: LorStatus,
-  adminRemarks: string,
-  performanceSummary: string
-): Promise<RecommendationLetter> {
-  const adminEmail = await requireAdminSession();
-  const year = new Date().getFullYear();
-  const issuedDate = status === 'approved' ? new Date().toISOString().slice(0, 10) : '';
-  const lorCode =
-    status === 'approved'
-      ? lor.lorCode ||
-        `CODEX-LOR-${year}-${lor.studentCode.replace(/^COD-/, '').slice(0, 8)}`
-      : '';
-  const cleanRemarks = adminRemarks.trim().slice(0, 800);
-  const cleanSummary = performanceSummary.trim().slice(0, 1200);
-
-  try {
-    await updateDoc(doc(db, 'recommendationLetters', lor.studentId), {
-      status,
-      lorCode,
-      adminRemarks: cleanRemarks,
-      performanceSummary: cleanSummary,
-      issuedDate,
-      reviewedBy: adminEmail,
-      updatedAt: serverTimestamp(),
-    });
-    await recordAdminLog(
-      adminEmail,
-      status === 'approved' ? 'APPROVE_LOR' : 'REVIEW_LOR',
-      'lor',
-      lor.studentId,
-      `Set LOR for ${lor.studentName} to ${status}${lorCode ? ` (${lorCode})` : ''}`
-    );
-    return {
-      ...lor,
-      status,
-      lorCode,
-      adminRemarks: cleanRemarks,
-      performanceSummary: cleanSummary,
-      issuedDate,
-      reviewedBy: adminEmail,
-    };
-  } catch (error) {
-    handleFirestoreError(
-      error,
-      OperationType.UPDATE,
-      `recommendationLetters/${lor.studentId}`
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
-// Refer & Earn (Student + Admin)
+// Refer & Earn (Student Code Index & Real Firestore Tracking)
 // ---------------------------------------------------------------------------
-
-export async function fetchReferralSettings(): Promise<ReferralSettings> {
-  try {
-    const snap = await getDoc(doc(db, 'referralSettings', 'public'));
-    if (snap.exists()) {
-      return {
-        ...DEFAULT_REFERRAL_SETTINGS,
-        ...(snap.data() as ReferralSettings),
-      };
-    }
-  } catch {
-    // Fallback to honest default
-  }
-  return DEFAULT_REFERRAL_SETTINGS;
-}
 
 export async function fetchStudentReferralData(
   token: string,
@@ -842,17 +402,15 @@ export async function fetchStudentReferralData(
 ): Promise<{
   codeIndex: ReferralCodeIndex;
   referrals: ReferralRecord[];
-  settings: ReferralSettings;
 }> {
   const studentId = parseStudentIdFromToken(token);
   if (studentId !== student.studentId) {
     throw new Error('Student session mismatch.');
   }
 
-  const [settings, idxSnap] = await Promise.all([
-    fetchReferralSettings(),
-    getDoc(doc(db, 'referralCodeIndex', student.studentCode)).catch(() => null),
-  ]);
+  const idxSnap = await getDoc(
+    doc(db, 'referralCodeIndex', student.studentCode)
+  ).catch(() => null);
 
   let codeIndex: ReferralCodeIndex;
   if (idxSnap && idxSnap.exists()) {
@@ -876,7 +434,9 @@ export async function fetchStudentReferralData(
     }
   }
 
-  const refIds = Array.isArray(codeIndex.referralIds) ? codeIndex.referralIds : [];
+  const refIds = Array.isArray(codeIndex.referralIds)
+    ? codeIndex.referralIds
+    : [];
   const referralResults = await Promise.all(
     refIds.map(async (refId) => {
       if (!refId || typeof refId !== 'string') return null;
@@ -891,86 +451,8 @@ export async function fetchStudentReferralData(
 
   return {
     codeIndex,
-    referrals: referralResults.filter((r): r is ReferralRecord => r !== null).reverse(),
-    settings,
+    referrals: referralResults
+      .filter((r): r is ReferralRecord => r !== null)
+      .reverse(),
   };
-}
-
-export async function adminSaveReferralSettings(
-  payload: Omit<ReferralSettings, 'updatedAt'>
-): Promise<void> {
-  const adminEmail = await requireAdminSession();
-  try {
-    await setDoc(doc(db, 'referralSettings', 'public'), {
-      isEnabled: Boolean(payload.isEnabled),
-      programTitle: (payload.programTitle || DEFAULT_REFERRAL_SETTINGS.programTitle)
-        .trim()
-        .slice(0, 120),
-      eligibilityRules: payload.eligibilityRules.trim().slice(0, 1000),
-      rewardDescription: payload.rewardDescription.trim().slice(0, 1000),
-      terms: payload.terms.trim().slice(0, 1000),
-      updatedAt: serverTimestamp(),
-    });
-    await recordAdminLog(
-      adminEmail,
-      'UPDATE_REFERRAL_SETTINGS',
-      'referralSettings',
-      'public',
-      `Referral program enabled=${payload.isEnabled}`
-    );
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, 'referralSettings/public');
-  }
-}
-
-export async function adminFetchAllReferrals(): Promise<ReferralRecord[]> {
-  await requireAdminSession();
-  try {
-    const snap = await getDocs(query(collection(db, 'referrals'), limit(300)));
-    return snap.docs.map((d) => d.data() as ReferralRecord);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'referrals');
-  }
-}
-
-export async function adminUpdateReferralStatus(
-  referral: ReferralRecord,
-  status: ReferralStatus,
-  adminNote: string
-): Promise<void> {
-  const adminEmail = await requireAdminSession();
-  try {
-    await updateDoc(doc(db, 'referrals', referral.referralId), {
-      status,
-      adminNote: adminNote.trim().slice(0, 400),
-      updatedAt: serverTimestamp(),
-    });
-    // Sync verifiedCount on referralCodeIndex if transitioning to/from approved
-    const idxRef = doc(db, 'referralCodeIndex', referral.referralCode);
-    const idxSnap = await getDoc(idxRef);
-    if (idxSnap.exists()) {
-      const idxData = idxSnap.data() as ReferralCodeIndex;
-      const wasApproved = referral.status === 'approved';
-      const nowApproved = status === 'approved';
-      if (wasApproved !== nowApproved) {
-        const nextVerified = Math.max(
-          0,
-          Number(idxData.verifiedCount || 0) + (nowApproved ? 1 : -1)
-        );
-        await updateDoc(idxRef, {
-          verifiedCount: nextVerified,
-          updatedAt: serverTimestamp(),
-        });
-      }
-    }
-    await recordAdminLog(
-      adminEmail,
-      'UPDATE_REFERRAL_STATUS',
-      'referral',
-      referral.referralId,
-      `Set referral ${referral.referralCode} -> ${referral.referredStudentName} to ${status}`
-    );
-  } catch (error) {
-    handleFirestoreError(error, OperationType.UPDATE, `referrals/${referral.referralId}`);
-  }
 }

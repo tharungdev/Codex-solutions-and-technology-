@@ -77,7 +77,7 @@ export function LorSection({
         studentNotes,
       });
       setLor(saved);
-      onNotify('Letter of Recommendation request submitted for administrator review.');
+      onNotify('Letter of Recommendation request submitted. You can track its status here.');
     } catch (err) {
       onNotify(
         err instanceof Error ? err.message : 'Unable to submit LOR request.'
@@ -125,7 +125,7 @@ export function LorSection({
           ) : lor?.status === 'requested' ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
               <Clock className="w-3.5 h-3.5" />
-              Pending Admin Review
+              Request Under Review
             </span>
           ) : lor?.status === 'rejected' ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
@@ -166,10 +166,10 @@ export function LorSection({
           <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4">
             <div className="text-xs font-semibold text-[#64748B]">Issuance Policy</div>
             <div className="mt-1 text-sm font-bold text-[#0D1326]">
-              Admin Verification Required
+              Verification Required
             </div>
             <div className="text-xs text-[#64748B] mt-0.5">
-              Download unlocks after approval
+              Official PDF unlocks once approved
             </div>
           </div>
         </div>
@@ -223,7 +223,7 @@ export function LorSection({
             )}
             {lor.adminRemarks && (
               <div className="rounded-xl bg-[#FAF9FC] border border-[#ECE8F0] p-3.5 text-xs text-[#475569]">
-                <span className="font-semibold text-[#0D1326]">Admin Remarks: </span>
+                <span className="font-semibold text-[#0D1326]">Review Remarks: </span>
                 {lor.adminRemarks}
               </div>
             )}
@@ -232,10 +232,10 @@ export function LorSection({
           <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-6 space-y-3">
             <div className="flex items-center gap-2.5 text-amber-900 font-bold">
               <Clock className="w-5 h-5 text-amber-600" />
-              Request Submitted — Pending Administrator Review
+              Request Submitted — Under Review
             </div>
             <p className="text-sm text-[#475569]">
-              Our team is reviewing your completed internship tasks and preparing your recommendation letter. Once approved by an administrator, the official PDF download will unlock right here.
+              Your completed internship tasks and recommendation request are being reviewed by Codex Solutions. Once your request is approved, the official downloadable PDF will unlock right here.
             </p>
             <div className="rounded-xl bg-white border border-amber-200/70 p-4 text-xs space-y-1.5 text-[#334155]">
               <div>

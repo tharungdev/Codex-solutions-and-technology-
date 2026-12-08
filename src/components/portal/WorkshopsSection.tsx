@@ -143,7 +143,7 @@ export function WorkshopsSection({
               Workshop &amp; Live Class
             </h2>
             <p className="text-sm text-[#475569] mt-1 max-w-2xl">
-              Join scheduled workshops, domain mentorship classes, and past session recordings managed by the Codex Solutions team.
+              Join scheduled workshops, domain mentorship classes, and available past session recordings for Codex Solutions interns.
             </p>
           </div>
 
@@ -196,7 +196,7 @@ export function WorkshopsSection({
                 : 'No Previous Session Recordings Posted Yet'}
             </h3>
             <p className="text-sm text-[#475569] mt-1.5 max-w-md mx-auto">
-              Sessions published by administrators from the Codex Admin Dashboard will appear here automatically with schedule timings and meeting links.
+              Scheduled workshops and live classes with session timings and valid meeting links will appear here whenever sessions are available.
             </p>
           </div>
         ) : (

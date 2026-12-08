@@ -47,7 +47,7 @@ export const STUDENT_DASHBOARD_TOUR_STEPS: DashboardTourStep[] = [
     badge: 'OFFICIAL CREDENTIAL',
     title: 'Letter of Recommendation (LOR)',
     description:
-      'Once all 5 tasks are approved, request an official Codex Solutions Letter of Recommendation. After administrator approval, download the signed A4 PDF.',
+      'Once all 5 tasks are approved, request an official Codex Solutions Letter of Recommendation and track its status directly in your dashboard.',
   },
   {
     id: 'certificates',
@@ -63,7 +63,7 @@ export const STUDENT_DASHBOARD_TOUR_STEPS: DashboardTourStep[] = [
     badge: 'STUDENT MILESTONES',
     title: 'Career Rewards',
     description:
-      'View active rewards published by administrators, check your live eligibility based on real Firestore progress, and track redemption status.',
+      'View genuinely available career rewards for your program, check your live eligibility based on real progress, and track redemption status.',
   },
   {
     id: 'placement',
