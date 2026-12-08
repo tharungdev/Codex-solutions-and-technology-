@@ -455,18 +455,33 @@ export async function apiFetchPublicConfig(): Promise<{
     ).trim();
   let razorpayConfigured = true;
   try {
-    const res = await fetch('/api/config/public', { method: 'GET' });
+    const res = await fetch('/api/config/public', {
+      method: 'GET',
+      cache: 'no-store',
+    });
     const contentType = res.headers.get('content-type') || '';
     if (res.ok && contentType.includes('application/json')) {
       const data = (await res.json()) as {
         razorpayKeyId?: string;
         razorpayConfigured?: boolean;
+        settings?: Partial<WebsiteSettings>;
       };
       if (typeof data.razorpayKeyId === 'string' && data.razorpayKeyId.trim()) {
         razorpayKeyId = data.razorpayKeyId.trim();
       }
       if (typeof data.razorpayConfigured === 'boolean') {
         razorpayConfigured = data.razorpayConfigured;
+      }
+      if (data.settings && typeof data.settings === 'object') {
+        settings = {
+          ...settings,
+          ...data.settings,
+          domains:
+            Array.isArray(data.settings.domains) &&
+            data.settings.domains.length > 0
+              ? data.settings.domains
+              : settings.domains,
+        };
       }
     }
   } catch {

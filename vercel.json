@@ -4,14 +4,38 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/index.js": {
+    "api/**/*.js": {
       "includeFiles": "firebase-applet-config.json"
     }
   },
   "rewrites": [
     {
-      "source": "/api/((?!index$).*)",
-      "destination": "/api/index?__path=$1"
+      "source": "/api",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/api/certificates/verify/:path*",
+      "destination": "/api/certificates/verify.js?id=:path*"
+    },
+    {
+      "source": "/api/student/:path*",
+      "destination": "/api/index.js?__path=student/:path*"
+    },
+    {
+      "source": "/api/admin/:path*",
+      "destination": "/api/index.js?__path=admin/:path*"
+    },
+    {
+      "source": "/api/certificate/:path*",
+      "destination": "/api/index.js?__path=certificate/:path*"
+    },
+    {
+      "source": "/api/payment/:path*",
+      "destination": "/api/index.js?__path=payment/:path*"
+    },
+    {
+      "source": "/api/payments/:path*",
+      "destination": "/api/index.js?__path=payments/:path*"
     },
     {
       "source": "/admin",
@@ -26,7 +50,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/verify-certificate/(.*)",
+      "source": "/verify-certificate/:path*",
       "destination": "/index.html"
     },
     {
