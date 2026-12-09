@@ -8,10 +8,11 @@ This document describes the production Cloudflare Workers deployment for **Codex
 
 All frontend assets (built by Vite into `./dist`) and backend `/api/*` routes are served from the **same origin** via `wrangler.jsonc`:
 
-- **`/api/*`** (`run_worker_first: ["/api/*"]`) → Handled directly by `worker/index.ts` (never returns SPA HTML `404`/`405` fallbacks).
-- **`/admin`**, **`/admin.html`** → Served from `dist/admin.html` via Cloudflare Static Assets (`html_handling: "auto-trailing-slash"`).
-- **`/verify.html?id=...`**, **`/verify`**, **`/verify-certificate/*`**, and SPA paths → Served cleanly via `not_found_handling: "single-page-application"` (`dist/index.html`, preserving path & query string for QR certificate verification).
+- **`/api/*`**, **`/sitemap.xml`**, **`/robots.txt`**, **`/llms.txt`**, **`/`** (`run_worker_first`) → Handled directly by `worker/index.ts` (never returns SPA HTML `404`/`405` fallbacks).
+- **`/admin`**, **`/admin.html`** → Served from `dist/admin.html` via Cloudflare Static Assets (`html_handling: "auto-trailing-slash"`, `X-Robots-Tag: noindex, nofollow`).
+- **16 public SEO routes** (including `/company-profile`, `/services`, `/services/*`, `/internships`, `/training`, `/projects`, `/about`, `/verify-certificate`, `/faq`, `/contact`, `/privacy-policy`, `/terms`) and `/verify.html?id=...` → Handled via `not_found_handling: "none"` so `worker/index.ts` injects route-specific `<title>`, `<meta>`, `<link rel="canonical">`, Schema.org JSON-LD, and crawler-readable semantic HTML snapshots directly into `<div id="root">`, while unrecognized paths return HTTP `404` with `noindex, follow`.
 - **Same-origin API calls**: Because the Worker and static assets share the same domain, frontend calls to `/api/config/public`, `/api/payments/*`, `/api/certificates/verify`, `/api/student/*`, and `/api/admin/*` work directly without needing `VITE_API_BASE_URL`.
+- See `DISCOVERABILITY_AND_BRAND_GUIDE.md` for Cloudflare WAF Verified Bots rules, Search Console / Bing Webmaster Tools / IndexNow steps, GA4 telemetry configuration, and brand profiles.
 
 ---
 

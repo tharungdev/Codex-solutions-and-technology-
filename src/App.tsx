@@ -19,12 +19,14 @@ import { StudentPortal, type PortalTab } from './components/StudentPortal';
 import { CertificateVerificationPage } from './components/CertificateVerificationPage';
 import {
   AboutPage,
+  CompanyProfilePage,
   ContactPage,
   FaqPage,
   InternshipsPage,
   NotFoundPage,
   PrivacyPolicyPage,
   ProjectsPage,
+  ServiceDetailPage,
   ServicesPage,
   TermsPage,
   TrainingPage,
@@ -367,8 +369,15 @@ function AppShell() {
           onControlledTabChange={setPortalTabOverride}
           onStartTour={handleStartTour}
         />
+      ) : view === 'company-profile' ? (
+        <CompanyProfilePage {...publicPageProps} />
       ) : view === 'services' ? (
         <ServicesPage {...publicPageProps} />
+      ) : view === 'service-web' ||
+        view === 'service-software' ||
+        view === 'service-mobile' ||
+        view === 'service-ai-automation' ? (
+        <ServiceDetailPage {...publicPageProps} serviceKey={view} />
       ) : view === 'internships' ? (
         <InternshipsPage {...publicPageProps} />
       ) : view === 'training' ? (

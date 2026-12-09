@@ -85,21 +85,29 @@ const HERO_FEATURED_TRACKS: Array<{
   },
 ];
 
-const REFERENCE_SERVICES = [
+const REFERENCE_SERVICES: Array<{
+  title: string;
+  desc: string;
+  icon: typeof Globe;
+  detailPath?: string;
+}> = [
   {
     title: 'Web Development',
     desc: 'Responsive corporate websites, portals, and full-stack React applications engineered with semantic HTML, fast loading pipelines, and technical SEO.',
     icon: Globe,
+    detailPath: '/services/web-development',
   },
   {
     title: 'Mobile Application Development',
     desc: 'Mobile-first web and cross-platform application experiences crafted for reliable touch ergonomics, responsive layouts, and API synchronization.',
     icon: Smartphone,
+    detailPath: '/services/mobile-app-development',
   },
   {
     title: 'Software Development',
     desc: 'Custom CRM platforms, student portals, and role-based operational software aligned cleanly with your internal business workflows.',
     icon: Code2,
+    detailPath: '/services/software-development',
   },
   {
     title: 'UI/UX Design',
@@ -110,11 +118,13 @@ const REFERENCE_SERVICES = [
     title: 'AI Integration',
     desc: 'Practical integration of generative AI capabilities, structured prompt workflows, and server-proxied intelligent assistants inside software.',
     icon: Bot,
+    detailPath: '/services/ai-automation',
   },
   {
     title: 'Automation',
     desc: 'End-to-end business process automation replacing manual onboarding, A4 PDF generation, and QR verification with dependable pipelines.',
     icon: Workflow,
+    detailPath: '/services/ai-automation',
   },
   {
     title: 'Digital Solutions',
@@ -499,14 +509,30 @@ export function LandingPage({
                       {srv.desc}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('contact')}
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-[#9A144A] hover:text-[#C2185B] transition-colors cursor-pointer self-start"
-                  >
-                    Request details
-                    <ChevronRight className="w-4 h-4 text-[#FB3768]" />
-                  </button>
+                  {srv.detailPath ? (
+                    <a
+                      href={srv.detailPath}
+                      onClick={(e) => {
+                        if (onNavigatePath) {
+                          e.preventDefault();
+                          onNavigatePath(srv.detailPath!);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-[#9A144A] hover:text-[#C2185B] transition-colors self-start"
+                    >
+                      Explore service
+                      <ChevronRight className="w-4 h-4 text-[#FB3768]" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('contact')}
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-[#9A144A] hover:text-[#C2185B] transition-colors cursor-pointer self-start"
+                    >
+                      Request details
+                      <ChevronRight className="w-4 h-4 text-[#FB3768]" />
+                    </button>
+                  )}
                 </article>
               );
             })}
@@ -674,18 +700,32 @@ export function LandingPage({
                   Kanchipuram, Tamil Nadu · MSME {CODEX_ENTERPRISE.udyamNumber}
                 </div>
               </div>
-              <a
-                href="/about"
-                onClick={(e) => {
-                  if (onNavigatePath) {
-                    e.preventDefault();
-                    onNavigatePath('/about');
-                  }
-                }}
-                className="text-xs font-semibold text-[#9A144A] hover:underline whitespace-nowrap"
-              >
-                About Company →
-              </a>
+              <div className="flex flex-col items-end gap-1 shrink-0">
+                <a
+                  href="/company-profile"
+                  onClick={(e) => {
+                    if (onNavigatePath) {
+                      e.preventDefault();
+                      onNavigatePath('/company-profile');
+                    }
+                  }}
+                  className="text-xs font-semibold text-[#9A144A] hover:underline whitespace-nowrap"
+                >
+                  Company Profile →
+                </a>
+                <a
+                  href="/about"
+                  onClick={(e) => {
+                    if (onNavigatePath) {
+                      e.preventDefault();
+                      onNavigatePath('/about');
+                    }
+                  }}
+                  className="text-[11px] font-medium text-[#475569] hover:text-[#9A144A] whitespace-nowrap"
+                >
+                  About Us →
+                </a>
+              </div>
             </div>
 
             <div className="flex flex-wrap gap-3">

@@ -29,9 +29,13 @@ import {
 } from 'lucide-react';
 import {
   BRAND_ASSETS,
+  BUSINESS_DIVISIONS,
   CODEX_ENTERPRISE,
+  SERVICE_DETAIL_PAGES,
+  SERVICE_OFFERINGS,
   TRACK_MODULES,
   getModulesForDomain,
+  type ServiceDetailSpec,
 } from '../data/curriculum';
 import { PUBLIC_FAQ_ITEMS } from '../seo';
 import type { InternshipDomain, WebsiteSettings } from '../types';
@@ -44,7 +48,13 @@ export interface PublicPageNavProps {
   onNotify: (msg: string) => void;
 }
 
-const FULL_SERVICE_LIST = [
+const FULL_SERVICE_LIST: Array<{
+  title: string;
+  summary: string;
+  deliverables: string[];
+  icon: typeof Globe;
+  detailPath?: string;
+}> = [
   {
     title: 'Web Development',
     summary:
@@ -55,6 +65,7 @@ const FULL_SERVICE_LIST = [
       'Responsive UI & Core Web Vitals',
     ],
     icon: Globe,
+    detailPath: '/services/web-development',
   },
   {
     title: 'Mobile Application Development',
@@ -66,6 +77,7 @@ const FULL_SERVICE_LIST = [
       'Secure Cloud API Sync',
     ],
     icon: Smartphone,
+    detailPath: '/services/mobile-app-development',
   },
   {
     title: 'Software Development',
@@ -77,6 +89,7 @@ const FULL_SERVICE_LIST = [
       'Audit-Ready Persistence',
     ],
     icon: Code2,
+    detailPath: '/services/software-development',
   },
   {
     title: 'UI/UX Design',
@@ -99,6 +112,7 @@ const FULL_SERVICE_LIST = [
       'Assisted Document Workflows',
     ],
     icon: Bot,
+    detailPath: '/services/ai-automation',
   },
   {
     title: 'Automation',
@@ -110,6 +124,7 @@ const FULL_SERVICE_LIST = [
       'Event-Driven Webhooks',
     ],
     icon: Workflow,
+    detailPath: '/services/ai-automation',
   },
   {
     title: 'Digital Solutions',
@@ -201,6 +216,9 @@ export function PublicFooter({
           >
             <a href="/" onClick={(e) => handleLink(e, '/')} className="hover:text-[#F9A8D4] transition-colors">
               Home
+            </a>
+            <a href="/company-profile" onClick={(e) => handleLink(e, '/company-profile')} className="hover:text-[#F9A8D4] transition-colors">
+              Company Profile
             </a>
             <a href="/services" onClick={(e) => handleLink(e, '/services')} className="hover:text-[#F9A8D4] transition-colors">
               Services
@@ -324,6 +342,16 @@ export function ServicesPage({
               >
                 Explore Virtual Internships
               </a>
+              <a
+                href="/company-profile"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/company-profile');
+                }}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/25 bg-white/5 hover:bg-white/10 text-white text-sm font-semibold"
+              >
+                Company Profile
+              </a>
             </div>
           </div>
         </section>
@@ -367,14 +395,14 @@ export function ServicesPage({
                       </ul>
                     </div>
                     <a
-                      href="/contact"
+                      href={srv.detailPath || '/contact'}
                       onClick={(e) => {
                         e.preventDefault();
-                        onNavigatePath('/contact');
+                        onNavigatePath(srv.detailPath || '/contact');
                       }}
                       className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#9A144A] hover:text-[#C2185B]"
                     >
-                      Discuss your project
+                      {srv.detailPath ? 'View Service Details' : 'Discuss your project'}
                       <ArrowRight className="w-4 h-4" />
                     </a>
                   </article>
@@ -1652,6 +1680,540 @@ export function TermsPage({
                 </a>
                 .
               </p>
+            </div>
+          </div>
+        </section>
+      </main>
+      <PublicFooter settings={settings} onNavigatePath={onNavigatePath} />
+    </div>
+  );
+}
+
+export function CompanyProfilePage({
+  settings,
+  onNavigatePath,
+  onStartRegistration,
+}: PublicPageNavProps) {
+  const serviceDetailMap: Record<string, string> = {
+    'Web Development': '/services/web-development',
+    'Mobile Application Development': '/services/mobile-app-development',
+    'Software Development': '/services/software-development',
+    'AI Integration': '/services/ai-automation',
+    Automation: '/services/ai-automation',
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-white">
+      <main className="flex-1">
+        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 sm:py-20 border-b border-[#C2185B]/25">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8">
+            <nav aria-label="Breadcrumb" className="text-xs font-mono text-slate-300 mb-4 flex items-center gap-2">
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/');
+                }}
+                className="hover:text-[#F9A8D4]"
+              >
+                Home
+              </a>
+              <span aria-hidden="true">/</span>
+              <span className="text-[#F9A8D4]">Company Profile</span>
+            </nav>
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+              Authoritative Corporate Profile · {CODEX_ENTERPRISE.tagline}
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-4xl mb-5">
+              Codex Solutions and Technologies — Company Profile
+            </h1>
+            <p className="text-base text-slate-200 leading-relaxed max-w-3xl mb-8">
+              <strong className="text-white">{CODEX_ENTERPRISE.brand}</strong> (registered enterprise:{' '}
+              <strong className="text-white">{CODEX_ENTERPRISE.legalName}</strong>, MSME{' '}
+              <span className="font-mono text-[#F9A8D4]">{CODEX_ENTERPRISE.udyamNumber}</span>), founded by{' '}
+              <strong className="text-white">Tharun G</strong> in Kanchipuram, Tamil Nadu, India, operates across three divisions: Technology Services, IT Training &amp; Internships, and Digital Solutions.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <a
+                href="/services"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/services');
+                }}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#FB3768] to-[#C2185B] text-white text-sm font-bold"
+              >
+                Explore 8 Core Services
+                <ArrowRight className="w-4 h-4" />
+              </a>
+              <a
+                href="/internships"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/internships');
+                }}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/25 bg-white/5 hover:bg-white/10 text-white text-sm font-semibold"
+              >
+                Virtual Internships
+              </a>
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/contact');
+                }}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/25 bg-white/5 hover:bg-white/10 text-white text-sm font-semibold"
+              >
+                Contact Organization
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Official Identity & Founder Summary */}
+        <section className="py-14 bg-white border-b border-[#ECE8F0]">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 grid md:grid-cols-12 gap-8">
+            <div className="md:col-span-7 rounded-2xl border border-[#ECE8F0] p-7">
+              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-3">
+                <Building2 className="w-4 h-4" />
+                Verified Enterprise Facts
+              </div>
+              <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-5">
+                Executive Overview &amp; Leadership
+              </h2>
+              <dl className="grid sm:grid-cols-2 gap-4 text-sm">
+                <div>
+                  <dt className="text-xs font-mono uppercase text-[#64748B]">Company Name</dt>
+                  <dd className="font-semibold text-[#0D1326]">Codex Solutions and Technologies</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-mono uppercase text-[#64748B]">Registered Enterprise</dt>
+                  <dd className="font-semibold text-[#0D1326]">{CODEX_ENTERPRISE.legalName}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-mono uppercase text-[#64748B]">Founder &amp; CEO</dt>
+                  <dd className="font-semibold text-[#0D1326]">Tharun G</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-mono uppercase text-[#64748B]">Tagline</dt>
+                  <dd className="font-semibold text-[#9A144A]">{CODEX_ENTERPRISE.tagline}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-mono uppercase text-[#64748B]">MSME / Udyam Number</dt>
+                  <dd className="font-mono font-semibold text-[#0D1326]">{CODEX_ENTERPRISE.udyamNumber}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs font-mono uppercase text-[#64748B]">Official Website</dt>
+                  <dd>
+                    <a href={CODEX_ENTERPRISE.officialUrl} className="text-[#9A144A] font-semibold hover:underline">
+                      {CODEX_ENTERPRISE.website}
+                    </a>
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-mono uppercase text-[#64748B]">Headquarters</dt>
+                  <dd className="text-[#475569]">{settings.companyAddress}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="md:col-span-5 rounded-2xl border border-[#ECE8F0] bg-[#FDF7FA] p-7 flex flex-col justify-between">
+              <div className="space-y-3 text-sm text-[#475569]">
+                <h2 className="font-display text-xl font-extrabold text-[#0D1326]">
+                  Official Contact &amp; Verification Channels
+                </h2>
+                <p>
+                  Email:{' '}
+                  <a href={`mailto:${settings.companyEmail}`} className="font-semibold text-[#9A144A] hover:underline">
+                    {settings.companyEmail}
+                  </a>
+                </p>
+                <p>
+                  Phone:{' '}
+                  <a href={`tel:${settings.companyPhone.replace(/\s+/g, '')}`} className="font-semibold text-[#0D1326] hover:text-[#9A144A]">
+                    {settings.companyPhone}
+                  </a>
+                </p>
+                <p>
+                  LinkedIn:{' '}
+                  <a
+                    href={CODEX_ENTERPRISE.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-[#9A144A] hover:underline break-all"
+                  >
+                    Official LinkedIn Profile
+                  </a>
+                </p>
+                <p>
+                  Credential Registry:{' '}
+                  <a
+                    href="/verify-certificate"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigatePath('/verify-certificate');
+                    }}
+                    className="font-semibold text-[#9A144A] hover:underline"
+                  >
+                    Public QR Certificate Verification
+                  </a>
+                </p>
+              </div>
+              <div className="mt-6 pt-5 border-t border-[#F3DCE7] flex flex-wrap items-center gap-4">
+                <img
+                  src={BRAND_ASSETS.msmeOfficial}
+                  alt="MSME — Micro, Small & Medium Enterprises Government of India"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-11 w-auto object-contain"
+                />
+                <img
+                  src={BRAND_ASSETS.startupTn}
+                  alt="StartupTN — Government of Tamil Nadu"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-7 w-auto object-contain"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Three Business Divisions */}
+        <section className="py-14 bg-[#FDF7FA] border-b border-[#F3DCE7]">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-3">
+              Three Core Business Divisions
+            </h2>
+            <p className="text-sm sm:text-base text-[#475569] max-w-2xl mb-8">
+              Codex Solutions and Technologies organizes client software delivery and technical education across three complementary divisions.
+            </p>
+            <div className="grid md:grid-cols-3 gap-6">
+              {BUSINESS_DIVISIONS.map((div) => (
+                <article key={div.number} className="rounded-2xl border border-[#ECE8F0] bg-white p-6">
+                  <div className="text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-1.5">
+                    {div.number}
+                  </div>
+                  <h3 className="font-display text-lg font-extrabold text-[#0D1326] mb-2">
+                    {div.name}
+                  </h3>
+                  <p className="text-sm text-[#475569] leading-relaxed mb-4">{div.summary}</p>
+                  <ul className="space-y-1.5 text-xs text-[#0D1326] font-medium">
+                    {div.items.map((item) => (
+                      <li key={item} className="flex items-center gap-2">
+                        <Check className="w-3.5 h-3.5 text-[#C2185B] shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Dedicated Service Links */}
+        <section className="py-14 bg-white border-b border-[#ECE8F0]">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8">
+            <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+              <div>
+                <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-2">
+                  Technology Services &amp; Dedicated Specifications
+                </h2>
+                <p className="text-sm text-[#475569] max-w-2xl">
+                  Inspect our 8 engineering capabilities or open our focused service guides directly.
+                </p>
+              </div>
+              <a
+                href="/services"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/services');
+                }}
+                className="text-sm font-semibold text-[#9A144A] hover:underline"
+              >
+                All Services Overview →
+              </a>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {SERVICE_OFFERINGS.map((srv) => {
+                const targetPath = serviceDetailMap[srv.title] || '/services';
+                return (
+                  <article key={srv.number} className="rounded-xl border border-[#ECE8F0] p-5 flex flex-col justify-between bg-[#FDFCFE]">
+                    <div>
+                      <div className="text-xs font-mono font-bold text-[#9A144A] mb-1">{srv.number}</div>
+                      <h3 className="font-display text-base font-bold text-[#0D1326] mb-2">{srv.title}</h3>
+                      <p className="text-xs text-[#475569] leading-relaxed mb-4">{srv.description}</p>
+                    </div>
+                    <a
+                      href={targetPath}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigatePath(targetPath);
+                      }}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#9A144A] hover:underline"
+                    >
+                      {serviceDetailMap[srv.title] ? 'Open Service Page' : 'View in Services'}
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </a>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Training, Internships & Production Systems */}
+        <section className="py-14 bg-white">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 grid md:grid-cols-2 gap-8">
+            <div className="rounded-2xl border border-[#F3DCE7] bg-[#FDF7FA] p-7">
+              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-2">
+                <Award className="w-4 h-4" />
+                Division 02 · Training &amp; Internships
+              </div>
+              <h2 className="font-display text-xl font-extrabold text-[#0D1326] mb-3">
+                30-Day Virtual Internships &amp; IT Training
+              </h2>
+              <p className="text-sm text-[#475569] leading-relaxed mb-5">
+                Students can register 100% free across 8 engineering and digital tracks, receive an instant Offer Letter PDF, complete 5 hands-on modules over 30 days, and optionally unlock a QR-verifiable A4 completion certificate for ₹{settings.certificateFeeInr} via Razorpay.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => onStartRegistration()}
+                  className="px-4 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-xs font-bold cursor-pointer"
+                >
+                  Register Free for Internship
+                </button>
+                <a
+                  href="/training"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigatePath('/training');
+                  }}
+                  className="px-4 py-2.5 rounded-xl border border-[#ECE8F0] bg-white text-xs font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
+                >
+                  IT Training Curriculum
+                </a>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#ECE8F0] bg-white p-7">
+              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-2">
+                <ShieldCheck className="w-4 h-4" />
+                Verifiable Production Systems
+              </div>
+              <h2 className="font-display text-xl font-extrabold text-[#0D1326] mb-3">
+                Systems Built &amp; Operated In-House
+              </h2>
+              <p className="text-sm text-[#475569] leading-relaxed mb-5">
+                Every capability published on this domain—including our Student Internship Portal, fail-closed Razorpay verification API on Cloudflare Workers, A4 PDF credential engine, and public Firestore certificate registry—can be inspected directly without exaggerated client claims.
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <a
+                  href="/projects"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigatePath('/projects');
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-[#0D1326] hover:bg-[#3A0A1E] text-white text-xs font-bold"
+                >
+                  Inspect Projects Showcase
+                </a>
+                <a
+                  href="/verify-certificate"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigatePath('/verify-certificate');
+                  }}
+                  className="px-4 py-2.5 rounded-xl border border-[#ECE8F0] text-xs font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
+                >
+                  Verify a Certificate ID
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+      <PublicFooter settings={settings} onNavigatePath={onNavigatePath} />
+    </div>
+  );
+}
+
+export function ServiceDetailPage({
+  settings,
+  serviceKey,
+  onNavigatePath,
+}: PublicPageNavProps & { serviceKey: ServiceDetailSpec['key'] }) {
+  const spec =
+    SERVICE_DETAIL_PAGES.find((s) => s.key === serviceKey) ||
+    SERVICE_DETAIL_PAGES[0];
+  const siblingServices = SERVICE_DETAIL_PAGES.filter((s) => s.key !== spec.key);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-white">
+      <main className="flex-1">
+        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 sm:py-20 border-b border-[#C2185B]/25">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8">
+            <nav aria-label="Breadcrumb" className="text-xs font-mono text-slate-300 mb-4 flex flex-wrap items-center gap-2">
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/');
+                }}
+                className="hover:text-[#F9A8D4]"
+              >
+                Home
+              </a>
+              <span aria-hidden="true">/</span>
+              <a
+                href="/services"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/services');
+                }}
+                className="hover:text-[#F9A8D4]"
+              >
+                Services
+              </a>
+              <span aria-hidden="true">/</span>
+              <span className="text-[#F9A8D4]">{spec.title}</span>
+            </nav>
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+              Codex Solutions and Technologies · {CODEX_ENTERPRISE.tagline}
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-4xl mb-4">
+              {spec.title} — {spec.headline}
+            </h1>
+            <p className="text-base text-slate-200 leading-relaxed max-w-3xl mb-8">
+              {spec.summary}
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/contact');
+                }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#FB3768] to-[#C2185B] text-white text-sm font-bold"
+              >
+                Request {spec.title} Consultation
+                <ArrowRight className="w-4 h-4" />
+              </a>
+              <a
+                href="/projects"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/projects');
+                }}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/25 bg-white/5 hover:bg-white/10 text-white text-sm font-semibold"
+              >
+                View Production Systems
+              </a>
+              <a
+                href="/company-profile"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/company-profile');
+                }}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/25 bg-white/5 hover:bg-white/10 text-white text-sm font-semibold"
+              >
+                Company Profile
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="py-16 bg-white border-b border-[#ECE8F0]">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 grid md:grid-cols-2 gap-8">
+            <div className="rounded-2xl border border-[#ECE8F0] p-7">
+              <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-4">
+                Engineering Scope
+              </h2>
+              <ul className="space-y-3 text-sm text-[#475569]">
+                {spec.scope.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5">
+                    <Check className="w-4 h-4 text-[#C2185B] shrink-0 mt-0.5" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-[#ECE8F0] bg-[#FDF7FA] p-7 flex flex-col justify-between">
+              <div>
+                <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-4">
+                  Core Deliverables
+                </h2>
+                <ul className="space-y-3 text-sm text-[#0D1326] mb-6">
+                  {spec.deliverables.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <ShieldCheck className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <div className="text-xs font-mono uppercase tracking-wider text-[#9A144A] font-semibold mb-2">
+                  Primary Engineering Stack
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {spec.stack.map((tech) => (
+                    <span
+                      key={tech}
+                      className="px-3 py-1 rounded-lg bg-white border border-[#F3DCE7] text-xs font-mono text-[#0D1326]"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="py-14 bg-[#FDFCFE]">
+          <div className="max-w-6xl mx-auto px-5 sm:px-8">
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#0D1326]">
+                Other Dedicated Service Guides
+              </h2>
+              <a
+                href="/services"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/services');
+                }}
+                className="text-sm font-semibold text-[#9A144A] hover:underline"
+              >
+                Back to All 8 Services →
+              </a>
+            </div>
+            <div className="grid md:grid-cols-3 gap-5">
+              {siblingServices.map((other) => (
+                <article key={other.key} className="rounded-xl border border-[#ECE8F0] bg-white p-5 flex flex-col justify-between">
+                  <div>
+                    <h3 className="font-display text-base font-bold text-[#0D1326] mb-2">
+                      {other.title}
+                    </h3>
+                    <p className="text-xs text-[#475569] leading-relaxed mb-4">
+                      {other.headline}
+                    </p>
+                  </div>
+                  <a
+                    href={other.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigatePath(other.path);
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9A144A] hover:underline"
+                  >
+                    Read {other.title}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </a>
+                </article>
+              ))}
             </div>
           </div>
         </section>

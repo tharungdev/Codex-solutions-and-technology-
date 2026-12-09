@@ -1,5 +1,6 @@
 import {
   CODEX_ENTERPRISE,
+  SERVICE_DETAIL_PAGES,
   SERVICE_OFFERINGS,
   TRACK_MODULES,
 } from './data/curriculum';
@@ -15,7 +16,12 @@ export const VERIFIED_SOCIAL_LINKS: readonly string[] = [
 
 export type PublicPageKey =
   | 'home'
+  | 'company-profile'
   | 'services'
+  | 'service-web'
+  | 'service-software'
+  | 'service-mobile'
+  | 'service-ai-automation'
   | 'internships'
   | 'training'
   | 'projects'
@@ -119,6 +125,17 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     ogType: 'website',
     breadcrumbName: 'Home',
   },
+  'company-profile': {
+    key: 'company-profile',
+    path: '/company-profile',
+    canonicalUrl: `${SITE_ORIGIN}/company-profile`,
+    title: 'Company Profile — Codex Solutions and Technologies (Founder: Tharun G)',
+    description:
+      'Authoritative company profile for Codex Solutions and Technologies (Codex Skills & Technologies), founded by Tharun G. Divisions, services, training, projects, and verified contact.',
+    robots: 'index, follow',
+    ogType: 'website',
+    breadcrumbName: 'Company Profile',
+  },
   services: {
     key: 'services',
     path: '/services',
@@ -129,6 +146,50 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     robots: 'index, follow',
     ogType: 'website',
     breadcrumbName: 'Services',
+  },
+  'service-web': {
+    key: 'service-web',
+    path: '/services/web-development',
+    canonicalUrl: `${SITE_ORIGIN}/services/web-development`,
+    title: 'Web Development Services — Codex Solutions and Technologies',
+    description:
+      'Responsive corporate websites, full-stack React & TypeScript portals, technical SEO, and fast Cloudflare edge deployment engineered by Codex Solutions and Technologies.',
+    robots: 'index, follow',
+    ogType: 'website',
+    breadcrumbName: 'Web Development',
+  },
+  'service-software': {
+    key: 'service-software',
+    path: '/services/software-development',
+    canonicalUrl: `${SITE_ORIGIN}/services/software-development`,
+    title: 'Custom Software Development — Codex Solutions and Technologies',
+    description:
+      'Bespoke business software, CRM platforms, student portals, automated A4 PDF systems, and Cloud Firestore architectures built by Codex Solutions and Technologies.',
+    robots: 'index, follow',
+    ogType: 'website',
+    breadcrumbName: 'Software Development',
+  },
+  'service-mobile': {
+    key: 'service-mobile',
+    path: '/services/mobile-app-development',
+    canonicalUrl: `${SITE_ORIGIN}/services/mobile-app-development`,
+    title: 'Mobile Application Development — Codex Solutions and Technologies',
+    description:
+      'Mobile-first web and cross-platform application engineering with accessible touch ergonomics and cloud API synchronization from Codex Solutions and Technologies.',
+    robots: 'index, follow',
+    ogType: 'website',
+    breadcrumbName: 'Mobile App Development',
+  },
+  'service-ai-automation': {
+    key: 'service-ai-automation',
+    path: '/services/ai-automation',
+    canonicalUrl: `${SITE_ORIGIN}/services/ai-automation`,
+    title: 'AI Integration & Business Automation — Codex Solutions and Technologies',
+    description:
+      'Practical generative AI API integrations, server-proxied intelligent workflows, and digital process automation by Codex Solutions and Technologies.',
+    robots: 'index, follow',
+    ogType: 'website',
+    breadcrumbName: 'AI & Automation',
   },
   internships: {
     key: 'internships',
@@ -264,7 +325,12 @@ export function resolvePublicRoute(
     }
     return { key: 'home' };
   }
+  if (clean === '/company-profile') return { key: 'company-profile' };
   if (clean === '/services') return { key: 'services' };
+  if (clean === '/services/web-development') return { key: 'service-web' };
+  if (clean === '/services/software-development') return { key: 'service-software' };
+  if (clean === '/services/mobile-app-development') return { key: 'service-mobile' };
+  if (clean === '/services/ai-automation') return { key: 'service-ai-automation' };
   if (clean === '/internships' || clean === '/academy') return { key: 'internships' };
   if (clean === '/training') return { key: 'training' };
   if (clean === '/projects' || clean === '/portfolio') return { key: 'projects' };
@@ -416,8 +482,12 @@ export function buildStructuredDataGraph(pageKey: PublicPageKey): Record<string,
   ];
 
   if (pageKey !== 'not-found') {
+    const webPageType =
+      pageKey === 'company-profile' || pageKey === 'about'
+        ? 'ProfilePage'
+        : 'WebPage';
     graph.push({
-      '@type': 'WebPage',
+      '@type': webPageType,
       '@id': `${meta.canonicalUrl}#webpage`,
       url: meta.canonicalUrl,
       name: meta.title,
@@ -425,6 +495,9 @@ export function buildStructuredDataGraph(pageKey: PublicPageKey): Record<string,
       inLanguage: 'en-IN',
       isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
       about: { '@id': `${SITE_ORIGIN}/#organization` },
+      ...(webPageType === 'ProfilePage'
+        ? { mainEntity: { '@id': `${SITE_ORIGIN}/#organization` } }
+        : {}),
     });
 
     const breadcrumbItems: Array<Record<string, unknown>> = [
@@ -435,7 +508,27 @@ export function buildStructuredDataGraph(pageKey: PublicPageKey): Record<string,
         item: `${SITE_ORIGIN}/`,
       },
     ];
-    if (pageKey !== 'home') {
+    if (
+      pageKey === 'service-web' ||
+      pageKey === 'service-software' ||
+      pageKey === 'service-mobile' ||
+      pageKey === 'service-ai-automation'
+    ) {
+      breadcrumbItems.push(
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Services',
+          item: `${SITE_ORIGIN}/services`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: meta.breadcrumbName,
+          item: meta.canonicalUrl,
+        }
+      );
+    } else if (pageKey !== 'home') {
       breadcrumbItems.push({
         '@type': 'ListItem',
         position: 2,
@@ -450,9 +543,22 @@ export function buildStructuredDataGraph(pageKey: PublicPageKey): Record<string,
     });
   }
 
-  if (pageKey === 'home') {
+  const matchedServiceDetail = SERVICE_DETAIL_PAGES.find((s) => s.key === pageKey);
+  if (matchedServiceDetail) {
+    graph.push({
+      '@type': 'Service',
+      '@id': `${meta.canonicalUrl}#service`,
+      name: matchedServiceDetail.title,
+      serviceType: matchedServiceDetail.title,
+      description: matchedServiceDetail.summary,
+      provider: { '@id': `${SITE_ORIGIN}/#organization` },
+      url: meta.canonicalUrl,
+    });
+  } else if (pageKey === 'home' || pageKey === 'company-profile') {
     graph.push(...buildServiceSchemas());
-    graph.push(buildFaqPageSchema());
+    if (pageKey === 'home') {
+      graph.push(buildFaqPageSchema());
+    }
   } else if (pageKey === 'services') {
     graph.push(...buildServiceSchemas());
   } else if (pageKey === 'internships' || pageKey === 'training') {

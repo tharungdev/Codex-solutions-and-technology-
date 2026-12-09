@@ -1,10 +1,83 @@
 # robots.txt for Codex Solutions and Technologies
 # Official Website: https://codexskillsandtechnologies.in
 #
-# Standard search crawling rules:
-# - Public informational pages, services, internships, training, projects, FAQ, contact, legal policies, and certificate verification are open to crawling.
-# - Private admin, student portal, authentication, and backend API routes are excluded from crawling.
-# - Static CSS, JavaScript, fonts, and public image assets remain accessible for proper page rendering.
+# Search Discovery vs. AI Training Preferences:
+# - Legitimate search crawlers (Googlebot, Bingbot, OAI-SearchBot, PerplexityBot, Claude-SearchBot)
+#   are explicitly permitted to crawl all public informational pages and static rendering assets.
+# - Private admin, student portal, authentication, and /api/* routes remain disallowed.
+# - Bulk model training crawlers (GPTBot, ClaudeBot, CCBot, Google-Extended, anthropic-ai) are disallowed
+#   separately per https://developers.openai.com/api/docs/bots and company content-use preferences.
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /login
+Disallow: /register
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /login
+Disallow: /register
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /login
+Disallow: /register
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /login
+Disallow: /register
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /login
+Disallow: /register
+
+# Bulk AI model training crawlers (kept separate from AI search discovery bots above)
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
 
 User-agent: *
 Allow: /

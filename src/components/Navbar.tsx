@@ -4,7 +4,12 @@ import type { InternshipStudent } from '../types';
 
 export type AppView =
   | 'landing'
+  | 'company-profile'
   | 'services'
+  | 'service-web'
+  | 'service-software'
+  | 'service-mobile'
+  | 'service-ai-automation'
   | 'internships'
   | 'training'
   | 'projects'
@@ -88,18 +93,24 @@ export function Navbar({
           aria-label="Primary navigation"
           className="hidden xl:flex items-center gap-4 text-[13px] font-medium text-[#475569]"
         >
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.path}
-              href={link.path}
-              onClick={(e) => handleAnchorNav(e, link.path)}
-              className={`whitespace-nowrap shrink-0 hover:text-[#9A144A] transition-colors ${
-                currentView === link.view ? 'text-[#9A144A] font-semibold' : ''
-              }`}
-            >
-              {link.label}
-            </a>
-          ))}
+          {NAV_LINKS.map((link) => {
+            const isActive =
+              currentView === link.view ||
+              (link.view === 'services' && currentView.startsWith('service-')) ||
+              (link.view === 'about' && currentView === 'company-profile');
+            return (
+              <a
+                key={link.path}
+                href={link.path}
+                onClick={(e) => handleAnchorNav(e, link.path)}
+                className={`whitespace-nowrap shrink-0 hover:text-[#9A144A] transition-colors ${
+                  isActive ? 'text-[#9A144A] font-semibold' : ''
+                }`}
+              >
+                {link.label}
+              </a>
+            );
+          })}
           <button
             type="button"
             onClick={() => {
@@ -182,18 +193,33 @@ export function Navbar({
             aria-label="Mobile navigation"
             className="grid grid-cols-2 gap-2 text-sm font-medium text-[#475569]"
           >
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.path}
-                href={link.path}
-                onClick={(e) => handleAnchorNav(e, link.path)}
-                className={`text-left py-2 hover:text-[#9A144A] ${
-                  currentView === link.view ? 'text-[#9A144A] font-semibold' : ''
-                }`}
-              >
-                {link.label}
-              </a>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const isActive =
+                currentView === link.view ||
+                (link.view === 'services' && currentView.startsWith('service-')) ||
+                (link.view === 'about' && currentView === 'company-profile');
+              return (
+                <a
+                  key={link.path}
+                  href={link.path}
+                  onClick={(e) => handleAnchorNav(e, link.path)}
+                  className={`text-left py-2 hover:text-[#9A144A] ${
+                    isActive ? 'text-[#9A144A] font-semibold' : ''
+                  }`}
+                >
+                  {link.label}
+                </a>
+              );
+            })}
+            <a
+              href="/company-profile"
+              onClick={(e) => handleAnchorNav(e, '/company-profile')}
+              className={`text-left py-2 hover:text-[#9A144A] ${
+                currentView === 'company-profile' ? 'text-[#9A144A] font-semibold' : ''
+              }`}
+            >
+              Company Profile
+            </a>
             <button
               type="button"
               onClick={() => {

@@ -40,7 +40,12 @@ async function startServer() {
       if (urlPath === '/admin' || urlPath === '/admin/') {
         req.url = '/admin.html';
       } else if (
+        urlPath === '/company-profile' ||
         urlPath === '/services' ||
+        urlPath === '/services/web-development' ||
+        urlPath === '/services/software-development' ||
+        urlPath === '/services/mobile-app-development' ||
+        urlPath === '/services/ai-automation' ||
         urlPath === '/internships' ||
         urlPath === '/academy' ||
         urlPath === '/training' ||

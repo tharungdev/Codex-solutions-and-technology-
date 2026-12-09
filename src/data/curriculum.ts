@@ -94,6 +94,159 @@ export const SERVICE_OFFERINGS: ServiceOffering[] = [
   },
 ];
 
+export interface BusinessDivision {
+  number: string;
+  name: string;
+  summary: string;
+  items: string[];
+}
+
+export const BUSINESS_DIVISIONS: BusinessDivision[] = [
+  {
+    number: 'Division 01',
+    name: 'Technology Services',
+    summary:
+      'Custom web, mobile, software, UI/UX, AI integration, workflow automation, and technical consulting for growing organizations.',
+    items: [
+      'Website development',
+      'Full-stack application development',
+      'Mobile application development',
+      'Custom software development',
+      'UI/UX design',
+      'AI integration',
+      'Business automation',
+      'Technical consulting',
+    ],
+  },
+  {
+    number: 'Division 02',
+    name: 'IT Training and Internships',
+    summary:
+      'Project-based student skill development and free-to-register 30-day online virtual internships across practical software tracks.',
+    items: [
+      'Technical internships',
+      'Student training',
+      'Web development learning',
+      'Software development learning',
+      'AI and emerging technology education',
+      'Practical project-based learning',
+      'Student skill development',
+    ],
+  },
+  {
+    number: 'Division 03',
+    name: 'Digital Solutions',
+    summary:
+      'Integrated business platforms, digital transformation workflows, and edge cloud architectures designed for maintainable growth.',
+    items: [
+      'Digital transformation',
+      'Business websites',
+      'Custom digital platforms',
+      'Workflow automation',
+      'Digital consulting',
+    ],
+  },
+];
+
+export interface ServiceDetailSpec {
+  key: 'service-web' | 'service-software' | 'service-mobile' | 'service-ai-automation';
+  slug: string;
+  path: string;
+  title: string;
+  headline: string;
+  summary: string;
+  scope: string[];
+  deliverables: string[];
+  stack: string[];
+}
+
+export const SERVICE_DETAIL_PAGES: ServiceDetailSpec[] = [
+  {
+    key: 'service-web',
+    slug: 'web-development',
+    path: '/services/web-development',
+    title: 'Web Development',
+    headline: 'Responsive Business Websites & Full-Stack Web Applications',
+    summary:
+      'Codex Solutions and Technologies engineers fast, accessible corporate websites, interactive portals, and full-stack TypeScript web applications built with clean semantic HTML, technical SEO, and edge cloud hosting.',
+    scope: [
+      'Corporate websites & authoritative landing architectures',
+      'Full-stack React + TypeScript portals with API backends',
+      'Technical SEO, Schema.org JSON-LD, XML sitemaps & Core Web Vitals optimization',
+      'Cloudflare Workers & static asset edge deployment pipelines',
+    ],
+    deliverables: [
+      'Responsive UI across desktop, tablet & mobile viewports',
+      'Structured meta tags, Open Graph & machine-readable discovery files',
+      'Validated forms, secure role-based authentication & clean codebases',
+    ],
+    stack: ['React', 'TypeScript', 'Tailwind CSS', 'Cloudflare Workers', 'Vite'],
+  },
+  {
+    key: 'service-software',
+    slug: 'software-development',
+    path: '/services/software-development',
+    title: 'Custom Software Development',
+    headline: 'Tailored Operational Platforms, CRM Systems & Verification Registries',
+    summary:
+      'We build custom business software, internal CRM dashboards, student workspace platforms, and audit-logged credentialing engines modeled around actual operational workflows rather than rigid templates.',
+    scope: [
+      'Custom administrative dashboards & role-based access control',
+      'Cloud Firestore / SQL data modeling with strict schema validation rules',
+      'Automated A4 PDF document generation & QR verification registries',
+      'Fail-closed payment gateway integrations (Razorpay HMAC-SHA256)',
+    ],
+    deliverables: [
+      'Role-isolated backend APIs & security rules',
+      'Audit logs, operational reporting & responsive management tools',
+      'Deployment documentation & source maintainability',
+    ],
+    stack: ['TypeScript', 'Node.js / Express', 'Cloud Firestore', 'Firebase Auth', 'jsPDF'],
+  },
+  {
+    key: 'service-mobile',
+    slug: 'mobile-app-development',
+    path: '/services/mobile-app-development',
+    title: 'Mobile Application Development',
+    headline: 'Mobile-First Experiences & Cross-Platform Application Engineering',
+    summary:
+      'Codex Solutions and Technologies designs and builds responsive mobile web applications and cross-platform client interfaces focused on touch ergonomics, fast initial loads, and synchronized cloud data.',
+    scope: [
+      'Cross-platform mobile application UI & API integration',
+      'Mobile-first Progressive Web App (PWA) & responsive portal design',
+      'Lightweight asset optimization for variable cellular connections',
+      'Secure REST & token-based synchronization with cloud backends',
+    ],
+    deliverables: [
+      'Touch-accessible navigation & responsive layouts from 360px up',
+      'Clean state management & resilient offline-aware error handling',
+      'Authenticated student or customer account workflows',
+    ],
+    stack: ['React Native / Web', 'TypeScript', 'REST APIs', 'Cloud Firestore', 'Cloudflare Edge'],
+  },
+  {
+    key: 'service-ai-automation',
+    slug: 'ai-automation',
+    path: '/services/ai-automation',
+    title: 'AI Integration & Business Automation',
+    headline: 'Practical Generative AI Workflows & Automated Digital Pipelines',
+    summary:
+      'We integrate generative AI APIs safely behind server-side proxies and design automated document, onboarding, notification, and verification pipelines that eliminate repetitive manual tasks.',
+    scope: [
+      'Server-proxied LLM API integrations with strict secret isolation',
+      'Automated onboarding, PDF generation & QR credentialing flows',
+      'Webhook-driven reconciliation & fail-closed state transitions',
+      'Technical consulting for practical AI readiness & search discoverability',
+    ],
+    deliverables: [
+      'Secure server-side AI proxy routes with input validation',
+      'Automated operational pipelines with clear audit trails',
+      'Maintainable runbooks & structured discovery metadata',
+    ],
+    stack: ['Serverless AI Proxies', 'Cloudflare Workers', 'Webhooks', 'Automation Pipelines', 'JSON-LD'],
+  },
+];
+
 export interface ModuleBlueprint {
   order: number;
   kind: string;
