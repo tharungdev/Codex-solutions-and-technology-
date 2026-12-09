@@ -279,14 +279,13 @@ export function PublicFooter({
           </div>
         </div>
 
-        <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-400">
-          <span>
-            © {new Date().getFullYear()} {CODEX_ENTERPRISE.brand}. Official Website:{' '}
-            <a href={CODEX_ENTERPRISE.officialUrl} className="text-slate-200 hover:text-[#F9A8D4]">
-              {CODEX_ENTERPRISE.website}
-            </a>
-          </span>
-          <span>Kanchipuram, Tamil Nadu, India</span>
+        <div className="pt-6 sm:pt-7 border-t border-white/10 text-center space-y-2 px-2">
+          <p className="font-display text-[11px] sm:text-xs font-semibold tracking-[0.14em] text-slate-400">
+            © 2026 CODEX SOLUTIONS AND TECHNOLOGIES. ALL RIGHTS RESERVED.
+          </p>
+          <p className="text-xs sm:text-[13px] font-medium tracking-[0.03em] text-[#F9A8D4]/75">
+            Innovating today. Engineering tomorrow. Empowering the digital future.
+          </p>
         </div>
       </div>
     </footer>
