@@ -5,6 +5,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Award,
+  Bell,
   CheckCircle2,
   CreditCard,
   Download,
@@ -41,9 +42,11 @@ import {
   adminFetchAllStudents,
   adminFetchAllTasks,
   adminFetchAllTickets,
+  adminFetchLiveNotificationSettings,
   adminIssueCertificateForStudent,
   adminReissueCertificate,
   adminRespondToTicket,
+  adminSaveLiveNotificationSettings,
   adminSaveWebsiteSettings,
   adminSendResetEmail,
   adminSendVerification,
@@ -58,17 +61,22 @@ import {
   fetchPublicSettings,
   signOutUser,
 } from '../firebase';
-import type {
-  AdminActivityLog,
-  CertificateRecord,
-  FirestoreTimestampLike,
-  InternshipStudent,
-  PaymentRecord,
-  SupportTicket,
-  TaskStatus,
-  TaskSubmission,
-  WebsiteSettings,
+import {
+  INTERNSHIP_DOMAINS,
+  type AdminActivityLog,
+  type CertificateRecord,
+  type FirestoreTimestampLike,
+  type InternshipStudent,
+  type PaymentRecord,
+  type SupportTicket,
+  type TaskStatus,
+  type TaskSubmission,
+  type WebsiteSettings,
 } from '../types';
+import {
+  DEFAULT_LIVE_NOTIFICATION_SETTINGS,
+  type LiveNotificationSettings,
+} from '../utils/liveNotifications';
 import { CertificatePreview } from './CertificatePreview';
 import { downloadFromCertificateRecord } from '../utils/pdfGenerator';
 
@@ -167,6 +175,13 @@ export function AdminDashboard() {
   const [newDomainInput, setNewDomainInput] = useState('');
   const [savingSettings, setSavingSettings] = useState(false);
 
+  // Live Registration Notification Popup settings
+  const [liveNotifForm, setLiveNotifForm] = useState<LiveNotificationSettings>(
+    DEFAULT_LIVE_NOTIFICATION_SETTINGS
+  );
+  const [liveNotifPersistence, setLiveNotifPersistence] = useState('firestore');
+  const [savingLiveNotif, setSavingLiveNotif] = useState(false);
+
   const notify = useCallback((msg: string) => {
     setToastMsg(msg);
     setTimeout(() => {
@@ -197,15 +212,17 @@ export function AdminDashboard() {
     setLoading(true);
     setLoadError('');
     try {
-      const [st, tk, ct, pm, tkt, actLogs, pubSettings] = await Promise.all([
-        adminFetchAllStudents(),
-        adminFetchAllTasks(),
-        adminFetchAllCertificates(),
-        adminFetchAllPayments(),
-        adminFetchAllTickets(),
-        adminFetchActivityLogs(),
-        fetchPublicSettings(),
-      ]);
+      const [st, tk, ct, pm, tkt, actLogs, pubSettings, liveNotifRes] =
+        await Promise.all([
+          adminFetchAllStudents(),
+          adminFetchAllTasks(),
+          adminFetchAllCertificates(),
+          adminFetchAllPayments(),
+          adminFetchAllTickets(),
+          adminFetchActivityLogs(),
+          fetchPublicSettings(),
+          adminFetchLiveNotificationSettings().catch(() => null),
+        ]);
       setStudents(st);
       setTasks(tk);
       setCertificates(ct);
@@ -216,6 +233,10 @@ export function AdminDashboard() {
         ...DEFAULT_PUBLIC_SETTINGS,
         ...pubSettings,
       });
+      if (liveNotifRes) {
+        setLiveNotifForm(liveNotifRes.settings);
+        setLiveNotifPersistence(liveNotifRes.persistenceMode);
+      }
     } catch (err) {
       setLoadError(
         err instanceof Error
@@ -430,6 +451,35 @@ export function AdminDashboard() {
       notify(err instanceof Error ? err.message : 'Could not save settings.');
     } finally {
       setSavingSettings(false);
+    }
+  };
+
+  const handleSaveLiveNotifSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (liveNotifForm.allowedDomains.length === 0) {
+      notify('Select at least one internship domain for live registration notifications.');
+      return;
+    }
+    setSavingLiveNotif(true);
+    try {
+      const saved = await adminSaveLiveNotificationSettings({
+        enabled: liveNotifForm.enabled,
+        allowApplicantNames: liveNotifForm.allowApplicantNames,
+        allowedDomains: liveNotifForm.allowedDomains,
+        frequencySeconds: liveNotifForm.frequencySeconds,
+      });
+      setLiveNotifForm(saved.settings);
+      setLiveNotifPersistence(saved.persistenceMode);
+      await loadAdminData();
+      notify('Live registration notification settings updated.');
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : 'Could not save live notification settings.'
+      );
+    } finally {
+      setSavingLiveNotif(false);
     }
   };
 
@@ -1926,6 +1976,7 @@ export function AdminDashboard() {
 
           {/* TAB 6: SETTINGS & BRANDING */}
           {tab === 'settings' && (
+            <>
             <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 max-w-3xl">
               <h2 className="text-lg font-bold text-[#0D1326] mb-1">
                 Website, Fee &amp; Certificate Branding Settings
@@ -2156,6 +2207,169 @@ export function AdminDashboard() {
                 </button>
               </form>
             </div>
+
+            <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 max-w-3xl mt-6">
+              <div className="flex items-start justify-between gap-4 mb-1">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-[#0D1E44] text-[#EBA816] flex items-center justify-center shrink-0">
+                    <Bell className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-[#0D1326]">
+                      Live Registration Notification Popup
+                    </h2>
+                    <p className="text-xs text-[#64748B]">
+                      Controls the bottom-left live social-proof popup powered strictly by verified recent entries in{' '}
+                      <code className="font-mono">internshipStudents</code>. No PII is ever exposed.
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                    liveNotifForm.enabled
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-slate-100 text-slate-600 border border-slate-200'
+                  }`}
+                >
+                  {liveNotifForm.enabled ? 'ACTIVE' : 'PAUSED'}
+                </span>
+              </div>
+
+              <form onSubmit={handleSaveLiveNotifSettings} className="space-y-5 mt-5">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <label className="flex items-start gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={liveNotifForm.enabled}
+                      onChange={(e) =>
+                        setLiveNotifForm((p) => ({
+                          ...p,
+                          enabled: e.target.checked,
+                        }))
+                      }
+                      className="mt-1 h-4 w-4 accent-[#0D1E44]"
+                    />
+                    <div>
+                      <div className="text-sm font-semibold text-[#0D1326]">
+                        Enable Live Registration Popup
+                      </div>
+                      <p className="text-xs text-[#64748B] mt-0.5">
+                        Display verified recent registration alerts on public pages (hidden during login, modals, portal, and checkout).
+                      </p>
+                    </div>
+                  </label>
+
+                  <label className="flex items-start gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={liveNotifForm.allowApplicantNames}
+                      onChange={(e) =>
+                        setLiveNotifForm((p) => ({
+                          ...p,
+                          allowApplicantNames: e.target.checked,
+                        }))
+                      }
+                      className="mt-1 h-4 w-4 accent-[#0D1E44]"
+                    />
+                    <div>
+                      <div className="text-sm font-semibold text-[#0D1326]">
+                        Permit Applicant First Names
+                      </div>
+                      <p className="text-xs text-[#64748B] mt-0.5">
+                        When off (recommended), displays anonymous copy (&ldquo;A student registered recently&rdquo;). When on, shows only first name for consented records.
+                      </p>
+                    </div>
+                  </label>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4 items-end">
+                  <div>
+                    <label
+                      htmlFor="live-notif-frequency"
+                      className="block text-xs font-semibold text-[#0D1326] mb-1.5"
+                    >
+                      Display Frequency Interval
+                    </label>
+                    <select
+                      id="live-notif-frequency"
+                      value={liveNotifForm.frequencySeconds}
+                      onChange={(e) =>
+                        setLiveNotifForm((p) => ({
+                          ...p,
+                          frequencySeconds: Number(e.target.value),
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326]"
+                    >
+                      <option value={12}>Every 12 seconds</option>
+                      <option value={18}>Every 18 seconds (Recommended)</option>
+                      <option value={25}>Every 25 seconds</option>
+                      <option value={40}>Every 40 seconds</option>
+                      <option value={60}>Every 60 seconds</option>
+                    </select>
+                  </div>
+                  <div className="text-xs text-[#64748B]">
+                    Storage mode:{' '}
+                    <span className="font-mono font-semibold text-[#0D1326]">
+                      {liveNotifPersistence === 'firestore'
+                        ? 'settings/live_notifications (Firestore)'
+                        : 'Session memory (configure Service Account for Firestore sync)'}
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-xs font-semibold text-[#0D1326] mb-2">
+                    Eligible Internship Domains ({liveNotifForm.allowedDomains.length})
+                  </div>
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    {Array.from(
+                      new Set([...settingsForm.domains, ...INTERNSHIP_DOMAINS])
+                    ).map((dom) => {
+                      const checked = liveNotifForm.allowedDomains.includes(dom);
+                      return (
+                        <label
+                          key={dom}
+                          className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border text-xs font-medium cursor-pointer transition-colors ${
+                            checked
+                              ? 'bg-[#0D1E44]/5 border-[#0D1E44]/35 text-[#0D1E44]'
+                              : 'bg-white border-[#E2E8F0] text-[#475569]'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              const isChecked = e.target.checked;
+                              setLiveNotifForm((p) => {
+                                const next = isChecked
+                                  ? Array.from(new Set([...p.allowedDomains, dom]))
+                                  : p.allowedDomains.filter((d) => d !== dom);
+                                return { ...p, allowedDomains: next };
+                              });
+                            }}
+                            className="h-3.5 w-3.5 accent-[#0D1E44]"
+                          />
+                          <span>{dom}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={savingLiveNotif}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0D1E44] hover:bg-[#162C5E] text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                >
+                  {savingLiveNotif && (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  )}
+                  Save Live Notification Settings
+                </button>
+              </form>
+            </div>
+          </>
           )}
 
           {/* TAB 7: IMMUTABLE ACTIVITY LOG */}

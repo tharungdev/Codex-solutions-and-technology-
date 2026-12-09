@@ -403,11 +403,17 @@ export interface RunQueryFilter {
   value: unknown;
 }
 
+export interface RunQueryOrderBy {
+  field: string;
+  direction?: 'ASCENDING' | 'DESCENDING';
+}
+
 export async function fsRestRunQuery(
   runtime: FirebaseRuntime,
   collectionId: string,
   filters: RunQueryFilter[],
-  limitCount = 25
+  limitCount = 25,
+  orderBy?: RunQueryOrderBy[]
 ): Promise<Array<FsDocSnapshot>> {
   if (!runtime.hasServiceAccount) {
     return [];
@@ -439,6 +445,12 @@ export async function fsRestRunQuery(
   };
   if (whereClause) {
     structuredQuery.where = whereClause;
+  }
+  if (Array.isArray(orderBy) && orderBy.length > 0) {
+    structuredQuery.orderBy = orderBy.map((o) => ({
+      field: { fieldPath: o.field },
+      direction: o.direction || 'DESCENDING',
+    }));
   }
 
   const res = await firestoreFetch(

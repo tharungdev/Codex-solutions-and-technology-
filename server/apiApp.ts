@@ -20,6 +20,14 @@ import {
   normalizeCompanyEmail,
 } from '../src/data/curriculum.ts';
 import { INTERNSHIP_DOMAINS } from '../src/types.ts';
+import {
+  DEFAULT_LIVE_NOTIFICATION_SETTINGS,
+  buildSanitizedRegistrationItem,
+  normalizeLiveNotificationSettings,
+  type LiveNotificationSettings,
+  type PublicLiveRegistrationItem,
+  type PublicLiveRegistrationsResponse,
+} from '../src/utils/liveNotifications.ts';
 
 function loadLocalDotEnv(): void {
   try {
@@ -1012,6 +1020,130 @@ async function getAuthoritativeSettings() {
   return DEFAULT_SETTINGS;
 }
 
+const LIVE_FEED_CACHE_TTL_MS = 45_000;
+let liveFeedCache: {
+  expiresAt: number;
+  payload: PublicLiveRegistrationsResponse;
+} | null = null;
+let devLiveSettingsMemory: LiveNotificationSettings | null = null;
+
+function clearLiveFeedCache(): void {
+  liveFeedCache = null;
+}
+
+async function getLiveNotificationSettings(): Promise<LiveNotificationSettings> {
+  if (canUseAdminFirestore()) {
+    try {
+      const snap = await adminDb
+        .collection('settings')
+        .doc('live_notifications')
+        .get();
+      if (snap.exists) {
+        return normalizeLiveNotificationSettings(
+          serializeDoc(snap.data() || {}),
+          DEFAULT_SETTINGS.domains
+        );
+      }
+    } catch (err) {
+      if (isPermissionDeniedError(err)) {
+        adminFirestoreDisabled = true;
+      }
+    }
+  }
+
+  if (devLiveSettingsMemory) {
+    return devLiveSettingsMemory;
+  }
+
+  return {
+    ...DEFAULT_LIVE_NOTIFICATION_SETTINGS,
+    allowedDomains: [...DEFAULT_LIVE_NOTIFICATION_SETTINGS.allowedDomains],
+  };
+}
+
+async function getPublicLiveRegistrations(): Promise<PublicLiveRegistrationsResponse> {
+  const now = Date.now();
+  if (liveFeedCache && now < liveFeedCache.expiresAt) {
+    return liveFeedCache.payload;
+  }
+
+  const settings = await getLiveNotificationSettings();
+  if (!settings.enabled) {
+    const disabledPayload: PublicLiveRegistrationsResponse = {
+      enabled: false,
+      frequencySeconds: settings.frequencySeconds,
+      allowApplicantNames: false,
+      registrations: [],
+      sourceStatus: 'disabled_by_admin',
+    };
+    liveFeedCache = { expiresAt: now + LIVE_FEED_CACHE_TTL_MS, payload: disabledPayload };
+    return disabledPayload;
+  }
+
+  if (!canUseAdminFirestore()) {
+    return {
+      enabled: settings.enabled,
+      frequencySeconds: settings.frequencySeconds,
+      allowApplicantNames: settings.allowApplicantNames,
+      registrations: [],
+      sourceStatus: 'service_account_required',
+    };
+  }
+
+  try {
+    const snap = await adminDb
+      .collection('internshipStudents')
+      .orderBy('createdAt', 'desc')
+      .limit(20)
+      .get();
+
+    const registrations: PublicLiveRegistrationItem[] = [];
+    const seenIds = new Set<string>();
+
+    for (const docSnap of snap.docs) {
+      const opaqueId = crypto
+        .createHash('sha256')
+        .update(`live_reg:${docSnap.id}`)
+        .digest('hex')
+        .slice(0, 16);
+      if (seenIds.has(opaqueId)) continue;
+
+      const sanitized = buildSanitizedRegistrationItem({
+        opaqueId,
+        studentData: serializeDoc(docSnap.data() || {}),
+        settings,
+      });
+      if (!sanitized) continue;
+
+      seenIds.add(opaqueId);
+      registrations.push(sanitized);
+      if (registrations.length >= 10) break;
+    }
+
+    const payload: PublicLiveRegistrationsResponse = {
+      enabled: true,
+      frequencySeconds: settings.frequencySeconds,
+      allowApplicantNames: settings.allowApplicantNames,
+      registrations,
+      sourceStatus:
+        registrations.length > 0 ? 'live_firestore' : 'no_recent_registrations',
+    };
+    liveFeedCache = { expiresAt: now + LIVE_FEED_CACHE_TTL_MS, payload };
+    return payload;
+  } catch (err) {
+    if (isPermissionDeniedError(err)) {
+      adminFirestoreDisabled = true;
+    }
+    return {
+      enabled: settings.enabled,
+      frequencySeconds: settings.frequencySeconds,
+      allowApplicantNames: settings.allowApplicantNames,
+      registrations: [],
+      sourceStatus: 'unavailable',
+    };
+  }
+}
+
 function isStudentCertificateAlreadyUnlocked(
   studentData: Record<string, unknown>
 ): boolean {
@@ -1464,6 +1596,21 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
       return res.json(settings);
     } catch {
       return res.json(DEFAULT_SETTINGS);
+    }
+  });
+
+  app.get('/api/public/live-registrations', async (_req, res) => {
+    try {
+      const payload = await getPublicLiveRegistrations();
+      return res.json(payload);
+    } catch {
+      return res.json({
+        enabled: true,
+        frequencySeconds: DEFAULT_LIVE_NOTIFICATION_SETTINGS.frequencySeconds,
+        allowApplicantNames: false,
+        registrations: [],
+        sourceStatus: 'unavailable',
+      });
     }
   });
 
@@ -3246,6 +3393,100 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
       return res.status(401).json({ error: 'Invalid or expired Firebase ID token.' });
     }
   });
+
+  app.get(
+    '/api/admin/live-notifications-settings',
+    requireFirebaseAdmin,
+    async (_req, res) => {
+      try {
+        const settings = await getLiveNotificationSettings();
+        return res.json({
+          settings,
+          persistenceMode: canUseAdminFirestore() ? 'firestore' : 'local_memory',
+        });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          'Could not load live notification settings.'
+        );
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/live-notifications-settings',
+    requireFirebaseAdmin,
+    async (req, res) => {
+      try {
+        const token = (req.headers.authorization || '').slice(7).trim();
+        const decoded = await adminAuth.verifyIdToken(token);
+        const adminEmail = String(
+          decoded.email || CODEX_ENTERPRISE.adminEmail
+        ).toLowerCase();
+
+        const normalized = normalizeLiveNotificationSettings(
+          req.body,
+          DEFAULT_SETTINGS.domains
+        );
+        clearLiveFeedCache();
+
+        if (canUseAdminFirestore()) {
+          try {
+            const logId = `log_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+            const batch = adminDb.batch();
+            batch.set(
+              adminDb.collection('settings').doc('live_notifications'),
+              {
+                enabled: normalized.enabled,
+                allowApplicantNames: normalized.allowApplicantNames,
+                allowedDomains: normalized.allowedDomains,
+                frequencySeconds: normalized.frequencySeconds,
+                updatedAt: FieldValue.serverTimestamp(),
+              }
+            );
+            batch.set(adminDb.collection('adminActivityLogs').doc(logId), {
+              logId,
+              adminEmail,
+              action: 'UPDATE_LIVE_NOTIFICATIONS',
+              targetType: 'settings',
+              targetId: 'live_notifications',
+              details: `${normalized.enabled ? 'Enabled' : 'Disabled'} popup | Names ${
+                normalized.allowApplicantNames ? 'allowed' : 'anonymous'
+              } | ${normalized.allowedDomains.length} domains | ${normalized.frequencySeconds}s interval`,
+              createdAt: FieldValue.serverTimestamp(),
+            });
+            await batch.commit();
+            const saved = await getLiveNotificationSettings();
+            return res.json({
+              ok: true,
+              settings: saved,
+              persistenceMode: 'firestore',
+            });
+          } catch (err) {
+            if (!isPermissionDeniedError(err)) throw err;
+            adminFirestoreDisabled = true;
+          }
+        }
+
+        devLiveSettingsMemory = {
+          ...normalized,
+          updatedAt: new Date().toISOString(),
+        };
+        return res.json({
+          ok: true,
+          settings: devLiveSettingsMemory,
+          persistenceMode: 'local_memory',
+        });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          'Could not save live notification settings.'
+        );
+      }
+    }
+  );
 
   if (includeCatchAll) {
     // Strict API catch-all: Guarantees unhandled API routes return JSON 404 and NEVER fall through to HTML

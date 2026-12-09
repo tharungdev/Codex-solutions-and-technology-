@@ -49,6 +49,12 @@ import {
   type TicketStatus,
   type WebsiteSettings,
 } from './types';
+import {
+  DEFAULT_LIVE_NOTIFICATION_SETTINGS,
+  normalizeLiveNotificationSettings,
+  type LiveNotificationSettings,
+  type PublicLiveRegistrationsResponse,
+} from './utils/liveNotifications';
 
 function hasValidFirebaseConfig(): boolean {
   return Boolean(
@@ -1995,4 +2001,124 @@ export async function adminSaveWebsiteSettings(
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
+}
+
+export async function apiFetchPublicLiveRegistrations(): Promise<PublicLiveRegistrationsResponse> {
+  const safeFallback: PublicLiveRegistrationsResponse = {
+    enabled: true,
+    frequencySeconds: DEFAULT_LIVE_NOTIFICATION_SETTINGS.frequencySeconds,
+    allowApplicantNames: false,
+    registrations: [],
+    sourceStatus: 'unavailable',
+  };
+  try {
+    const res = await fetch('/api/public/live-registrations', {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    const contentType = res.headers.get('content-type') || '';
+    if (!res.ok || !contentType.includes('application/json')) {
+      return safeFallback;
+    }
+    const data = (await res.json()) as Partial<PublicLiveRegistrationsResponse>;
+    return {
+      enabled: typeof data.enabled === 'boolean' ? data.enabled : true,
+      frequencySeconds:
+        typeof data.frequencySeconds === 'number' &&
+        Number.isFinite(data.frequencySeconds)
+          ? Math.max(8, Math.min(120, Math.round(data.frequencySeconds)))
+          : DEFAULT_LIVE_NOTIFICATION_SETTINGS.frequencySeconds,
+      allowApplicantNames: Boolean(data.allowApplicantNames),
+      registrations: Array.isArray(data.registrations)
+        ? data.registrations.filter(
+            (item) =>
+              item &&
+              typeof item.id === 'string' &&
+              typeof item.domain === 'string' &&
+              item.domain.trim().length > 0 &&
+              typeof item.registeredAt === 'string'
+          )
+        : [],
+      sourceStatus:
+        typeof data.sourceStatus === 'string' ? data.sourceStatus : 'live_firestore',
+    };
+  } catch {
+    return safeFallback;
+  }
+}
+
+export async function adminFetchLiveNotificationSettings(): Promise<{
+  settings: LiveNotificationSettings;
+  persistenceMode: string;
+}> {
+  await requireAdminSession();
+  const idToken = await auth.currentUser?.getIdToken();
+  if (!idToken) {
+    throw new Error('Administrator Firebase ID token unavailable.');
+  }
+
+  const res = await fetch('/api/admin/live-notifications-settings', {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+    },
+    cache: 'no-store',
+  });
+  const text = await res.text();
+  let data: Record<string, unknown> = {};
+  try {
+    data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    data = {};
+  }
+  if (!res.ok) {
+    throw new Error(
+      typeof data.error === 'string'
+        ? data.error
+        : 'Could not load live notification settings.'
+    );
+  }
+  return {
+    settings: normalizeLiveNotificationSettings(data.settings),
+    persistenceMode:
+      typeof data.persistenceMode === 'string' ? data.persistenceMode : 'firestore',
+  };
+}
+
+export async function adminSaveLiveNotificationSettings(
+  settings: Omit<LiveNotificationSettings, 'updatedAt'>
+): Promise<{ settings: LiveNotificationSettings; persistenceMode: string }> {
+  await requireAdminSession();
+  const idToken = await auth.currentUser?.getIdToken();
+  if (!idToken) {
+    throw new Error('Administrator Firebase ID token unavailable.');
+  }
+
+  const res = await fetch('/api/admin/live-notifications-settings', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify(settings),
+  });
+  const text = await res.text();
+  let data: Record<string, unknown> = {};
+  try {
+    data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    data = {};
+  }
+  if (!res.ok) {
+    throw new Error(
+      typeof data.error === 'string'
+        ? data.error
+        : 'Could not save live notification settings.'
+    );
+  }
+  return {
+    settings: normalizeLiveNotificationSettings(data.settings),
+    persistenceMode:
+      typeof data.persistenceMode === 'string' ? data.persistenceMode : 'firestore',
+  };
 }

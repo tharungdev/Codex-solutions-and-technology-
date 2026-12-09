@@ -61,6 +61,14 @@ import {
   injectPageSeoIntoHtml,
   isStaticNonHtmlAssetPath,
 } from './seoResponses';
+import {
+  DEFAULT_LIVE_NOTIFICATION_SETTINGS,
+  buildSanitizedRegistrationItem,
+  normalizeLiveNotificationSettings,
+  type LiveNotificationSettings,
+  type PublicLiveRegistrationItem,
+  type PublicLiveRegistrationsResponse,
+} from '../src/utils/liveNotifications';
 import type { Env, ExecutionContext, StudentTokenPayload } from './types';
 
 export type { AssetsBinding, Env, ExecutionContext } from './types';
@@ -440,6 +448,232 @@ async function handlePublicSettings(
     () => DEFAULT_SETTINGS
   );
   return jsonResponse(settings, 200, corsHeaders);
+}
+
+const WORKER_LIVE_FEED_CACHE_TTL_MS = 45_000;
+let workerLiveFeedCache: {
+  expiresAt: number;
+  payload: PublicLiveRegistrationsResponse;
+} | null = null;
+
+async function getWorkerLiveNotificationSettings(
+  runtime: FirebaseRuntime
+): Promise<LiveNotificationSettings> {
+  if (runtime.hasServiceAccount) {
+    try {
+      const doc = await fsRestGetDoc(runtime, 'settings', 'live_notifications');
+      if (doc) {
+        return normalizeLiveNotificationSettings(doc, DEFAULT_SETTINGS.domains);
+      }
+    } catch {
+      // Fall through to safe defaults
+    }
+  }
+  return {
+    ...DEFAULT_LIVE_NOTIFICATION_SETTINGS,
+    allowedDomains: [...DEFAULT_LIVE_NOTIFICATION_SETTINGS.allowedDomains],
+  };
+}
+
+async function handlePublicLiveRegistrations(
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  const now = Date.now();
+  if (workerLiveFeedCache && now < workerLiveFeedCache.expiresAt) {
+    return jsonResponse(workerLiveFeedCache.payload, 200, corsHeaders);
+  }
+
+  const settings = await getWorkerLiveNotificationSettings(runtime);
+  if (!settings.enabled) {
+    const disabledPayload: PublicLiveRegistrationsResponse = {
+      enabled: false,
+      frequencySeconds: settings.frequencySeconds,
+      allowApplicantNames: false,
+      registrations: [],
+      sourceStatus: 'disabled_by_admin',
+    };
+    workerLiveFeedCache = {
+      expiresAt: now + WORKER_LIVE_FEED_CACHE_TTL_MS,
+      payload: disabledPayload,
+    };
+    return jsonResponse(disabledPayload, 200, corsHeaders);
+  }
+
+  if (!runtime.hasServiceAccount) {
+    return jsonResponse(
+      {
+        enabled: settings.enabled,
+        frequencySeconds: settings.frequencySeconds,
+        allowApplicantNames: settings.allowApplicantNames,
+        registrations: [],
+        sourceStatus: 'service_account_required',
+      } satisfies PublicLiveRegistrationsResponse,
+      200,
+      corsHeaders
+    );
+  }
+
+  try {
+    const docs = await fsRestRunQuery(
+      runtime,
+      'internshipStudents',
+      [],
+      20,
+      [{ field: 'createdAt', direction: 'DESCENDING' }]
+    );
+
+    const registrations: PublicLiveRegistrationItem[] = [];
+    const seenIds = new Set<string>();
+
+    for (const snap of docs) {
+      const fullHash = await sha256Hex(`live_reg:${snap.id}`);
+      const opaqueId = fullHash.slice(0, 16);
+      if (seenIds.has(opaqueId)) continue;
+
+      const sanitized = buildSanitizedRegistrationItem({
+        opaqueId,
+        studentData: snap.data,
+        settings,
+      });
+      if (!sanitized) continue;
+
+      seenIds.add(opaqueId);
+      registrations.push(sanitized);
+      if (registrations.length >= 10) break;
+    }
+
+    const payload: PublicLiveRegistrationsResponse = {
+      enabled: true,
+      frequencySeconds: settings.frequencySeconds,
+      allowApplicantNames: settings.allowApplicantNames,
+      registrations,
+      sourceStatus:
+        registrations.length > 0 ? 'live_firestore' : 'no_recent_registrations',
+    };
+    workerLiveFeedCache = {
+      expiresAt: now + WORKER_LIVE_FEED_CACHE_TTL_MS,
+      payload,
+    };
+    return jsonResponse(payload, 200, corsHeaders);
+  } catch {
+    return jsonResponse(
+      {
+        enabled: settings.enabled,
+        frequencySeconds: settings.frequencySeconds,
+        allowApplicantNames: settings.allowApplicantNames,
+        registrations: [],
+        sourceStatus: 'unavailable',
+      } satisfies PublicLiveRegistrationsResponse,
+      200,
+      corsHeaders
+    );
+  }
+}
+
+async function handleAdminGetLiveNotificationSettings(
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  try {
+    const settings = await getWorkerLiveNotificationSettings(runtime);
+    return jsonResponse(
+      {
+        settings,
+        persistenceMode: runtime.hasServiceAccount ? 'firestore' : 'unavailable',
+      },
+      200,
+      corsHeaders
+    );
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Could not load live notification settings.',
+      corsHeaders
+    );
+  }
+}
+
+async function handleAdminSaveLiveNotificationSettings(
+  adminEmail: string,
+  body: Record<string, unknown>,
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  if (!runtime.hasServiceAccount) {
+    return jsonResponse(
+      {
+        code: 'FIRESTORE_IAM_REQUIRED',
+        error:
+          'Server-side Firestore access requires FIREBASE_SERVICE_ACCOUNT_JSON to persist live notification settings.',
+      },
+      503,
+      corsHeaders
+    );
+  }
+
+  try {
+    const normalized = normalizeLiveNotificationSettings(
+      body,
+      DEFAULT_SETTINGS.domains
+    );
+    workerLiveFeedCache = null;
+
+    const logId = `log_${Date.now()}_${randomHex(3)}`;
+    await fsRestCommit(runtime, [
+      {
+        update: {
+          name: `${runtime.docPrefix}/settings/live_notifications`,
+          fields: encodeFsFields({
+            enabled: normalized.enabled,
+            allowApplicantNames: normalized.allowApplicantNames,
+            allowedDomains: normalized.allowedDomains,
+            frequencySeconds: normalized.frequencySeconds,
+          }),
+        },
+        updateTransforms: [
+          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+      {
+        update: {
+          name: `${runtime.docPrefix}/adminActivityLogs/${logId}`,
+          fields: encodeFsFields({
+            logId,
+            adminEmail: adminEmail.toLowerCase(),
+            action: 'UPDATE_LIVE_NOTIFICATIONS',
+            targetType: 'settings',
+            targetId: 'live_notifications',
+            details: `${normalized.enabled ? 'Enabled' : 'Disabled'} popup | Names ${
+              normalized.allowApplicantNames ? 'allowed' : 'anonymous'
+            } | ${normalized.allowedDomains.length} domains | ${normalized.frequencySeconds}s interval`,
+          }),
+        },
+        updateTransforms: [
+          { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+    ]);
+
+    const saved = await getWorkerLiveNotificationSettings(runtime);
+    return jsonResponse(
+      {
+        ok: true,
+        settings: saved,
+        persistenceMode: 'firestore',
+      },
+      200,
+      corsHeaders
+    );
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Could not save live notification settings.',
+      corsHeaders
+    );
+  }
 }
 
 async function handleCertificateVerify(
@@ -2147,6 +2381,10 @@ export default {
         return handlePublicSettings(runtime, corsHeaders);
       }
 
+      if (method === 'GET' && cleanPath === '/api/public/live-registrations') {
+        return handlePublicLiveRegistrations(runtime, corsHeaders);
+      }
+
       if (
         method === 'GET' &&
         (cleanPath === '/api/certificates/verify' ||
@@ -2164,7 +2402,7 @@ export default {
       }
 
       // -------------------------
-      // Admin Session Endpoint
+      // Admin Session & Settings Endpoints
       // -------------------------
       if (method === 'GET' && cleanPath === '/api/admin/session-check') {
         const adminCheck = await requireFirebaseAdmin(
@@ -2183,6 +2421,19 @@ export default {
           200,
           corsHeaders
         );
+      }
+
+      if (
+        method === 'GET' &&
+        cleanPath === '/api/admin/live-notifications-settings'
+      ) {
+        const adminCheck = await requireFirebaseAdmin(
+          request,
+          runtime,
+          corsHeaders
+        );
+        if (!adminCheck.ok) return adminCheck.response;
+        return handleAdminGetLiveNotificationSettings(runtime, corsHeaders);
       }
 
       // -------------------------
@@ -2411,6 +2662,21 @@ export default {
           if (!authCheck.ok) return authCheck.response;
           return handlePaymentFailed(
             authCheck.auth.studentId,
+            body,
+            runtime,
+            corsHeaders
+          );
+        }
+
+        if (cleanPath === '/api/admin/live-notifications-settings') {
+          const adminCheck = await requireFirebaseAdmin(
+            request,
+            runtime,
+            corsHeaders
+          );
+          if (!adminCheck.ok) return adminCheck.response;
+          return handleAdminSaveLiveNotificationSettings(
+            adminCheck.decoded.email,
             body,
             runtime,
             corsHeaders

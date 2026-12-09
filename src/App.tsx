@@ -34,6 +34,7 @@ import {
 import { TourWelcomeModal } from './components/TourWelcomeModal';
 import { TourCompletionModal } from './components/TourCompletionModal';
 import { GuidedTourOverlay } from './components/GuidedTourOverlay';
+import { LiveRegistrationPopup } from './components/LiveRegistrationPopup';
 import {
   DEMO_TOUR_CERTIFICATE,
   DEMO_TOUR_STUDENT,
@@ -464,6 +465,18 @@ function AppShell() {
           navigateToPath('/');
           handleStartRegistration();
         }}
+      />
+
+      <LiveRegistrationPopup
+        suppressed={
+          initializing ||
+          view === 'portal' ||
+          authModalOpen ||
+          noticeModalOpen ||
+          tourActive ||
+          tourWelcomeOpen ||
+          tourCompletionOpen
+        }
       />
 
       {toastMsg && (
