@@ -33,16 +33,29 @@ async function startServer() {
       appType: 'mpa',
     });
     app.use((req, _res, next) => {
-      if (req.url === '/admin' || req.url === '/admin/') {
+      const urlPath = req.url.split('?')[0];
+      const queryIdx = req.url.indexOf('?');
+      const query = queryIdx !== -1 ? req.url.slice(queryIdx) : '';
+
+      if (urlPath === '/admin' || urlPath === '/admin/') {
         req.url = '/admin.html';
       } else if (
-        req.url.startsWith('/verify-certificate') ||
-        req.url.startsWith('/verify.html') ||
-        req.url === '/verify' ||
-        req.url.startsWith('/verify?')
+        urlPath === '/services' ||
+        urlPath === '/internships' ||
+        urlPath === '/academy' ||
+        urlPath === '/training' ||
+        urlPath === '/projects' ||
+        urlPath === '/portfolio' ||
+        urlPath === '/about' ||
+        urlPath === '/faq' ||
+        urlPath === '/contact' ||
+        urlPath === '/privacy-policy' ||
+        urlPath === '/terms' ||
+        urlPath === '/terms-and-conditions' ||
+        urlPath.startsWith('/verify-certificate') ||
+        urlPath.startsWith('/verify.html') ||
+        urlPath === '/verify'
       ) {
-        const queryIdx = req.url.indexOf('?');
-        const query = queryIdx !== -1 ? req.url.slice(queryIdx) : '';
         req.url = '/index.html' + query;
       }
       next();

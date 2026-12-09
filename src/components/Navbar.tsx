@@ -6,9 +6,13 @@ export type AppView =
   | 'landing'
   | 'services'
   | 'internships'
+  | 'training'
+  | 'projects'
   | 'about'
   | 'faq'
   | 'contact'
+  | 'privacy-policy'
+  | 'terms'
   | 'portal'
   | 'verify'
   | 'not-found';
@@ -27,9 +31,10 @@ const NAV_LINKS: Array<{ label: string; path: string; view: AppView }> = [
   { label: 'Home', path: '/', view: 'landing' },
   { label: 'Services', path: '/services', view: 'services' },
   { label: 'Internships', path: '/internships', view: 'internships' },
+  { label: 'Training', path: '/training', view: 'training' },
+  { label: 'Projects', path: '/projects', view: 'projects' },
   { label: 'About', path: '/about', view: 'about' },
-  { label: 'Verify Certificate', path: '/verify-certificate', view: 'verify' },
-  { label: 'FAQ', path: '/faq', view: 'faq' },
+  { label: 'Verify', path: '/verify-certificate', view: 'verify' },
   { label: 'Contact', path: '/contact', view: 'contact' },
 ];
 
@@ -81,7 +86,7 @@ export function Navbar({
         {/* Clean Single-Line Semantic Navigation */}
         <nav
           aria-label="Primary navigation"
-          className="hidden xl:flex items-center gap-5 text-sm font-medium text-[#475569]"
+          className="hidden xl:flex items-center gap-4 text-[13px] font-medium text-[#475569]"
         >
           {NAV_LINKS.map((link) => (
             <a

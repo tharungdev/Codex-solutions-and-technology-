@@ -17,10 +17,14 @@ const SITEMAP_PATHS: Array<{
   { path: '/', changefreq: 'weekly', priority: '1.0' },
   { path: '/services', changefreq: 'monthly', priority: '0.9' },
   { path: '/internships', changefreq: 'weekly', priority: '0.9' },
+  { path: '/training', changefreq: 'monthly', priority: '0.8' },
+  { path: '/projects', changefreq: 'monthly', priority: '0.8' },
   { path: '/about', changefreq: 'monthly', priority: '0.8' },
   { path: '/verify-certificate', changefreq: 'weekly', priority: '0.8' },
   { path: '/faq', changefreq: 'monthly', priority: '0.7' },
   { path: '/contact', changefreq: 'monthly', priority: '0.7' },
+  { path: '/privacy-policy', changefreq: 'yearly', priority: '0.4' },
+  { path: '/terms', changefreq: 'yearly', priority: '0.4' },
 ];
 
 export function buildSitemapXml(): string {
@@ -45,7 +49,7 @@ export function buildRobotsTxt(): string {
 # Official Website: ${SITE_ORIGIN}
 #
 # Standard search crawling rules:
-# - Public informational pages, services, internships, FAQ, contact, and certificate verification are open to crawling.
+# - Public informational pages, services, internships, training, projects, FAQ, contact, legal policies, and certificate verification are open to crawling.
 # - Private admin, student portal, authentication, and backend API routes are excluded from crawling.
 # - Static CSS, JavaScript, fonts, and public image assets remain accessible for proper page rendering.
 
@@ -67,12 +71,13 @@ Sitemap: ${SITE_ORIGIN}/sitemap.xml
 export function buildLlmsTxt(): string {
   return `# Codex Solutions and Technologies
 
-> Official website of Codex Solutions and Technologies (Registered Enterprise: Codex Skills & Technologies), founded by Tharun G in Kanchipuram, Tamil Nadu, India. Provides software engineering services (website development, web applications, mobile app development, custom software, CRM solutions, UI/UX design, cloud & database engineering, and digital marketing/SEO) alongside structured 30-day online virtual internship programs with QR-verifiable completion certificates.
+> ${CODEX_ENTERPRISE.tagline} — Official website of Codex Solutions and Technologies (Registered Enterprise: Codex Skills & Technologies), founded by Tharun G in Kanchipuram, Tamil Nadu, India. Provides technology services (web development, mobile app development, software development, UI/UX design, AI integration, automation, digital solutions, and technical consulting), practical IT training & 30-day online virtual internships, and QR-verifiable completion certificates.
 
 ## Company Overview
 
 - **Brand Name**: Codex Solutions and Technologies
 - **Legal Enterprise Name**: Codex Skills & Technologies
+- **Tagline**: ${CODEX_ENTERPRISE.tagline}
 - **Founder & CEO**: Tharun G
 - **Official Website**: ${SITE_ORIGIN}
 - **MSME / Udyam Registration**: ${CODEX_ENTERPRISE.udyamNumber} (Micro Enterprise, Services)
@@ -83,13 +88,17 @@ export function buildLlmsTxt(): string {
 
 ## Public Pages
 
-- [Home](${SITE_ORIGIN}/): Overview of Codex Solutions and Technologies, software services, virtual internship tracks, certificate verification, FAQ, and consultation contact.
-- [Services](${SITE_ORIGIN}/services): Website development, web applications, mobile app development, custom software, CRM solutions, UI/UX design, cloud & database engineering, and technical SEO services.
+- [Home](${SITE_ORIGIN}/): Overview of Codex Solutions and Technologies, business activities, services, training and internship overview, real platform showcase, founder introduction, FAQ, and consultation contact.
+- [Services](${SITE_ORIGIN}/services): Web development, mobile application development, software development, UI/UX design, AI integration, automation, digital solutions, and technical consulting.
 - [Virtual Internships](${SITE_ORIGIN}/internships): 30-day (1-Month) online project-based virtual internship tracks across Full Stack Web Development, Web Development, Python Programming, Java Development, UI/UX Design, AI & Machine Learning, Data Science, and Digital Marketing. Free registration and participation; optional INR 100 certificate processing fee upon completing all 5 approved modules.
-- [About Us](${SITE_ORIGIN}/about): Organization background, leadership (Tharun G, Founder & CEO), MSME/Udyam enterprise details, and delivery principles.
+- [IT Training](${SITE_ORIGIN}/training): Practical technical learning areas, structured project-based methodology, and guided skill development across modern engineering tracks.
+- [Projects Showcase](${SITE_ORIGIN}/projects): Verifiable engineering solutions built in production by Codex Solutions and Technologies, including the QR certificate verification registry and student portal systems.
+- [About Us](${SITE_ORIGIN}/about): Company overview, mission, vision, values, leadership (Tharun G, Founder & CEO), and MSME/Udyam enterprise registration details.
 - [Verify Certificate](${SITE_ORIGIN}/verify-certificate): Public credential registry to verify Codex Solutions and Technologies internship completion certificates by Certificate ID or QR code.
 - [Frequently Asked Questions](${SITE_ORIGIN}/faq): Factual answers regarding internship eligibility, duration, curriculum modules, free registration, optional certificate processing fee, verification, and software development services.
 - [Contact](${SITE_ORIGIN}/contact): Direct business email, phone number, Kanchipuram address, verified LinkedIn profile, and project consultation inquiry form.
+- [Privacy Policy](${SITE_ORIGIN}/privacy-policy): Accurate disclosure of registration data, Firestore security practices, and Razorpay checkout verification records.
+- [Terms & Conditions](${SITE_ORIGIN}/terms): Terms governing technology services, virtual internship participation, certificate processing, and credential verification.
 
 ## Machine-Readable Discovery
 

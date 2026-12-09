@@ -3,24 +3,34 @@ import {
   AlertCircle,
   ArrowRight,
   Award,
+  BookOpen,
+  Bot,
   Building2,
   Check,
   ChevronDown,
   Code2,
-  Database,
+  Compass,
+  Cpu,
+  FileText,
+  FolderGit2,
   Globe,
   HelpCircle,
+  Layers,
   Mail,
   MapPin,
-  Megaphone,
+  PenTool,
   Phone,
+  Scale,
   Share2,
   ShieldCheck,
   Smartphone,
+  Sparkles,
+  Workflow,
 } from 'lucide-react';
 import {
   BRAND_ASSETS,
   CODEX_ENTERPRISE,
+  TRACK_MODULES,
   getModulesForDomain,
 } from '../data/curriculum';
 import { PUBLIC_FAQ_ITEMS } from '../seo';
@@ -36,46 +46,92 @@ export interface PublicPageNavProps {
 
 const FULL_SERVICE_LIST = [
   {
-    title: 'Website Development',
+    title: 'Web Development',
     summary:
-      'Responsive business websites, corporate portals, and fast landing pages engineered with clean semantic HTML, mobile-first styling, and technical SEO best practices.',
-    deliverables: ['Responsive UI & Core Web Vitals', 'Technical SEO & Schema.org Markup', 'Accessible Semantic Architecture'],
+      'Responsive business websites, corporate portals, and full-stack React web applications built with semantic HTML, fast loading pipelines, and technical SEO.',
+    deliverables: [
+      'Full-Stack React + TypeScript Apps',
+      'Technical SEO & Schema.org Markup',
+      'Responsive UI & Core Web Vitals',
+    ],
     icon: Globe,
   },
   {
-    title: 'Web Applications',
+    title: 'Mobile Application Development',
     summary:
-      'Interactive React and TypeScript web applications, student or customer workspaces, and role-based workflow portals backed by secure APIs.',
-    deliverables: ['React + TypeScript SPAs', 'Role-Based Access Control', 'Real-Time Cloud Synchronization'],
-    icon: Code2,
-  },
-  {
-    title: 'Mobile App Development',
-    summary:
-      'Mobile-first web and cross-platform application experiences engineered for responsive touch ergonomics, reliable performance, and clear user journeys.',
-    deliverables: ['Cross-Platform Interfaces', 'Mobile-First Ergonomics', 'API-Driven Sync'],
+      'Mobile-first web and cross-platform application experiences engineered for reliable touch ergonomics, responsive layouts, and API-driven synchronization.',
+    deliverables: [
+      'Cross-Platform Interfaces',
+      'Mobile-First Touch Ergonomics',
+      'Secure Cloud API Sync',
+    ],
     icon: Smartphone,
   },
   {
-    title: 'Custom Software Development',
+    title: 'Software Development',
     summary:
-      'Purpose-built software systems tailored around internal team workflows, document generation, credential verification, and business process automation.',
-    deliverables: ['Workflow Automation', 'Payment & API Integrations', 'Audit-Ready Persistence'],
-    icon: ShieldCheck,
+      'Custom software systems, tailored CRM platforms, student portals, and role-based operational software aligned to your real internal business workflows.',
+    deliverables: [
+      'Custom Business Software',
+      'Role-Based Access & Portals',
+      'Audit-Ready Persistence',
+    ],
+    icon: Code2,
   },
   {
-    title: 'CRM Solutions & Cloud Databases',
+    title: 'UI/UX Design',
     summary:
-      'Custom CRM tools, Firebase Authentication, Cloud Firestore rule hardening, Cloudflare Workers APIs, and structured cloud data management.',
-    deliverables: ['Firebase Auth & Firestore Rules', 'Cloudflare Workers APIs', 'Customer Pipeline Tracking'],
-    icon: Database,
+      'Structured user journeys, consistent component libraries, crisp accessible typography, and visual product prototypes crafted before implementation.',
+    deliverables: [
+      'Design Systems & Tokens',
+      'Interactive User Flows',
+      'Accessibility & Visual Polish',
+    ],
+    icon: PenTool,
   },
   {
-    title: 'Digital Marketing, Technical SEO & UI/UX',
+    title: 'AI Integration',
     summary:
-      'Structured information architecture, clean UI/UX design systems, technical SEO audits, sitemap and structured data engineering, and content positioning.',
-    deliverables: ['Technical SEO & Search Readiness', 'UI/UX Design Systems', 'Social Metadata & Brand Consistency'],
-    icon: Megaphone,
+      'Practical integration of generative AI capabilities, structured prompt workflows, and intelligent API-backed automation inside production software.',
+    deliverables: [
+      'LLM API Integrations',
+      'Server-Side AI Proxy Safety',
+      'Assisted Document Workflows',
+    ],
+    icon: Bot,
+  },
+  {
+    title: 'Automation',
+    summary:
+      'End-to-end business process automation replacing repetitive manual onboarding, A4 PDF generation, and status verification tasks with reliable pipelines.',
+    deliverables: [
+      'Document & PDF Pipelines',
+      'QR & Registry Automation',
+      'Event-Driven Webhooks',
+    ],
+    icon: Workflow,
+  },
+  {
+    title: 'Digital Solutions',
+    summary:
+      'Integrated cloud databases, serverless edge architectures on Cloudflare Workers, Firebase security hardening, and server-verified Razorpay checkouts.',
+    deliverables: [
+      'Cloudflare Workers & Edge APIs',
+      'Firebase Security Hardening',
+      'Razorpay Payment Integration',
+    ],
+    icon: Layers,
+  },
+  {
+    title: 'Technical Consulting',
+    summary:
+      'Architecture reviews, stack modernization, platform migrations, security audits, and performance optimization guidance for growing teams.',
+    deliverables: [
+      'Architecture & Code Audits',
+      'Cloud & Stack Advisory',
+      'Migration & Scaling Roadmaps',
+    ],
+    icon: Compass,
   },
 ];
 
@@ -99,6 +155,9 @@ export function PublicFooter({
           <div className="md:col-span-5 space-y-2">
             <div className="text-white font-display text-sm font-extrabold tracking-tight">
               {CODEX_ENTERPRISE.brand}
+            </div>
+            <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#F9A8D4] font-semibold">
+              {CODEX_ENTERPRISE.tagline}
             </div>
             <p className="text-slate-400 leading-relaxed">
               Registered Enterprise:{' '}
@@ -149,6 +208,12 @@ export function PublicFooter({
             <a href="/internships" onClick={(e) => handleLink(e, '/internships')} className="hover:text-[#F9A8D4] transition-colors">
               Virtual Internships
             </a>
+            <a href="/training" onClick={(e) => handleLink(e, '/training')} className="hover:text-[#F9A8D4] transition-colors">
+              IT Training
+            </a>
+            <a href="/projects" onClick={(e) => handleLink(e, '/projects')} className="hover:text-[#F9A8D4] transition-colors">
+              Projects
+            </a>
             <a href="/about" onClick={(e) => handleLink(e, '/about')} className="hover:text-[#F9A8D4] transition-colors">
               About Us
             </a>
@@ -165,6 +230,12 @@ export function PublicFooter({
             <a href="/contact" onClick={(e) => handleLink(e, '/contact')} className="hover:text-[#F9A8D4] transition-colors">
               Contact
             </a>
+            <a href="/privacy-policy" onClick={(e) => handleLink(e, '/privacy-policy')} className="hover:text-[#F9A8D4] transition-colors">
+              Privacy Policy
+            </a>
+            <a href="/terms" onClick={(e) => handleLink(e, '/terms')} className="hover:text-[#F9A8D4] transition-colors">
+              Terms &amp; Conditions
+            </a>
           </nav>
 
           <div className="md:col-span-3 flex md:justify-end">
@@ -172,12 +243,16 @@ export function PublicFooter({
               <img
                 src={BRAND_ASSETS.msmeOfficial}
                 alt="MSME Registered — Micro, Small & Medium Enterprises Government of India"
+                loading="lazy"
+                decoding="async"
                 className="h-9 w-auto object-contain"
               />
               <span className="h-6 w-px bg-slate-200" aria-hidden="true" />
               <img
                 src={BRAND_ASSETS.startupTn}
                 alt="StartupTN — Government of Tamil Nadu"
+                loading="lazy"
+                decoding="async"
                 className="h-6 w-auto object-contain"
               />
             </div>
@@ -209,13 +284,13 @@ export function ServicesPage({
         <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 sm:py-20 border-b border-[#C2185B]/25">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
             <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
-              Codex Solutions and Technologies · Enterprise Services
+              Codex Solutions and Technologies · {CODEX_ENTERPRISE.tagline}
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-3xl mb-5">
-              Web, App &amp; Custom Software Development Services
+              Technology Services &amp; Digital Solutions
             </h1>
             <p className="text-base text-slate-200 leading-relaxed max-w-2xl mb-8">
-              Codex Solutions and Technologies builds fast, search-ready websites, interactive React web applications, custom software workflows, and cloud-backed digital platforms tailored to startups, institutions, and growing businesses.
+              Codex Solutions and Technologies delivers end-to-end web engineering, mobile application development, custom software, UI/UX design, AI integration, process automation, digital solutions, and technical consulting.
             </p>
             <div className="flex flex-wrap gap-3">
               <a
@@ -228,6 +303,16 @@ export function ServicesPage({
               >
                 Request a Consultation
                 <ArrowRight className="w-4 h-4" />
+              </a>
+              <a
+                href="/projects"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/projects');
+                }}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/25 bg-white/5 hover:bg-white/10 text-white text-sm font-semibold"
+              >
+                View Real Systems Built
               </a>
               <a
                 href="/internships"
@@ -247,14 +332,14 @@ export function ServicesPage({
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
             <div className="max-w-2xl mb-12">
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-3">
-                Core Engineering &amp; Digital Capabilities
+                8 Core Engineering &amp; Consulting Capabilities
               </h2>
               <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
-                Every solution is built around maintainable architecture, transparent project milestones, and clean deployment practices.
+                Every engagement is structured around maintainable architecture, transparent project milestones, and verifiable production deployment.
               </p>
             </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
               {FULL_SERVICE_LIST.map((srv) => {
                 const Icon = srv.icon;
                 return (
@@ -266,7 +351,7 @@ export function ServicesPage({
                       <div className="w-11 h-11 rounded-xl bg-[#FDF2F6] border border-[#F3DCE7] text-[#9A144A] flex items-center justify-center mb-5">
                         <Icon className="w-5 h-5 text-[#C2185B]" />
                       </div>
-                      <h3 className="font-display text-xl font-bold text-[#0D1326] mb-2.5">
+                      <h3 className="font-display text-lg font-bold text-[#0D1326] mb-2.5">
                         {srv.title}
                       </h3>
                       <p className="text-sm text-[#475569] leading-relaxed mb-5">
@@ -303,10 +388,10 @@ export function ServicesPage({
           <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
               <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-2">
-                Looking for Student Technology Training?
+                Looking for IT Training or Virtual Internships?
               </h2>
               <p className="text-sm text-[#475569] max-w-xl">
-                Alongside software delivery, Codex Solutions and Technologies runs 30-day online virtual internship tracks across 8 domains with free registration.
+                Alongside software delivery, Codex Solutions and Technologies offers project-based IT training and 30-day online virtual internships across 8 domains with free registration.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -318,14 +403,14 @@ export function ServicesPage({
                 Register Free for Internship
               </button>
               <a
-                href="/faq"
+                href="/training"
                 onClick={(e) => {
                   e.preventDefault();
-                  onNavigatePath('/faq');
+                  onNavigatePath('/training');
                 }}
                 className="px-5 py-3 rounded-xl border border-[#ECE8F0] bg-white hover:bg-[#FDF2F6] text-[#0D1326] text-sm font-semibold"
               >
-                Read FAQ
+                Explore Training
               </a>
             </div>
           </div>
@@ -514,14 +599,14 @@ export function AboutPage({
         <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 sm:py-20 border-b border-[#C2185B]/25">
           <div className="max-w-5xl mx-auto px-5 sm:px-8">
             <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
-              Official Organization Profile
+              Official Organization Profile · {CODEX_ENTERPRISE.tagline}
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-5">
               About Codex Solutions and Technologies
             </h1>
             <p className="text-base text-slate-200 leading-relaxed max-w-3xl">
               Codex Solutions and Technologies (registered enterprise:{' '}
-              <strong className="text-white">{CODEX_ENTERPRISE.legalName}</strong>) is a technology services and student skill-development organization founded by{' '}
+              <strong className="text-white">{CODEX_ENTERPRISE.legalName}</strong>) is a technology services, IT training, virtual internship, and digital solutions enterprise founded by{' '}
               <strong className="text-white">Tharun G</strong> in Kanchipuram, Tamil Nadu, India.
             </p>
           </div>
@@ -542,6 +627,10 @@ export function AboutPage({
                   <div>
                     <dt className="text-xs font-mono uppercase text-[#64748B]">Brand Name</dt>
                     <dd className="font-semibold text-[#0D1326]">{CODEX_ENTERPRISE.brand}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-mono uppercase text-[#64748B]">Official Tagline</dt>
+                    <dd className="font-semibold text-[#9A144A]">{CODEX_ENTERPRISE.tagline}</dd>
                   </div>
                   <div>
                     <dt className="text-xs font-mono uppercase text-[#64748B]">Registered Enterprise Name</dt>
@@ -573,17 +662,22 @@ export function AboutPage({
               <div className="rounded-2xl border border-[#ECE8F0] bg-[#FDF7FA] p-7 flex flex-col justify-between">
                 <div>
                   <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-4">
-                    What We Focus On
+                    Founder &amp; CEO Profile
                   </h2>
                   <div className="space-y-4 text-sm text-[#475569] leading-relaxed">
+                    <div>
+                      <div className="font-display text-lg font-bold text-[#0D1326]">
+                        Tharun G
+                      </div>
+                      <div className="text-xs font-mono uppercase tracking-wider text-[#9A144A] font-semibold">
+                        Founder &amp; Chief Executive Officer
+                      </div>
+                    </div>
                     <p>
-                      We combine practical software engineering delivery with hands-on virtual internships so both businesses and students benefit from clean, production-oriented execution.
+                      Tharun G leads Codex Solutions and Technologies with a dual focus on building dependable full-stack digital systems for businesses and guiding college students through structured, project-driven technical training.
                     </p>
                     <p>
-                      For clients, we build responsive websites, React web applications, custom software, CRM integrations, cloud databases, and search-optimized web platforms.
-                    </p>
-                    <p>
-                      For college students and self-learners, our 30-day online virtual internship portal offers structured weekly project modules, instant Offer Letters, and QR-verifiable completion certificates stored in Cloud Firestore.
+                      Operating from Kanchipuram, Tamil Nadu, the organization integrates modern web engineering, AI automation workflows, cloud databases, and verifiable digital credentialing into every initiative.
                     </p>
                   </div>
                 </div>
@@ -591,14 +685,74 @@ export function AboutPage({
                   <img
                     src={BRAND_ASSETS.msmeOfficial}
                     alt="MSME — Micro, Small & Medium Enterprises Government of India"
+                    loading="lazy"
+                    decoding="async"
                     className="h-12 w-auto object-contain"
                   />
                   <img
                     src={BRAND_ASSETS.startupTn}
                     alt="StartupTN — Government of Tamil Nadu"
+                    loading="lazy"
+                    decoding="async"
                     className="h-8 w-auto object-contain"
                   />
                 </div>
+              </div>
+            </div>
+
+            {/* Mission, Vision & Business Activities */}
+            <div className="grid md:grid-cols-2 gap-6">
+              <article className="rounded-2xl border border-[#ECE8F0] p-7 bg-white">
+                <p className="text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-2">
+                  Our Mission
+                </p>
+                <h2 className="font-display text-xl font-extrabold text-[#0D1326] mb-3">
+                  Practical Technology &amp; Accessible Skill Development
+                </h2>
+                <p className="text-sm text-[#475569] leading-relaxed">
+                  To engineer reliable, maintainable websites, software applications, AI integrations, and digital automation for organizations while giving aspiring engineers practical project-based training and transparent credential verification.
+                </p>
+              </article>
+
+              <article className="rounded-2xl border border-[#ECE8F0] p-7 bg-white">
+                <p className="text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-2">
+                  Our Vision
+                </p>
+                <h2 className="font-display text-xl font-extrabold text-[#0D1326] mb-3">
+                  Bridging Real Engineering &amp; Industry Readiness
+                </h2>
+                <p className="text-sm text-[#475569] leading-relaxed">
+                  To establish a trusted digital solutions and skill development ecosystem rooted in engineering craftsmanship, ethical pricing, and verifiable outcomes for institutions, businesses, and learners.
+                </p>
+              </article>
+            </div>
+
+            <div>
+              <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-5">
+                Core Business Activities &amp; Company Values
+              </h2>
+              <div className="grid md:grid-cols-3 gap-5">
+                {[
+                  {
+                    title: 'Technology Services',
+                    desc: 'Full-stack web and mobile development, custom software, UI/UX design, AI integration, workflow automation, and technical consulting.',
+                  },
+                  {
+                    title: 'IT Training & Internships',
+                    desc: 'Guided project-based skill building and free-to-register 30-day virtual internships across 8 industry domains.',
+                  },
+                  {
+                    title: 'Digital Solutions & Integrity',
+                    desc: 'Cloud architectures on Cloudflare and Firebase, fail-closed payment workflows, and open QR-verified credentials built on transparency.',
+                  },
+                ].map((item) => (
+                  <article key={item.title} className="rounded-2xl border border-[#ECE8F0] bg-[#FDFCFE] p-6">
+                    <h3 className="font-display text-base font-bold text-[#0D1326] mb-2">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm text-[#475569] leading-relaxed">{item.desc}</p>
+                  </article>
+                ))}
               </div>
             </div>
 
@@ -608,7 +762,7 @@ export function AboutPage({
                   Explore Our Programs &amp; Services
                 </h2>
                 <p className="text-sm text-[#475569]">
-                  Browse our technical services, register free for a 30-day virtual internship, or connect directly with our team.
+                  Browse our technical services, explore training and projects, or register free for a 30-day virtual internship.
                 </p>
               </div>
               <div className="flex flex-wrap gap-3 shrink-0">
@@ -621,6 +775,16 @@ export function AboutPage({
                   className="px-4 py-2.5 rounded-xl border border-[#ECE8F0] text-sm font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
                 >
                   View Services
+                </a>
+                <a
+                  href="/projects"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigatePath('/projects');
+                  }}
+                  className="px-4 py-2.5 rounded-xl border border-[#ECE8F0] text-sm font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
+                >
+                  View Projects
                 </a>
                 <button
                   type="button"
@@ -977,6 +1141,520 @@ export function NotFoundPage({
             </a>
           </div>
         </div>
+      </main>
+      <PublicFooter settings={settings} onNavigatePath={onNavigatePath} />
+    </div>
+  );
+}
+
+const TRAINING_AREAS = Object.entries(TRACK_MODULES).map(([domain, modules]) => ({
+  domain,
+  moduleCount: modules.length,
+  highlights: modules.slice(1).map((m) => m.title.replace(/^Week\s+\d+\s+—\s+/i, '')),
+}));
+
+export function TrainingPage({
+  settings,
+  onNavigatePath,
+  onStartRegistration,
+}: PublicPageNavProps) {
+  return (
+    <div className="min-h-screen flex flex-col bg-white">
+      <main className="flex-1">
+        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 sm:py-20 border-b border-[#C2185B]/25">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+              IT Training &amp; Skill Development · {CODEX_ENTERPRISE.tagline}
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-3xl mb-5">
+              Practical IT Training &amp; Project-Based Learning
+            </h1>
+            <p className="text-base text-slate-200 leading-relaxed max-w-2xl mb-8">
+              Our training methodology focuses on hands-on software engineering, structured weekly deliverables, clean repository hygiene, and real-world deployment experience across 8 technical learning areas.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => onStartRegistration()}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#FB3768] to-[#C2185B] text-white text-sm font-bold cursor-pointer"
+              >
+                Start Free Track Registration
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/contact');
+                }}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/25 bg-white/5 hover:bg-white/10 text-white text-sm font-semibold"
+              >
+                Enquire for Training
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="py-16 bg-white">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8">
+            <div className="max-w-2xl mb-10">
+              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-2">
+                <BookOpen className="w-4 h-4" />
+                Project-Based Methodology
+              </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-3">
+                How Practical Skill Development Works
+              </h2>
+              <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
+                Every curriculum path follows a structured sequence designed to translate conceptual knowledge into working builds.
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {[
+                {
+                  step: 'Phase 01',
+                  title: 'Track Selection & Onboarding',
+                  desc: 'Choose a primary domain, inspect weekly technical specifications, and receive an official onboarding letter through the student portal.',
+                },
+                {
+                  step: 'Phase 02',
+                  title: 'Weekly Guided Builds',
+                  desc: 'Progress through four sequential hands-on implementation tasks building real UI screens, REST APIs, ML scripts, or marketing audits.',
+                },
+                {
+                  step: 'Phase 03',
+                  title: 'Repository & Demo Review',
+                  desc: 'Publish source code or live previews via GitHub, Google Drive, or hosted links and submit deliverables directly for milestone approval.',
+                },
+                {
+                  step: 'Phase 04',
+                  title: 'Workshops & Optional Credentials',
+                  desc: 'Attend live sessions, complete portfolio milestones, and optionally unlock a QR-verified A4 certificate once all 5 modules are approved.',
+                },
+              ].map((item) => (
+                <article
+                  key={item.step}
+                  className="rounded-2xl border border-[#ECE8F0] p-6 bg-[#FDFCFE]"
+                >
+                  <div className="text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-3">
+                    {item.step}
+                  </div>
+                  <h3 className="font-display text-base font-bold text-[#0D1326] mb-2">
+                    {item.title}
+                  </h3>
+                  <p className="text-sm text-[#475569] leading-relaxed">{item.desc}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="py-16 bg-[#FDF7FA] border-y border-[#F3DCE7]">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8">
+            <div className="max-w-2xl mb-10">
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-2">
+                Technical Learning Areas
+              </h2>
+              <p className="text-sm text-[#475569]">
+                Inspect the real engineering deliverables practiced across each 30-day program track.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+              {TRAINING_AREAS.map((area) => (
+                <article
+                  key={area.domain}
+                  className="rounded-2xl border border-[#ECE8F0] bg-white p-5 flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-[#9A144A] font-semibold mb-1.5">
+                      {area.moduleCount} Structured Modules
+                    </div>
+                    <h3 className="font-display text-lg font-bold text-[#0D1326] mb-3">
+                      {area.domain}
+                    </h3>
+                    <ul className="space-y-2 text-xs text-[#475569] mb-5">
+                      {area.highlights.map((h) => (
+                        <li key={h} className="flex items-start gap-2">
+                          <Check className="w-3.5 h-3.5 text-[#C2185B] shrink-0 mt-0.5" />
+                          <span>{h}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onStartRegistration(area.domain)}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#9A144A] hover:text-[#C2185B] cursor-pointer self-start"
+                  >
+                    Enroll in track
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="py-14 bg-white">
+          <div className="max-w-5xl mx-auto px-5 sm:px-8 rounded-2xl border border-[#ECE8F0] bg-[#FDFCFE] p-7 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-2">
+                Have Questions About Curriculum or Institutional Training?
+              </h2>
+              <p className="text-sm text-[#475569] max-w-xl">
+                Connect with our team for syllabus walkthroughs, custom campus workshops, or free virtual internship onboarding.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <a
+                href="/internships"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/internships');
+                }}
+                className="px-5 py-2.5 rounded-xl border border-[#ECE8F0] bg-white text-sm font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
+              >
+                Explore Internships
+              </a>
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/contact');
+                }}
+                className="px-5 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold"
+              >
+                Contact Team
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+      <PublicFooter settings={settings} onNavigatePath={onNavigatePath} />
+    </div>
+  );
+}
+
+const VERIFIED_PLATFORM_SYSTEMS = [
+  {
+    category: 'Full-Stack EdTech Platform',
+    title: 'Codex Student Internship Workspace & Admin Console',
+    summary:
+      'Production web application powering student enrollment, passwordless HMAC-SHA256 authenticated sessions, task link submission review, live workshop scheduling, support ticketing, and mentor administration.',
+    stack: ['React 19', 'TypeScript', 'Cloud Firestore', 'Firebase Auth'],
+    icon: Layers,
+    actionLabel: 'Explore Internship Portal',
+    actionPath: '/internships',
+  },
+  {
+    category: 'Document Automation & Registry',
+    title: 'QR-Verifiable Certificate & A4 Offer Letter PDF Engine',
+    summary:
+      'Client-side high-resolution A4 landscape certificate generator and A4 portrait Offer Letter / LOR synthesizer paired with an atomic Firestore sequential counter and live public QR credential verification.',
+    stack: ['jsPDF', 'QRCode', 'Cloud Firestore', 'Public Verification API'],
+    icon: Sparkles,
+    actionLabel: 'Verify a Certificate Live',
+    actionPath: '/verify-certificate',
+  },
+  {
+    category: 'Fintech & Security Engineering',
+    title: 'Fail-Closed Razorpay Verification & Worker Backend',
+    summary:
+      'Server-side payment order creation, Web Crypto HMAC-SHA256 signature validation, and independent Razorpay API status confirmation on Cloudflare Workers ensuring zero unverified certificate unlocks.',
+    stack: ['Cloudflare Workers', 'Web Crypto API', 'Razorpay Orders API', 'Idempotent Ledger'],
+    icon: Cpu,
+    actionLabel: 'Discuss Similar Architecture',
+    actionPath: '/contact',
+  },
+  {
+    category: 'Edge Web Architecture & SEO',
+    title: 'Edge-Injected Semantic HTML, Sitemap & AI Discovery Routing',
+    summary:
+      'Hybrid static asset and edge Worker architecture serving per-route Schema.org JSON-LD graphs, dynamic XML sitemaps, llms.txt discovery profiles, and verified HTTP 404/noindex controls.',
+    stack: ['Cloudflare Edge Routing', 'Schema.org JSON-LD', 'Sitemap XML', 'Vite + Express'],
+    icon: FolderGit2,
+    actionLabel: 'Explore Engineering Services',
+    actionPath: '/services',
+  },
+];
+
+export function ProjectsPage({
+  settings,
+  onNavigatePath,
+}: PublicPageNavProps) {
+  return (
+    <div className="min-h-screen flex flex-col bg-white">
+      <main className="flex-1">
+        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 sm:py-20 border-b border-[#C2185B]/25">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+              Engineering Showcase · {CODEX_ENTERPRISE.tagline}
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-3xl mb-5">
+              Real Production Systems Built by Codex Solutions
+            </h1>
+            <p className="text-base text-slate-200 leading-relaxed max-w-2xl mb-8">
+              We showcase verifiable software architecture and working digital capabilities engineered directly within our production ecosystem—built without fictional client claims.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <a
+                href="/verify-certificate"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/verify-certificate');
+                }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#FB3768] to-[#C2185B] text-white text-sm font-bold"
+              >
+                Inspect Live Verification Registry
+                <ArrowRight className="w-4 h-4" />
+              </a>
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/contact');
+                }}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/25 bg-white/5 hover:bg-white/10 text-white text-sm font-semibold"
+              >
+                Request Custom Build
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="py-16 sm:py-20 bg-white">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8">
+            <div className="max-w-2xl mb-12">
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-3">
+                Verified Platform Capabilities &amp; Systems
+              </h2>
+              <p className="text-sm sm:text-base text-[#475569] leading-relaxed">
+                Each system listed below operates in live production on this platform and demonstrates our engineering standards in security, automation, and cloud delivery.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-6">
+              {VERIFIED_PLATFORM_SYSTEMS.map((proj) => {
+                const Icon = proj.icon;
+                return (
+                  <article
+                    key={proj.title}
+                    className="rounded-2xl border border-[#ECE8F0] bg-white p-7 flex flex-col justify-between hover:border-[#C2185B]/45 transition-colors"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-3 mb-5">
+                        <div className="w-11 h-11 rounded-xl bg-[#FDF2F6] border border-[#F3DCE7] text-[#9A144A] flex items-center justify-center">
+                          <Icon className="w-5 h-5 text-[#C2185B]" />
+                        </div>
+                        <span className="text-[11px] font-mono uppercase tracking-wider text-[#9A144A] font-semibold">
+                          {proj.category}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-xl font-bold text-[#0D1326] mb-3">
+                        {proj.title}
+                      </h3>
+                      <p className="text-sm text-[#475569] leading-relaxed mb-5">
+                        {proj.summary}
+                      </p>
+                      <div className="flex flex-wrap gap-2 mb-6">
+                        {proj.stack.map((tech) => (
+                          <span
+                            key={tech}
+                            className="px-2.5 py-1 rounded-lg bg-[#FDF7FA] border border-[#F3DCE7] text-xs font-mono text-[#0D1326]"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                    <a
+                      href={proj.actionPath}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        onNavigatePath(proj.actionPath);
+                      }}
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#9A144A] hover:text-[#C2185B]"
+                    >
+                      {proj.actionLabel}
+                      <ArrowRight className="w-4 h-4" />
+                    </a>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      </main>
+      <PublicFooter settings={settings} onNavigatePath={onNavigatePath} />
+    </div>
+  );
+}
+
+export function PrivacyPolicyPage({
+  settings,
+  onNavigatePath,
+}: PublicPageNavProps) {
+  return (
+    <div className="min-h-screen flex flex-col bg-white">
+      <main className="flex-1">
+        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-14 border-b border-[#C2185B]/25">
+          <div className="max-w-4xl mx-auto px-5 sm:px-8">
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+              <FileText className="w-4 h-4" />
+              Legal &amp; Data Protection
+            </div>
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">
+              Privacy Policy
+            </h1>
+            <p className="text-sm sm:text-base text-slate-200 max-w-2xl">
+              Effective Date: December 2026 · {CODEX_ENTERPRISE.brand} ({CODEX_ENTERPRISE.legalName})
+            </p>
+          </div>
+        </section>
+
+        <section className="py-14 bg-white">
+          <div className="max-w-4xl mx-auto px-5 sm:px-8 space-y-8 text-sm text-[#475569] leading-relaxed">
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
+                1. Information Collected
+              </h2>
+              <p>
+                When students register for an internship track on {CODEX_ENTERPRISE.officialUrl}, we collect only the details submitted in the registration form: full name, email address, mobile number, college or institution name, academic degree, selected internship domain, optional LinkedIn/GitHub profile links, and project submission URLs.
+              </p>
+            </div>
+
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
+                2. Authentication &amp; Data Storage
+              </h2>
+              <p>
+                Student login lookup uses SHA-256 cryptographic hashes in Cloud Firestore (`studentEmailIndex`) paired with server-signed HMAC-SHA256 session tokens stored in memory during active sessions. Student profile records, task submissions, workshop registrations, support tickets, and administrator logs are persisted securely in Cloud Firestore under role-restricted security rules.
+              </p>
+            </div>
+
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
+                3. Browser Storage Usage
+              </h2>
+              <p>
+                The public website stores only a local UI flag (`codex_student_tour_completed_v1`) in browser storage so returning visitors are not repeatedly prompted with the guided tour modal. No advertising trackers or third-party behavioral ad cookies are used.
+              </p>
+            </div>
+
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
+                4. Payment Processing (Razorpay)
+              </h2>
+              <p>
+                Optional certificate processing payments (₹{settings.certificateFeeInr} INR) are handled through Razorpay Checkout. Codex Solutions and Technologies does not store card numbers, UPI credentials, or net-banking passwords; we store only the order reference, payment reference ID, verification timestamp, and payment status returned by Razorpay verification APIs.
+              </p>
+            </div>
+
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
+                5. Public Certificate Verification
+              </h2>
+              <p>
+                Issued completion certificate records (student name, institution, internship domain, start/end/issue dates, and verification status) are publicly lookupable via Certificate ID or QR scan at `/verify-certificate` so employers and universities can verify credential authenticity without exposing private contact details.
+              </p>
+            </div>
+
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
+                6. Contact for Privacy Requests
+              </h2>
+              <p>
+                For record updates or privacy questions, contact {CODEX_ENTERPRISE.brand} at{' '}
+                <a href={`mailto:${settings.companyEmail}`} className="text-[#9A144A] font-semibold hover:underline">
+                  {settings.companyEmail}
+                </a>{' '}
+                or call {settings.companyPhone}.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+      <PublicFooter settings={settings} onNavigatePath={onNavigatePath} />
+    </div>
+  );
+}
+
+export function TermsPage({
+  settings,
+  onNavigatePath,
+}: PublicPageNavProps) {
+  return (
+    <div className="min-h-screen flex flex-col bg-white">
+      <main className="flex-1">
+        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-14 border-b border-[#C2185B]/25">
+          <div className="max-w-4xl mx-auto px-5 sm:px-8">
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+              <Scale className="w-4 h-4" />
+              Platform &amp; Service Terms
+            </div>
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">
+              Terms and Conditions
+            </h1>
+            <p className="text-sm sm:text-base text-slate-200 max-w-2xl">
+              Effective Date: December 2026 · {CODEX_ENTERPRISE.brand} ({CODEX_ENTERPRISE.legalName})
+            </p>
+          </div>
+        </section>
+
+        <section className="py-14 bg-white">
+          <div className="max-w-4xl mx-auto px-5 sm:px-8 space-y-8 text-sm text-[#475569] leading-relaxed">
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
+                1. Technology Services &amp; Consultations
+              </h2>
+              <p>
+                Project scopes, timelines, deliverables, and commercial terms for web development, mobile applications, custom software, UI/UX design, AI integration, automation, digital solutions, and technical consulting are agreed in writing prior to project kickoff.
+              </p>
+            </div>
+
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
+                2. Virtual Internship Participation
+              </h2>
+              <p>
+                Registration, Offer Letter generation, curriculum access, and task submissions across our 30-day online virtual internship tracks are 100% free with no upfront payment. Students are expected to submit authentic links representing their own completed modules.
+              </p>
+            </div>
+
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
+                3. Optional Certificate Processing &amp; Verification
+              </h2>
+              <p>
+                Upon approval of all 5 required modules (1 onboarding prerequisite and 4 weekly tasks), eligible students may optionally complete the ₹{settings.certificateFeeInr} certificate processing fee via Razorpay to unlock their downloadable A4 QR-verifiable completion certificate. Certificates are unlocked strictly after server-side cryptographic verification and Razorpay confirmation, and may be revoked if fraudulent submissions are later discovered.
+              </p>
+            </div>
+
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
+                4. Intellectual Property &amp; Acceptable Use
+              </h2>
+              <p>
+                Website trademarks, curriculum structures, PDF templates, and official verification seals belong to {CODEX_ENTERPRISE.brand}. Automated scraping, unauthorized credential falsification, or attempts to bypass API/Firestore security controls are strictly prohibited.
+              </p>
+            </div>
+
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
+                5. Governing Jurisdiction &amp; Contact
+              </h2>
+              <p>
+                These terms are governed by applicable Indian law with business headquarters in Kanchipuram, Tamil Nadu, India. Questions may be directed to{' '}
+                <a href={`mailto:${settings.companyEmail}`} className="text-[#9A144A] font-semibold hover:underline">
+                  {settings.companyEmail}
+                </a>
+                .
+              </p>
+            </div>
+          </div>
+        </section>
       </main>
       <PublicFooter settings={settings} onNavigatePath={onNavigatePath} />
     </div>

@@ -4,6 +4,7 @@ export const CODEX_ENTERPRISE = {
   brand: 'CODEX SOLUTIONS AND TECHNOLOGIES',
   shortBrand: 'Codex Solutions',
   legalName: 'CODEX SKILLS & TECHNOLOGIES',
+  tagline: 'Technology • Innovation • Skills',
   udyamNumber: 'UDYAM-TN-08-0155390',
   registeredOn: '03/12/2026',
   enterpriseType: 'Micro Enterprise',
@@ -37,45 +38,59 @@ export interface ServiceOffering {
 export const SERVICE_OFFERINGS: ServiceOffering[] = [
   {
     number: '01.',
-    title: 'Website Development',
+    title: 'Web Development',
     description:
-      'Responsive business websites and editorial landing pages engineered for clarity, speed, and conversion.',
-    deliverables: 'SEO Architecture · Responsive UI · Core Web Vitals',
+      'Responsive business websites and full-stack web applications engineered with modern React, TypeScript, semantic HTML, and technical SEO.',
+    deliverables: 'Full-Stack Web Apps · Technical SEO · Core Web Vitals',
   },
   {
     number: '02.',
-    title: 'Web Applications',
+    title: 'Mobile Application Development',
     description:
-      'Interactive web platforms, operational dashboards, and role-based workflow portals built on modern React.',
-    deliverables: 'React SPAs · Role-Based Access · Real-Time Sync',
+      'Mobile-first web and cross-platform application experiences crafted for reliable touch ergonomics, responsive layouts, and API synchronization.',
+    deliverables: 'Cross-Platform Apps · Touch Ergonomics · API Sync',
   },
   {
     number: '03.',
-    title: 'Custom Software',
+    title: 'Software Development',
     description:
-      'Purpose-built software systems tailored around internal team workflows, reporting pipelines, and automation.',
-    deliverables: 'API Integrations · Domain Logic · Audit Trails',
+      'Custom software systems, CRM platforms, student portals, and role-based operational tools engineered around real business workflows.',
+    deliverables: 'Custom Software · CRM & Portals · Audit-Ready Data',
   },
   {
     number: '04.',
-    title: 'Mobile Applications',
+    title: 'UI/UX Design',
     description:
-      'Mobile-first product experiences and cross-platform interfaces crafted for reliable field and student usage.',
-    deliverables: 'Touch Ergonomics · Offline Resilience · Fast Boot',
+      'Structured user journeys, consistent component libraries, accessible typography, and visual prototypes crafted before production rollout.',
+    deliverables: 'Design Systems · User Flows · Accessibility',
   },
   {
     number: '05.',
-    title: 'UI/UX Design',
+    title: 'AI Integration',
     description:
-      'Structured user journeys, clean design systems, and crisp typography built before a single line ships.',
-    deliverables: 'Design Systems · Prototyping · Accessibility',
+      'Practical integration of generative AI capabilities, intelligent document workflows, and API-driven assistants inside production web software.',
+    deliverables: 'LLM API Integration · Smart Workflows · Safety Guardrails',
   },
   {
     number: '06.',
-    title: 'Cloud & Database',
+    title: 'Automation',
     description:
-      'Cloud-connected backends, Firebase security rule hardening, authentication workflows, and managed data.',
-    deliverables: 'Firebase Auth · Firestore Rules · Cloud Storage',
+      'End-to-end business process automation replacing repetitive manual onboarding, document generation, and verification tasks with reliable pipelines.',
+    deliverables: 'Process Automation · PDF & QR Pipelines · Webhook Flows',
+  },
+  {
+    number: '07.',
+    title: 'Digital Solutions',
+    description:
+      'Integrated cloud databases, serverless Workers, Firebase security hardening, Razorpay checkout integration, and digital growth foundations.',
+    deliverables: 'Cloudflare Workers · Firebase Rules · Payment Integration',
+  },
+  {
+    number: '08.',
+    title: 'Technical Consulting',
+    description:
+      'Architecture reviews, technology stack selection, security hardening audits, and performance optimization guidance for growing teams.',
+    deliverables: 'System Audits · Stack Advisory · Migration Planning',
   },
 ];
 

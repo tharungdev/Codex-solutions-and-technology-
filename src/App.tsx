@@ -23,7 +23,11 @@ import {
   FaqPage,
   InternshipsPage,
   NotFoundPage,
+  PrivacyPolicyPage,
+  ProjectsPage,
   ServicesPage,
+  TermsPage,
+  TrainingPage,
 } from './components/PublicInfoPages';
 import { TourWelcomeModal } from './components/TourWelcomeModal';
 import { TourCompletionModal } from './components/TourCompletionModal';
@@ -367,12 +371,20 @@ function AppShell() {
         <ServicesPage {...publicPageProps} />
       ) : view === 'internships' ? (
         <InternshipsPage {...publicPageProps} />
+      ) : view === 'training' ? (
+        <TrainingPage {...publicPageProps} />
+      ) : view === 'projects' ? (
+        <ProjectsPage {...publicPageProps} />
       ) : view === 'about' ? (
         <AboutPage {...publicPageProps} />
       ) : view === 'faq' ? (
         <FaqPage {...publicPageProps} />
       ) : view === 'contact' ? (
         <ContactPage {...publicPageProps} />
+      ) : view === 'privacy-policy' ? (
+        <PrivacyPolicyPage {...publicPageProps} />
+      ) : view === 'terms' ? (
+        <TermsPage {...publicPageProps} />
       ) : view === 'not-found' ? (
         <NotFoundPage {...publicPageProps} />
       ) : (

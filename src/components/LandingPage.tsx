@@ -3,20 +3,25 @@ import {
   AlertCircle,
   ArrowRight,
   Award,
+  BookOpen,
+  Bot,
   Check,
   ChevronRight,
   Code2,
-  Database,
+  Compass,
+  FolderGit2,
   Globe,
+  Layers,
   Megaphone,
+  PenTool,
   QrCode,
   Search,
-  Share2,
   ShieldCheck,
   Smartphone,
   Sparkles,
   Target,
   TrendingUp,
+  Workflow,
 } from 'lucide-react';
 import {
   BRAND_ASSETS,
@@ -82,34 +87,44 @@ const HERO_FEATURED_TRACKS: Array<{
 
 const REFERENCE_SERVICES = [
   {
-    title: 'Website Development',
-    desc: 'High-performance corporate websites, e-commerce platforms, and interactive web applications built with modern frontend frameworks and secure backends.',
+    title: 'Web Development',
+    desc: 'Responsive corporate websites, portals, and full-stack React applications engineered with semantic HTML, fast loading pipelines, and technical SEO.',
     icon: Globe,
   },
   {
-    title: 'Mobile App Development',
-    desc: 'Native and cross-platform iOS and Android mobile applications engineered for exceptional user experience, performance, and offline capabilities.',
+    title: 'Mobile Application Development',
+    desc: 'Mobile-first web and cross-platform application experiences crafted for reliable touch ergonomics, responsive layouts, and API synchronization.',
     icon: Smartphone,
   },
   {
-    title: 'CRM Solutions',
-    desc: 'Custom-tailored CRM platforms and third-party integrations designed to streamline customer communication, optimize sales pipelines, and track metrics.',
-    icon: Database,
-  },
-  {
-    title: 'Custom Software Development',
-    desc: 'Bespoke enterprise tools, workflow automation portals, and scalable cloud architectures built around your exact operational requirements.',
+    title: 'Software Development',
+    desc: 'Custom CRM platforms, student portals, and role-based operational software aligned cleanly with your internal business workflows.',
     icon: Code2,
   },
   {
-    title: 'Digital Marketing & SEO',
-    desc: 'Data-driven search visibility strategies, technical SEO engineering, and full-funnel conversion campaigns designed for measurable growth.',
-    icon: Megaphone,
+    title: 'UI/UX Design',
+    desc: 'Structured user journeys, consistent component libraries, crisp accessible typography, and visual product prototypes before rollout.',
+    icon: PenTool,
   },
   {
-    title: 'Social Media & Content Strategy',
-    desc: 'Strategic editorial calendars, brand positioning, and audience growth systems across LinkedIn, Instagram, and search ecosystems.',
-    icon: Share2,
+    title: 'AI Integration',
+    desc: 'Practical integration of generative AI capabilities, structured prompt workflows, and server-proxied intelligent assistants inside software.',
+    icon: Bot,
+  },
+  {
+    title: 'Automation',
+    desc: 'End-to-end business process automation replacing manual onboarding, A4 PDF generation, and QR verification with dependable pipelines.',
+    icon: Workflow,
+  },
+  {
+    title: 'Digital Solutions',
+    desc: 'Integrated cloud databases, serverless edge architectures on Cloudflare Workers, Firebase security rules, and Razorpay checkout flows.',
+    icon: Layers,
+  },
+  {
+    title: 'Technical Consulting',
+    desc: 'Architecture reviews, stack selection, security hardening audits, and Core Web Vitals optimization guidance for growing teams.',
+    icon: Compass,
   },
 ];
 
@@ -117,32 +132,32 @@ const COMMITMENT_ITEMS = [
   {
     num: '01',
     title: 'Result Focused',
-    desc: 'We focus on outcomes that drive real growth for your business.',
+    desc: 'We focus on measurable engineering outcomes that drive real operational growth for your business.',
   },
   {
     num: '02',
     title: 'Reliable & Secure',
-    desc: 'Your data and project are always safe with our secure and transparent process.',
+    desc: 'Your data and application workflows are protected with structured role-based rules and transparent processes.',
   },
   {
     num: '03',
-    title: 'Expert Team',
-    desc: 'Skilled professionals with years of experience in delivering excellence.',
+    title: 'Skilled Execution',
+    desc: 'Dedicated engineering attention focused on clean TypeScript codebases, predictable releases, and maintainable systems.',
   },
   {
     num: '04',
     title: 'Innovative Approach',
-    desc: 'We use the latest technologies and creative ideas to solve real business challenges.',
+    desc: 'We apply modern full-stack frameworks, edge computing, and AI integration to solve real business challenges.',
   },
   {
     num: '05',
     title: 'On-Time Delivery',
-    desc: 'We value time and ensure structured milestone delivery without compromise.',
+    desc: 'We value clear project scopes and structured milestone delivery without compromising stability.',
   },
   {
     num: '06',
     title: 'Ongoing Support',
-    desc: 'Round-the-clock proactive maintenance, technical assistance, and optimization.',
+    desc: 'Dedicated post-launch maintenance, technical assistance, and continuous performance optimization.',
   },
 ];
 
@@ -296,9 +311,11 @@ export function LandingPage({
 
         <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6" data-tour="tour-home">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#FB3768]/40 bg-[#C2185B]/15 text-[11px] font-mono uppercase tracking-[0.14em] text-[#F9A8D4] font-semibold mb-6">
+            <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#FB3768]/40 bg-[#C2185B]/15 text-[11px] font-mono uppercase tracking-[0.14em] text-[#F9A8D4] font-semibold mb-6">
               <Sparkles className="w-3.5 h-3.5 text-[#FB3768]" />
-              CODEX SOLUTIONS AND TECHNOLOGIES · INTERNSHIP 2026
+              <span>{CODEX_ENTERPRISE.brand}</span>
+              <span className="text-white/40" aria-hidden="true">·</span>
+              <span className="text-white">{CODEX_ENTERPRISE.tagline}</span>
             </div>
 
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight leading-[1.08] text-white mb-5">
@@ -307,13 +324,12 @@ export function LandingPage({
             </h1>
 
             <p className="text-base text-slate-200 leading-relaxed max-w-xl mb-7">
-              Enroll in{' '}
               <strong className="text-white">{CODEX_ENTERPRISE.brand}</strong>{' '}
               (Certificate Enterprise:{' '}
               <span className="text-[#F9A8D4] font-semibold">
                 {CODEX_ENTERPRISE.legalName}
               </span>
-              ). Gain practical project execution experience over our 30-day (1-Month) virtual program with instant Offer Letters, 1–2 minute task link review, and official QR-verifiable A4 completion certificates.
+              ) delivers Technology Services, IT Training &amp; Internships, and Digital Solutions. Enroll in our 30-day (1-Month) virtual program with instant Offer Letters, 1–2 minute task link review, and official QR-verifiable A4 completion certificates.
             </p>
 
             <div data-tour="tour-free-internship" className="grid sm:grid-cols-2 gap-x-6 gap-y-3 mb-8 text-sm text-slate-100">
@@ -464,22 +480,22 @@ export function LandingPage({
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
             {REFERENCE_SERVICES.map((srv) => {
               const Icon = srv.icon;
               return (
                 <article
                   key={srv.title}
-                  className="rounded-2xl border border-[#ECE8F0] bg-white p-7 hover:border-[#C2185B]/50 hover:shadow-md transition-all flex flex-col justify-between"
+                  className="rounded-2xl border border-[#ECE8F0] bg-white p-6 hover:border-[#C2185B]/50 hover:shadow-md transition-all flex flex-col justify-between"
                 >
                   <div>
-                    <div className="w-11 h-11 rounded-xl bg-[#FDF2F6] border border-[#F3DCE7] text-[#9A144A] flex items-center justify-center mb-6">
+                    <div className="w-11 h-11 rounded-xl bg-[#FDF2F6] border border-[#F3DCE7] text-[#9A144A] flex items-center justify-center mb-5">
                       <Icon className="w-5 h-5 text-[#C2185B]" />
                     </div>
-                    <h3 className="font-display text-xl font-bold text-[#0D1326] mb-3">
+                    <h3 className="font-display text-lg font-bold text-[#0D1326] mb-2.5">
                       {srv.title}
                     </h3>
-                    <p className="text-sm text-[#475569] leading-relaxed mb-6">
+                    <p className="text-sm text-[#475569] leading-relaxed mb-5">
                       {srv.desc}
                     </p>
                   </div>
@@ -494,6 +510,64 @@ export function LandingPage({
                 </article>
               );
             })}
+          </div>
+
+          <div className="mt-10 grid md:grid-cols-2 gap-5">
+            <div className="rounded-2xl border border-[#F3DCE7] bg-[#FDF7FA] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#9A144A] font-semibold mb-1">
+                  <BookOpen className="w-3.5 h-3.5" />
+                  IT Training &amp; Workshops
+                </div>
+                <h3 className="font-display text-lg font-bold text-[#0D1326]">
+                  Hands-On Technical Training Programs
+                </h3>
+                <p className="text-sm text-[#475569] mt-1">
+                  Structured weekly labs across Full Stack Web, Python, Java, UI/UX, AI/ML, and Data Science.
+                </p>
+              </div>
+              <a
+                href="/training"
+                onClick={(e) => {
+                  if (onNavigatePath) {
+                    e.preventDefault();
+                    onNavigatePath('/training');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#ECE8F0] hover:border-[#C2185B] text-sm font-semibold text-[#0D1326] whitespace-nowrap shrink-0"
+              >
+                Explore Training
+                <ArrowRight className="w-4 h-4 text-[#C2185B]" />
+              </a>
+            </div>
+
+            <div className="rounded-2xl border border-[#F3DCE7] bg-[#FDF7FA] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#9A144A] font-semibold mb-1">
+                  <FolderGit2 className="w-3.5 h-3.5" />
+                  Live Architecture Showcase
+                </div>
+                <h3 className="font-display text-lg font-bold text-[#0D1326]">
+                  Engineering Projects &amp; Platform Work
+                </h3>
+                <p className="text-sm text-[#475569] mt-1">
+                  Review our production student workspace, QR/PDF certificate engine, and edge verification systems.
+                </p>
+              </div>
+              <a
+                href="/projects"
+                onClick={(e) => {
+                  if (onNavigatePath) {
+                    e.preventDefault();
+                    onNavigatePath('/projects');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#ECE8F0] hover:border-[#C2185B] text-sm font-semibold text-[#0D1326] whitespace-nowrap shrink-0"
+              >
+                View Projects
+                <ArrowRight className="w-4 h-4 text-[#C2185B]" />
+              </a>
+            </div>
           </div>
         </div>
       </section>
@@ -579,22 +653,62 @@ export function LandingPage({
               We go beyond delivering services — we build long-term partnerships that help your business grow, scale, and succeed.
             </p>
 
-            <div className="rounded-xl border border-dashed border-[#C2185B]/50 bg-[#FDF7FA] p-5 mb-7">
+            <div className="rounded-xl border border-dashed border-[#C2185B]/50 bg-[#FDF7FA] p-5 mb-5">
               <div className="text-sm font-bold text-[#0D1326] mb-1">
-                Our Core Philosophy
+                Our Core Philosophy · {CODEX_ENTERPRISE.tagline}
               </div>
               <p className="text-sm text-[#475569] leading-relaxed">
-                Great digital solutions are built with strategy, creativity, and the right technology, designed for sustainable growth.
+                Great digital solutions combine structured architecture, creativity, and practical engineering discipline designed for sustainable growth.
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => scrollToSection('services')}
-              className="px-6 py-3 rounded-xl bg-[#0D1326] hover:bg-[#3A0A1E] text-white text-sm font-semibold transition-colors cursor-pointer"
-            >
-              Discover Our Services
-            </button>
+            <div className="rounded-xl border border-[#ECE8F0] bg-white p-4 mb-7 flex items-center justify-between gap-4">
+              <div>
+                <div className="text-[11px] font-mono uppercase tracking-wider text-[#9A144A] font-semibold">
+                  Founder &amp; CEO
+                </div>
+                <div className="font-display text-base font-bold text-[#0D1326]">
+                  Tharun G
+                </div>
+                <div className="text-xs text-[#475569]">
+                  Kanchipuram, Tamil Nadu · MSME {CODEX_ENTERPRISE.udyamNumber}
+                </div>
+              </div>
+              <a
+                href="/about"
+                onClick={(e) => {
+                  if (onNavigatePath) {
+                    e.preventDefault();
+                    onNavigatePath('/about');
+                  }
+                }}
+                className="text-xs font-semibold text-[#9A144A] hover:underline whitespace-nowrap"
+              >
+                About Company →
+              </a>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={() => scrollToSection('services')}
+                className="px-6 py-3 rounded-xl bg-[#0D1326] hover:bg-[#3A0A1E] text-white text-sm font-semibold transition-colors cursor-pointer"
+              >
+                Discover Our Services
+              </button>
+              <a
+                href="/services"
+                onClick={(e) => {
+                  if (onNavigatePath) {
+                    e.preventDefault();
+                    onNavigatePath('/services');
+                  }
+                }}
+                className="px-5 py-3 rounded-xl border border-[#ECE8F0] hover:border-[#C2185B] bg-white text-sm font-semibold text-[#0D1326] transition-colors"
+              >
+                Full Services Page
+              </a>
+            </div>
           </div>
 
           <div className="lg:col-span-7 grid sm:grid-cols-2 gap-5">
@@ -794,6 +908,8 @@ export function LandingPage({
                 <img
                   src={BRAND_ASSETS.msmeOfficial}
                   alt="MSME — Micro, Small & Medium Enterprises Government of India"
+                  loading="lazy"
+                  decoding="async"
                   className="h-16 sm:h-20 w-auto object-contain mb-3"
                 />
                 <div className="font-display text-sm sm:text-base font-extrabold tracking-tight text-[#0D1326]">
@@ -808,6 +924,8 @@ export function LandingPage({
                 <img
                   src={BRAND_ASSETS.startupTn}
                   alt="StartupTN — Government of Tamil Nadu"
+                  loading="lazy"
+                  decoding="async"
                   className="h-10 sm:h-12 w-auto max-w-[220px] object-contain mb-4"
                 />
                 <div className="font-display text-sm sm:text-base font-extrabold tracking-tight text-[#0D1326]">

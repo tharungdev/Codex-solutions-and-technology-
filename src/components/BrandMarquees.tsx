@@ -175,7 +175,7 @@ export function TechnologiesMarqueeSection() {
                   <img
                     src={brand.logo}
                     alt={dup === 0 ? brand.alt : ''}
-                    loading="eager"
+                    loading="lazy"
                     decoding="async"
                     className="max-h-9 max-w-[132px] w-auto object-contain transition-transform duration-200 group-hover:scale-105"
                   />
@@ -208,7 +208,7 @@ export function AcademicReachSection() {
           id="academic-reach-heading"
           className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0D1326] mb-3"
         >
-          Trusted by Students from 1,500+ Colleges Across the World
+          Empowering Student Learners Across Colleges &amp; Technical Campuses
         </h2>
         <p className="text-[#475569] text-base max-w-2xl mx-auto leading-relaxed">
           Learners across universities, autonomous engineering institutes, and technical campuses build verified project portfolios through our virtual internship tracks.
@@ -242,7 +242,7 @@ export function AcademicReachSection() {
                       <img
                         src={college.logo}
                         alt={dup === 0 ? `${college.name} emblem` : ''}
-                        loading="eager"
+                        loading="lazy"
                         decoding="async"
                         className="w-full h-full object-contain"
                       />

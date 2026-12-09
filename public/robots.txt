@@ -2,7 +2,7 @@
 # Official Website: https://codexskillsandtechnologies.in
 #
 # Standard search crawling rules:
-# - Public informational pages, services, internships, FAQ, contact, and certificate verification are open to crawling.
+# - Public informational pages, services, internships, training, projects, FAQ, contact, legal policies, and certificate verification are open to crawling.
 # - Private admin, student portal, authentication, and backend API routes are excluded from crawling.
 # - Static CSS, JavaScript, fonts, and public image assets remain accessible for proper page rendering.
 
