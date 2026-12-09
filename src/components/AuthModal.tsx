@@ -11,6 +11,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { CODEX_ENTERPRISE } from '../data/curriculum';
 import { apiLoginStudent, apiRegisterStudent } from '../firebase';
 import type {
   CertificatePreference,
@@ -352,7 +353,13 @@ export function AuthModal({
                     Your Internship. Your Journey. Your Access.
                   </div>
                   <p>
-                    Continue with the email address and mobile number you used during registration to securely access your Codex Solutions internship portal.
+                    Continue with the email address and mobile number you used during registration to securely access your Codex Solutions internship portal. Support:{' '}
+                    <a
+                      href={`mailto:${CODEX_ENTERPRISE.email}`}
+                      className="font-semibold text-[#9A144A] hover:underline"
+                    >
+                      {CODEX_ENTERPRISE.email}
+                    </a>
                   </p>
                 </div>
               </div>
@@ -540,6 +547,16 @@ export function AuthModal({
                   </>
                 )}
               </button>
+
+              <p className="text-[11px] text-center text-[#64748B] pt-1">
+                Registration &amp; onboarding inquiries:{' '}
+                <a
+                  href={`mailto:${CODEX_ENTERPRISE.email}`}
+                  className="font-semibold text-[#9A144A] hover:underline"
+                >
+                  {CODEX_ENTERPRISE.email}
+                </a>
+              </p>
             </form>
           )}
         </div>

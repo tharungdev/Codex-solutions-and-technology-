@@ -20,6 +20,7 @@ import {
   formatInternshipDateDisplay,
 } from '../data/curriculum';
 import { CertificatePreview } from './CertificatePreview';
+import { LinkedInIcon } from './LinkedInIcon';
 import type { CertificateRecord } from '../types';
 
 interface CertificateVerificationPageProps {
@@ -431,6 +432,24 @@ export function CertificateVerificationPage({
           </p>
           <p className="text-[11px]">
             {CODEX_ENTERPRISE.address} • MSME / Udyam Reg.: {CODEX_ENTERPRISE.udyamNumber}
+          </p>
+          <p className="text-[11px] mt-1.5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+            <a
+              href={`mailto:${CODEX_ENTERPRISE.email}`}
+              className="text-[#9A144A] font-semibold hover:underline"
+            >
+              {CODEX_ENTERPRISE.email}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href={CODEX_ENTERPRISE.linkedinUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[#9A144A] font-semibold hover:underline"
+            >
+              <LinkedInIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>LinkedIn Profile</span>
+            </a>
           </p>
         </div>
       </footer>

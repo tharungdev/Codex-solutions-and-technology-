@@ -45,6 +45,8 @@ export interface RazorpayCredentials {
   hasKeyId: boolean;
   hasKeySecret: boolean;
   configured: boolean;
+  keyIdValid?: boolean;
+  swapped?: boolean;
 }
 
 export interface WebsiteSettingsResponse {

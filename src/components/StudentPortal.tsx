@@ -19,7 +19,6 @@ import {
   Info,
   LayoutDashboard,
   Link2,
-  Linkedin,
   ListChecks,
   Loader2,
   Lock,
@@ -38,6 +37,7 @@ import {
   computeInclusive30DayPeriod,
   formatCertificateIdDisplay,
 } from '../data/curriculum';
+import { LinkedInIcon } from './LinkedInIcon';
 import {
   apiApproveVerifiedTask,
   apiCreatePaymentOrder,
@@ -79,8 +79,6 @@ import { formatCleanMobileDisplay } from '../utils/phoneCountries';
 
 export type { PortalTab };
 
-const CODEX_LINKEDIN_URL =
-  'https://www.linkedin.com/in/codex-skills-and-technologies-617b48454?utm_source=share_via&utm_content=profile&utm_medium=member_android';
 const DASHBOARD_TOUR_SEEN_KEY = 'codex_dashboard_tour_seen_v1';
 
 interface RazorpaySuccessResponse {
@@ -679,6 +677,12 @@ export function StudentPortal({
       );
       return;
     }
+    if (!razorpayConfigured) {
+      setPaymentBannerError(
+        'Razorpay payment gateway is unavailable until a valid RAZORPAY_KEY_ID (starting with rzp_test_ or rzp_live_) and matching RAZORPAY_KEY_SECRET are configured in server secrets.'
+      );
+      return;
+    }
     if (!window.Razorpay) {
       setPaymentBannerError(
         'Razorpay checkout script did not load yet. Refresh the page or check network connectivity.'
@@ -1122,13 +1126,13 @@ export function StudentPortal({
           .map(renderNavButton)}
 
         <a
-          href={CODEX_LINKEDIN_URL}
+          href={CODEX_ENTERPRISE.linkedinUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-[#0A66C2] bg-[#0A66C2]/6 hover:bg-[#0A66C2]/12 transition-all"
         >
           <span className="flex items-center gap-3 min-w-0">
-            <Linkedin className="w-4 h-4 shrink-0" />
+            <LinkedInIcon className="w-4 h-4 shrink-0" />
             <span className="truncate">Codex Solutions LinkedIn</span>
           </span>
           <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-75" />
@@ -1889,7 +1893,7 @@ export function StudentPortal({
 
                 {!razorpayConfigured && internshipCompleted && !paymentPaid && (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-                    Razorpay API keys (<code className="font-mono">RAZORPAY_KEY_ID</code> and <code className="font-mono">RAZORPAY_KEY_SECRET</code>) are not configured in server secrets yet. Once configured by the site owner, live Razorpay Checkout will process payments securely.
+                    Razorpay API keys (<code className="font-mono">RAZORPAY_KEY_ID</code> starting with <code className="font-mono">rzp_test_</code> / <code className="font-mono">rzp_live_</code> and matching <code className="font-mono">RAZORPAY_KEY_SECRET</code>) are missing or misconfigured in server secrets. Once configured by the site owner, live Razorpay Checkout will process payments securely.
                   </div>
                 )}
 
@@ -2423,7 +2427,14 @@ export function StudentPortal({
                   Student Support Desk
                 </h2>
                 <p className="text-sm text-[#475569] mb-5">
-                  Questions regarding task submissions, Razorpay payments, LOR requests, or certificate PDF downloads? Submit a ticket or reply directly inside any open conversation below.
+                  Questions regarding task submissions, Razorpay payments, LOR requests, or certificate PDF downloads? Submit a ticket below or email us directly at{' '}
+                  <a
+                    href={`mailto:${CODEX_ENTERPRISE.email}`}
+                    className="font-semibold text-[#9A144A] hover:underline"
+                  >
+                    {CODEX_ENTERPRISE.email}
+                  </a>
+                  .
                 </p>
                 <form onSubmit={handleTicketSubmit} className="space-y-4">
                   <div>

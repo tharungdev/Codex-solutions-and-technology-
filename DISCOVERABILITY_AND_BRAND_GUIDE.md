@@ -5,7 +5,7 @@
 **Registered Enterprise:** CODEX SKILLS & TECHNOLOGIES (`UDYAM-TN-08-0155390`)  
 **Founder & CEO:** Tharun G  
 **Tagline:** Technology • Innovation • Skills  
-**Verified Official LinkedIn:** https://www.linkedin.com/in/codex-skills-and-technologies-617b48454  
+**Verified Official LinkedIn:** https://www.linkedin.com/in/codex-skills-16052a455  
 
 > **Scope note:** Adding technical SEO, Schema.org JSON-LD, `sitemap.xml`, `robots.txt`, `llms.txt`, and edge-rendered HTML snapshots makes the site machine-readable and crawl-ready. Actual inclusion in Google Search, Bing, ChatGPT Search, Perplexity, and Claude Search requires deploying to production, passing Cloudflare WAF Verified Bot checks without blocking legitimate bots, verifying ownership in search consoles, and building real external citations.
 
@@ -102,7 +102,7 @@ Use consistent naming, spelling, founder attribution, MSME number, and verified 
 > 1. **Technology Services:** Business websites, full-stack React & TypeScript applications, mobile-first software, custom internal CRM/portal systems, UI/UX design, server-proxied AI integration, workflow automation, and technical consulting.
 > 2. **IT Training & Virtual Internships:** Project-based software learning and 100%-free-to-register 30-day online virtual internships across 8 industry tracks (Full Stack Web Development, Web Development, Python, Java, UI/UX Design, AI & Machine Learning, Data Science, and Digital Marketing), backed by an instant Offer Letter PDF and public QR-verified completion credentials.
 > 3. **Digital Solutions:** Cloud edge APIs on Cloudflare Workers, Cloud Firestore security rules, Razorpay payment architectures, and technical SEO foundations.
-> Official Website: https://codexskillsandtechnologies.in | Email: info@codexsolutions.tech | LinkedIn: https://www.linkedin.com/in/codex-skills-and-technologies-617b48454
+> Official Website: https://codexskillsandtechnologies.in | Email: codexskills.official@gmail.com | LinkedIn: https://www.linkedin.com/in/codex-skills-16052a455
 
 ### Suggested Platform Setup Priority (Do Not Fabricate Uncreated URLs)
 1. **LinkedIn** *(Already Live & Verified in `sameAs`)*: Keep company name (`Codex Solutions and Technologies`), website URL (`https://codexskillsandtechnologies.in`), CEO (`Tharun G`), and Kanchipuram location aligned.

@@ -14,12 +14,22 @@ export const CODEX_ENTERPRISE = {
   phone: '+91 97900 32690',
   website: 'codexskillsandtechnologies.in',
   officialUrl: 'https://codexskillsandtechnologies.in',
-  linkedinUrl: 'https://www.linkedin.com/in/codex-skills-and-technologies-617b48454',
-  email: 'info@codexsolutions.tech',
+  linkedinUrl: 'https://www.linkedin.com/in/codex-skills-16052a455',
+  email: 'codexskills.official@gmail.com',
   address: 'No. 65, Gandhi Street, Kanchipuram, Tamil Nadu – 600096, India.',
   adminEmail: 'gtharun525@gmail.com',
   defaultCertificateFeeInr: 100,
 } as const;
+
+const LEGACY_COMPANY_EMAIL = 'info@codexsolutions.tech';
+
+export function normalizeCompanyEmail(value: unknown): string {
+  const cleaned = typeof value === 'string' ? value.trim() : '';
+  if (!cleaned || cleaned.toLowerCase() === LEGACY_COMPANY_EMAIL) {
+    return CODEX_ENTERPRISE.email;
+  }
+  return cleaned;
+}
 
 export const BRAND_ASSETS = {
   certificateTemplate: '/assets/certificate-template.png',

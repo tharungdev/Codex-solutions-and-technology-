@@ -8,15 +8,51 @@ import type { Env, RazorpayCredentials } from './types';
 
 const RAZORPAY_TIMEOUT_MS = 10_000;
 
+const RAZORPAY_KEY_ID_REGEX = /^rzp_(test|live)_[A-Za-z0-9]+$/;
+
 export function getRazorpayCredentials(env: Env): RazorpayCredentials {
-  const keyId = cleanEnvValue(env.RAZORPAY_KEY_ID);
-  const keySecret = cleanEnvValue(env.RAZORPAY_KEY_SECRET);
+  const rawKeyId = cleanEnvValue(env.RAZORPAY_KEY_ID);
+  const rawKeySecret = cleanEnvValue(env.RAZORPAY_KEY_SECRET);
+  const hasKeyId = Boolean(rawKeyId);
+  const hasKeySecret = Boolean(rawKeySecret);
+
+  if (
+    rawKeyId &&
+    rawKeySecret &&
+    !RAZORPAY_KEY_ID_REGEX.test(rawKeyId) &&
+    RAZORPAY_KEY_ID_REGEX.test(rawKeySecret)
+  ) {
+    return {
+      keyId: rawKeySecret,
+      keySecret: rawKeyId,
+      hasKeyId,
+      hasKeySecret,
+      configured: true,
+      keyIdValid: true,
+      swapped: true,
+    };
+  }
+
+  if (!RAZORPAY_KEY_ID_REGEX.test(rawKeyId)) {
+    return {
+      keyId: '',
+      keySecret: '',
+      hasKeyId,
+      hasKeySecret,
+      configured: false,
+      keyIdValid: false,
+      swapped: false,
+    };
+  }
+
   return {
-    keyId,
-    keySecret,
-    hasKeyId: Boolean(keyId),
-    hasKeySecret: Boolean(keySecret),
-    configured: Boolean(keyId && keySecret),
+    keyId: rawKeyId,
+    keySecret: rawKeySecret,
+    hasKeyId,
+    hasKeySecret,
+    configured: Boolean(rawKeyId && rawKeySecret),
+    keyIdValid: true,
+    swapped: false,
   };
 }
 

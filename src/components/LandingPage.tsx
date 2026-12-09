@@ -9,11 +9,14 @@ import {
   ChevronRight,
   Code2,
   Compass,
+  ExternalLink,
   FolderGit2,
   Globe,
   Layers,
+  Mail,
   Megaphone,
   PenTool,
+  Phone,
   QrCode,
   Search,
   ShieldCheck,
@@ -36,6 +39,7 @@ import {
   AcademicReachSection,
   TechnologiesMarqueeSection,
 } from './BrandMarquees';
+import { LinkedInIcon } from './LinkedInIcon';
 import { PUBLIC_FAQ_ITEMS } from '../seo';
 import { PublicFooter } from './PublicInfoPages';
 import type {
@@ -1327,6 +1331,58 @@ export function LandingPage({
                   </div>
                 </div>
               ))}
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-white/15 grid sm:grid-cols-2 gap-3.5 max-w-xl">
+              <a
+                href={`mailto:${settings.companyEmail}`}
+                className="rounded-xl border border-white/15 bg-white/[0.05] hover:border-[#FB3768]/60 hover:bg-white/[0.08] px-4 py-3 flex items-center gap-3 transition-colors group"
+              >
+                <span className="w-9 h-9 rounded-lg bg-[#C2185B]/25 border border-[#FB3768]/40 text-[#F9A8D4] flex items-center justify-center shrink-0">
+                  <Mail className="w-4 h-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                    Official Email
+                  </span>
+                  <span className="block text-xs sm:text-sm font-semibold text-white group-hover:text-[#F9A8D4] truncate">
+                    {settings.companyEmail}
+                  </span>
+                </span>
+              </a>
+
+              <a
+                href={CODEX_ENTERPRISE.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-xl border border-white/15 bg-white/[0.05] hover:border-[#FB3768]/60 hover:bg-white/[0.08] px-4 py-3 flex items-center justify-between gap-3 transition-colors group"
+              >
+                <span className="flex items-center gap-3 min-w-0">
+                  <span className="w-9 h-9 rounded-lg bg-[#0A66C2]/25 border border-[#38BDF8]/30 text-[#F9A8D4] group-hover:text-white flex items-center justify-center shrink-0">
+                    <LinkedInIcon className="w-4 h-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                      Official LinkedIn
+                    </span>
+                    <span className="block text-xs sm:text-sm font-semibold text-white group-hover:text-[#F9A8D4] truncate">
+                      Connect on LinkedIn
+                    </span>
+                  </span>
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#F9A8D4] shrink-0" />
+              </a>
+
+              <a
+                href={`tel:${settings.companyPhone.replace(/\s+/g, '')}`}
+                className="sm:col-span-2 rounded-xl border border-white/10 bg-white/[0.03] hover:border-[#FB3768]/50 px-4 py-2.5 flex items-center gap-2.5 text-xs text-slate-300 hover:text-white transition-colors"
+              >
+                <Phone className="w-3.5 h-3.5 text-[#F9A8D4] shrink-0" />
+                <span>Direct Support Phone:</span>
+                <span className="font-mono font-semibold text-white">
+                  {settings.companyPhone}
+                </span>
+              </a>
             </div>
           </div>
 

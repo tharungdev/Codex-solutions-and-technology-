@@ -98,7 +98,7 @@ export const PUBLIC_FAQ_ITEMS: FaqItem[] = [
     category: 'Services',
     question: 'How can businesses or students contact Codex Solutions and Technologies?',
     answer:
-      'You can reach Codex Solutions and Technologies by email at info@codexsolutions.tech, by phone at +91 97900 32690, via the Contact page at https://codexskillsandtechnologies.in/contact, or through our official LinkedIn profile.',
+      'You can reach Codex Solutions and Technologies by email at codexskills.official@gmail.com, by phone at +91 97900 32690, via the Contact page at https://codexskillsandtechnologies.in/contact, or through our official LinkedIn profile.',
   },
 ];
 
@@ -263,7 +263,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     canonicalUrl: `${SITE_ORIGIN}/contact`,
     title: 'Contact Codex Solutions and Technologies — Kanchipuram, India',
     description:
-      'Contact Codex Solutions and Technologies for web development, custom software, AI integration, IT training, or internship inquiries via info@codexsolutions.tech or +91 97900 32690.',
+      'Contact Codex Solutions and Technologies for web development, custom software, AI integration, IT training, or internship inquiries via codexskills.official@gmail.com or +91 97900 32690.',
     robots: 'index, follow',
     ogType: 'website',
     breadcrumbName: 'Contact',

@@ -389,6 +389,7 @@ async function handleHealth(
       razorpayConfigured: rzp.configured,
       razorpayKeyIdExists: rzp.hasKeyId,
       razorpayKeySecretExists: rzp.hasKeySecret,
+      razorpayKeyIdValid: Boolean(rzp.keyIdValid),
     },
     200,
     corsHeaders
@@ -409,6 +410,7 @@ async function handlePublicConfig(
         razorpayConfigured: rzp.configured,
         razorpayKeyIdExists: rzp.hasKeyId,
         razorpayKeySecretExists: rzp.hasKeySecret,
+        razorpayKeyIdValid: Boolean(rzp.keyIdValid),
         settings,
       },
       200,
@@ -421,6 +423,7 @@ async function handlePublicConfig(
         razorpayConfigured: rzp.configured,
         razorpayKeyIdExists: rzp.hasKeyId,
         razorpayKeySecretExists: rzp.hasKeySecret,
+        razorpayKeyIdValid: Boolean(rzp.keyIdValid),
         settings: DEFAULT_SETTINGS,
       },
       200,
@@ -1386,13 +1389,16 @@ async function handleCreatePaymentOrder(
   try {
     const rzp = getRazorpayCredentials(env);
     if (!rzp.configured) {
+      const invalidFormat = rzp.hasKeyId && !rzp.keyIdValid;
       return jsonResponse(
         {
-          code: 'RAZORPAY_NOT_CONFIGURED',
+          code: invalidFormat ? 'RAZORPAY_INVALID_KEY_ID' : 'RAZORPAY_NOT_CONFIGURED',
           razorpayKeyIdExists: rzp.hasKeyId,
           razorpayKeySecretExists: rzp.hasKeySecret,
-          error:
-            'Razorpay keys are not configured on the server. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Cloudflare Worker secrets.',
+          razorpayKeyIdValid: Boolean(rzp.keyIdValid),
+          error: invalidFormat
+            ? 'Configured RAZORPAY_KEY_ID is invalid (must begin with rzp_test_ or rzp_live_). Update RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Cloudflare Worker secrets.'
+            : 'Razorpay keys are not configured on the server. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Cloudflare Worker secrets.',
         },
         503,
         corsHeaders
@@ -1481,6 +1487,17 @@ async function handleCreatePaymentOrder(
     });
 
     if (!created.ok || !created.order) {
+      if (created.status === 401) {
+        return jsonResponse(
+          {
+            code: 'RAZORPAY_AUTH_FAILED',
+            error:
+              'Razorpay authentication failed (HTTP 401). Verify that RAZORPAY_KEY_ID (rzp_test_... or rzp_live_...) and RAZORPAY_KEY_SECRET in Cloudflare Worker secrets belong to the same active key pair.',
+          },
+          503,
+          corsHeaders
+        );
+      }
       return jsonResponse(
         {
           error: created.errorDescription

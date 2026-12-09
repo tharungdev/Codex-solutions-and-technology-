@@ -30,6 +30,7 @@ import {
   computeInclusive30DayPeriod,
   getModulesForDomain,
   normalizeCertificateId,
+  normalizeCompanyEmail,
 } from './data/curriculum';
 import {
   INTERNSHIP_DOMAINS,
@@ -496,6 +497,7 @@ export async function apiFetchPublicConfig(): Promise<{
       settings = {
         ...DEFAULT_PUBLIC_SETTINGS,
         ...data,
+        companyEmail: normalizeCompanyEmail(data.companyEmail),
         domains:
           Array.isArray(data.domains) && data.domains.length > 0
             ? data.domains
@@ -506,10 +508,11 @@ export async function apiFetchPublicConfig(): Promise<{
     // Keep defaults if settings doc hasn't been initialized yet
   }
 
-  let razorpayKeyId =
-    (
-      (import.meta.env?.VITE_RAZORPAY_KEY_ID as string | undefined) || ''
-    ).trim();
+  const validRzpKeyRe = /^rzp_(test|live)_[A-Za-z0-9]+$/;
+  const envKeyId = (
+    (import.meta.env?.VITE_RAZORPAY_KEY_ID as string | undefined) || ''
+  ).trim();
+  let razorpayKeyId = validRzpKeyRe.test(envKeyId) ? envKeyId : '';
   let razorpayConfigured = true;
   try {
     const res = await fetch('/api/config/public', {
@@ -523,8 +526,13 @@ export async function apiFetchPublicConfig(): Promise<{
         razorpayConfigured?: boolean;
         settings?: Partial<WebsiteSettings>;
       };
-      if (typeof data.razorpayKeyId === 'string' && data.razorpayKeyId.trim()) {
+      if (
+        typeof data.razorpayKeyId === 'string' &&
+        validRzpKeyRe.test(data.razorpayKeyId.trim())
+      ) {
         razorpayKeyId = data.razorpayKeyId.trim();
+      } else if (typeof data.razorpayConfigured === 'boolean' && !data.razorpayConfigured) {
+        razorpayKeyId = '';
       }
       if (typeof data.razorpayConfigured === 'boolean') {
         razorpayConfigured = data.razorpayConfigured;
@@ -533,6 +541,9 @@ export async function apiFetchPublicConfig(): Promise<{
         settings = {
           ...settings,
           ...data.settings,
+          companyEmail: normalizeCompanyEmail(
+            data.settings.companyEmail ?? settings.companyEmail
+          ),
           domains:
             Array.isArray(data.settings.domains) &&
             data.settings.domains.length > 0
@@ -1368,6 +1379,7 @@ export async function fetchPublicSettings(): Promise<WebsiteSettings> {
       return {
         ...DEFAULT_PUBLIC_SETTINGS,
         ...data,
+        companyEmail: normalizeCompanyEmail(data.companyEmail),
         domains:
           Array.isArray(data.domains) && data.domains.length > 0
             ? data.domains

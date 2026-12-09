@@ -3,6 +3,7 @@ import {
   CODEX_ENTERPRISE,
   computeInclusive30DayPeriod,
   normalizeCertificateId,
+  normalizeCompanyEmail,
 } from '../src/data/curriculum';
 import { INTERNSHIP_DOMAINS } from '../src/types';
 import {
@@ -513,10 +514,7 @@ export async function getAuthoritativeSettings(
           typeof d.companyPhone === 'string' && d.companyPhone
             ? d.companyPhone
             : DEFAULT_SETTINGS.companyPhone,
-        companyEmail:
-          typeof d.companyEmail === 'string' && d.companyEmail
-            ? d.companyEmail
-            : DEFAULT_SETTINGS.companyEmail,
+        companyEmail: normalizeCompanyEmail(d.companyEmail),
         companyAddress:
           typeof d.companyAddress === 'string' && d.companyAddress
             ? d.companyAddress

@@ -21,12 +21,12 @@ import {
   PenTool,
   Phone,
   Scale,
-  Share2,
   ShieldCheck,
   Smartphone,
   Sparkles,
   Workflow,
 } from 'lucide-react';
+import { LinkedInIcon } from './LinkedInIcon';
 import {
   BRAND_ASSETS,
   BUSINESS_DIVISIONS,
@@ -184,7 +184,7 @@ export function PublicFooter({
             <p className="text-slate-400 leading-relaxed">
               Founder &amp; CEO: {CODEX_ENTERPRISE.signatory} · {settings.companyAddress}
             </p>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-slate-300">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-slate-300">
               <a
                 href={`tel:${settings.companyPhone.replace(/\s+/g, '')}`}
                 className="hover:text-[#F9A8D4] transition-colors"
@@ -203,9 +203,11 @@ export function PublicFooter({
                 href={CODEX_ENTERPRISE.linkedinUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[#F9A8D4] hover:underline font-semibold"
+                aria-label="Codex Solutions and Technologies on LinkedIn"
+                className="inline-flex items-center gap-1.5 text-[#F9A8D4] hover:underline font-semibold"
               >
-                LinkedIn Profile
+                <LinkedInIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>LinkedIn Profile</span>
               </a>
             </div>
           </div>
@@ -681,6 +683,31 @@ export function AboutPage({
                     </dd>
                   </div>
                   <div>
+                    <dt className="text-xs font-mono uppercase text-[#64748B]">Official Email</dt>
+                    <dd>
+                      <a
+                        href={`mailto:${settings.companyEmail}`}
+                        className="text-[#9A144A] font-semibold hover:underline break-all"
+                      >
+                        {settings.companyEmail}
+                      </a>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-mono uppercase text-[#64748B]">Official LinkedIn</dt>
+                    <dd>
+                      <a
+                        href={CODEX_ENTERPRISE.linkedinUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-[#9A144A] font-semibold hover:underline"
+                      >
+                        <LinkedInIcon className="w-4 h-4 shrink-0" />
+                        <span>Codex Solutions and Technologies LinkedIn</span>
+                      </a>
+                    </dd>
+                  </div>
+                  <div>
                     <dt className="text-xs font-mono uppercase text-[#64748B]">Location</dt>
                     <dd className="text-[#475569]">{settings.companyAddress}</dd>
                   </div>
@@ -1012,16 +1039,16 @@ export function ContactPage({
                   </div>
                 </div>
                 <div className="rounded-xl border border-[#ECE8F0] p-4 flex items-start gap-3">
-                  <Share2 className="w-5 h-5 text-[#9A144A] shrink-0 mt-0.5" />
+                  <LinkedInIcon className="w-5 h-5 text-[#9A144A] shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-xs font-mono uppercase text-[#64748B]">Verified Social Profile</div>
+                    <div className="text-xs font-mono uppercase text-[#64748B]">Official LinkedIn Profile</div>
                     <a
                       href={CODEX_ENTERPRISE.linkedinUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-semibold text-[#9A144A] hover:underline break-all"
                     >
-                      LinkedIn — Codex Skills &amp; Technologies
+                      LinkedIn — Codex Solutions &amp; Technologies
                     </a>
                   </div>
                 </div>
@@ -1839,9 +1866,10 @@ export function CompanyProfilePage({
                     href={CODEX_ENTERPRISE.linkedinUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-semibold text-[#9A144A] hover:underline break-all"
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#9A144A] hover:underline align-middle"
                   >
-                    Official LinkedIn Profile
+                    <LinkedInIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span>Official LinkedIn Profile</span>
                   </a>
                 </p>
                 <p>

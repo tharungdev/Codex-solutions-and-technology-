@@ -17,6 +17,7 @@ import {
   computeInclusive30DayPeriod,
   getModulesForDomain,
   normalizeCertificateId,
+  normalizeCompanyEmail,
 } from '../src/data/curriculum.ts';
 import { INTERNSHIP_DOMAINS } from '../src/types.ts';
 
@@ -61,34 +62,72 @@ function cleanEnvValue(raw: unknown): string {
   return val;
 }
 
+const RAZORPAY_KEY_ID_REGEX = /^rzp_(test|live)_[A-Za-z0-9]+$/;
+
 export function getRazorpayCredentials(): {
   keyId: string;
   keySecret: string;
   configured: boolean;
   hasKeyId: boolean;
   hasKeySecret: boolean;
+  keyIdValid: boolean;
+  swapped: boolean;
 } {
-  const keyId = cleanEnvValue(
+  const rawKeyId = cleanEnvValue(
     process.env.RAZORPAY_KEY_ID ||
       process.env.VITE_RAZORPAY_KEY_ID ||
       process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
       process.env.RAZORPAY_ID ||
       process.env.RAZORPAY_KEY
   );
-  const keySecret = cleanEnvValue(
+  const rawKeySecret = cleanEnvValue(
     process.env.RAZORPAY_KEY_SECRET ||
       process.env.VITE_RAZORPAY_KEY_SECRET ||
       process.env.RAZORPAY_SECRET ||
       process.env.RAZORPAY_SECRET_KEY
   );
-  const hasKeyId = Boolean(keyId);
-  const hasKeySecret = Boolean(keySecret);
+  const hasKeyId = Boolean(rawKeyId);
+  const hasKeySecret = Boolean(rawKeySecret);
+
+  // Detect if RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET were accidentally swapped in environment variables
+  if (
+    rawKeyId &&
+    rawKeySecret &&
+    !RAZORPAY_KEY_ID_REGEX.test(rawKeyId) &&
+    RAZORPAY_KEY_ID_REGEX.test(rawKeySecret)
+  ) {
+    return {
+      keyId: rawKeySecret,
+      keySecret: rawKeyId,
+      configured: true,
+      hasKeyId,
+      hasKeySecret,
+      keyIdValid: true,
+      swapped: true,
+    };
+  }
+
+  // Never expose a non-rzp_* string publicly (could be a Key Secret pasted into RAZORPAY_KEY_ID)
+  if (!RAZORPAY_KEY_ID_REGEX.test(rawKeyId)) {
+    return {
+      keyId: '',
+      keySecret: '',
+      configured: false,
+      hasKeyId,
+      hasKeySecret,
+      keyIdValid: false,
+      swapped: false,
+    };
+  }
+
   return {
-    keyId,
-    keySecret,
-    configured: hasKeyId && hasKeySecret,
+    keyId: rawKeyId,
+    keySecret: rawKeySecret,
+    configured: Boolean(rawKeyId && rawKeySecret),
     hasKeyId,
     hasKeySecret,
+    keyIdValid: true,
+    swapped: false,
   };
 }
 
@@ -895,10 +934,7 @@ async function getAuthoritativeSettings() {
             typeof d.companyPhone === 'string' && d.companyPhone
               ? d.companyPhone
               : DEFAULT_SETTINGS.companyPhone,
-          companyEmail:
-            typeof d.companyEmail === 'string' && d.companyEmail
-              ? d.companyEmail
-              : DEFAULT_SETTINGS.companyEmail,
+          companyEmail: normalizeCompanyEmail(d.companyEmail),
           companyAddress:
             typeof d.companyAddress === 'string' && d.companyAddress
               ? d.companyAddress
@@ -945,10 +981,7 @@ async function getAuthoritativeSettings() {
           typeof restSettings.companyPhone === 'string' && restSettings.companyPhone
             ? restSettings.companyPhone
             : DEFAULT_SETTINGS.companyPhone,
-        companyEmail:
-          typeof restSettings.companyEmail === 'string' && restSettings.companyEmail
-            ? restSettings.companyEmail
-            : DEFAULT_SETTINGS.companyEmail,
+        companyEmail: normalizeCompanyEmail(restSettings.companyEmail),
         companyAddress:
           typeof restSettings.companyAddress === 'string' && restSettings.companyAddress
             ? restSettings.companyAddress
@@ -1388,6 +1421,7 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         razorpayConfigured: rzp.configured,
         razorpayKeyIdExists: rzp.hasKeyId,
         razorpayKeySecretExists: rzp.hasKeySecret,
+        razorpayKeyIdValid: rzp.keyIdValid,
       });
     } catch (err) {
       return respondFirestoreError(res, err, 'Health check failed.');
@@ -1408,6 +1442,7 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         razorpayConfigured: rzp.configured,
         razorpayKeyIdExists: rzp.hasKeyId,
         razorpayKeySecretExists: rzp.hasKeySecret,
+        razorpayKeyIdValid: rzp.keyIdValid,
         settings,
       });
     } catch {
@@ -1417,6 +1452,7 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         razorpayConfigured: rzp.configured,
         razorpayKeyIdExists: rzp.hasKeyId,
         razorpayKeySecretExists: rzp.hasKeySecret,
+        razorpayKeyIdValid: rzp.keyIdValid,
         settings: DEFAULT_SETTINGS,
       });
     }
@@ -2526,15 +2562,20 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         console.log('[Razorpay Env Check /api/payments/create-order]', {
           RAZORPAY_KEY_ID_EXISTS: rzp.hasKeyId,
           RAZORPAY_KEY_SECRET_EXISTS: rzp.hasKeySecret,
+          RAZORPAY_KEY_ID_VALID: rzp.keyIdValid,
+          RAZORPAY_KEYS_SWAPPED: rzp.swapped,
           VERCEL_ENV: process.env.VERCEL_ENV || 'local',
         });
         if (!rzp.configured) {
+          const invalidFormat = rzp.hasKeyId && !rzp.keyIdValid;
           return res.status(503).json({
-            code: 'RAZORPAY_NOT_CONFIGURED',
+            code: invalidFormat ? 'RAZORPAY_INVALID_KEY_ID' : 'RAZORPAY_NOT_CONFIGURED',
             razorpayKeyIdExists: rzp.hasKeyId,
             razorpayKeySecretExists: rzp.hasKeySecret,
-            error:
-              'Razorpay keys are not configured on the server. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in your environment variables.',
+            razorpayKeyIdValid: rzp.keyIdValid,
+            error: invalidFormat
+              ? 'Configured RAZORPAY_KEY_ID is invalid (must begin with rzp_test_ or rzp_live_). Update RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in server environment secrets.'
+              : 'Razorpay keys are not configured on the server. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in your environment variables.',
           });
         }
         const { keyId, keySecret } = rzp;
@@ -2623,8 +2664,7 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         });
 
         if (!rzpRes.ok) {
-          const errBody = await rzpRes.text();
-          console.error('Razorpay order creation error:', rzpRes.status, errBody);
+          const errBody = await rzpRes.text().catch(() => '');
           let rzpDesc = '';
           try {
             const parsed = JSON.parse(errBody) as { error?: { description?: string } };
@@ -2633,6 +2673,17 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
             }
           } catch {
             // ignore non-JSON gateway body
+          }
+          console.warn('[Razorpay] Order creation rejected:', {
+            status: rzpRes.status,
+            description: rzpDesc || 'Gateway error',
+          });
+          if (rzpRes.status === 401) {
+            return res.status(503).json({
+              code: 'RAZORPAY_AUTH_FAILED',
+              error:
+                'Razorpay authentication failed (HTTP 401). Verify that RAZORPAY_KEY_ID (rzp_test_... or rzp_live_...) and RAZORPAY_KEY_SECRET in your server environment secrets are an active matching pair.',
+            });
           }
           return res.status(502).json({
             error: rzpDesc
@@ -2795,13 +2846,14 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
             {
               method: 'GET',
               headers: { Authorization: authHeader },
+              signal: AbortSignal.timeout(10_000),
             }
           );
 
           if (!rzpPayRes.ok) {
-            return res.status(400).json({
+            return res.status(rzpPayRes.status === 401 ? 503 : 400).json({
               error:
-                'Unable to verify payment status with Razorpay gateway. Certificate remains locked.',
+                'Unable to confirm payment status with Razorpay gateway. Certificate remains locked.',
             });
           }
 
@@ -2831,9 +2883,9 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
             });
           }
 
-          // Auto-capture if Razorpay payment is in 'authorized' state
+          // Fail-closed capture if Razorpay payment is still 'authorized'
           if (rzpPayData.status === 'authorized') {
-            fetch(
+            const capRes = await fetch(
               `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/capture`,
               {
                 method: 'POST',
@@ -2845,11 +2897,22 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
                   amount: rzpPayData.amount || expectedPaise,
                   currency: 'INR',
                 }),
+                signal: AbortSignal.timeout(10_000),
               }
-            ).catch(() => null);
+            );
+            if (!capRes.ok) {
+              return res.status(502).json({
+                error:
+                  'Payment authorized but capture confirmation failed. Certificate remains locked — retry verification.',
+              });
+            }
           }
         } catch (gatewayErr) {
-          console.warn('Razorpay payment detail lookup warning after valid HMAC:', gatewayErr);
+          console.warn('Razorpay payment detail lookup failed (fail-closed):', gatewayErr);
+          return res.status(503).json({
+            error:
+              'Razorpay payment confirmation timed out or could not be reached. Certificate remains locked — retry verification.',
+          });
         }
 
         // 3. Load student and verify all 5 tasks are approved in Firestore
