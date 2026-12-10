@@ -147,17 +147,39 @@ export function getSessionSecret(env: Env): string {
   return isolateFallbackSecret;
 }
 
+export const STUDENT_ACCESS_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+export const STUDENT_REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
 export async function signStudentToken(
   studentId: string,
   email: string,
   env: Env
 ): Promise<string> {
   const now = Date.now();
-  const payload: StudentTokenPayload & { iat: number } = {
+  const payload: StudentTokenPayload = {
     studentId,
     email: email.toLowerCase(),
+    typ: 'access',
     iat: now,
-    exp: now + 12 * 60 * 60 * 1000,
+    exp: now + STUDENT_ACCESS_TOKEN_TTL_MS,
+  };
+  const encoded = utf8ToBase64Url(JSON.stringify(payload));
+  const sig = await hmacSha256Base64Url(getSessionSecret(env), encoded);
+  return `${encoded}.${sig}`;
+}
+
+export async function signStudentRefreshToken(
+  studentId: string,
+  email: string,
+  env: Env
+): Promise<string> {
+  const now = Date.now();
+  const payload: StudentTokenPayload = {
+    studentId,
+    email: email.toLowerCase(),
+    typ: 'refresh',
+    iat: now,
+    exp: now + STUDENT_REFRESH_TOKEN_TTL_MS,
   };
   const encoded = utf8ToBase64Url(JSON.stringify(payload));
   const sig = await hmacSha256Base64Url(getSessionSecret(env), encoded);
@@ -166,7 +188,8 @@ export async function signStudentToken(
 
 export async function verifyStudentToken(
   token: string,
-  env: Env
+  env: Env,
+  expectedTyp: 'access' | 'refresh' = 'access'
 ): Promise<StudentTokenPayload | null> {
   const clean = token.trim();
   if (!clean || clean.startsWith('codex_fs.')) return null;
@@ -182,7 +205,7 @@ export async function verifyStudentToken(
   try {
     const parsed = JSON.parse(
       bytesToUtf8(base64ToBytes(encoded))
-    ) as StudentTokenPayload & { iat?: number };
+    ) as StudentTokenPayload;
     const now = Date.now();
     if (
       !parsed ||
@@ -200,10 +223,27 @@ export async function verifyStudentToken(
     ) {
       return null;
     }
+
+    if (expectedTyp === 'refresh') {
+      if (parsed.typ !== 'refresh') return null;
+    } else {
+      if (parsed.typ !== undefined && parsed.typ !== 'access') {
+        return null;
+      }
+      if (
+        parsed.typ === undefined &&
+        parsed.exp - now > STUDENT_ACCESS_TOKEN_TTL_MS + 60_000
+      ) {
+        return null;
+      }
+    }
+
     return {
       studentId: parsed.studentId,
       email: parsed.email.toLowerCase(),
       exp: parsed.exp,
+      iat: parsed.iat,
+      typ: parsed.typ || 'access',
     };
   } catch {
     return null;

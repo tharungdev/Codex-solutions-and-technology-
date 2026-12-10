@@ -18,7 +18,10 @@ import {
   randomHex,
   sha256Bytes,
   sha256Hex,
+  signStudentRefreshToken,
   signStudentToken,
+  STUDENT_ACCESS_TOKEN_TTL_MS,
+  STUDENT_REFRESH_TOKEN_TTL_MS,
   timingSafeEqualBytes,
   verifyFirebaseIdToken,
   verifyStudentToken,
@@ -79,6 +82,102 @@ const MAX_JSON_BODY_BYTES = 100 * 1024; // 100 KB
 // CORS & JSON Response Helpers
 // ---------------------------------------------------------------------------
 
+const STUDENT_SESSION_COOKIE_NAME = 'codex_student_session';
+
+function parseRequestCookies(request: Request): Record<string, string> {
+  const raw = request.headers.get('Cookie') || '';
+  const out: Record<string, string> = {};
+  if (!raw) return out;
+  for (const part of raw.split(';')) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const key = part.slice(0, eqIdx).trim();
+    const val = part.slice(eqIdx + 1).trim();
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(val);
+    } catch {
+      out[key] = val;
+    }
+  }
+  return out;
+}
+
+function isHttpsRequest(request: Request): boolean {
+  const url = new URL(request.url);
+  if (url.protocol === 'https:') return true;
+  const xfProto = (request.headers.get('x-forwarded-proto') || '').toLowerCase();
+  return xfProto.split(',').some((p) => p.trim() === 'https');
+}
+
+function buildStudentSessionCookie(refreshToken: string, request: Request): string {
+  const maxAgeSec = Math.floor(STUDENT_REFRESH_TOKEN_TTL_MS / 1000);
+  const https = isHttpsRequest(request);
+  const attrs = [
+    `${STUDENT_SESSION_COOKIE_NAME}=${encodeURIComponent(refreshToken)}`,
+    `Max-Age=${maxAgeSec}`,
+    'Path=/api',
+    'HttpOnly',
+    ...(https ? ['Secure', 'SameSite=None', 'Partitioned'] : ['SameSite=Lax']),
+  ];
+  return attrs.join('; ');
+}
+
+function buildClearStudentSessionCookie(request: Request): string {
+  const https = isHttpsRequest(request);
+  const attrs = [
+    `${STUDENT_SESSION_COOKIE_NAME}=`,
+    'Max-Age=0',
+    'Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+    'Path=/api',
+    'HttpOnly',
+    ...(https ? ['Secure', 'SameSite=None', 'Partitioned'] : ['SameSite=Lax']),
+  ];
+  return attrs.join('; ');
+}
+
+function isOriginAllowed(origin: string, requestUrl: URL, env: Env): boolean {
+  if (origin === requestUrl.origin) return true;
+  const allowedList = (env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  return allowedList.includes(origin);
+}
+
+function verifyCookieOriginSafety(request: Request, env: Env): boolean {
+  const requestUrl = new URL(request.url);
+  const origin = request.headers.get('Origin');
+  if (origin) {
+    return isOriginAllowed(origin, requestUrl, env);
+  }
+  const secFetchSite = (request.headers.get('Sec-Fetch-Site') || '').toLowerCase();
+  if (secFetchSite === 'cross-site') {
+    const referer = request.headers.get('Referer');
+    if (referer) {
+      try {
+        return isOriginAllowed(new URL(referer).origin, requestUrl, env);
+      } catch {
+        return false;
+      }
+    }
+    return false;
+  }
+  return true;
+}
+
+function isPortalPathname(pathname: string): boolean {
+  const clean = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  return (
+    clean === '/portal' ||
+    clean.startsWith('/portal/') ||
+    clean === '/dashboard' ||
+    clean.startsWith('/dashboard/') ||
+    clean === '/student-portal' ||
+    clean.startsWith('/student-portal/')
+  );
+}
+
 function buildCorsHeaders(request: Request, env: Env): Record<string, string> {
   const origin = request.headers.get('Origin');
   const headers: Record<string, string> = {
@@ -91,13 +190,9 @@ function buildCorsHeaders(request: Request, env: Env): Record<string, string> {
   if (!origin) return headers;
 
   const requestUrl = new URL(request.url);
-  const allowedList = (env.ALLOWED_ORIGINS || '')
-    .split(',')
-    .map((item) => item.trim())
-    .filter(Boolean);
-
-  if (origin === requestUrl.origin || allowedList.includes(origin)) {
+  if (isOriginAllowed(origin, requestUrl, env)) {
     headers['Access-Control-Allow-Origin'] = origin;
+    headers['Access-Control-Allow-Credentials'] = 'true';
   }
 
   return headers;
@@ -106,7 +201,8 @@ function buildCorsHeaders(request: Request, env: Env): Record<string, string> {
 function jsonResponse(
   body: unknown,
   status: number,
-  corsHeaders: Record<string, string>
+  corsHeaders: Record<string, string>,
+  extraHeaders?: Record<string, string>
 ): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -114,6 +210,7 @@ function jsonResponse(
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
       ...corsHeaders,
+      ...(extraHeaders || {}),
     },
   });
 }
@@ -775,6 +872,7 @@ async function handleCertificateVerify(
 }
 
 async function handleStudentRegister(
+  request: Request,
   body: Record<string, unknown>,
   env: Env,
   runtime: FirebaseRuntime,
@@ -961,8 +1059,20 @@ async function handleStudentRegister(
     await fsRestCommit(runtime, restWrites);
 
     const bundle = await loadStudentBundle(runtime, studentId);
-    const token = await signStudentToken(studentId, email, env);
-    return jsonResponse({ token, ...(bundle || {}) }, 201, corsHeaders);
+    const [token, refreshToken] = await Promise.all([
+      signStudentToken(studentId, email, env),
+      signStudentRefreshToken(studentId, email, env),
+    ]);
+    return jsonResponse(
+      {
+        token,
+        expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        ...(bundle || {}),
+      },
+      201,
+      corsHeaders,
+      { 'Set-Cookie': buildStudentSessionCookie(refreshToken, request) }
+    );
   } catch (err) {
     return respondFirestoreError(
       runtime,
@@ -974,6 +1084,7 @@ async function handleStudentRegister(
 }
 
 async function handleStudentLogin(
+  request: Request,
   body: Record<string, unknown>,
   env: Env,
   runtime: FirebaseRuntime,
@@ -1037,11 +1148,230 @@ async function handleStudentLogin(
       return jsonResponse({ error: 'Student workspace not found.' }, 404, corsHeaders);
     }
 
-    const token = await signStudentToken(studentId, email, env);
-    return jsonResponse({ token, ...bundle }, 200, corsHeaders);
+    const [token, refreshToken] = await Promise.all([
+      signStudentToken(studentId, email, env),
+      signStudentRefreshToken(studentId, email, env),
+    ]);
+    return jsonResponse(
+      {
+        token,
+        expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        ...bundle,
+      },
+      200,
+      corsHeaders,
+      { 'Set-Cookie': buildStudentSessionCookie(refreshToken, request) }
+    );
   } catch (err) {
     return respondFirestoreError(runtime, err, 'Student login failed.', corsHeaders);
   }
+}
+
+async function resolveAuthenticatedStudentFromRequest(
+  request: Request,
+  body: Record<string, unknown> | null,
+  env: Env
+): Promise<
+  | { ok: true; auth: StudentTokenPayload; viaCookie: boolean }
+  | { ok: false; status: number; error: string; clearCookie: boolean }
+> {
+  const header = request.headers.get('Authorization') || '';
+  const bearerToken = header.startsWith('Bearer ')
+    ? header.slice(7).trim()
+    : body && typeof body.token === 'string' && body.token.trim()
+    ? body.token.trim()
+    : '';
+
+  if (bearerToken) {
+    const verifiedAccess = await verifyStudentToken(bearerToken, env, 'access');
+    if (verifiedAccess) {
+      return { ok: true, auth: verifiedAccess, viaCookie: false };
+    }
+  }
+
+  const cookies = parseRequestCookies(request);
+  const refreshCookie = cookies[STUDENT_SESSION_COOKIE_NAME] || '';
+  if (refreshCookie) {
+    if (!verifyCookieOriginSafety(request, env)) {
+      return {
+        ok: false,
+        status: 403,
+        error: 'Cross-origin cookie session access denied.',
+        clearCookie: false,
+      };
+    }
+    const verifiedRefresh = await verifyStudentToken(refreshCookie, env, 'refresh');
+    if (verifiedRefresh) {
+      return { ok: true, auth: verifiedRefresh, viaCookie: true };
+    }
+    return {
+      ok: false,
+      status: 401,
+      error: 'Session expired or invalid. Please sign in again.',
+      clearCookie: true,
+    };
+  }
+
+  return {
+    ok: false,
+    status: 401,
+    error: bearerToken
+      ? 'Session expired or invalid. Please sign in again.'
+      : 'No active student session found.',
+    clearCookie: false,
+  };
+}
+
+async function handleStudentSessionRestore(
+  request: Request,
+  env: Env,
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  try {
+    const resolved = await resolveAuthenticatedStudentFromRequest(request, null, env);
+    if (!resolved.ok) {
+      return jsonResponse(
+        { authenticated: false, error: resolved.error },
+        resolved.status,
+        corsHeaders,
+        resolved.clearCookie
+          ? { 'Set-Cookie': buildClearStudentSessionCookie(request) }
+          : undefined
+      );
+    }
+
+    const bundle = await loadStudentBundle(runtime, resolved.auth.studentId);
+    if (!bundle || !bundle.student) {
+      return jsonResponse(
+        { authenticated: false, error: 'Student workspace not found.' },
+        401,
+        corsHeaders,
+        { 'Set-Cookie': buildClearStudentSessionCookie(request) }
+      );
+    }
+    if (bundle.student.accountStatus === 'inactive') {
+      return jsonResponse(
+        {
+          authenticated: false,
+          error:
+            'This student account is currently inactive. Contact the Codex administrator.',
+        },
+        403,
+        corsHeaders,
+        { 'Set-Cookie': buildClearStudentSessionCookie(request) }
+      );
+    }
+
+    const email = String(bundle.student.email || resolved.auth.email).toLowerCase();
+    const [token, refreshToken] = await Promise.all([
+      signStudentToken(resolved.auth.studentId, email, env),
+      signStudentRefreshToken(resolved.auth.studentId, email, env),
+    ]);
+
+    return jsonResponse(
+      {
+        authenticated: true,
+        token,
+        expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        ...bundle,
+      },
+      200,
+      corsHeaders,
+      { 'Set-Cookie': buildStudentSessionCookie(refreshToken, request) }
+    );
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Unable to restore student session.',
+      corsHeaders
+    );
+  }
+}
+
+async function handleStudentSessionRefresh(
+  request: Request,
+  body: Record<string, unknown>,
+  env: Env,
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  try {
+    const resolved = await resolveAuthenticatedStudentFromRequest(request, body, env);
+    if (!resolved.ok) {
+      return jsonResponse(
+        { error: resolved.error },
+        resolved.status,
+        corsHeaders,
+        resolved.clearCookie
+          ? { 'Set-Cookie': buildClearStudentSessionCookie(request) }
+          : undefined
+      );
+    }
+
+    const { studentData } = await getStudentAndTasks(runtime, resolved.auth.studentId);
+    if (!studentData) {
+      return jsonResponse(
+        { error: 'Student registration not found.' },
+        401,
+        corsHeaders,
+        { 'Set-Cookie': buildClearStudentSessionCookie(request) }
+      );
+    }
+    if (studentData.accountStatus === 'inactive') {
+      return jsonResponse(
+        {
+          error:
+            'This student account is currently inactive. Contact the Codex administrator.',
+        },
+        403,
+        corsHeaders,
+        { 'Set-Cookie': buildClearStudentSessionCookie(request) }
+      );
+    }
+
+    const email = String(studentData.email || resolved.auth.email).toLowerCase();
+    const [token, refreshToken] = await Promise.all([
+      signStudentToken(resolved.auth.studentId, email, env),
+      signStudentRefreshToken(resolved.auth.studentId, email, env),
+    ]);
+
+    return jsonResponse(
+      {
+        token,
+        expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        studentId: resolved.auth.studentId,
+      },
+      200,
+      corsHeaders,
+      { 'Set-Cookie': buildStudentSessionCookie(refreshToken, request) }
+    );
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Unable to refresh student session.',
+      corsHeaders
+    );
+  }
+}
+
+function handleStudentLogout(
+  request: Request,
+  env: Env,
+  corsHeaders: Record<string, string>
+): Response {
+  if (!verifyCookieOriginSafety(request, env)) {
+    return jsonResponse(
+      { error: 'Cross-origin logout request rejected.' },
+      403,
+      corsHeaders
+    );
+  }
+  return jsonResponse({ ok: true }, 200, corsHeaders, {
+    'Set-Cookie': buildClearStudentSessionCookie(request),
+  });
 }
 
 async function handleStudentMe(
@@ -2325,6 +2655,24 @@ export default {
       }
 
       if (reqMethod === 'GET' || reqMethod === 'HEAD') {
+        if (isPortalPathname(pathname)) {
+          const assetRes = await env.ASSETS.fetch(
+            new Request(new URL('/index.html', request.url), { method: 'GET' })
+          );
+          if (!assetRes.ok) {
+            return assetRes;
+          }
+          const rawHtml = await assetRes.text();
+          return new Response(reqMethod === 'HEAD' ? null : rawHtml, {
+            status: 200,
+            headers: {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Cache-Control': 'no-store',
+              'X-Robots-Tag': 'noindex, nofollow',
+            },
+          });
+        }
+
         const resolved = resolvePublicRoute(pathname, url.search);
         const assetRes = await env.ASSETS.fetch(
           new Request(new URL('/index.html', request.url), { method: 'GET' })
@@ -2439,6 +2787,10 @@ export default {
       // -------------------------
       // Authenticated GET Endpoints
       // -------------------------
+      if (method === 'GET' && cleanPath === '/api/student/session/restore') {
+        return handleStudentSessionRestore(request, env, runtime, corsHeaders);
+      }
+
       if (method === 'GET' && cleanPath === '/api/student/me') {
         const authCheck = await requireStudentAuth(
           request,
@@ -2484,11 +2836,25 @@ export default {
         const body = parsed.data;
 
         if (cleanPath === '/api/student/register') {
-          return handleStudentRegister(body, env, runtime, corsHeaders);
+          return handleStudentRegister(request, body, env, runtime, corsHeaders);
         }
 
         if (cleanPath === '/api/student/login') {
-          return handleStudentLogin(body, env, runtime, corsHeaders);
+          return handleStudentLogin(request, body, env, runtime, corsHeaders);
+        }
+
+        if (cleanPath === '/api/student/session/refresh') {
+          return handleStudentSessionRefresh(
+            request,
+            body,
+            env,
+            runtime,
+            corsHeaders
+          );
+        }
+
+        if (cleanPath === '/api/student/logout') {
+          return handleStudentLogout(request, env, corsHeaders);
         }
 
         // Student-authenticated POST routes

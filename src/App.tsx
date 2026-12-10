@@ -1,9 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, Loader2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CheckCircle2, Loader2, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react';
 import {
   apiFetchPublicConfig,
+  apiLogoutStudent,
+  apiRefreshStudentToken,
+  apiRestoreStudentSession,
   DEFAULT_PUBLIC_SETTINGS,
+  isStudentTokenExpiringSoon,
+  subscribeStudentSessionInvalid,
+  subscribeStudentTokenRefresh,
   testConnection,
+  waitForFirebaseAuthReady,
 } from './firebase';
 import type {
   CertificatePreference,
@@ -46,6 +53,15 @@ import {
   resolvePublicRoute,
   type PublicPageKey,
 } from './seo';
+import {
+  broadcastAuthSync,
+  buildPortalUrl,
+  clearPortalUiState,
+  loadPortalUiState,
+  parsePortalUrlIntent,
+  savePortalUiState,
+  subscribeAuthSync,
+} from './utils/sessionSync';
 
 const TOUR_STORAGE_KEY = 'codex_student_tour_completed_v1';
 
@@ -59,22 +75,33 @@ function viewToPageKey(view: AppView): PublicPageKey {
 }
 
 function AppShell() {
-  const initialRoute =
-    typeof window !== 'undefined'
-      ? resolvePublicRoute(window.location.pathname, window.location.search)
-      : { key: 'home' as PublicPageKey };
+  const initialPathname =
+    typeof window !== 'undefined' ? window.location.pathname : '/';
+  const initialSearch =
+    typeof window !== 'undefined' ? window.location.search : '';
+  const initialPortalIntent = parsePortalUrlIntent(initialPathname, initialSearch);
+  const initialRoute = initialPortalIntent.isPortal
+    ? { key: 'home' as PublicPageKey }
+    : resolvePublicRoute(initialPathname, initialSearch);
 
-  const [view, setView] = useState<AppView>(pageKeyToView(initialRoute.key));
+  const [view, setView] = useState<AppView>(
+    initialPortalIntent.isPortal ? 'portal' : pageKeyToView(initialRoute.key)
+  );
   const [initializing, setInitializing] = useState(true);
+  const [restoreNetworkError, setRestoreNetworkError] = useState(false);
+  const [retryingRestore, setRetryingRestore] = useState(false);
   const [settings, setSettings] = useState<WebsiteSettings>(
     DEFAULT_PUBLIC_SETTINGS
   );
   const [razorpayKeyId, setRazorpayKeyId] = useState('');
   const [razorpayConfigured, setRazorpayConfigured] = useState(true);
 
-  // In-memory student session & registration popup state (never persisted to storage)
+  // In-memory student session (never persisted in localStorage; restored securely via HttpOnly cookie)
   const [studentSession, setStudentSession] =
     useState<StudentSessionData | null>(null);
+  const studentSessionRef = useRef<StudentSessionData | null>(null);
+  studentSessionRef.current = studentSession;
+
   const [noticeModalOpen, setNoticeModalOpen] = useState(false);
   const [pendingRegDomain, setPendingRegDomain] = useState<string | undefined>(
     undefined
@@ -98,8 +125,17 @@ function AppShell() {
   const [tourActive, setTourActive] = useState(false);
   const [tourStepIndex, setTourStepIndex] = useState(0);
   const [portalTabOverride, setPortalTabOverride] = useState<PortalTab | undefined>(
-    undefined
+    initialPortalIntent.tab
   );
+  const [portalTaskOrderOverride, setPortalTaskOrderOverride] = useState<
+    number | undefined
+  >(initialPortalIntent.taskOrder);
+  const [pendingPortalReturn, setPendingPortalReturn] = useState<boolean>(
+    initialPortalIntent.isPortal
+  );
+
+  const viewRef = useRef<AppView>(view);
+  viewRef.current = view;
 
   const notify = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -114,6 +150,19 @@ function AppShell() {
       if (window.location.pathname + window.location.search !== cleanTarget) {
         window.history.pushState({}, '', cleanTarget);
       }
+      const portalIntent = parsePortalUrlIntent(
+        window.location.pathname,
+        window.location.search
+      );
+      if (portalIntent.isPortal) {
+        setPortalTabOverride(portalIntent.tab);
+        setPortalTaskOrderOverride(portalIntent.taskOrder);
+        setPendingPortalReturn(true);
+        setView('portal');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
       const resolved = resolvePublicRoute(
         window.location.pathname,
         window.location.search
@@ -129,6 +178,17 @@ function AppShell() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPopState = () => {
+      const portalIntent = parsePortalUrlIntent(
+        window.location.pathname,
+        window.location.search
+      );
+      if (portalIntent.isPortal) {
+        setPortalTabOverride(portalIntent.tab);
+        setPortalTaskOrderOverride(portalIntent.taskOrder);
+        setPendingPortalReturn(true);
+        setView('portal');
+        return;
+      }
       const resolved = resolvePublicRoute(
         window.location.pathname,
         window.location.search
@@ -148,30 +208,64 @@ function AppShell() {
     applyClientSeo(viewToPageKey(view), isPrivatePortal);
   }, [view]);
 
+  // Startup: initialize Firebase local persistence, wait for Auth init, fetch public config & restore student session cookie
   useEffect(() => {
     let mounted = true;
-    Promise.all([testConnection(), apiFetchPublicConfig()])
-      .then(([, cfg]) => {
+    Promise.all([
+      waitForFirebaseAuthReady(),
+      testConnection(),
+      apiFetchPublicConfig(),
+      apiRestoreStudentSession(),
+    ])
+      .then(([, , cfg, restoreResult]) => {
         if (!mounted) return;
         setSettings(cfg.settings);
         setRazorpayKeyId(cfg.razorpayKeyId);
         setRazorpayConfigured(cfg.razorpayConfigured);
+
+        if (restoreResult.status === 'restored') {
+          setStudentSession(restoreResult.session);
+          setRestoreNetworkError(false);
+          const savedUi = loadPortalUiState(
+            restoreResult.session.student.studentId
+          );
+          if (initialPortalIntent.isPortal) {
+            if (!initialPortalIntent.tab && savedUi?.tab) {
+              setPortalTabOverride(savedUi.tab);
+            }
+            if (
+              !initialPortalIntent.taskOrder &&
+              typeof savedUi?.activeTaskIndex === 'number'
+            ) {
+              setPortalTaskOrderOverride(savedUi.activeTaskIndex + 1);
+            }
+          }
+        } else if (restoreResult.status === 'network_error') {
+          setRestoreNetworkError(true);
+        } else {
+          setStudentSession(null);
+          setRestoreNetworkError(false);
+          if (initialPortalIntent.isPortal) {
+            setPendingPortalReturn(true);
+            setAuthInitialTab('login');
+            setAuthModalOpen(true);
+          }
+        }
       })
       .finally(() => {
-        if (mounted) {
-          setInitializing(false);
-          // Check for first-time visitor tour only on the main home landing page
-          if (initialRoute.key === 'home') {
-            try {
-              const hasSeen = localStorage.getItem(TOUR_STORAGE_KEY);
-              if (!hasSeen) {
-                setTimeout(() => {
-                  setTourWelcomeOpen(true);
-                }, 500);
-              }
-            } catch {
-              // LocalStorage might be restricted
+        if (!mounted) return;
+        setInitializing(false);
+        // Check for first-time visitor tour only on the main home landing page
+        if (!initialPortalIntent.isPortal && initialRoute.key === 'home') {
+          try {
+            const hasSeen = localStorage.getItem(TOUR_STORAGE_KEY);
+            if (!hasSeen) {
+              setTimeout(() => {
+                setTourWelcomeOpen(true);
+              }, 500);
             }
+          } catch {
+            // LocalStorage might be restricted
           }
         }
       });
@@ -179,10 +273,176 @@ function AppShell() {
     return () => {
       mounted = false;
     };
-  }, [initialRoute.key]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Subscribe to background token refreshes & genuine session invalidations
+  useEffect(() => {
+    const unsubRefresh = subscribeStudentTokenRefresh((newToken) => {
+      setStudentSession((prev) =>
+        prev ? { ...prev, token: newToken } : prev
+      );
+    });
+
+    const unsubInvalid = subscribeStudentSessionInvalid((reason) => {
+      const sid = studentSessionRef.current?.student.studentId;
+      setStudentSession(null);
+      setPortalTabOverride(undefined);
+      setPortalTaskOrderOverride(undefined);
+      clearPortalUiState(sid);
+      if (viewRef.current === 'portal') {
+        setPendingPortalReturn(true);
+        setAuthInitialTab('login');
+        setAuthModalOpen(true);
+      }
+      notify(reason || 'Your session has expired. Please log in again.');
+    });
+
+    return () => {
+      unsubRefresh();
+      unsubInvalid();
+    };
+  }, [notify]);
+
+  // Proactive background token refresh & online/visibility recovery (never destroys session on transient errors)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const refreshIfNeeded = async (reloadBundle = false) => {
+      const current = studentSessionRef.current;
+      if (!current) {
+        if (reloadBundle && viewRef.current === 'portal') {
+          const restored = await apiRestoreStudentSession();
+          if (restored.status === 'restored') {
+            setStudentSession(restored.session);
+            setRestoreNetworkError(false);
+          } else if (restored.status === 'network_error') {
+            setRestoreNetworkError(true);
+          } else {
+            setRestoreNetworkError(false);
+          }
+        }
+        return;
+      }
+
+      if (isStudentTokenExpiringSoon(current.token)) {
+        try {
+          await apiRefreshStudentToken(current.token);
+        } catch {
+          // Transient error handled safely without logging student out
+        }
+      }
+
+      if (reloadBundle) {
+        const restored = await apiRestoreStudentSession();
+        if (restored.status === 'restored') {
+          setStudentSession(restored.session);
+          setRestoreNetworkError(false);
+        } else if (restored.status === 'unauthenticated') {
+          const sid = current.student.studentId;
+          setStudentSession(null);
+          clearPortalUiState(sid);
+          if (viewRef.current === 'portal') {
+            setAuthInitialTab('login');
+            setAuthModalOpen(true);
+          }
+        }
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      void refreshIfNeeded(false);
+    }, 10 * 60 * 1000);
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshIfNeeded(false);
+      }
+    };
+
+    const onOnline = () => {
+      void refreshIfNeeded(true);
+    };
+
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+    };
+  }, []);
+
+  // Multi-tab authentication & progress sync across browser tabs
+  useEffect(() => {
+    return subscribeAuthSync((evt) => {
+      if (evt.type === 'LOGOUT') {
+        const sid = evt.studentId || studentSessionRef.current?.student.studentId;
+        setStudentSession(null);
+        setPortalTabOverride(undefined);
+        setPortalTaskOrderOverride(undefined);
+        clearPortalUiState(sid);
+        setAuthModalOpen(false);
+        if (viewRef.current === 'portal') {
+          navigateToPath('/');
+        }
+        notify('Signed out in another browser tab.');
+        return;
+      }
+
+      if (evt.type === 'LOGIN' || evt.type === 'SESSION_SYNC') {
+        void apiRestoreStudentSession().then((res) => {
+          if (res.status === 'restored') {
+            setStudentSession(res.session);
+            setRestoreNetworkError(false);
+            setAuthModalOpen(false);
+          }
+        });
+      }
+    });
+  }, [navigateToPath, notify]);
+
+  const handleRetrySessionRestore = async () => {
+    setRetryingRestore(true);
+    try {
+      const res = await apiRestoreStudentSession();
+      if (res.status === 'restored') {
+        setStudentSession(res.session);
+        setRestoreNetworkError(false);
+        notify('Student session restored.');
+      } else if (res.status === 'network_error') {
+        setRestoreNetworkError(true);
+        notify('Still unable to reach the server. Please check your connection.');
+      } else {
+        setStudentSession(null);
+        setRestoreNetworkError(false);
+        setPendingPortalReturn(true);
+        setAuthInitialTab('login');
+        setAuthModalOpen(true);
+      }
+    } finally {
+      setRetryingRestore(false);
+    }
+  };
 
   const handleOpenLogin = () => {
     if (studentSession) {
+      const savedUi = loadPortalUiState(studentSession.student.studentId);
+      const nextTab = portalTabOverride || savedUi?.tab || 'dashboard';
+      const nextTaskOrder =
+        portalTaskOrderOverride ??
+        (typeof savedUi?.activeTaskIndex === 'number'
+          ? savedUi.activeTaskIndex + 1
+          : undefined);
+      setPortalTabOverride(nextTab);
+      setPortalTaskOrderOverride(nextTaskOrder);
+      if (typeof window !== 'undefined') {
+        window.history.pushState(
+          {},
+          '',
+          buildPortalUrl(nextTab, nextTab === 'tasks' ? nextTaskOrder : undefined)
+        );
+      }
       setView('portal');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -194,8 +454,7 @@ function AppShell() {
 
   const handleStartRegistration = (domain?: string) => {
     if (studentSession) {
-      setView('portal');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      handleOpenLogin();
       return;
     }
     setAuthModalOpen(false);
@@ -226,9 +485,44 @@ function AppShell() {
     isNewRegistration: boolean
   ) => {
     setStudentSession(session);
+    setRestoreNetworkError(false);
     setAuthModalOpen(false);
+
+    const savedUi = loadPortalUiState(session.student.studentId);
+    const targetTab: PortalTab = pendingPortalReturn
+      ? portalTabOverride || savedUi?.tab || 'dashboard'
+      : savedUi?.tab || 'dashboard';
+    const targetTaskOrder = pendingPortalReturn
+      ? portalTaskOrderOverride ??
+        (typeof savedUi?.activeTaskIndex === 'number'
+          ? savedUi.activeTaskIndex + 1
+          : undefined)
+      : typeof savedUi?.activeTaskIndex === 'number'
+      ? savedUi.activeTaskIndex + 1
+      : undefined;
+
+    setPortalTabOverride(targetTab);
+    setPortalTaskOrderOverride(targetTaskOrder);
+    setPendingPortalReturn(false);
+    savePortalUiState(session.student.studentId, {
+      tab: targetTab,
+      activeTaskIndex:
+        typeof targetTaskOrder === 'number' && targetTaskOrder >= 1
+          ? targetTaskOrder - 1
+          : undefined,
+    });
+
+    if (typeof window !== 'undefined') {
+      window.history.pushState(
+        {},
+        '',
+        buildPortalUrl(targetTab, targetTab === 'tasks' ? targetTaskOrder : undefined)
+      );
+    }
+
     setView('portal');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    broadcastAuthSync('LOGIN', session.student.studentId);
     notify(
       isNewRegistration
         ? `Welcome ${session.student.fullName}! Your Offer Letter is ready in your Student Dashboard.`
@@ -241,10 +535,33 @@ function AppShell() {
   };
 
   const handleSignOut = () => {
+    const sid = studentSession?.student.studentId;
     setStudentSession(null);
+    setPortalTabOverride(undefined);
+    setPortalTaskOrderOverride(undefined);
+    setPendingPortalReturn(false);
+    clearPortalUiState(sid);
+    void apiLogoutStudent();
+    broadcastAuthSync('LOGOUT', sid);
     navigateToPath('/');
     notify('Signed out of Student Workspace.');
   };
+
+  const handlePortalRouteChange = useCallback(
+    (nextTab: PortalTab, taskOrder?: number) => {
+      if (tourActive || viewRef.current !== 'portal' || !studentSessionRef.current) {
+        return;
+      }
+      const nextUrl = buildPortalUrl(nextTab, taskOrder);
+      if (
+        typeof window !== 'undefined' &&
+        window.location.pathname + window.location.search !== nextUrl
+      ) {
+        window.history.replaceState({}, '', nextUrl);
+      }
+    },
+    [tourActive]
+  );
 
   // Guided Tour Handlers
   const handleStartTour = () => {
@@ -254,6 +571,7 @@ function AppShell() {
     setNoticeModalOpen(false);
     setTourStepIndex(0);
     setPortalTabOverride(undefined);
+    setPortalTaskOrderOverride(undefined);
     if (typeof window !== 'undefined' && window.location.pathname !== '/') {
       window.history.pushState({}, '', '/');
     }
@@ -320,9 +638,13 @@ function AppShell() {
     onNotify: notify,
   };
 
+  const showPortalWorkspace =
+    (view === 'portal' && studentSession) ||
+    (tourActive && currentStep?.view === 'portal');
+
   return (
     <div className="min-h-screen bg-white text-[#0D1326]">
-      {view !== 'portal' && (
+      {!showPortalWorkspace && (
         <Navbar
           currentView={view}
           student={studentSession?.student || null}
@@ -335,9 +657,18 @@ function AppShell() {
       )}
 
       {initializing ? (
-        <div className="min-h-[60vh] flex items-center justify-center gap-3 text-sm text-[#475569]">
-          <Loader2 className="w-5 h-5 animate-spin text-[#9A144A]" />
-          <span>Loading CODEX SOLUTIONS AND TECHNOLOGIES...</span>
+        <div className="min-h-[65vh] flex flex-col items-center justify-center gap-3 text-sm text-[#475569] px-4 text-center">
+          <Loader2 className="w-6 h-6 animate-spin text-[#9A144A]" />
+          <div className="font-medium text-[#0D1326]">
+            {view === 'portal'
+              ? 'Restoring your Student Workspace session...'
+              : 'Loading CODEX SOLUTIONS AND TECHNOLOGIES...'}
+          </div>
+          {view === 'portal' && (
+            <p className="text-xs text-[#64748B] max-w-sm">
+              Verifying your internship workspace, tasks, and progress securely.
+            </p>
+          )}
         </div>
       ) : view === 'verify' ? (
         <CertificateVerificationPage
@@ -345,7 +676,7 @@ function AppShell() {
           onNavigateHome={() => navigateToPath('/')}
           onOpenPortal={handleOpenLogin}
         />
-      ) : (view === 'portal' && studentSession) || (tourActive && currentStep?.view === 'portal') ? (
+      ) : showPortalWorkspace ? (
         <StudentPortal
           token={studentSession?.token || 'demo-tour-token'}
           student={studentSession?.student || DEMO_TOUR_STUDENT}
@@ -366,10 +697,88 @@ function AppShell() {
             }
           }}
           onNotify={notify}
-          controlledTab={tourActive && currentStep?.portalTab ? currentStep.portalTab : portalTabOverride}
+          controlledTab={
+            tourActive && currentStep?.portalTab
+              ? currentStep.portalTab
+              : portalTabOverride
+          }
           onControlledTabChange={setPortalTabOverride}
+          initialTaskOrder={portalTaskOrderOverride}
+          onPortalRouteChange={handlePortalRouteChange}
           onStartTour={handleStartTour}
         />
+      ) : view === 'portal' && restoreNetworkError ? (
+        <div className="min-h-[65vh] flex items-center justify-center px-4 py-12">
+          <div className="max-w-md w-full bg-white border border-[#ECE8F0] rounded-2xl p-6 text-center shadow-sm space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
+              <WifiOff className="w-6 h-6" />
+            </div>
+            <div className="space-y-1.5">
+              <h1 className="font-display text-xl font-bold text-[#0D1326]">
+                Connection Interrupted
+              </h1>
+              <p className="text-sm text-[#475569]">
+                We could not reach the session server due to a temporary network issue. Your saved workspace session has been kept safe.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                disabled={retryingRestore}
+                onClick={handleRetrySessionRestore}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
+              >
+                <RefreshCw
+                  className={`w-4 h-4 ${retryingRestore ? 'animate-spin' : ''}`}
+                />
+                {retryingRestore ? 'Restoring...' : 'Retry Session Restore'}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateToPath('/')}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#CBD5E1] text-sm font-semibold text-[#0D1326] hover:bg-slate-50 cursor-pointer"
+              >
+                Back to Home
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : view === 'portal' ? (
+        <div className="min-h-[65vh] flex items-center justify-center px-4 py-12">
+          <div className="max-w-md w-full bg-white border border-[#ECE8F0] rounded-2xl p-6 text-center shadow-sm space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-[#FDF2F6] border border-[#F3DCE7] text-[#9A144A] flex items-center justify-center mx-auto">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <div className="space-y-1.5">
+              <h1 className="font-display text-xl font-bold text-[#0D1326]">
+                Student Workspace Sign-In
+              </h1>
+              <p className="text-sm text-[#475569]">
+                Sign in with your registered email address and mobile number to restore your internship tasks, progress, and certificates.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingPortalReturn(true);
+                  setAuthInitialTab('login');
+                  setAuthModalOpen(true);
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] text-white text-sm font-semibold hover:opacity-95 cursor-pointer"
+              >
+                Sign In to Dashboard
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateToPath('/')}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#CBD5E1] text-sm font-semibold text-[#0D1326] hover:bg-slate-50 cursor-pointer"
+              >
+                Back to Home
+              </button>
+            </div>
+          </div>
+        </div>
       ) : view === 'company-profile' ? (
         <CompanyProfilePage {...publicPageProps} />
       ) : view === 'services' ? (

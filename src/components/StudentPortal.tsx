@@ -30,6 +30,7 @@ import {
   ShieldCheck,
   User as UserIcon,
   Video,
+  WifiOff,
   X,
 } from 'lucide-react';
 import {
@@ -76,6 +77,11 @@ import {
   downloadOfferLetterPdf,
 } from '../utils/pdfGenerator';
 import { formatCleanMobileDisplay } from '../utils/phoneCountries';
+import {
+  broadcastAuthSync,
+  loadPortalUiState,
+  savePortalUiState,
+} from '../utils/sessionSync';
 
 export type { PortalTab };
 
@@ -117,6 +123,8 @@ interface StudentPortalProps {
   onNotify: (msg: string) => void;
   controlledTab?: PortalTab;
   onControlledTabChange?: (tab: PortalTab) => void;
+  initialTaskOrder?: number;
+  onPortalRouteChange?: (tab: PortalTab, taskOrder?: number) => void;
   onStartTour?: () => void;
 }
 
@@ -281,23 +289,65 @@ export function StudentPortal({
   onNotify,
   controlledTab,
   onControlledTabChange,
+  initialTaskOrder,
+  onPortalRouteChange,
   onStartTour,
 }: StudentPortalProps) {
-  const [internalTab, setInternalTab] = useState<PortalTab>('dashboard');
+  const isDemoSession = token === 'demo-tour-token';
+  const [internalTab, setInternalTab] = useState<PortalTab>(() => {
+    if (isDemoSession) return 'dashboard';
+    return loadPortalUiState(student.studentId)?.tab || 'dashboard';
+  });
   const tab = controlledTab ?? internalTab;
   const setTab = (nextTab: PortalTab) => {
     setInternalTab(nextTab);
     onControlledTabChange?.(nextTab);
   };
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine
+  );
   const [activeTaskIndex, setActiveTaskIndex] = useState<number>(() => {
+    if (typeof initialTaskOrder === 'number' && tasks.length > 0) {
+      const idx = tasks.findIndex((t) => t.order === initialTaskOrder);
+      if (idx >= 0) return idx;
+      return Math.max(0, Math.min(tasks.length - 1, initialTaskOrder - 1));
+    }
+    if (!isDemoSession) {
+      const savedIdx = loadPortalUiState(student.studentId)?.activeTaskIndex;
+      if (
+        typeof savedIdx === 'number' &&
+        savedIdx >= 0 &&
+        savedIdx < Math.max(1, tasks.length)
+      ) {
+        return savedIdx;
+      }
+    }
     const firstPending = tasks.findIndex((t) => t.status !== 'approved');
     return firstPending >= 0 ? firstPending : 0;
   });
 
   const [taskDrafts, setTaskDrafts] = useState<
     Record<string, { submittedLink: string; liveUrl: string; notes: string }>
-  >({});
+  >(() => {
+    if (isDemoSession) return {};
+    const saved = loadPortalUiState(student.studentId)?.drafts;
+    if (!saved) return {};
+    const out: Record<
+      string,
+      { submittedLink: string; liveUrl: string; notes: string }
+    > = {};
+    for (const [subId, entry] of Object.entries(saved)) {
+      if (entry.submittedLink || entry.liveUrl || entry.notes) {
+        out[subId] = {
+          submittedLink: entry.submittedLink,
+          liveUrl: entry.liveUrl,
+          notes: entry.notes,
+        };
+      }
+    }
+    return out;
+  });
   const [savingTaskId, setSavingTaskId] = useState<string | null>(null);
   const [verifyingTaskIds, setVerifyingTaskIds] = useState<Record<string, boolean>>({});
   const [successNotices, setSuccessNotices] = useState<Record<string, string>>({});
@@ -385,6 +435,55 @@ export function StudentPortal({
     payments.some((p) => p.status === 'failed');
 
   const isDemoMode = token === 'demo-tour-token';
+
+  // Keep track of browser connectivity without interrupting active session
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
+  // Apply URL-specified initialTaskOrder when navigating via deep link (e.g., /portal?tab=tasks&task=2)
+  useEffect(() => {
+    if (
+      typeof initialTaskOrder === 'number' &&
+      initialTaskOrder >= 1 &&
+      tasks.length > 0
+    ) {
+      const matchIdx = tasks.findIndex((t) => t.order === initialTaskOrder);
+      const nextIdx =
+        matchIdx >= 0
+          ? matchIdx
+          : Math.max(0, Math.min(tasks.length - 1, initialTaskOrder - 1));
+      setActiveTaskIndex(nextIdx);
+    }
+  }, [initialTaskOrder, tasks]);
+
+  // Persist non-sensitive tab & active task position across reloads + keep URL synchronized
+  useEffect(() => {
+    if (isDemoMode) return;
+    const boundedIdx =
+      tasks.length === 0 ? 0 : Math.min(activeTaskIndex, tasks.length - 1);
+    savePortalUiState(student.studentId, {
+      tab,
+      activeTaskIndex: boundedIdx,
+    });
+    const order = tasks[boundedIdx]?.order ?? boundedIdx + 1;
+    onPortalRouteChange?.(tab, tab === 'tasks' ? order : undefined);
+  }, [
+    isDemoMode,
+    student.studentId,
+    tab,
+    activeTaskIndex,
+    tasks,
+    onPortalRouteChange,
+  ]);
 
   // Offer the interactive student dashboard tour automatically on first visit
   useEffect(() => {
@@ -491,6 +590,7 @@ export function StudentPortal({
               t.submissionId
             );
             updateSession(approvedSession);
+            broadcastAuthSync('SESSION_SYNC', approvedSession.student.studentId);
             setVerifyingTaskIds((prev) => {
               const next = { ...prev };
               delete next[t.submissionId];
@@ -586,10 +686,21 @@ export function StudentPortal({
           notes: found?.notes || '',
         };
       })();
+    const updatedEntry = { ...base, [field]: value };
     setTaskDrafts((prev) => ({
       ...prev,
-      [submissionId]: { ...base, [field]: value },
+      [submissionId]: updatedEntry,
     }));
+    if (!isDemoMode) {
+      savePortalUiState(student.studentId, {
+        drafts: {
+          [submissionId]: {
+            ...updatedEntry,
+            updatedAt: Date.now(),
+          },
+        },
+      });
+    }
   };
 
   const handleTaskSubmit = async (task: TaskSubmission) => {
@@ -624,6 +735,24 @@ export function StudentPortal({
         notes: draft.notes.trim(),
       });
       onSessionUpdate(updated);
+      setTaskDrafts((prev) => {
+        const next = { ...prev };
+        delete next[task.submissionId];
+        return next;
+      });
+      if (!isDemoMode) {
+        savePortalUiState(student.studentId, {
+          drafts: {
+            [task.submissionId]: {
+              submittedLink: '',
+              liveUrl: '',
+              notes: '',
+              updatedAt: 0,
+            },
+          },
+        });
+        broadcastAuthSync('SESSION_SYNC', student.studentId);
+      }
 
       const updatedTask = updated.tasks.find(
         (item) => item.submissionId === task.submissionId
@@ -752,6 +881,7 @@ export function StudentPortal({
             setJustUnlockedBanner(true);
             setPaymentBannerError('');
             onSessionUpdate(verified);
+            broadcastAuthSync('SESSION_SYNC', student.studentId);
             onNotify(
               `PAYMENT SUCCESSFUL – CERTIFICATE UNLOCKED! Certificate ${verified.certificateId} is ready for download.`
             );
@@ -878,6 +1008,7 @@ export function StudentPortal({
     try {
       const updated = await apiUpdateStudentProfile(token, profileForm);
       onSessionUpdate(updated);
+      broadcastAuthSync('SESSION_SYNC', student.studentId);
       onNotify('Student profile details updated in Firestore.');
     } catch (err) {
       onNotify(
@@ -1268,6 +1399,17 @@ export function StudentPortal({
         </div>
 
         <main className="flex-1 max-w-6xl w-full mx-auto px-5 sm:px-8 py-6 space-y-6">
+          {!isOnline && (
+            <div
+              role="status"
+              className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-950 flex items-center gap-2.5"
+            >
+              <WifiOff className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>
+                You appear offline. Your active student session and unsaved task drafts are safely preserved and will sync once your connection returns.
+              </span>
+            </div>
+          )}
           {tab === 'dashboard' && (
             <>
               <div className="grid lg:grid-cols-12 gap-5">

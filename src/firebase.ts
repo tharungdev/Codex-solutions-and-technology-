@@ -1,8 +1,12 @@
 import { initializeApp } from 'firebase/app';
 import {
+  browserLocalPersistence,
+  browserSessionPersistence,
   getAuth,
+  inMemoryPersistence,
   sendEmailVerification,
   sendPasswordResetEmail,
+  setPersistence,
   signInWithEmailAndPassword,
   signOut,
   type User,
@@ -74,6 +78,33 @@ export const db =
   firebaseConfig.firestoreDatabaseId !== '(default)'
     ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
     : getFirestore(app);
+
+let firebasePersistencePromise: Promise<void> | null = null;
+
+export function ensureFirebasePersistence(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  if (!firebasePersistencePromise) {
+    firebasePersistencePromise = setPersistence(auth, browserLocalPersistence)
+      .catch(() => setPersistence(auth, browserSessionPersistence))
+      .catch(() => setPersistence(auth, inMemoryPersistence))
+      .catch(() => undefined);
+  }
+  return firebasePersistencePromise;
+}
+
+if (typeof window !== 'undefined') {
+  void ensureFirebasePersistence();
+}
+
+export async function waitForFirebaseAuthReady(timeoutMs = 5000): Promise<void> {
+  await ensureFirebasePersistence();
+  if (typeof auth.authStateReady === 'function') {
+    await Promise.race([
+      auth.authStateReady().catch(() => undefined),
+      new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+    ]);
+  }
+}
 
 export enum OperationType {
   CREATE = 'create',
@@ -241,6 +272,269 @@ function generateStudentCode(): string {
   return `COD-${code}`;
 }
 
+const tokenRefreshListeners = new Set<
+  (token: string, expiresAt?: number) => void
+>();
+const sessionInvalidListeners = new Set<(reason: string) => void>();
+
+export function subscribeStudentTokenRefresh(
+  cb: (token: string, expiresAt?: number) => void
+): () => void {
+  tokenRefreshListeners.add(cb);
+  return () => {
+    tokenRefreshListeners.delete(cb);
+  };
+}
+
+export function subscribeStudentSessionInvalid(
+  cb: (reason: string) => void
+): () => void {
+  sessionInvalidListeners.add(cb);
+  return () => {
+    sessionInvalidListeners.delete(cb);
+  };
+}
+
+function notifyStudentTokenRefreshed(token: string, expiresAt?: number): void {
+  for (const cb of tokenRefreshListeners) {
+    try {
+      cb(token, expiresAt);
+    } catch {
+      // ignore listener errors
+    }
+  }
+}
+
+function notifyStudentSessionInvalid(reason: string): void {
+  for (const cb of sessionInvalidListeners) {
+    try {
+      cb(reason);
+    } catch {
+      // ignore listener errors
+    }
+  }
+}
+
+export function getStudentTokenExpiryMs(token: string): number | null {
+  const clean = token.trim();
+  if (!clean || !clean.includes('.')) return null;
+  try {
+    const part = clean.split('.')[0];
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const payload = JSON.parse(
+      decodeURIComponent(escape(atob(padded)))
+    ) as { exp?: number };
+    return typeof payload.exp === 'number' && Number.isFinite(payload.exp)
+      ? payload.exp
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function isStudentTokenExpiringSoon(
+  token: string,
+  bufferMs = 15 * 60 * 1000
+): boolean {
+  const exp = getStudentTokenExpiryMs(token);
+  if (!exp) return false;
+  return Date.now() >= exp - bufferMs;
+}
+
+let refreshInFlight: Promise<{ token: string; expiresAt?: number } | null> | null =
+  null;
+
+export async function apiRefreshStudentToken(
+  currentToken?: string
+): Promise<string | null> {
+  if (refreshInFlight) {
+    const res = await refreshInFlight;
+    return res?.token || null;
+  }
+
+  refreshInFlight = (async () => {
+    const url =
+      typeof window === 'undefined'
+        ? 'http://localhost:3000/api/student/session/refresh'
+        : '/api/student/session/refresh';
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+    if (currentToken && currentToken !== 'demo-tour-token') {
+      headers.Authorization = `Bearer ${currentToken}`;
+    }
+
+    const res = await fetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+      headers,
+      body: JSON.stringify({}),
+    });
+
+    const text = await res.text();
+    let data: Record<string, unknown> = {};
+    try {
+      data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+    } catch {
+      data = {};
+    }
+
+    if (
+      res.ok &&
+      typeof data.token === 'string' &&
+      data.token.includes('.') &&
+      !data.token.startsWith('codex_fs.')
+    ) {
+      const expiresAt =
+        typeof data.expiresAt === 'number' ? data.expiresAt : undefined;
+      notifyStudentTokenRefreshed(data.token, expiresAt);
+      return { token: data.token, expiresAt };
+    }
+
+    if (res.status === 401 || res.status === 403) {
+      const msg =
+        typeof data.error === 'string' && data.error
+          ? data.error
+          : 'Your session has expired. Please log in again.';
+      notifyStudentSessionInvalid(msg);
+      const authErr = new Error(msg) as Error & {
+        status?: number;
+        authInvalid?: boolean;
+      };
+      authErr.status = res.status;
+      authErr.authInvalid = true;
+      throw authErr;
+    }
+
+    throw new Error(
+      typeof data.error === 'string' && data.error
+        ? data.error
+        : `Session refresh temporarily unavailable (HTTP ${res.status}).`
+    );
+  })().finally(() => {
+    refreshInFlight = null;
+  });
+
+  const out = await refreshInFlight;
+  return out?.token || null;
+}
+
+export type SessionRestoreResult =
+  | { status: 'restored'; session: StudentSessionData }
+  | { status: 'unauthenticated'; reason?: string }
+  | { status: 'network_error'; error: string };
+
+export async function apiRestoreStudentSession(): Promise<SessionRestoreResult> {
+  const url =
+    typeof window === 'undefined'
+      ? 'http://localhost:3000/api/student/session/restore'
+      : '/api/student/session/restore';
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+    });
+
+    const text = await res.text();
+    let data: Record<string, unknown> = {};
+    try {
+      data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+    } catch {
+      data = {};
+    }
+
+    if (res.status === 401 || res.status === 403) {
+      return {
+        status: 'unauthenticated',
+        reason:
+          typeof data.error === 'string' ? data.error : 'Session expired or invalid.',
+      };
+    }
+
+    if (!res.ok) {
+      return {
+        status: 'network_error',
+        error:
+          typeof data.error === 'string'
+            ? data.error
+            : `Unable to verify session (HTTP ${res.status}).`,
+      };
+    }
+
+    if (
+      typeof data.token === 'string' &&
+      data.token.includes('.') &&
+      !data.token.startsWith('codex_fs.') &&
+      data.student &&
+      typeof data.student === 'object'
+    ) {
+      const student = data.student as InternshipStudent;
+      let tasks = Array.isArray(data.tasks) ? (data.tasks as TaskSubmission[]) : [];
+      let certificate = (data.certificate ?? null) as CertificateRecord | null;
+      let tickets = Array.isArray(data.tickets) ? (data.tickets as SupportTicket[]) : [];
+      const payments = Array.isArray(data.payments)
+        ? (data.payments as PaymentRecord[])
+        : [];
+
+      if (tasks.length === 0 && student.studentId) {
+        try {
+          const fallback = await loadStudentSessionById(student.studentId);
+          tasks = fallback.tasks;
+          certificate = certificate ?? fallback.certificate;
+          tickets = tickets.length > 0 ? tickets : fallback.tickets || [];
+        } catch {
+          // keep server response if direct Firestore read is blocked
+        }
+      }
+
+      return {
+        status: 'restored',
+        session: {
+          token: data.token,
+          student,
+          tasks,
+          payments,
+          certificate,
+          tickets,
+        },
+      };
+    }
+
+    return {
+      status: 'unauthenticated',
+      reason: 'No active session found.',
+    };
+  } catch (err) {
+    return {
+      status: 'network_error',
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Network error while restoring session.',
+    };
+  }
+}
+
+export async function apiLogoutStudent(): Promise<void> {
+  try {
+    const url =
+      typeof window === 'undefined'
+        ? 'http://localhost:3000/api/student/logout'
+        : '/api/student/logout';
+    await fetch(url, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+  } catch {
+    // Best effort cookie clearing
+  }
+}
+
 async function exchangeForServerSessionToken(
   email: string,
   mobile: string,
@@ -250,6 +544,7 @@ async function exchangeForServerSessionToken(
     try {
       const res = await fetch('/api/student/login', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, mobile }),
       });
@@ -307,16 +602,7 @@ async function exchangeForServerSessionToken(
 export function parseStudentIdFromToken(token: string): string {
   const clean = token.trim();
   if (clean.startsWith('codex_fs.')) {
-    try {
-      const payload = JSON.parse(
-        decodeURIComponent(escape(atob(clean.slice('codex_fs.'.length))))
-      ) as { studentId?: string };
-      if (payload?.studentId && /^[a-zA-Z0-9_-]{1,128}$/.test(payload.studentId)) {
-        return payload.studentId;
-      }
-    } catch {
-      // fall through
-    }
+    throw new Error('Student session invalid or expired. Please sign in again.');
   }
   if (clean.includes('.')) {
     try {
@@ -790,6 +1076,7 @@ export async function apiRegisterStudent(
     try {
       const serverRes = await fetch('/api/student/register', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
@@ -848,6 +1135,7 @@ export async function apiLoginStudent(
     try {
       const serverRes = await fetch('/api/student/login', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: normalizedEmail, mobile: cleanMobile }),
       });
@@ -877,6 +1165,7 @@ export async function apiLoginStudent(
     try {
       const serverRes = await fetch('/api/student/login', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: normalizedEmail, mobile: cleanMobile }),
       });
@@ -1269,20 +1558,60 @@ export async function apiCreateStudentTicket(
 
 async function apiJson<T>(
   url: string,
-  options: RequestInit & { token?: string } = {}
+  options: RequestInit & { token?: string; _retriedRefresh?: boolean } = {}
 ): Promise<T> {
+  let activeToken = options.token;
+  if (
+    activeToken &&
+    activeToken !== 'demo-tour-token' &&
+    !options._retriedRefresh &&
+    isStudentTokenExpiringSoon(activeToken)
+  ) {
+    try {
+      const refreshed = await apiRefreshStudentToken(activeToken);
+      if (refreshed) activeToken = refreshed;
+    } catch (refreshErr) {
+      if ((refreshErr as { authInvalid?: boolean })?.authInvalid) {
+        throw refreshErr;
+      }
+      // Continue with existing token if refresh experienced a transient network error
+    }
+  }
+
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string> | undefined),
   };
-  if (options.token) {
-    headers.Authorization = `Bearer ${options.token}`;
+  if (activeToken) {
+    headers.Authorization = `Bearer ${activeToken}`;
   }
   const fullUrl =
     typeof window === 'undefined' && url.startsWith('/')
       ? `http://localhost:3000${url}`
       : url;
-  const res = await fetch(fullUrl, { ...options, headers });
+  const res = await fetch(fullUrl, {
+    ...options,
+    credentials: 'include',
+    headers,
+  });
+
+  if (res.status === 401 && activeToken && !options._retriedRefresh) {
+    try {
+      const refreshed = await apiRefreshStudentToken(activeToken);
+      if (refreshed) {
+        return apiJson<T>(url, {
+          ...options,
+          token: refreshed,
+          _retriedRefresh: true,
+        });
+      }
+    } catch (refreshErr) {
+      if ((refreshErr as { authInvalid?: boolean })?.authInvalid) {
+        throw refreshErr;
+      }
+    }
+  }
+
   const text = await res.text();
   let parsed: Record<string, unknown> = {};
   try {
@@ -1459,6 +1788,7 @@ export async function adminSignInWithEmail(
   email: string,
   password: string
 ): Promise<User> {
+  await ensureFirebasePersistence();
   const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
   return cred.user;
 }

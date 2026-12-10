@@ -309,7 +309,13 @@ interface StudentTokenPayload {
   studentId: string;
   email: string;
   exp: number;
+  iat?: number;
+  typ?: 'access' | 'refresh';
 }
+
+const STUDENT_ACCESS_TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+const STUDENT_REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const STUDENT_SESSION_COOKIE_NAME = 'codex_student_session';
 
 interface AuthenticatedStudentRequest extends Request {
   studentAuth?: StudentTokenPayload;
@@ -776,11 +782,95 @@ async function generateNextCertificateId(
   }
 }
 
+function parseExpressCookies(req: Request): Record<string, string> {
+  const raw = req.headers.cookie || '';
+  const out: Record<string, string> = {};
+  if (!raw) return out;
+  for (const part of raw.split(';')) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const key = part.slice(0, eqIdx).trim();
+    const val = part.slice(eqIdx + 1).trim();
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(val);
+    } catch {
+      out[key] = val;
+    }
+  }
+  return out;
+}
+
+function isExpressHttpsRequest(req: Request): boolean {
+  if (req.secure) return true;
+  const xfProto = String(req.headers['x-forwarded-proto'] || '').toLowerCase();
+  return xfProto.split(',').some((p) => p.trim() === 'https');
+}
+
+function buildExpressSessionCookie(refreshToken: string, req: Request): string {
+  const maxAgeSec = Math.floor(STUDENT_REFRESH_TOKEN_TTL_MS / 1000);
+  const https = isExpressHttpsRequest(req);
+  const attrs = [
+    `${STUDENT_SESSION_COOKIE_NAME}=${encodeURIComponent(refreshToken)}`,
+    `Max-Age=${maxAgeSec}`,
+    'Path=/api',
+    'HttpOnly',
+    ...(https ? ['Secure', 'SameSite=None', 'Partitioned'] : ['SameSite=Lax']),
+  ];
+  return attrs.join('; ');
+}
+
+function buildClearExpressSessionCookie(req: Request): string {
+  const https = isExpressHttpsRequest(req);
+  const attrs = [
+    `${STUDENT_SESSION_COOKIE_NAME}=`,
+    'Max-Age=0',
+    'Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+    'Path=/api',
+    'HttpOnly',
+    ...(https ? ['Secure', 'SameSite=None', 'Partitioned'] : ['SameSite=Lax']),
+  ];
+  return attrs.join('; ');
+}
+
+function verifyExpressCookieOriginSafety(req: Request): boolean {
+  const host = req.headers.host || '';
+  const originHeader = req.headers.origin;
+  const allowedList = (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const matchesHost = (candidateOrigin: string): boolean => {
+    try {
+      const parsed = new URL(candidateOrigin);
+      if (host && parsed.host === host) return true;
+    } catch {
+      return false;
+    }
+    return allowedList.includes(candidateOrigin);
+  };
+  if (typeof originHeader === 'string' && originHeader) {
+    return matchesHost(originHeader);
+  }
+  const secFetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
+  if (secFetchSite === 'cross-site') {
+    const referer = req.headers.referer;
+    if (typeof referer === 'string' && referer) {
+      return matchesHost(referer);
+    }
+    return false;
+  }
+  return true;
+}
+
 function signStudentToken(studentId: string, email: string): string {
+  const now = Date.now();
   const payload: StudentTokenPayload = {
     studentId,
-    email,
-    exp: Date.now() + 12 * 60 * 60 * 1000,
+    email: email.toLowerCase(),
+    typ: 'access',
+    iat: now,
+    exp: now + STUDENT_ACCESS_TOKEN_TTL_MS,
   };
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
   const sig = crypto
@@ -790,30 +880,29 @@ function signStudentToken(studentId: string, email: string): string {
   return `${encoded}.${sig}`;
 }
 
-function verifyStudentToken(token: string): StudentTokenPayload | null {
+function signStudentRefreshToken(studentId: string, email: string): string {
+  const now = Date.now();
+  const payload: StudentTokenPayload = {
+    studentId,
+    email: email.toLowerCase(),
+    typ: 'refresh',
+    iat: now,
+    exp: now + STUDENT_REFRESH_TOKEN_TTL_MS,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(encoded)
+    .digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyStudentToken(
+  token: string,
+  expectedTyp: 'access' | 'refresh' = 'access'
+): StudentTokenPayload | null {
   const clean = token.trim();
-  if (clean.startsWith('codex_fs.')) {
-    try {
-      const parsed = JSON.parse(
-        Buffer.from(clean.slice('codex_fs.'.length), 'base64').toString('utf8')
-      ) as { studentId?: string; email?: string };
-      if (
-        parsed &&
-        typeof parsed.studentId === 'string' &&
-        /^[a-zA-Z0-9_-]{4,128}$/.test(parsed.studentId) &&
-        typeof parsed.email === 'string' &&
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parsed.email)
-      ) {
-        return {
-          studentId: parsed.studentId,
-          email: parsed.email.toLowerCase(),
-          exp: Date.now() + 60 * 60 * 1000,
-        };
-      }
-    } catch {
-      return null;
-    }
-  }
+  if (!clean || clean.startsWith('codex_fs.')) return null;
 
   const parts = clean.split('.');
   if (parts.length !== 2) return null;
@@ -834,16 +923,45 @@ function verifyStudentToken(token: string): StudentTokenPayload | null {
     const parsed = JSON.parse(
       Buffer.from(encoded, 'base64url').toString('utf8')
     ) as StudentTokenPayload;
+    const now = Date.now();
     if (
       !parsed ||
       typeof parsed.studentId !== 'string' ||
+      !/^[a-zA-Z0-9_-]{4,128}$/.test(parsed.studentId) ||
       typeof parsed.email !== 'string' ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parsed.email) ||
       typeof parsed.exp !== 'number' ||
-      parsed.exp < Date.now()
+      !Number.isFinite(parsed.exp) ||
+      parsed.exp <= now ||
+      (parsed.iat !== undefined &&
+        (typeof parsed.iat !== 'number' ||
+          !Number.isFinite(parsed.iat) ||
+          parsed.iat > now + 60_000))
     ) {
       return null;
     }
-    return parsed;
+
+    if (expectedTyp === 'refresh') {
+      if (parsed.typ !== 'refresh') return null;
+    } else {
+      if (parsed.typ !== undefined && parsed.typ !== 'access') {
+        return null;
+      }
+      if (
+        parsed.typ === undefined &&
+        parsed.exp - now > STUDENT_ACCESS_TOKEN_TTL_MS + 60_000
+      ) {
+        return null;
+      }
+    }
+
+    return {
+      studentId: parsed.studentId,
+      email: parsed.email.toLowerCase(),
+      exp: parsed.exp,
+      iat: parsed.iat,
+      typ: parsed.typ || 'access',
+    };
   } catch {
     return null;
   }
@@ -864,7 +982,7 @@ function requireStudentAuth(
   if (!token) {
     return res.status(401).json({ error: 'Student session authorization required.' });
   }
-  const payload = verifyStudentToken(token);
+  const payload = verifyStudentToken(token, 'access');
   if (!payload) {
     return res.status(401).json({
       error: 'Session expired or invalid. Please log in with email and mobile number.',
@@ -1986,7 +2104,13 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
 
       const bundle = await loadStudentBundleWithFallback(studentId);
       const token = signStudentToken(studentId, email);
-      return res.status(201).json({ token, ...bundle });
+      const refreshToken = signStudentRefreshToken(studentId, email);
+      res.setHeader('Set-Cookie', buildExpressSessionCookie(refreshToken, req));
+      return res.status(201).json({
+        token,
+        expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        ...bundle,
+      });
     } catch (err) {
       return respondFirestoreError(res, err, 'Student registration failed.');
     }
@@ -2069,10 +2193,160 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
       }
 
       const token = signStudentToken(studentId, email);
-      return res.json({ token, ...bundle });
+      const refreshToken = signStudentRefreshToken(studentId, email);
+      res.setHeader('Set-Cookie', buildExpressSessionCookie(refreshToken, req));
+      return res.json({
+        token,
+        expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        ...bundle,
+      });
     } catch (err) {
       return respondFirestoreError(res, err, 'Student login failed.');
     }
+  });
+
+  function resolveExpressSessionAuth(req: Request):
+    | { ok: true; auth: StudentTokenPayload }
+    | { ok: false; status: number; error: string; clearCookie: boolean } {
+    const header = req.headers.authorization || '';
+    const bearerToken = header.startsWith('Bearer ')
+      ? header.slice(7).trim()
+      : typeof req.body?.token === 'string' && req.body.token.trim()
+      ? req.body.token.trim()
+      : '';
+
+    if (bearerToken) {
+      const verifiedAccess = verifyStudentToken(bearerToken, 'access');
+      if (verifiedAccess) {
+        return { ok: true, auth: verifiedAccess };
+      }
+    }
+
+    const cookies = parseExpressCookies(req);
+    const refreshCookie = cookies[STUDENT_SESSION_COOKIE_NAME] || '';
+    if (refreshCookie) {
+      if (!verifyExpressCookieOriginSafety(req)) {
+        return {
+          ok: false,
+          status: 403,
+          error: 'Cross-origin cookie session access denied.',
+          clearCookie: false,
+        };
+      }
+      const verifiedRefresh = verifyStudentToken(refreshCookie, 'refresh');
+      if (verifiedRefresh) {
+        return { ok: true, auth: verifiedRefresh };
+      }
+      return {
+        ok: false,
+        status: 401,
+        error: 'Session expired or invalid. Please sign in again.',
+        clearCookie: true,
+      };
+    }
+
+    return {
+      ok: false,
+      status: 401,
+      error: bearerToken
+        ? 'Session expired or invalid. Please sign in again.'
+        : 'No active student session found.',
+      clearCookie: false,
+    };
+  }
+
+  app.get('/api/student/session/restore', async (req, res) => {
+    try {
+      const resolved = resolveExpressSessionAuth(req);
+      if (!resolved.ok) {
+        if (resolved.clearCookie) {
+          res.setHeader('Set-Cookie', buildClearExpressSessionCookie(req));
+        }
+        return res
+          .status(resolved.status)
+          .json({ authenticated: false, error: resolved.error });
+      }
+
+      const bundle = await loadStudentBundleWithFallback(resolved.auth.studentId);
+      if (!bundle || !bundle.student) {
+        res.setHeader('Set-Cookie', buildClearExpressSessionCookie(req));
+        return res
+          .status(401)
+          .json({ authenticated: false, error: 'Student workspace not found.' });
+      }
+      if (bundle.student.accountStatus === 'inactive') {
+        res.setHeader('Set-Cookie', buildClearExpressSessionCookie(req));
+        return res.status(403).json({
+          authenticated: false,
+          error:
+            'This student account is currently inactive. Contact the Codex administrator.',
+        });
+      }
+
+      const email = String(
+        bundle.student.email || resolved.auth.email
+      ).toLowerCase();
+      const token = signStudentToken(resolved.auth.studentId, email);
+      const refreshToken = signStudentRefreshToken(resolved.auth.studentId, email);
+      res.setHeader('Set-Cookie', buildExpressSessionCookie(refreshToken, req));
+      return res.json({
+        authenticated: true,
+        token,
+        expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        ...bundle,
+      });
+    } catch (err) {
+      return respondFirestoreError(res, err, 'Unable to restore student session.');
+    }
+  });
+
+  app.post('/api/student/session/refresh', async (req, res) => {
+    try {
+      const resolved = resolveExpressSessionAuth(req);
+      if (!resolved.ok) {
+        if (resolved.clearCookie) {
+          res.setHeader('Set-Cookie', buildClearExpressSessionCookie(req));
+        }
+        return res.status(resolved.status).json({ error: resolved.error });
+      }
+
+      const { studentData } = await getStudentAndTasksWithFallback(
+        resolved.auth.studentId
+      );
+      if (!studentData) {
+        res.setHeader('Set-Cookie', buildClearExpressSessionCookie(req));
+        return res.status(401).json({ error: 'Student registration not found.' });
+      }
+      if (studentData.accountStatus === 'inactive') {
+        res.setHeader('Set-Cookie', buildClearExpressSessionCookie(req));
+        return res.status(403).json({
+          error:
+            'This student account is currently inactive. Contact the Codex administrator.',
+        });
+      }
+
+      const email = String(
+        studentData.email || resolved.auth.email
+      ).toLowerCase();
+      const token = signStudentToken(resolved.auth.studentId, email);
+      const refreshToken = signStudentRefreshToken(resolved.auth.studentId, email);
+      res.setHeader('Set-Cookie', buildExpressSessionCookie(refreshToken, req));
+      return res.json({
+        token,
+        expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        studentId: resolved.auth.studentId,
+      });
+    } catch (err) {
+      return respondFirestoreError(res, err, 'Unable to refresh student session.');
+    }
+  });
+
+  app.post('/api/student/logout', (req, res) => {
+    if (!verifyExpressCookieOriginSafety(req)) {
+      return res.status(403).json({ error: 'Cross-origin logout request rejected.' });
+    }
+    res.setHeader('Set-Cookie', buildClearExpressSessionCookie(req));
+    return res.json({ ok: true });
   });
 
   app.get(
