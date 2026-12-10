@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   Award,
@@ -50,6 +50,7 @@ export function AuthModal({
   const [activeTab, setActiveTab] = useState<AuthModalTab>(initialTab);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const overlayRef = useRef<HTMLDivElement | null>(null);
 
   // Login fields (single consistent +91 format — no OTP, no password, no Google Sign-In)
   const [loginEmail, setLoginEmail] = useState('');
@@ -91,6 +92,22 @@ export function AuthModal({
       referredByCode: prev.referredByCode || urlRef,
     }));
   }, [open, initialTab, initialDomain, domains]);
+
+  // Lock background page scroll while modal is open and reset dialog scroll when opening or switching tabs
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (open && overlayRef.current) {
+      overlayRef.current.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [open, activeTab]);
 
   if (!open) return null;
 
@@ -203,81 +220,99 @@ export function AuthModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0D101B]/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="codex-modal-enter bg-white border border-[#ECE8F0] rounded-2xl max-w-xl w-full shadow-2xl overflow-visible my-6">
-        {/* Top Burgundy/Slate Header */}
-        <div className="bg-gradient-to-r from-[#0D101B] via-[#3A0A1E] to-[#9A144A] px-6 py-5 text-white flex items-start justify-between gap-4 border-b border-[#C2185B]/40 rounded-t-2xl">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold">
-                CODEX SOLUTIONS &amp; TECHNOLOGIES
-              </span>
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[#FCECF3]/20 text-[#F9A8D4] border border-[#F9A8D4]/30">
-                <ShieldCheck className="w-2.5 h-2.5" />
-                Verified Portal
-              </span>
+    <div
+      ref={overlayRef}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-modal-title"
+      className="fixed inset-0 z-50 bg-[#0D101B]/80 backdrop-blur-sm overflow-y-auto overscroll-contain"
+    >
+      <div className="min-h-full w-full flex flex-col items-center justify-start px-3 py-4 sm:px-6 sm:py-8">
+        <div className="codex-modal-enter my-auto bg-white border border-[#ECE8F0] rounded-2xl max-w-xl w-full shadow-2xl">
+          {/* Top Burgundy/Slate Header */}
+          <div className="bg-gradient-to-r from-[#0D101B] via-[#3A0A1E] to-[#9A144A] px-5 sm:px-6 py-5 text-white flex items-start justify-between gap-4 border-b border-[#C2185B]/40 rounded-t-2xl">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#F9A8D4] font-semibold leading-normal">
+                  CODEX SOLUTIONS &amp; TECHNOLOGIES
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FCECF3]/20 text-[#F9A8D4] border border-[#F9A8D4]/30 whitespace-nowrap leading-normal">
+                  <ShieldCheck className="w-2.5 h-2.5 shrink-0" />
+                  Verified Portal
+                </span>
+              </div>
+              <h2
+                id="auth-modal-title"
+                className="font-display text-lg sm:text-xl font-bold tracking-tight text-white leading-snug"
+              >
+                {activeTab === 'login'
+                  ? 'Student Portal Sign In'
+                  : 'Free Internship Registration'}
+              </h2>
             </div>
-            <h2 className="font-display text-xl font-bold tracking-tight">
-              {activeTab === 'login'
-                ? 'Student Portal Sign In'
-                : 'Free Internship Registration'}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close portal dialog"
-            className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Mode Switcher */}
-        <div className="px-6 pt-5">
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#FDF7FA] border border-[#F3DCE7]">
             <button
               type="button"
-              onClick={() => {
-                setActiveTab('login');
-                setErrorMsg('');
-              }}
-              className={`py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                activeTab === 'login'
-                  ? 'bg-[#9A144A] text-white shadow-xs'
-                  : 'text-[#475569] hover:text-[#9A144A]'
-              }`}
+              onClick={onClose}
+              aria-label="Close portal dialog"
+              className="p-2 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white cursor-pointer shrink-0 transition-colors"
             >
-              <Lock className="w-3.5 h-3.5" />
-              Student Login
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('register');
-                setErrorMsg('');
-              }}
-              className={`py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                activeTab === 'register'
-                  ? 'bg-[#9A144A] text-white shadow-xs'
-                  : 'text-[#475569] hover:text-[#9A144A]'
-              }`}
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              New Registration
+              <X className="w-5 h-5" />
             </button>
           </div>
-        </div>
 
-        <div className="p-6">
-          {errorMsg && (
-            <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-start gap-2.5">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
-              <span>{errorMsg}</span>
+          {/* Mode Switcher */}
+          <div className="px-5 sm:px-6 pt-5 pb-3">
+            <div
+              role="tablist"
+              aria-label="Student authentication mode"
+              className="grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-[#FDF7FA] border border-[#F3DCE7]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'login'}
+                onClick={() => {
+                  setActiveTab('login');
+                  setErrorMsg('');
+                }}
+                className={`min-h-[44px] py-2.5 px-3 sm:px-4 rounded-lg text-xs sm:text-sm leading-snug font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 text-center ${
+                  activeTab === 'login'
+                    ? 'bg-[#9A144A] text-white shadow-sm'
+                    : 'text-[#475569] hover:text-[#9A144A] hover:bg-white/70'
+                }`}
+              >
+                <Lock className="w-4 h-4 shrink-0" />
+                <span className="leading-snug">Student Login</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'register'}
+                onClick={() => {
+                  setActiveTab('register');
+                  setErrorMsg('');
+                }}
+                className={`min-h-[44px] py-2.5 px-3 sm:px-4 rounded-lg text-xs sm:text-sm leading-snug font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 text-center ${
+                  activeTab === 'register'
+                    ? 'bg-[#9A144A] text-white shadow-sm'
+                    : 'text-[#475569] hover:text-[#9A144A] hover:bg-white/70'
+                }`}
+              >
+                <UserPlus className="w-4 h-4 shrink-0" />
+                <span className="leading-snug">New Registration</span>
+              </button>
             </div>
-          )}
+          </div>
 
-          {activeTab === 'login' ? (
+          <div className="px-5 sm:px-6 pt-3 pb-6">
+            {errorMsg && (
+              <div className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs leading-relaxed text-rose-800 flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {activeTab === 'login' ? (
             /* ============================================================ */
             /* STUDENT LOGIN: REGISTERED EMAIL + MOBILE (NO OTP / NO PWD)   */
             /* ============================================================ */
@@ -548,7 +583,7 @@ export function AuthModal({
                 )}
               </button>
 
-              <p className="text-[11px] text-center text-[#64748B] pt-1">
+              <p className="text-[11px] text-center text-[#64748B] pt-1 leading-relaxed">
                 Registration &amp; onboarding inquiries:{' '}
                 <a
                   href={`mailto:${CODEX_ENTERPRISE.email}`}
@@ -559,6 +594,7 @@ export function AuthModal({
               </p>
             </form>
           )}
+          </div>
         </div>
       </div>
     </div>

@@ -763,11 +763,22 @@ export async function loadStudentSessionById(
     .filter((t): t is SupportTicket => t !== null)
     .reverse();
 
+  let lor = null;
+  try {
+    const lorSnap = await getDoc(doc(db, 'recommendationLetters', studentId));
+    if (lorSnap.exists()) {
+      lor = lorSnap.data() as StudentSessionData['lor'];
+    }
+  } catch {
+    lor = null;
+  }
+
   return {
     student,
     tasks,
     payments: [],
     certificate,
+    lor,
     tickets,
   };
 }
@@ -1666,8 +1677,11 @@ export async function apiVerifyPayment(
   Omit<StudentSessionData, 'token'> & {
     verified: boolean;
     unlocked?: boolean;
+    certificateUnlocked?: boolean;
+    lorUnlocked?: boolean;
     alreadyVerified?: boolean;
     certificateId: string;
+    lorCode?: string;
   }
 > {
   return apiJson('/api/payments/verify', {
@@ -1684,8 +1698,11 @@ export async function apiReconcilePayment(
   Partial<Omit<StudentSessionData, 'token'>> & {
     recovered: boolean;
     unlocked: boolean;
+    certificateUnlocked?: boolean;
+    lorUnlocked?: boolean;
     alreadyPaid?: boolean;
     certificateId?: string;
+    lorCode?: string;
   }
 > {
   return apiJson('/api/payments/reconcile', {

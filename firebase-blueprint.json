@@ -104,6 +104,21 @@
         "certificateUnlocked": {
           "type": "boolean"
         },
+        "lorUnlocked": {
+          "type": "boolean"
+        },
+        "lorStatus": {
+          "type": "string",
+          "enum": ["requested", "approved", "rejected"]
+        },
+        "lorCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "lorIssuedDate": {
+          "type": "string",
+          "maxLength": 32
+        },
         "razorpayOrderId": {
           "type": "string",
           "maxLength": 100
@@ -315,6 +330,13 @@
           "maxLength": 300
         },
         "certificateId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "lorUnlocked": {
+          "type": "boolean"
+        },
+        "lorCode": {
           "type": "string",
           "maxLength": 64
         },
@@ -825,6 +847,11 @@
         "performanceSummary": { "type": "string", "maxLength": 1200 },
         "issuedDate": { "type": "string", "maxLength": 32 },
         "reviewedBy": { "type": "string", "maxLength": 160 },
+        "certificateId": { "type": "string", "maxLength": 64 },
+        "paymentId": { "type": "string", "maxLength": 100 },
+        "approvedTasksCount": { "type": "integer" },
+        "approvedTaskTitles": { "type": "array" },
+        "autoUnlocked": { "type": "boolean" },
         "requestedAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

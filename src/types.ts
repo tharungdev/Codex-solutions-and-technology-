@@ -84,6 +84,10 @@ export interface InternshipStudent {
   completionCertId: string;
   certificatePaymentStatus?: CertificatePaymentStatus;
   certificateUnlocked?: boolean;
+  lorUnlocked?: boolean;
+  lorStatus?: LorStatus;
+  lorCode?: string;
+  lorIssuedDate?: string;
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
   certificateId?: string;
@@ -131,6 +135,8 @@ export interface PaymentRecord {
   failureReason: string;
   certificateId: string;
   certificateUnlocked?: boolean;
+  lorUnlocked?: boolean;
+  lorCode?: string;
   verifiedAt?: FirestoreTimestampLike | string | null;
   createdAt?: FirestoreTimestampLike | string | null;
   updatedAt?: FirestoreTimestampLike | string | null;
@@ -204,6 +210,7 @@ export interface StudentSessionData {
   tasks: TaskSubmission[];
   payments: PaymentRecord[];
   certificate: CertificateRecord | null;
+  lor?: RecommendationLetter | null;
   tickets?: SupportTicket[];
 }
 
@@ -313,6 +320,11 @@ export interface RecommendationLetter {
   performanceSummary: string;
   issuedDate: string;
   reviewedBy: string;
+  certificateId?: string;
+  paymentId?: string;
+  approvedTasksCount?: number;
+  approvedTaskTitles?: string[];
+  autoUnlocked?: boolean;
   requestedAt?: FirestoreTimestampLike | string | null;
   updatedAt?: FirestoreTimestampLike | string | null;
 }

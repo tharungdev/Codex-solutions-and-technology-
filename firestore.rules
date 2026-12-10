@@ -68,8 +68,9 @@ service cloud.firestore {
         'college', 'degree', 'internshipDomain', 'registrationDetails',
         'internshipStartDate', 'internshipEndDate', 'accountStatus', 'internshipStatus',
         'certificatePreference', 'paymentStatus', 'certificateStatus', 'completionCertId',
-        'certificatePaymentStatus', 'certificateUnlocked', 'razorpayOrderId',
-        'razorpayPaymentId', 'certificateId', 'paymentVerifiedAt',
+        'certificatePaymentStatus', 'certificateUnlocked',
+        'lorUnlocked', 'lorStatus', 'lorCode', 'lorIssuedDate',
+        'razorpayOrderId', 'razorpayPaymentId', 'certificateId', 'paymentVerifiedAt',
         'linkedinUrl', 'githubUrl', 'referredByCode', 'createdAt', 'updatedAt'
       ])
       && isValidId(data.studentId)
@@ -94,6 +95,10 @@ service cloud.firestore {
       && data.completionCertId is string && data.completionCertId.size() <= 64
       && (!('certificatePaymentStatus' in data) || data.certificatePaymentStatus in ['pending', 'paid', 'failed'])
       && (!('certificateUnlocked' in data) || data.certificateUnlocked is bool)
+      && (!('lorUnlocked' in data) || data.lorUnlocked is bool)
+      && (!('lorStatus' in data) || data.lorStatus in ['requested', 'approved', 'rejected'])
+      && (!('lorCode' in data) || (data.lorCode is string && data.lorCode.size() <= 64))
+      && (!('lorIssuedDate' in data) || (data.lorIssuedDate is string && data.lorIssuedDate.size() <= 32))
       && (!('razorpayOrderId' in data) || (data.razorpayOrderId is string && data.razorpayOrderId.size() <= 100))
       && (!('razorpayPaymentId' in data) || (data.razorpayPaymentId is string && data.razorpayPaymentId.size() <= 100))
       && (!('certificateId' in data) || (data.certificateId is string && data.certificateId.size() <= 64))
@@ -362,6 +367,7 @@ service cloud.firestore {
         'studentEmail', 'college', 'internshipDomain', 'internshipStartDate',
         'internshipEndDate', 'purpose', 'studentNotes', 'status',
         'adminRemarks', 'performanceSummary', 'issuedDate', 'reviewedBy',
+        'certificateId', 'paymentId', 'approvedTasksCount', 'approvedTaskTitles', 'autoUnlocked',
         'requestedAt', 'updatedAt'
       ])
       && isValidId(data.lorId)
@@ -381,6 +387,11 @@ service cloud.firestore {
       && data.performanceSummary is string && data.performanceSummary.size() <= 1200
       && data.issuedDate is string && data.issuedDate.size() <= 32
       && data.reviewedBy is string && data.reviewedBy.size() <= 160
+      && (!('certificateId' in data) || (data.certificateId is string && data.certificateId.size() <= 64))
+      && (!('paymentId' in data) || (data.paymentId is string && data.paymentId.size() <= 100))
+      && (!('approvedTasksCount' in data) || (data.approvedTasksCount is int && data.approvedTasksCount >= 0 && data.approvedTasksCount <= 20))
+      && (!('approvedTaskTitles' in data) || (data.approvedTaskTitles is list && data.approvedTaskTitles.size() <= 10 && (data.approvedTaskTitles.size() == 0 || data.approvedTaskTitles[0] is string)))
+      && (!('autoUnlocked' in data) || data.autoUnlocked is bool)
       && data.requestedAt is timestamp
       && data.updatedAt is timestamp;
     }
@@ -503,6 +514,8 @@ service cloud.firestore {
             && incoming().certificateStatus == 'Locked'
             && incoming().completionCertId == ''
             && (!('certificateUnlocked' in incoming()) || incoming().certificateUnlocked == false)
+            && (!('lorUnlocked' in incoming()) || incoming().lorUnlocked == false)
+            && (!('lorCode' in incoming()) || incoming().lorCode == '')
             && (!('certificatePaymentStatus' in incoming()) || incoming().certificatePaymentStatus == 'pending')
             && (!('certificateId' in incoming()) || incoming().certificateId == '')
             && (!('razorpayOrderId' in incoming()) || incoming().razorpayOrderId == '')
@@ -521,7 +534,8 @@ service cloud.firestore {
           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
             'accountStatus', 'internshipStatus', 'certificatePreference',
             'certificateStatus', 'completionCertId', 'certificateId',
-            'certificateUnlocked', 'updatedAt'
+            'certificateUnlocked', 'lorUnlocked', 'lorStatus', 'lorCode',
+            'lorIssuedDate', 'updatedAt'
           ])) ||
           (existing().accountStatus == 'active'
             && incoming().accountStatus == existing().accountStatus
@@ -562,10 +576,13 @@ service cloud.firestore {
             && (!('certificateId' in incoming()) || incoming().certificateId == incoming().completionCertId)
             && (!('certificatePaymentStatus' in incoming()) || incoming().certificatePaymentStatus == 'paid')
             && (!('certificateUnlocked' in incoming()) || incoming().certificateUnlocked == true)
+            && (!('lorUnlocked' in incoming()) || incoming().lorUnlocked == true)
+            && (!('lorStatus' in incoming()) || incoming().lorStatus == 'approved')
             && (!('paymentVerifiedAt' in incoming()) || incoming().paymentVerifiedAt == request.time)
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'certificatePreference', 'paymentStatus', 'certificateStatus', 'completionCertId',
               'certificateId', 'certificatePaymentStatus', 'certificateUnlocked',
+              'lorUnlocked', 'lorStatus', 'lorCode', 'lorIssuedDate',
               'razorpayOrderId', 'razorpayPaymentId', 'paymentVerifiedAt', 'updatedAt'
             ])) ||
           (existing().accountStatus == 'active'
@@ -888,6 +905,15 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/taskSubmissions/$(studentId + '_module_3')).data.status == 'approved'
             && get(/databases/$(database)/documents/taskSubmissions/$(studentId + '_module_4')).data.status == 'approved'
             && get(/databases/$(database)/documents/taskSubmissions/$(studentId + '_module_5')).data.status == 'approved'
+          ) || (
+            isActiveStudent(studentId)
+            && incoming().status == 'approved'
+            && incoming().lorCode.size() >= 6
+            && ('certificateId' in incoming())
+            && isValidId(incoming().certificateId)
+            && exists(/databases/$(database)/documents/certificates/$(request.resource.data.certificateId))
+            && get(/databases/$(database)/documents/certificates/$(request.resource.data.certificateId)).data.studentId == studentId
+            && get(/databases/$(database)/documents/internshipStudents/$(studentId)).data.paymentStatus == 'paid'
           )
         );
       allow update: if isValidId(studentId)
@@ -899,7 +925,8 @@ service cloud.firestore {
         && (
           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
             'status', 'lorCode', 'adminRemarks', 'performanceSummary',
-            'issuedDate', 'reviewedBy', 'updatedAt'
+            'issuedDate', 'reviewedBy', 'certificateId', 'paymentId',
+            'approvedTasksCount', 'approvedTaskTitles', 'autoUnlocked', 'updatedAt'
           ])) ||
           (
             isActiveStudent(studentId)
@@ -909,6 +936,22 @@ service cloud.firestore {
             && incoming().issuedDate == ''
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'purpose', 'studentNotes', 'status', 'lorCode', 'issuedDate', 'updatedAt'
+            ])
+          ) ||
+          (
+            isActiveStudent(studentId)
+            && existing().status != 'approved'
+            && incoming().status == 'approved'
+            && incoming().lorCode.size() >= 6
+            && ('certificateId' in incoming())
+            && isValidId(incoming().certificateId)
+            && exists(/databases/$(database)/documents/certificates/$(request.resource.data.certificateId))
+            && get(/databases/$(database)/documents/certificates/$(request.resource.data.certificateId)).data.studentId == studentId
+            && get(/databases/$(database)/documents/internshipStudents/$(studentId)).data.paymentStatus == 'paid'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'lorCode', 'adminRemarks', 'performanceSummary',
+              'issuedDate', 'reviewedBy', 'certificateId', 'paymentId',
+              'approvedTasksCount', 'approvedTaskTitles', 'autoUnlocked', 'updatedAt'
             ])
           )
         );

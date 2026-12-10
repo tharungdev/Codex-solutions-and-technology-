@@ -11,6 +11,7 @@ export interface PortalUiState {
   tab?: PortalTab;
   activeTaskIndex?: number;
   drafts?: Record<string, PortalDraftEntry>;
+  dismissedUnlockCertId?: string;
   updatedAt: number;
 }
 
@@ -108,6 +109,13 @@ export function loadPortalUiState(studentId: string): PortalUiState | null {
         }
       }
       out.drafts = cleanDrafts;
+    }
+    if (
+      typeof parsed.dismissedUnlockCertId === 'string' &&
+      parsed.dismissedUnlockCertId.trim().length > 0 &&
+      parsed.dismissedUnlockCertId.trim().length <= 80
+    ) {
+      out.dismissedUnlockCertId = parsed.dismissedUnlockCertId.trim();
     }
     return out;
   } catch {

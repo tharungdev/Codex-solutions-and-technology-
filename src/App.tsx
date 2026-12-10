@@ -531,7 +531,15 @@ function AppShell() {
   };
 
   const handleSessionUpdate = (next: Omit<StudentSessionData, 'token'>) => {
-    setStudentSession((prev) => (prev ? { token: prev.token, ...next } : null));
+    setStudentSession((prev) =>
+      prev
+        ? {
+            token: prev.token,
+            ...next,
+            lor: next.lor !== undefined ? next.lor : prev.lor,
+          }
+        : null
+    );
   };
 
   const handleSignOut = () => {
@@ -683,6 +691,7 @@ function AppShell() {
           tasks={studentSession?.tasks || DEMO_TOUR_TASKS}
           payments={studentSession?.payments || []}
           certificate={studentSession ? studentSession.certificate : DEMO_TOUR_CERTIFICATE}
+          lor={studentSession?.lor ?? null}
           tickets={studentSession?.tickets || []}
           settings={settings}
           razorpayKeyId={razorpayKeyId}

@@ -524,6 +524,7 @@ async function fsRestCommit(writes: Array<Record<string, unknown>>): Promise<voi
 const studentTaskMemoryStore = new Map<string, Record<string, unknown>>();
 const studentMemoryStore = new Map<string, Record<string, unknown>>();
 const certificateMemoryStore = new Map<string, Record<string, unknown>>();
+const lorMemoryStore = new Map<string, Record<string, unknown>>();
 const paymentMemoryStore = new Map<string, Array<Record<string, unknown>>>();
 const studentPendingOrderStore = new Map<string, string>();
 
@@ -600,7 +601,7 @@ async function getStudentAndTasksWithFallback(studentId: string): Promise<{
 }
 
 async function loadStudentBundle(studentId: string) {
-  const [studentSnap, tasksSnap, paymentsSnap, certsSnap, ticketsSnap] =
+  const [studentSnap, tasksSnap, paymentsSnap, certsSnap, lorSnap, ticketsSnap] =
     await Promise.all([
       adminDb.collection('internshipStudents').doc(studentId).get(),
       adminDb
@@ -618,6 +619,7 @@ async function loadStudentBundle(studentId: string) {
         .where('studentId', '==', studentId)
         .limit(10)
         .get(),
+      adminDb.collection('recommendationLetters').doc(studentId).get(),
       adminDb
         .collection('supportTickets')
         .where('studentId', '==', studentId)
@@ -640,6 +642,7 @@ async function loadStudentBundle(studentId: string) {
     });
   const certificates = certsSnap.docs.map((d) => serializeDoc(d.data()));
   const certificate = certificates[0] || null;
+  const lor = lorSnap.exists ? serializeDoc(lorSnap.data()!) : null;
   const tickets = ticketsSnap.docs
     .map((d) => serializeDoc(d.data()))
     .sort((a, b) => {
@@ -648,7 +651,7 @@ async function loadStudentBundle(studentId: string) {
       return sb - sa;
     });
 
-  return { student, tasks, payments, certificate, tickets };
+  return { student, tasks, payments, certificate, lor, tickets };
 }
 
 async function loadStudentBundleWithFallback(studentId: string) {
@@ -657,6 +660,7 @@ async function loadStudentBundleWithFallback(studentId: string) {
     tasks: Array<Record<string, unknown>>;
     payments: Array<Record<string, unknown>>;
     certificate: Record<string, unknown> | null;
+    lor: Record<string, unknown> | null;
     tickets: Array<Record<string, unknown>>;
   } | null = null;
 
@@ -723,8 +727,12 @@ async function loadStudentBundleWithFallback(studentId: string) {
       .reverse();
 
     const payments = paymentMemoryStore.get(studentId) || [];
+    const restLor = await fsRestGetDoc('recommendationLetters', studentId).catch(
+      () => null
+    );
+    const lor = restLor || lorMemoryStore.get(studentId) || null;
 
-    bundle = { student, tasks, payments, certificate, tickets };
+    bundle = { student, tasks, payments, certificate, lor, tickets };
   }
 
   return bundle;
@@ -1280,16 +1288,294 @@ function isStudentCertificateAlreadyUnlocked(
   );
 }
 
+function deriveLorCodeServer(
+  displayCertId: string,
+  studentData: Record<string, unknown>,
+  existingLor?: Record<string, unknown> | null
+): string {
+  if (
+    existingLor &&
+    typeof existingLor.lorCode === 'string' &&
+    existingLor.lorCode.trim().length >= 6
+  ) {
+    return existingLor.lorCode.trim();
+  }
+  if (
+    typeof studentData.lorCode === 'string' &&
+    studentData.lorCode.trim().length >= 6
+  ) {
+    return studentData.lorCode.trim();
+  }
+  const cleanCert = displayCertId.trim().toUpperCase();
+  if (/^CODEX-INT-/i.test(cleanCert)) {
+    return cleanCert.replace(/^CODEX-INT-/i, 'CODEX-LOR-');
+  }
+  const year = new Date().getFullYear();
+  const suffix =
+    cleanCert.replace(/[^A-Z0-9]/g, '').slice(-6) ||
+    crypto.randomBytes(3).toString('hex').toUpperCase();
+  return `CODEX-LOR-${year}-${suffix}`;
+}
+
+function buildFactualLorSummaryServer(params: {
+  studentName: string;
+  internshipDomain: string;
+  approvedTitles: string[];
+}): string {
+  const { studentName, internshipDomain, approvedTitles } = params;
+  const count = approvedTitles.length;
+  if (count > 0) {
+    const listed = approvedTitles.slice(0, 5).join(', ');
+    return `${studentName} successfully completed ${count} verified internship project module${count === 1 ? '' : 's'} in ${internshipDomain}, including ${listed}, meeting all program submission and review requirements.`;
+  }
+  return `${studentName} successfully completed the structured ${internshipDomain} internship program at Codex Solutions and Technologies, fulfilling all assigned project submissions and completion milestones.`;
+}
+
+async function ensureVerifiedLorRecordServer(params: {
+  studentId: string;
+  studentData: Record<string, unknown>;
+  tasksList?: Array<Record<string, unknown>>;
+  displayCertId: string;
+  paymentId: string;
+  issueDate?: string;
+  adminAvailable: boolean;
+}): Promise<{ lorCode: string; lorIssuedDate: string; lorRecord: Record<string, unknown> }> {
+  const {
+    studentId,
+    studentData,
+    tasksList = [],
+    displayCertId,
+    paymentId,
+    adminAvailable,
+  } = params;
+  const issueDate = params.issueDate || formatIsoDate(new Date());
+  const period = computeInclusive30DayPeriod(
+    typeof studentData.internshipStartDate === 'string'
+      ? studentData.internshipStartDate
+      : undefined
+  );
+
+  let existingLor: Record<string, unknown> | null = null;
+  if (adminAvailable && canUseAdminFirestore()) {
+    try {
+      const snap = await adminDb.collection('recommendationLetters').doc(studentId).get();
+      if (snap.exists) existingLor = serializeDoc(snap.data()!);
+    } catch (err) {
+      if (isPermissionDeniedError(err)) adminFirestoreDisabled = true;
+    }
+  }
+  if (!existingLor) {
+    existingLor =
+      (await fsRestGetDoc('recommendationLetters', studentId).catch(() => null)) ||
+      lorMemoryStore.get(studentId) ||
+      null;
+  }
+
+  const lorCode = deriveLorCodeServer(displayCertId, studentData, existingLor);
+  const lorIssuedDate =
+    existingLor &&
+    typeof existingLor.issuedDate === 'string' &&
+    existingLor.issuedDate.trim()
+      ? existingLor.issuedDate.trim()
+      : typeof studentData.lorIssuedDate === 'string' &&
+        studentData.lorIssuedDate.trim()
+      ? studentData.lorIssuedDate.trim()
+      : issueDate;
+
+  const approvedTasks = tasksList
+    .filter((t) => t.status === 'approved')
+    .sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
+  const approvedTaskTitles = approvedTasks
+    .map((t) => String(t.title || '').trim().slice(0, 120))
+    .filter(Boolean)
+    .slice(0, 10);
+  const approvedTasksCount = approvedTasks.length || 5;
+
+  const studentName = String(studentData.fullName || 'Intern').slice(0, 120);
+  const internshipDomain = String(
+    studentData.internshipDomain || 'Software Technology'
+  ).slice(0, 100);
+  const defaultSummary = buildFactualLorSummaryServer({
+    studentName,
+    internshipDomain,
+    approvedTitles: approvedTaskTitles,
+  }).slice(0, 1200);
+
+  if (
+    existingLor &&
+    existingLor.status === 'approved' &&
+    typeof existingLor.lorCode === 'string' &&
+    existingLor.lorCode.trim().length >= 6
+  ) {
+    lorMemoryStore.set(studentId, existingLor);
+    return {
+      lorCode: existingLor.lorCode.trim(),
+      lorIssuedDate,
+      lorRecord: existingLor,
+    };
+  }
+
+  const lorPayload: Record<string, unknown> = {
+    lorId: studentId,
+    lorCode,
+    studentId,
+    studentCode: String(studentData.studentCode || 'COD-INTERN').slice(0, 32),
+    studentName,
+    studentEmail: String(studentData.email || '').slice(0, 160),
+    college: String(studentData.college || 'Academic Institution').slice(0, 160),
+    internshipDomain,
+    internshipStartDate: period.startIso,
+    internshipEndDate: period.endIso,
+    purpose:
+      existingLor &&
+      typeof existingLor.purpose === 'string' &&
+      existingLor.purpose.trim().length >= 2
+        ? existingLor.purpose.trim().slice(0, 200)
+        : 'Internship Completion & Career Opportunities',
+    studentNotes:
+      existingLor && typeof existingLor.studentNotes === 'string'
+        ? existingLor.studentNotes.slice(0, 600)
+        : '',
+    status: 'approved',
+    adminRemarks:
+      existingLor &&
+      typeof existingLor.adminRemarks === 'string' &&
+      existingLor.adminRemarks.trim()
+        ? existingLor.adminRemarks.slice(0, 800)
+        : 'Automatically unlocked upon verified completion certificate payment.',
+    performanceSummary:
+      existingLor &&
+      typeof existingLor.performanceSummary === 'string' &&
+      existingLor.performanceSummary.trim()
+        ? existingLor.performanceSummary.slice(0, 1200)
+        : defaultSummary,
+    issuedDate: lorIssuedDate,
+    reviewedBy:
+      existingLor &&
+      typeof existingLor.reviewedBy === 'string' &&
+      existingLor.reviewedBy.trim()
+        ? existingLor.reviewedBy.slice(0, 160)
+        : 'Codex Solutions Verification System',
+    certificateId: displayCertId,
+    paymentId: String(paymentId || '').slice(0, 100),
+    approvedTasksCount,
+    approvedTaskTitles,
+    autoUnlocked: true,
+  };
+
+  let persisted = false;
+  if (adminAvailable && canUseAdminFirestore()) {
+    try {
+      const lorRef = adminDb.collection('recommendationLetters').doc(studentId);
+      await lorRef.set(
+        {
+          ...lorPayload,
+          ...(existingLor ? {} : { requestedAt: FieldValue.serverTimestamp() }),
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        { merge: true }
+      );
+      persisted = true;
+    } catch (err) {
+      if (isPermissionDeniedError(err)) adminFirestoreDisabled = true;
+    }
+  }
+
+  if (!persisted) {
+    try {
+      if (!existingLor) {
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/recommendationLetters/${studentId}`,
+              fields: encodeFsFields(lorPayload),
+            },
+            currentDocument: { exists: false },
+            updateTransforms: [
+              { fieldPath: 'requestedAt', setToServerValue: 'REQUEST_TIME' },
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+        ]);
+      } else {
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/recommendationLetters/${studentId}`,
+              fields: encodeFsFields({
+                status: 'approved',
+                lorCode,
+                adminRemarks: lorPayload.adminRemarks,
+                performanceSummary: lorPayload.performanceSummary,
+                issuedDate: lorIssuedDate,
+                reviewedBy: lorPayload.reviewedBy,
+                certificateId: displayCertId,
+                paymentId: lorPayload.paymentId,
+                approvedTasksCount,
+                approvedTaskTitles,
+                autoUnlocked: true,
+              }),
+            },
+            updateMask: {
+              fieldPaths: [
+                'status',
+                'lorCode',
+                'adminRemarks',
+                'performanceSummary',
+                'issuedDate',
+                'reviewedBy',
+                'certificateId',
+                'paymentId',
+                'approvedTasksCount',
+                'approvedTaskTitles',
+                'autoUnlocked',
+              ],
+            },
+            updateTransforms: [
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+        ]);
+      }
+    } catch {
+      // Non-blocking fallback; memory store preserves record in dev
+    }
+  }
+
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const fullLorRecord = {
+    ...lorPayload,
+    requestedAt: existingLor?.requestedAt || { seconds: nowSeconds, nanoseconds: 0 },
+    updatedAt: { seconds: nowSeconds, nanoseconds: 0 },
+  };
+  lorMemoryStore.set(studentId, fullLorRecord);
+
+  return { lorCode, lorIssuedDate, lorRecord: fullLorRecord };
+}
+
 async function finalizeVerifiedCertificatePayment(params: {
   studentId: string;
   studentData: Record<string, unknown>;
+  tasksList?: Array<Record<string, unknown>>;
   orderId: string;
   paymentId: string;
   amountInr: number;
   adminAvailable: boolean;
-}): Promise<{ displayCertId: string; docKey: string }> {
-  const { studentId, studentData, orderId, paymentId, amountInr, adminAvailable } =
-    params;
+}): Promise<{
+  displayCertId: string;
+  docKey: string;
+  lorCode: string;
+  lorIssuedDate: string;
+}> {
+  const {
+    studentId,
+    studentData,
+    tasksList = [],
+    orderId,
+    paymentId,
+    amountInr,
+    adminAvailable,
+  } = params;
 
   const period = computeInclusive30DayPeriod(
     typeof studentData.internshipStartDate === 'string'
@@ -1352,6 +1638,13 @@ async function finalizeVerifiedCertificatePayment(params: {
     reissueCount: 0,
   };
 
+  const existingLorHint = lorMemoryStore.get(studentId) || null;
+  const prelimLorCode = deriveLorCodeServer(displayCertId, studentData, existingLorHint);
+  const prelimLorDate =
+    typeof studentData.lorIssuedDate === 'string' && studentData.lorIssuedDate.trim()
+      ? studentData.lorIssuedDate.trim()
+      : issueDate;
+
   let adminWriteSucceeded = false;
 
   if (useAdmin) {
@@ -1359,8 +1652,41 @@ async function finalizeVerifiedCertificatePayment(params: {
       const paymentRef = adminDb.collection('payments').doc(orderId);
       const studentRef = adminDb.collection('internshipStudents').doc(studentId);
       const certRef = adminDb.collection('certificates').doc(docKey);
-      const existingCertSnap = await certRef.get();
-      const existingPaymentSnap = await paymentRef.get();
+      const lorRef = adminDb.collection('recommendationLetters').doc(studentId);
+      const [existingCertSnap, existingPaymentSnap, existingLorSnap] =
+        await Promise.all([certRef.get(), paymentRef.get(), lorRef.get()]);
+
+      const existingLorData = existingLorSnap.exists
+        ? (existingLorSnap.data() as Record<string, unknown>)
+        : null;
+      const finalLorCode = deriveLorCodeServer(
+        displayCertId,
+        studentData,
+        existingLorData
+      );
+      const finalLorDate =
+        existingLorData &&
+        typeof existingLorData.issuedDate === 'string' &&
+        existingLorData.issuedDate.trim()
+          ? existingLorData.issuedDate.trim()
+          : prelimLorDate;
+
+      const approvedTasks = tasksList
+        .filter((t) => t.status === 'approved')
+        .sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
+      const approvedTaskTitles = approvedTasks
+        .map((t) => String(t.title || '').trim().slice(0, 120))
+        .filter(Boolean)
+        .slice(0, 10);
+      const approvedTasksCount = approvedTasks.length || 5;
+      const defaultSummary = buildFactualLorSummaryServer({
+        studentName: String(studentData.fullName || 'Intern').slice(0, 120),
+        internshipDomain: String(
+          studentData.internshipDomain || 'Software Technology'
+        ).slice(0, 100),
+        approvedTitles: approvedTaskTitles,
+      }).slice(0, 1200);
+
       const batch = adminDb.batch();
 
       batch.set(
@@ -1380,6 +1706,8 @@ async function finalizeVerifiedCertificatePayment(params: {
           failureReason: '',
           certificateId: displayCertId,
           certificateUnlocked: true,
+          lorUnlocked: true,
+          lorCode: finalLorCode,
           verifiedAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp(),
           ...(existingPaymentSnap.exists
@@ -1397,6 +1725,73 @@ async function finalizeVerifiedCertificatePayment(params: {
         });
       }
 
+      if (
+        !(
+          existingLorData &&
+          existingLorData.status === 'approved' &&
+          typeof existingLorData.lorCode === 'string' &&
+          existingLorData.lorCode.trim().length >= 6
+        )
+      ) {
+        batch.set(
+          lorRef,
+          {
+            lorId: studentId,
+            lorCode: finalLorCode,
+            studentId,
+            studentCode: String(studentData.studentCode || 'COD-INTERN').slice(0, 32),
+            studentName: String(studentData.fullName || 'Intern').slice(0, 120),
+            studentEmail: String(studentData.email || '').slice(0, 160),
+            college: String(studentData.college || 'Academic Institution').slice(0, 160),
+            internshipDomain: String(
+              studentData.internshipDomain || 'Software Technology'
+            ).slice(0, 100),
+            internshipStartDate: period.startIso,
+            internshipEndDate: period.endIso,
+            purpose:
+              existingLorData &&
+              typeof existingLorData.purpose === 'string' &&
+              existingLorData.purpose.trim().length >= 2
+                ? existingLorData.purpose.trim().slice(0, 200)
+                : 'Internship Completion & Career Opportunities',
+            studentNotes:
+              existingLorData && typeof existingLorData.studentNotes === 'string'
+                ? existingLorData.studentNotes.slice(0, 600)
+                : '',
+            status: 'approved',
+            adminRemarks:
+              existingLorData &&
+              typeof existingLorData.adminRemarks === 'string' &&
+              existingLorData.adminRemarks.trim()
+                ? existingLorData.adminRemarks.slice(0, 800)
+                : 'Automatically unlocked upon verified completion certificate payment.',
+            performanceSummary:
+              existingLorData &&
+              typeof existingLorData.performanceSummary === 'string' &&
+              existingLorData.performanceSummary.trim()
+                ? existingLorData.performanceSummary.slice(0, 1200)
+                : defaultSummary,
+            issuedDate: finalLorDate,
+            reviewedBy:
+              existingLorData &&
+              typeof existingLorData.reviewedBy === 'string' &&
+              existingLorData.reviewedBy.trim()
+                ? existingLorData.reviewedBy.slice(0, 160)
+                : 'Codex Solutions Verification System',
+            certificateId: displayCertId,
+            paymentId,
+            approvedTasksCount,
+            approvedTaskTitles,
+            autoUnlocked: true,
+            ...(existingLorSnap.exists
+              ? {}
+              : { requestedAt: FieldValue.serverTimestamp() }),
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
+
       batch.update(studentRef, {
         internshipStatus: 'completed',
         certificatePreference: 'requested',
@@ -1406,6 +1801,10 @@ async function finalizeVerifiedCertificatePayment(params: {
         certificateId: displayCertId,
         certificatePaymentStatus: 'paid',
         certificateUnlocked: true,
+        lorUnlocked: true,
+        lorStatus: 'approved',
+        lorCode: finalLorCode,
+        lorIssuedDate: finalLorDate,
         razorpayOrderId: orderId,
         razorpayPaymentId: paymentId,
         paymentVerifiedAt: FieldValue.serverTimestamp(),
@@ -1446,7 +1845,7 @@ async function finalizeVerifiedCertificatePayment(params: {
       ]).catch(() => null);
     }
 
-    // 2. Create certificate document in Firestore
+    // 2. Create certificate document in Firestore (idempotent)
     const existingCertDoc = await fsRestGetDoc('certificates', docKey).catch(
       () => null
     );
@@ -1472,7 +1871,7 @@ async function finalizeVerifiedCertificatePayment(params: {
       }
     }
 
-    // 3. Update student document to paid + Issued + completionCertId
+    // 3. Update student document to paid + Issued + completionCertId + LOR unlocked
     try {
       await fsRestCommit([
         {
@@ -1486,6 +1885,10 @@ async function finalizeVerifiedCertificatePayment(params: {
               certificateId: displayCertId,
               certificatePaymentStatus: 'paid',
               certificateUnlocked: true,
+              lorUnlocked: true,
+              lorStatus: 'approved',
+              lorCode: prelimLorCode,
+              lorIssuedDate: prelimLorDate,
               razorpayOrderId: orderId,
               razorpayPaymentId: paymentId,
             }),
@@ -1499,6 +1902,10 @@ async function finalizeVerifiedCertificatePayment(params: {
               'certificateId',
               'certificatePaymentStatus',
               'certificateUnlocked',
+              'lorUnlocked',
+              'lorStatus',
+              'lorCode',
+              'lorIssuedDate',
               'razorpayOrderId',
               'razorpayPaymentId',
             ],
@@ -1510,32 +1917,81 @@ async function finalizeVerifiedCertificatePayment(params: {
         },
       ]);
     } catch {
-      await fsRestCommit([
-        {
-          update: {
-            name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
-            fields: encodeFsFields({
-              certificatePreference: 'requested',
-              paymentStatus: 'paid',
-              certificateStatus: 'Issued',
-              completionCertId: displayCertId,
-            }),
-          },
-          updateMask: {
-            fieldPaths: [
-              'certificatePreference',
-              'paymentStatus',
-              'certificateStatus',
-              'completionCertId',
+      try {
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+              fields: encodeFsFields({
+                certificatePreference: 'requested',
+                paymentStatus: 'paid',
+                certificateStatus: 'Issued',
+                completionCertId: displayCertId,
+                certificateId: displayCertId,
+                certificatePaymentStatus: 'paid',
+                certificateUnlocked: true,
+                razorpayOrderId: orderId,
+                razorpayPaymentId: paymentId,
+              }),
+            },
+            updateMask: {
+              fieldPaths: [
+                'certificatePreference',
+                'paymentStatus',
+                'certificateStatus',
+                'completionCertId',
+                'certificateId',
+                'certificatePaymentStatus',
+                'certificateUnlocked',
+                'razorpayOrderId',
+                'razorpayPaymentId',
+              ],
+            },
+            updateTransforms: [
+              { fieldPath: 'paymentVerifiedAt', setToServerValue: 'REQUEST_TIME' },
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
             ],
           },
-          updateTransforms: [
-            { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
-          ],
-        },
-      ]);
+        ]);
+      } catch {
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+              fields: encodeFsFields({
+                certificatePreference: 'requested',
+                paymentStatus: 'paid',
+                certificateStatus: 'Issued',
+                completionCertId: displayCertId,
+              }),
+            },
+            updateMask: {
+              fieldPaths: [
+                'certificatePreference',
+                'paymentStatus',
+                'certificateStatus',
+                'completionCertId',
+              ],
+            },
+            updateTransforms: [
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+        ]);
+      }
     }
   }
+
+  // 4. Ensure LOR record exists in Firestore and in memory store
+  const ensuredLor = await ensureVerifiedLorRecordServer({
+    studentId,
+    studentData: { ...studentData, lorCode: prelimLorCode, lorIssuedDate: prelimLorDate },
+    tasksList,
+    displayCertId,
+    paymentId,
+    issueDate: prelimLorDate,
+    adminAvailable,
+  });
 
   const nowSeconds = Math.floor(Date.now() / 1000);
   const paymentRecord = {
@@ -1553,6 +2009,8 @@ async function finalizeVerifiedCertificatePayment(params: {
     failureReason: '',
     certificateId: displayCertId,
     certificateUnlocked: true,
+    lorUnlocked: true,
+    lorCode: ensuredLor.lorCode,
     verifiedAt: { seconds: nowSeconds, nanoseconds: 0 },
     createdAt: { seconds: nowSeconds, nanoseconds: 0 },
     updatedAt: { seconds: nowSeconds, nanoseconds: 0 },
@@ -1576,11 +2034,20 @@ async function finalizeVerifiedCertificatePayment(params: {
     certificateId: displayCertId,
     certificatePaymentStatus: 'paid',
     certificateUnlocked: true,
+    lorUnlocked: true,
+    lorStatus: 'approved',
+    lorCode: ensuredLor.lorCode,
+    lorIssuedDate: ensuredLor.lorIssuedDate,
     razorpayOrderId: orderId,
     razorpayPaymentId: paymentId,
   });
 
-  return { displayCertId, docKey };
+  return {
+    displayCertId,
+    docKey,
+    lorCode: ensuredLor.lorCode,
+    lorIssuedDate: ensuredLor.lorIssuedDate,
+  };
 }
 
 export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
@@ -3346,14 +3813,26 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
 
         // Idempotent handling if already verified & unlocked
         if (isStudentCertificateAlreadyUnlocked(studentData)) {
+          const existingCertId = String(
+            studentData.completionCertId || studentData.certificateId || ''
+          );
+          const ensuredLor = await ensureVerifiedLorRecordServer({
+            studentId,
+            studentData,
+            tasksList,
+            displayCertId: existingCertId,
+            paymentId: String(studentData.razorpayPaymentId || paymentId || ''),
+            adminAvailable,
+          });
           const existingBundle = await loadStudentBundleWithFallback(studentId);
           return res.json({
             verified: true,
             alreadyVerified: true,
             unlocked: true,
-            certificateId: String(
-              studentData.completionCertId || studentData.certificateId || ''
-            ),
+            certificateUnlocked: true,
+            lorUnlocked: true,
+            certificateId: existingCertId,
+            lorCode: ensuredLor.lorCode,
             ...(existingBundle || {}),
           });
         }
@@ -3382,9 +3861,10 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
           });
         }
 
-        const { displayCertId } = await finalizeVerifiedCertificatePayment({
+        const { displayCertId, lorCode } = await finalizeVerifiedCertificatePayment({
           studentId,
           studentData,
+          tasksList,
           orderId,
           paymentId,
           amountInr: Number(settings.certificateFeeInr || 100),
@@ -3395,7 +3875,10 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         return res.json({
           verified: true,
           unlocked: true,
+          certificateUnlocked: true,
+          lorUnlocked: true,
           certificateId: displayCertId,
+          lorCode,
           ...bundle,
         });
       } catch (err) {
@@ -3423,14 +3906,26 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         }
 
         if (isStudentCertificateAlreadyUnlocked(studentData)) {
+          const existingCertId = String(
+            studentData.completionCertId || studentData.certificateId || ''
+          );
+          const ensuredLor = await ensureVerifiedLorRecordServer({
+            studentId,
+            studentData,
+            tasksList,
+            displayCertId: existingCertId,
+            paymentId: String(studentData.razorpayPaymentId || ''),
+            adminAvailable,
+          });
           const bundle = await loadStudentBundleWithFallback(studentId);
           return res.json({
             recovered: false,
             unlocked: true,
+            certificateUnlocked: true,
+            lorUnlocked: true,
             alreadyPaid: true,
-            certificateId: String(
-              studentData.completionCertId || studentData.certificateId || ''
-            ),
+            certificateId: existingCertId,
+            lorCode: ensuredLor.lorCode,
             ...(bundle || {}),
           });
         }
@@ -3561,9 +4056,10 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
                 (!item.notes?.studentId || item.notes.studentId === studentId)
             );
             if (verifiedItem && verifiedItem.id) {
-              const { displayCertId } = await finalizeVerifiedCertificatePayment({
+              const { displayCertId, lorCode } = await finalizeVerifiedCertificatePayment({
                 studentId,
                 studentData,
+                tasksList,
                 orderId,
                 paymentId: verifiedItem.id,
                 amountInr,
@@ -3573,7 +4069,10 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
               return res.json({
                 recovered: true,
                 unlocked: true,
+                certificateUnlocked: true,
+                lorUnlocked: true,
                 certificateId: displayCertId,
+                lorCode,
                 ...(bundle || {}),
               });
             }

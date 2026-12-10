@@ -27,6 +27,7 @@ var CODEX_ENTERPRISE = {
   brand: "CODEX SOLUTIONS AND TECHNOLOGIES",
   shortBrand: "Codex Solutions",
   legalName: "CODEX SKILLS & TECHNOLOGIES",
+  tagline: "Technology \u2022 Innovation \u2022 Skills",
   udyamNumber: "UDYAM-TN-08-0155390",
   registeredOn: "03/12/2026",
   enterpriseType: "Micro Enterprise",
@@ -36,12 +37,20 @@ var CODEX_ENTERPRISE = {
   phone: "+91 97900 32690",
   website: "codexskillsandtechnologies.in",
   officialUrl: "https://codexskillsandtechnologies.in",
-  linkedinUrl: "https://www.linkedin.com/in/codex-skills-and-technologies-617b48454",
-  email: "info@codexsolutions.tech",
+  linkedinUrl: "https://www.linkedin.com/in/codex-skills-16052a455",
+  email: "codexskills.official@gmail.com",
   address: "No. 65, Gandhi Street, Kanchipuram, Tamil Nadu \u2013 600096, India.",
   adminEmail: "gtharun525@gmail.com",
   defaultCertificateFeeInr: 100
 };
+var LEGACY_COMPANY_EMAIL = "info@codexsolutions.tech";
+function normalizeCompanyEmail(value) {
+  const cleaned = typeof value === "string" ? value.trim() : "";
+  if (!cleaned || cleaned.toLowerCase() === LEGACY_COMPANY_EMAIL) {
+    return CODEX_ENTERPRISE.email;
+  }
+  return cleaned;
+}
 var PREREQUISITE_MODULE = {
   order: 1,
   kind: "Prerequisite",
@@ -406,6 +415,105 @@ var INTERNSHIP_DOMAINS = [
   "Digital Marketing"
 ];
 
+// src/utils/liveNotifications.ts
+var DEFAULT_LIVE_NOTIFICATION_SETTINGS = {
+  enabled: true,
+  allowApplicantNames: false,
+  allowedDomains: [...INTERNSHIP_DOMAINS],
+  frequencySeconds: 18
+};
+function clampFrequencySeconds(raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return DEFAULT_LIVE_NOTIFICATION_SETTINGS.frequencySeconds;
+  return Math.max(8, Math.min(120, Math.round(n)));
+}
+function normalizeLiveNotificationSettings(raw, fallbackDomains = INTERNSHIP_DOMAINS) {
+  if (!raw || typeof raw !== "object") {
+    return {
+      ...DEFAULT_LIVE_NOTIFICATION_SETTINGS,
+      allowedDomains: [...fallbackDomains]
+    };
+  }
+  const obj = raw;
+  const enabled = typeof obj.enabled === "boolean" ? obj.enabled : DEFAULT_LIVE_NOTIFICATION_SETTINGS.enabled;
+  const allowApplicantNames = typeof obj.allowApplicantNames === "boolean" ? obj.allowApplicantNames : DEFAULT_LIVE_NOTIFICATION_SETTINGS.allowApplicantNames;
+  const rawDomains = Array.isArray(obj.allowedDomains) ? obj.allowedDomains.map((d) => typeof d === "string" ? d.trim() : "").filter((d) => d.length >= 2 && d.length <= 100).slice(0, 25) : [...fallbackDomains];
+  return {
+    enabled,
+    allowApplicantNames,
+    allowedDomains: rawDomains,
+    frequencySeconds: clampFrequencySeconds(obj.frequencySeconds),
+    ...typeof obj.updatedAt === "string" && obj.updatedAt ? { updatedAt: obj.updatedAt } : {}
+  };
+}
+function extractSafeFirstName(fullName) {
+  if (typeof fullName !== "string") return "";
+  const trimmed = fullName.trim();
+  if (!trimmed || trimmed.includes("@")) return "";
+  const tokens = trimmed.split(/\s+/).map((t) => t.replace(/^[^a-zA-Z]+|[^a-zA-Z'-]+$/g, "")).filter((t) => /^[a-zA-Z][a-zA-Z'-]{1,23}$/.test(t));
+  if (tokens.length === 0) return "";
+  const candidate = tokens[0];
+  return candidate.charAt(0).toUpperCase() + candidate.slice(1).toLowerCase();
+}
+function parseRegistrationDateMs(raw) {
+  if (!raw) return null;
+  if (raw instanceof Date) {
+    const ms = raw.getTime();
+    return Number.isNaN(ms) ? null : ms;
+  }
+  if (typeof raw === "string") {
+    const ms = Date.parse(raw);
+    return Number.isNaN(ms) ? null : ms;
+  }
+  if (typeof raw === "number" && Number.isFinite(raw)) {
+    return raw > 1e12 ? raw : raw * 1e3;
+  }
+  if (typeof raw === "object") {
+    const obj = raw;
+    if (typeof obj.toDate === "function") {
+      try {
+        const ms = obj.toDate().getTime();
+        return Number.isNaN(ms) ? null : ms;
+      } catch {
+        return null;
+      }
+    }
+    const sec = typeof obj.seconds === "number" ? obj.seconds : typeof obj._seconds === "number" ? obj._seconds : null;
+    if (sec !== null && Number.isFinite(sec)) {
+      return sec * 1e3;
+    }
+  }
+  return null;
+}
+function buildSanitizedRegistrationItem(params) {
+  const { opaqueId, studentData, settings } = params;
+  if (!settings.enabled) return null;
+  if (!opaqueId || !studentData || typeof studentData !== "object") return null;
+  if (studentData.accountStatus !== "active") return null;
+  const domain = typeof studentData.internshipDomain === "string" ? studentData.internshipDomain.trim().slice(0, 100) : "";
+  if (!domain || domain.length < 2) return null;
+  if (settings.allowedDomains.length > 0) {
+    const allowedSet = new Set(
+      settings.allowedDomains.map((d) => d.trim().toLowerCase()).filter(Boolean)
+    );
+    if (!allowedSet.has(domain.toLowerCase())) {
+      return null;
+    }
+  }
+  const tsMs = parseRegistrationDateMs(studentData.createdAt);
+  if (tsMs === null) return null;
+  const recordConsentOptOut = studentData.publicDisplayConsent === false;
+  const canShowName = settings.allowApplicantNames === true && !recordConsentOptOut;
+  const safeFirstName = canShowName ? extractSafeFirstName(studentData.fullName) : "";
+  return {
+    id: opaqueId,
+    firstName: safeFirstName || null,
+    domain,
+    registeredAt: new Date(tsMs).toISOString(),
+    anonymous: !safeFirstName
+  };
+}
+
 // server/apiApp.ts
 function loadLocalDotEnv() {
   try {
@@ -435,21 +543,46 @@ function cleanEnvValue(raw) {
   }
   return val;
 }
+var RAZORPAY_KEY_ID_REGEX = /^rzp_(test|live)_[A-Za-z0-9]+$/;
 function getRazorpayCredentials() {
-  const keyId = cleanEnvValue(
+  const rawKeyId = cleanEnvValue(
     process.env.RAZORPAY_KEY_ID || process.env.VITE_RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_ID || process.env.RAZORPAY_KEY
   );
-  const keySecret = cleanEnvValue(
+  const rawKeySecret = cleanEnvValue(
     process.env.RAZORPAY_KEY_SECRET || process.env.VITE_RAZORPAY_KEY_SECRET || process.env.RAZORPAY_SECRET || process.env.RAZORPAY_SECRET_KEY
   );
-  const hasKeyId = Boolean(keyId);
-  const hasKeySecret = Boolean(keySecret);
+  const hasKeyId = Boolean(rawKeyId);
+  const hasKeySecret = Boolean(rawKeySecret);
+  if (rawKeyId && rawKeySecret && !RAZORPAY_KEY_ID_REGEX.test(rawKeyId) && RAZORPAY_KEY_ID_REGEX.test(rawKeySecret)) {
+    return {
+      keyId: rawKeySecret,
+      keySecret: rawKeyId,
+      configured: true,
+      hasKeyId,
+      hasKeySecret,
+      keyIdValid: true,
+      swapped: true
+    };
+  }
+  if (!RAZORPAY_KEY_ID_REGEX.test(rawKeyId)) {
+    return {
+      keyId: "",
+      keySecret: "",
+      configured: false,
+      hasKeyId,
+      hasKeySecret,
+      keyIdValid: false,
+      swapped: false
+    };
+  }
   return {
-    keyId,
-    keySecret,
-    configured: hasKeyId && hasKeySecret,
+    keyId: rawKeyId,
+    keySecret: rawKeySecret,
+    configured: Boolean(rawKeyId && rawKeySecret),
     hasKeyId,
-    hasKeySecret
+    hasKeySecret,
+    keyIdValid: true,
+    swapped: false
   };
 }
 function loadFirebaseAppletConfig() {
@@ -564,6 +697,9 @@ var DEFAULT_SETTINGS = {
   signatoryTitle: CODEX_ENTERPRISE.signatoryTitle,
   certificateSubtitle: "TECHNOLOGY   |   TRAINING   |   CAREERS"
 };
+var STUDENT_ACCESS_TOKEN_TTL_MS = 12 * 60 * 60 * 1e3;
+var STUDENT_REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1e3;
+var STUDENT_SESSION_COOKIE_NAME = "codex_student_session";
 function isPermissionDeniedError(err) {
   if (!err || typeof err !== "object") return false;
   const anyErr = err;
@@ -718,6 +854,7 @@ async function fsRestCommit(writes) {
 var studentTaskMemoryStore = /* @__PURE__ */ new Map();
 var studentMemoryStore = /* @__PURE__ */ new Map();
 var certificateMemoryStore = /* @__PURE__ */ new Map();
+var lorMemoryStore = /* @__PURE__ */ new Map();
 var paymentMemoryStore = /* @__PURE__ */ new Map();
 var studentPendingOrderStore = /* @__PURE__ */ new Map();
 async function generateUniqueRestCertificateId() {
@@ -779,11 +916,12 @@ async function getStudentAndTasksWithFallback(studentId) {
   return { studentData, tasksList, adminAvailable };
 }
 async function loadStudentBundle(studentId) {
-  const [studentSnap, tasksSnap, paymentsSnap, certsSnap, ticketsSnap] = await Promise.all([
+  const [studentSnap, tasksSnap, paymentsSnap, certsSnap, lorSnap, ticketsSnap] = await Promise.all([
     adminDb.collection("internshipStudents").doc(studentId).get(),
     adminDb.collection("taskSubmissions").where("studentId", "==", studentId).limit(20).get(),
     adminDb.collection("payments").where("studentId", "==", studentId).limit(20).get(),
     adminDb.collection("certificates").where("studentId", "==", studentId).limit(10).get(),
+    adminDb.collection("recommendationLetters").doc(studentId).get(),
     adminDb.collection("supportTickets").where("studentId", "==", studentId).limit(25).get()
   ]);
   if (!studentSnap.exists) return null;
@@ -796,12 +934,13 @@ async function loadStudentBundle(studentId) {
   });
   const certificates = certsSnap.docs.map((d) => serializeDoc(d.data()));
   const certificate = certificates[0] || null;
+  const lor = lorSnap.exists ? serializeDoc(lorSnap.data()) : null;
   const tickets = ticketsSnap.docs.map((d) => serializeDoc(d.data())).sort((a, b) => {
     const sa = Number(a.createdAt?.seconds || 0);
     const sb = Number(b.createdAt?.seconds || 0);
     return sb - sa;
   });
-  return { student, tasks, payments, certificate, tickets };
+  return { student, tasks, payments, certificate, lor, tickets };
 }
 async function loadStudentBundleWithFallback(studentId) {
   let bundle = null;
@@ -854,7 +993,11 @@ async function loadStudentBundleWithFallback(studentId) {
     );
     const tickets = ticketResults.filter((t) => t !== null).reverse();
     const payments = paymentMemoryStore.get(studentId) || [];
-    bundle = { student, tasks, payments, certificate, tickets };
+    const restLor = await fsRestGetDoc("recommendationLetters", studentId).catch(
+      () => null
+    );
+    const lor = restLor || lorMemoryStore.get(studentId) || null;
+    bundle = { student, tasks, payments, certificate, lor, tickets };
   }
   return bundle;
 }
@@ -903,34 +1046,108 @@ async function generateNextCertificateId(db) {
     };
   }
 }
+function parseExpressCookies(req) {
+  const raw = req.headers.cookie || "";
+  const out = {};
+  if (!raw) return out;
+  for (const part of raw.split(";")) {
+    const eqIdx = part.indexOf("=");
+    if (eqIdx <= 0) continue;
+    const key = part.slice(0, eqIdx).trim();
+    const val = part.slice(eqIdx + 1).trim();
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(val);
+    } catch {
+      out[key] = val;
+    }
+  }
+  return out;
+}
+function isExpressHttpsRequest(req) {
+  if (req.secure) return true;
+  const xfProto = String(req.headers["x-forwarded-proto"] || "").toLowerCase();
+  return xfProto.split(",").some((p) => p.trim() === "https");
+}
+function buildExpressSessionCookie(refreshToken, req) {
+  const maxAgeSec = Math.floor(STUDENT_REFRESH_TOKEN_TTL_MS / 1e3);
+  const https = isExpressHttpsRequest(req);
+  const attrs = [
+    `${STUDENT_SESSION_COOKIE_NAME}=${encodeURIComponent(refreshToken)}`,
+    `Max-Age=${maxAgeSec}`,
+    "Path=/api",
+    "HttpOnly",
+    ...https ? ["Secure", "SameSite=None", "Partitioned"] : ["SameSite=Lax"]
+  ];
+  return attrs.join("; ");
+}
+function buildClearExpressSessionCookie(req) {
+  const https = isExpressHttpsRequest(req);
+  const attrs = [
+    `${STUDENT_SESSION_COOKIE_NAME}=`,
+    "Max-Age=0",
+    "Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+    "Path=/api",
+    "HttpOnly",
+    ...https ? ["Secure", "SameSite=None", "Partitioned"] : ["SameSite=Lax"]
+  ];
+  return attrs.join("; ");
+}
+function verifyExpressCookieOriginSafety(req) {
+  const host = req.headers.host || "";
+  const originHeader = req.headers.origin;
+  const allowedList = (process.env.ALLOWED_ORIGINS || "").split(",").map((item) => item.trim()).filter(Boolean);
+  const matchesHost = (candidateOrigin) => {
+    try {
+      const parsed = new URL(candidateOrigin);
+      if (host && parsed.host === host) return true;
+    } catch {
+      return false;
+    }
+    return allowedList.includes(candidateOrigin);
+  };
+  if (typeof originHeader === "string" && originHeader) {
+    return matchesHost(originHeader);
+  }
+  const secFetchSite = String(req.headers["sec-fetch-site"] || "").toLowerCase();
+  if (secFetchSite === "cross-site") {
+    const referer = req.headers.referer;
+    if (typeof referer === "string" && referer) {
+      return matchesHost(referer);
+    }
+    return false;
+  }
+  return true;
+}
 function signStudentToken(studentId, email) {
+  const now = Date.now();
   const payload = {
     studentId,
-    email,
-    exp: Date.now() + 12 * 60 * 60 * 1e3
+    email: email.toLowerCase(),
+    typ: "access",
+    iat: now,
+    exp: now + STUDENT_ACCESS_TOKEN_TTL_MS
   };
   const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const sig = crypto.createHmac("sha256", SESSION_SECRET).update(encoded).digest("base64url");
   return `${encoded}.${sig}`;
 }
-function verifyStudentToken(token) {
+function signStudentRefreshToken(studentId, email) {
+  const now = Date.now();
+  const payload = {
+    studentId,
+    email: email.toLowerCase(),
+    typ: "refresh",
+    iat: now,
+    exp: now + STUDENT_REFRESH_TOKEN_TTL_MS
+  };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  const sig = crypto.createHmac("sha256", SESSION_SECRET).update(encoded).digest("base64url");
+  return `${encoded}.${sig}`;
+}
+function verifyStudentToken(token, expectedTyp = "access") {
   const clean = token.trim();
-  if (clean.startsWith("codex_fs.")) {
-    try {
-      const parsed = JSON.parse(
-        Buffer.from(clean.slice("codex_fs.".length), "base64").toString("utf8")
-      );
-      if (parsed && typeof parsed.studentId === "string" && /^[a-zA-Z0-9_-]{4,128}$/.test(parsed.studentId) && typeof parsed.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parsed.email)) {
-        return {
-          studentId: parsed.studentId,
-          email: parsed.email.toLowerCase(),
-          exp: Date.now() + 60 * 60 * 1e3
-        };
-      }
-    } catch {
-      return null;
-    }
-  }
+  if (!clean || clean.startsWith("codex_fs.")) return null;
   const parts = clean.split(".");
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
@@ -944,10 +1161,27 @@ function verifyStudentToken(token) {
     const parsed = JSON.parse(
       Buffer.from(encoded, "base64url").toString("utf8")
     );
-    if (!parsed || typeof parsed.studentId !== "string" || typeof parsed.email !== "string" || typeof parsed.exp !== "number" || parsed.exp < Date.now()) {
+    const now = Date.now();
+    if (!parsed || typeof parsed.studentId !== "string" || !/^[a-zA-Z0-9_-]{4,128}$/.test(parsed.studentId) || typeof parsed.email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(parsed.email) || typeof parsed.exp !== "number" || !Number.isFinite(parsed.exp) || parsed.exp <= now || parsed.iat !== void 0 && (typeof parsed.iat !== "number" || !Number.isFinite(parsed.iat) || parsed.iat > now + 6e4)) {
       return null;
     }
-    return parsed;
+    if (expectedTyp === "refresh") {
+      if (parsed.typ !== "refresh") return null;
+    } else {
+      if (parsed.typ !== void 0 && parsed.typ !== "access") {
+        return null;
+      }
+      if (parsed.typ === void 0 && parsed.exp - now > STUDENT_ACCESS_TOKEN_TTL_MS + 6e4) {
+        return null;
+      }
+    }
+    return {
+      studentId: parsed.studentId,
+      email: parsed.email.toLowerCase(),
+      exp: parsed.exp,
+      iat: parsed.iat,
+      typ: parsed.typ || "access"
+    };
   } catch {
     return null;
   }
@@ -963,7 +1197,7 @@ function requireStudentAuth(req, res, next) {
   if (!token) {
     return res.status(401).json({ error: "Student session authorization required." });
   }
-  const payload = verifyStudentToken(token);
+  const payload = verifyStudentToken(token, "access");
   if (!payload) {
     return res.status(401).json({
       error: "Session expired or invalid. Please log in with email and mobile number."
@@ -1018,7 +1252,7 @@ async function getAuthoritativeSettings() {
           certificateFeeInr: typeof d.certificateFeeInr === "number" && d.certificateFeeInr >= 1 ? d.certificateFeeInr : DEFAULT_SETTINGS.certificateFeeInr,
           domains: Array.isArray(d.domains) && d.domains.length > 0 ? d.domains.map(String) : DEFAULT_SETTINGS.domains,
           companyPhone: typeof d.companyPhone === "string" && d.companyPhone ? d.companyPhone : DEFAULT_SETTINGS.companyPhone,
-          companyEmail: typeof d.companyEmail === "string" && d.companyEmail ? d.companyEmail : DEFAULT_SETTINGS.companyEmail,
+          companyEmail: normalizeCompanyEmail(d.companyEmail),
           companyAddress: typeof d.companyAddress === "string" && d.companyAddress ? d.companyAddress : DEFAULT_SETTINGS.companyAddress,
           companyWebsite: typeof d.companyWebsite === "string" && d.companyWebsite ? d.companyWebsite : DEFAULT_SETTINGS.companyWebsite,
           signatoryName: typeof d.signatoryName === "string" && d.signatoryName ? d.signatoryName : DEFAULT_SETTINGS.signatoryName,
@@ -1039,7 +1273,7 @@ async function getAuthoritativeSettings() {
         certificateFeeInr: typeof restSettings.certificateFeeInr === "number" && restSettings.certificateFeeInr >= 1 ? restSettings.certificateFeeInr : DEFAULT_SETTINGS.certificateFeeInr,
         domains: Array.isArray(restSettings.domains) && restSettings.domains.length > 0 ? restSettings.domains.map(String) : DEFAULT_SETTINGS.domains,
         companyPhone: typeof restSettings.companyPhone === "string" && restSettings.companyPhone ? restSettings.companyPhone : DEFAULT_SETTINGS.companyPhone,
-        companyEmail: typeof restSettings.companyEmail === "string" && restSettings.companyEmail ? restSettings.companyEmail : DEFAULT_SETTINGS.companyEmail,
+        companyEmail: normalizeCompanyEmail(restSettings.companyEmail),
         companyAddress: typeof restSettings.companyAddress === "string" && restSettings.companyAddress ? restSettings.companyAddress : DEFAULT_SETTINGS.companyAddress,
         companyWebsite: typeof restSettings.companyWebsite === "string" && restSettings.companyWebsite ? restSettings.companyWebsite : DEFAULT_SETTINGS.companyWebsite,
         signatoryName: typeof restSettings.signatoryName === "string" && restSettings.signatoryName ? restSettings.signatoryName : DEFAULT_SETTINGS.signatoryName,
@@ -1051,14 +1285,297 @@ async function getAuthoritativeSettings() {
   }
   return DEFAULT_SETTINGS;
 }
+var LIVE_FEED_CACHE_TTL_MS = 45e3;
+var liveFeedCache = null;
+var devLiveSettingsMemory = null;
+function clearLiveFeedCache() {
+  liveFeedCache = null;
+}
+async function getLiveNotificationSettings() {
+  if (canUseAdminFirestore()) {
+    try {
+      const snap = await adminDb.collection("settings").doc("live_notifications").get();
+      if (snap.exists) {
+        return normalizeLiveNotificationSettings(
+          serializeDoc(snap.data() || {}),
+          DEFAULT_SETTINGS.domains
+        );
+      }
+    } catch (err) {
+      if (isPermissionDeniedError(err)) {
+        adminFirestoreDisabled = true;
+      }
+    }
+  }
+  if (devLiveSettingsMemory) {
+    return devLiveSettingsMemory;
+  }
+  return {
+    ...DEFAULT_LIVE_NOTIFICATION_SETTINGS,
+    allowedDomains: [...DEFAULT_LIVE_NOTIFICATION_SETTINGS.allowedDomains]
+  };
+}
+async function getPublicLiveRegistrations() {
+  const now = Date.now();
+  if (liveFeedCache && now < liveFeedCache.expiresAt) {
+    return liveFeedCache.payload;
+  }
+  const settings = await getLiveNotificationSettings();
+  if (!settings.enabled) {
+    const disabledPayload = {
+      enabled: false,
+      frequencySeconds: settings.frequencySeconds,
+      allowApplicantNames: false,
+      registrations: [],
+      sourceStatus: "disabled_by_admin"
+    };
+    liveFeedCache = { expiresAt: now + LIVE_FEED_CACHE_TTL_MS, payload: disabledPayload };
+    return disabledPayload;
+  }
+  if (!canUseAdminFirestore()) {
+    return {
+      enabled: settings.enabled,
+      frequencySeconds: settings.frequencySeconds,
+      allowApplicantNames: settings.allowApplicantNames,
+      registrations: [],
+      sourceStatus: "service_account_required"
+    };
+  }
+  try {
+    const snap = await adminDb.collection("internshipStudents").orderBy("createdAt", "desc").limit(20).get();
+    const registrations = [];
+    const seenIds = /* @__PURE__ */ new Set();
+    for (const docSnap of snap.docs) {
+      const opaqueId = crypto.createHash("sha256").update(`live_reg:${docSnap.id}`).digest("hex").slice(0, 16);
+      if (seenIds.has(opaqueId)) continue;
+      const sanitized = buildSanitizedRegistrationItem({
+        opaqueId,
+        studentData: serializeDoc(docSnap.data() || {}),
+        settings
+      });
+      if (!sanitized) continue;
+      seenIds.add(opaqueId);
+      registrations.push(sanitized);
+      if (registrations.length >= 10) break;
+    }
+    const payload = {
+      enabled: true,
+      frequencySeconds: settings.frequencySeconds,
+      allowApplicantNames: settings.allowApplicantNames,
+      registrations,
+      sourceStatus: registrations.length > 0 ? "live_firestore" : "no_recent_registrations"
+    };
+    liveFeedCache = { expiresAt: now + LIVE_FEED_CACHE_TTL_MS, payload };
+    return payload;
+  } catch (err) {
+    if (isPermissionDeniedError(err)) {
+      adminFirestoreDisabled = true;
+    }
+    return {
+      enabled: settings.enabled,
+      frequencySeconds: settings.frequencySeconds,
+      allowApplicantNames: settings.allowApplicantNames,
+      registrations: [],
+      sourceStatus: "unavailable"
+    };
+  }
+}
 function isStudentCertificateAlreadyUnlocked(studentData) {
   const hasCertId = Boolean(
     typeof studentData.completionCertId === "string" && studentData.completionCertId.trim() || typeof studentData.certificateId === "string" && studentData.certificateId.trim()
   );
   return hasCertId && (studentData.paymentStatus === "paid" || studentData.certificatePaymentStatus === "paid" || studentData.certificateUnlocked === true || studentData.certificateStatus === "Issued");
 }
+function deriveLorCodeServer(displayCertId, studentData, existingLor) {
+  if (existingLor && typeof existingLor.lorCode === "string" && existingLor.lorCode.trim().length >= 6) {
+    return existingLor.lorCode.trim();
+  }
+  if (typeof studentData.lorCode === "string" && studentData.lorCode.trim().length >= 6) {
+    return studentData.lorCode.trim();
+  }
+  const cleanCert = displayCertId.trim().toUpperCase();
+  if (/^CODEX-INT-/i.test(cleanCert)) {
+    return cleanCert.replace(/^CODEX-INT-/i, "CODEX-LOR-");
+  }
+  const year = (/* @__PURE__ */ new Date()).getFullYear();
+  const suffix = cleanCert.replace(/[^A-Z0-9]/g, "").slice(-6) || crypto.randomBytes(3).toString("hex").toUpperCase();
+  return `CODEX-LOR-${year}-${suffix}`;
+}
+function buildFactualLorSummaryServer(params) {
+  const { studentName, internshipDomain, approvedTitles } = params;
+  const count = approvedTitles.length;
+  if (count > 0) {
+    const listed = approvedTitles.slice(0, 5).join(", ");
+    return `${studentName} successfully completed ${count} verified internship project module${count === 1 ? "" : "s"} in ${internshipDomain}, including ${listed}, meeting all program submission and review requirements.`;
+  }
+  return `${studentName} successfully completed the structured ${internshipDomain} internship program at Codex Solutions and Technologies, fulfilling all assigned project submissions and completion milestones.`;
+}
+async function ensureVerifiedLorRecordServer(params) {
+  const {
+    studentId,
+    studentData,
+    tasksList = [],
+    displayCertId,
+    paymentId,
+    adminAvailable
+  } = params;
+  const issueDate = params.issueDate || formatIsoDate(/* @__PURE__ */ new Date());
+  const period = computeInclusive30DayPeriod(
+    typeof studentData.internshipStartDate === "string" ? studentData.internshipStartDate : void 0
+  );
+  let existingLor = null;
+  if (adminAvailable && canUseAdminFirestore()) {
+    try {
+      const snap = await adminDb.collection("recommendationLetters").doc(studentId).get();
+      if (snap.exists) existingLor = serializeDoc(snap.data());
+    } catch (err) {
+      if (isPermissionDeniedError(err)) adminFirestoreDisabled = true;
+    }
+  }
+  if (!existingLor) {
+    existingLor = await fsRestGetDoc("recommendationLetters", studentId).catch(() => null) || lorMemoryStore.get(studentId) || null;
+  }
+  const lorCode = deriveLorCodeServer(displayCertId, studentData, existingLor);
+  const lorIssuedDate = existingLor && typeof existingLor.issuedDate === "string" && existingLor.issuedDate.trim() ? existingLor.issuedDate.trim() : typeof studentData.lorIssuedDate === "string" && studentData.lorIssuedDate.trim() ? studentData.lorIssuedDate.trim() : issueDate;
+  const approvedTasks = tasksList.filter((t) => t.status === "approved").sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
+  const approvedTaskTitles = approvedTasks.map((t) => String(t.title || "").trim().slice(0, 120)).filter(Boolean).slice(0, 10);
+  const approvedTasksCount = approvedTasks.length || 5;
+  const studentName = String(studentData.fullName || "Intern").slice(0, 120);
+  const internshipDomain = String(
+    studentData.internshipDomain || "Software Technology"
+  ).slice(0, 100);
+  const defaultSummary = buildFactualLorSummaryServer({
+    studentName,
+    internshipDomain,
+    approvedTitles: approvedTaskTitles
+  }).slice(0, 1200);
+  if (existingLor && existingLor.status === "approved" && typeof existingLor.lorCode === "string" && existingLor.lorCode.trim().length >= 6) {
+    lorMemoryStore.set(studentId, existingLor);
+    return {
+      lorCode: existingLor.lorCode.trim(),
+      lorIssuedDate,
+      lorRecord: existingLor
+    };
+  }
+  const lorPayload = {
+    lorId: studentId,
+    lorCode,
+    studentId,
+    studentCode: String(studentData.studentCode || "COD-INTERN").slice(0, 32),
+    studentName,
+    studentEmail: String(studentData.email || "").slice(0, 160),
+    college: String(studentData.college || "Academic Institution").slice(0, 160),
+    internshipDomain,
+    internshipStartDate: period.startIso,
+    internshipEndDate: period.endIso,
+    purpose: existingLor && typeof existingLor.purpose === "string" && existingLor.purpose.trim().length >= 2 ? existingLor.purpose.trim().slice(0, 200) : "Internship Completion & Career Opportunities",
+    studentNotes: existingLor && typeof existingLor.studentNotes === "string" ? existingLor.studentNotes.slice(0, 600) : "",
+    status: "approved",
+    adminRemarks: existingLor && typeof existingLor.adminRemarks === "string" && existingLor.adminRemarks.trim() ? existingLor.adminRemarks.slice(0, 800) : "Automatically unlocked upon verified completion certificate payment.",
+    performanceSummary: existingLor && typeof existingLor.performanceSummary === "string" && existingLor.performanceSummary.trim() ? existingLor.performanceSummary.slice(0, 1200) : defaultSummary,
+    issuedDate: lorIssuedDate,
+    reviewedBy: existingLor && typeof existingLor.reviewedBy === "string" && existingLor.reviewedBy.trim() ? existingLor.reviewedBy.slice(0, 160) : "Codex Solutions Verification System",
+    certificateId: displayCertId,
+    paymentId: String(paymentId || "").slice(0, 100),
+    approvedTasksCount,
+    approvedTaskTitles,
+    autoUnlocked: true
+  };
+  let persisted = false;
+  if (adminAvailable && canUseAdminFirestore()) {
+    try {
+      const lorRef = adminDb.collection("recommendationLetters").doc(studentId);
+      await lorRef.set(
+        {
+          ...lorPayload,
+          ...existingLor ? {} : { requestedAt: FieldValue.serverTimestamp() },
+          updatedAt: FieldValue.serverTimestamp()
+        },
+        { merge: true }
+      );
+      persisted = true;
+    } catch (err) {
+      if (isPermissionDeniedError(err)) adminFirestoreDisabled = true;
+    }
+  }
+  if (!persisted) {
+    try {
+      if (!existingLor) {
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/recommendationLetters/${studentId}`,
+              fields: encodeFsFields(lorPayload)
+            },
+            currentDocument: { exists: false },
+            updateTransforms: [
+              { fieldPath: "requestedAt", setToServerValue: "REQUEST_TIME" },
+              { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }
+            ]
+          }
+        ]);
+      } else {
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/recommendationLetters/${studentId}`,
+              fields: encodeFsFields({
+                status: "approved",
+                lorCode,
+                adminRemarks: lorPayload.adminRemarks,
+                performanceSummary: lorPayload.performanceSummary,
+                issuedDate: lorIssuedDate,
+                reviewedBy: lorPayload.reviewedBy,
+                certificateId: displayCertId,
+                paymentId: lorPayload.paymentId,
+                approvedTasksCount,
+                approvedTaskTitles,
+                autoUnlocked: true
+              })
+            },
+            updateMask: {
+              fieldPaths: [
+                "status",
+                "lorCode",
+                "adminRemarks",
+                "performanceSummary",
+                "issuedDate",
+                "reviewedBy",
+                "certificateId",
+                "paymentId",
+                "approvedTasksCount",
+                "approvedTaskTitles",
+                "autoUnlocked"
+              ]
+            },
+            updateTransforms: [
+              { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }
+            ]
+          }
+        ]);
+      }
+    } catch {
+    }
+  }
+  const nowSeconds = Math.floor(Date.now() / 1e3);
+  const fullLorRecord = {
+    ...lorPayload,
+    requestedAt: existingLor?.requestedAt || { seconds: nowSeconds, nanoseconds: 0 },
+    updatedAt: { seconds: nowSeconds, nanoseconds: 0 }
+  };
+  lorMemoryStore.set(studentId, fullLorRecord);
+  return { lorCode, lorIssuedDate, lorRecord: fullLorRecord };
+}
 async function finalizeVerifiedCertificatePayment(params) {
-  const { studentId, studentData, orderId, paymentId, amountInr, adminAvailable } = params;
+  const {
+    studentId,
+    studentData,
+    tasksList = [],
+    orderId,
+    paymentId,
+    amountInr,
+    adminAvailable
+  } = params;
   const period = computeInclusive30DayPeriod(
     typeof studentData.internshipStartDate === "string" ? studentData.internshipStartDate : void 0
   );
@@ -1104,14 +1621,34 @@ async function finalizeVerifiedCertificatePayment(params) {
     downloadCount: 0,
     reissueCount: 0
   };
+  const existingLorHint = lorMemoryStore.get(studentId) || null;
+  const prelimLorCode = deriveLorCodeServer(displayCertId, studentData, existingLorHint);
+  const prelimLorDate = typeof studentData.lorIssuedDate === "string" && studentData.lorIssuedDate.trim() ? studentData.lorIssuedDate.trim() : issueDate;
   let adminWriteSucceeded = false;
   if (useAdmin) {
     try {
       const paymentRef = adminDb.collection("payments").doc(orderId);
       const studentRef = adminDb.collection("internshipStudents").doc(studentId);
       const certRef = adminDb.collection("certificates").doc(docKey);
-      const existingCertSnap = await certRef.get();
-      const existingPaymentSnap = await paymentRef.get();
+      const lorRef = adminDb.collection("recommendationLetters").doc(studentId);
+      const [existingCertSnap, existingPaymentSnap, existingLorSnap] = await Promise.all([certRef.get(), paymentRef.get(), lorRef.get()]);
+      const existingLorData = existingLorSnap.exists ? existingLorSnap.data() : null;
+      const finalLorCode = deriveLorCodeServer(
+        displayCertId,
+        studentData,
+        existingLorData
+      );
+      const finalLorDate = existingLorData && typeof existingLorData.issuedDate === "string" && existingLorData.issuedDate.trim() ? existingLorData.issuedDate.trim() : prelimLorDate;
+      const approvedTasks = tasksList.filter((t) => t.status === "approved").sort((a, b) => Number(a.order || 0) - Number(b.order || 0));
+      const approvedTaskTitles = approvedTasks.map((t) => String(t.title || "").trim().slice(0, 120)).filter(Boolean).slice(0, 10);
+      const approvedTasksCount = approvedTasks.length || 5;
+      const defaultSummary = buildFactualLorSummaryServer({
+        studentName: String(studentData.fullName || "Intern").slice(0, 120),
+        internshipDomain: String(
+          studentData.internshipDomain || "Software Technology"
+        ).slice(0, 100),
+        approvedTitles: approvedTaskTitles
+      }).slice(0, 1200);
       const batch = adminDb.batch();
       batch.set(
         paymentRef,
@@ -1130,6 +1667,8 @@ async function finalizeVerifiedCertificatePayment(params) {
           failureReason: "",
           certificateId: displayCertId,
           certificateUnlocked: true,
+          lorUnlocked: true,
+          lorCode: finalLorCode,
           verifiedAt: FieldValue.serverTimestamp(),
           updatedAt: FieldValue.serverTimestamp(),
           ...existingPaymentSnap.exists ? {} : { createdAt: FieldValue.serverTimestamp() }
@@ -1143,6 +1682,40 @@ async function finalizeVerifiedCertificatePayment(params) {
           issuedAt: FieldValue.serverTimestamp()
         });
       }
+      if (!(existingLorData && existingLorData.status === "approved" && typeof existingLorData.lorCode === "string" && existingLorData.lorCode.trim().length >= 6)) {
+        batch.set(
+          lorRef,
+          {
+            lorId: studentId,
+            lorCode: finalLorCode,
+            studentId,
+            studentCode: String(studentData.studentCode || "COD-INTERN").slice(0, 32),
+            studentName: String(studentData.fullName || "Intern").slice(0, 120),
+            studentEmail: String(studentData.email || "").slice(0, 160),
+            college: String(studentData.college || "Academic Institution").slice(0, 160),
+            internshipDomain: String(
+              studentData.internshipDomain || "Software Technology"
+            ).slice(0, 100),
+            internshipStartDate: period.startIso,
+            internshipEndDate: period.endIso,
+            purpose: existingLorData && typeof existingLorData.purpose === "string" && existingLorData.purpose.trim().length >= 2 ? existingLorData.purpose.trim().slice(0, 200) : "Internship Completion & Career Opportunities",
+            studentNotes: existingLorData && typeof existingLorData.studentNotes === "string" ? existingLorData.studentNotes.slice(0, 600) : "",
+            status: "approved",
+            adminRemarks: existingLorData && typeof existingLorData.adminRemarks === "string" && existingLorData.adminRemarks.trim() ? existingLorData.adminRemarks.slice(0, 800) : "Automatically unlocked upon verified completion certificate payment.",
+            performanceSummary: existingLorData && typeof existingLorData.performanceSummary === "string" && existingLorData.performanceSummary.trim() ? existingLorData.performanceSummary.slice(0, 1200) : defaultSummary,
+            issuedDate: finalLorDate,
+            reviewedBy: existingLorData && typeof existingLorData.reviewedBy === "string" && existingLorData.reviewedBy.trim() ? existingLorData.reviewedBy.slice(0, 160) : "Codex Solutions Verification System",
+            certificateId: displayCertId,
+            paymentId,
+            approvedTasksCount,
+            approvedTaskTitles,
+            autoUnlocked: true,
+            ...existingLorSnap.exists ? {} : { requestedAt: FieldValue.serverTimestamp() },
+            updatedAt: FieldValue.serverTimestamp()
+          },
+          { merge: true }
+        );
+      }
       batch.update(studentRef, {
         internshipStatus: "completed",
         certificatePreference: "requested",
@@ -1152,6 +1725,10 @@ async function finalizeVerifiedCertificatePayment(params) {
         certificateId: displayCertId,
         certificatePaymentStatus: "paid",
         certificateUnlocked: true,
+        lorUnlocked: true,
+        lorStatus: "approved",
+        lorCode: finalLorCode,
+        lorIssuedDate: finalLorDate,
         razorpayOrderId: orderId,
         razorpayPaymentId: paymentId,
         paymentVerifiedAt: FieldValue.serverTimestamp(),
@@ -1225,6 +1802,10 @@ async function finalizeVerifiedCertificatePayment(params) {
               certificateId: displayCertId,
               certificatePaymentStatus: "paid",
               certificateUnlocked: true,
+              lorUnlocked: true,
+              lorStatus: "approved",
+              lorCode: prelimLorCode,
+              lorIssuedDate: prelimLorDate,
               razorpayOrderId: orderId,
               razorpayPaymentId: paymentId
             })
@@ -1238,6 +1819,10 @@ async function finalizeVerifiedCertificatePayment(params) {
               "certificateId",
               "certificatePaymentStatus",
               "certificateUnlocked",
+              "lorUnlocked",
+              "lorStatus",
+              "lorCode",
+              "lorIssuedDate",
               "razorpayOrderId",
               "razorpayPaymentId"
             ]
@@ -1249,32 +1834,79 @@ async function finalizeVerifiedCertificatePayment(params) {
         }
       ]);
     } catch {
-      await fsRestCommit([
-        {
-          update: {
-            name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
-            fields: encodeFsFields({
-              certificatePreference: "requested",
-              paymentStatus: "paid",
-              certificateStatus: "Issued",
-              completionCertId: displayCertId
-            })
-          },
-          updateMask: {
-            fieldPaths: [
-              "certificatePreference",
-              "paymentStatus",
-              "certificateStatus",
-              "completionCertId"
+      try {
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+              fields: encodeFsFields({
+                certificatePreference: "requested",
+                paymentStatus: "paid",
+                certificateStatus: "Issued",
+                completionCertId: displayCertId,
+                certificateId: displayCertId,
+                certificatePaymentStatus: "paid",
+                certificateUnlocked: true,
+                razorpayOrderId: orderId,
+                razorpayPaymentId: paymentId
+              })
+            },
+            updateMask: {
+              fieldPaths: [
+                "certificatePreference",
+                "paymentStatus",
+                "certificateStatus",
+                "completionCertId",
+                "certificateId",
+                "certificatePaymentStatus",
+                "certificateUnlocked",
+                "razorpayOrderId",
+                "razorpayPaymentId"
+              ]
+            },
+            updateTransforms: [
+              { fieldPath: "paymentVerifiedAt", setToServerValue: "REQUEST_TIME" },
+              { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }
             ]
-          },
-          updateTransforms: [
-            { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }
-          ]
-        }
-      ]);
+          }
+        ]);
+      } catch {
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+              fields: encodeFsFields({
+                certificatePreference: "requested",
+                paymentStatus: "paid",
+                certificateStatus: "Issued",
+                completionCertId: displayCertId
+              })
+            },
+            updateMask: {
+              fieldPaths: [
+                "certificatePreference",
+                "paymentStatus",
+                "certificateStatus",
+                "completionCertId"
+              ]
+            },
+            updateTransforms: [
+              { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }
+            ]
+          }
+        ]);
+      }
     }
   }
+  const ensuredLor = await ensureVerifiedLorRecordServer({
+    studentId,
+    studentData: { ...studentData, lorCode: prelimLorCode, lorIssuedDate: prelimLorDate },
+    tasksList,
+    displayCertId,
+    paymentId,
+    issueDate: prelimLorDate,
+    adminAvailable
+  });
   const nowSeconds = Math.floor(Date.now() / 1e3);
   const paymentRecord = {
     paymentId: orderId,
@@ -1291,6 +1923,8 @@ async function finalizeVerifiedCertificatePayment(params) {
     failureReason: "",
     certificateId: displayCertId,
     certificateUnlocked: true,
+    lorUnlocked: true,
+    lorCode: ensuredLor.lorCode,
     verifiedAt: { seconds: nowSeconds, nanoseconds: 0 },
     createdAt: { seconds: nowSeconds, nanoseconds: 0 },
     updatedAt: { seconds: nowSeconds, nanoseconds: 0 }
@@ -1313,10 +1947,19 @@ async function finalizeVerifiedCertificatePayment(params) {
     certificateId: displayCertId,
     certificatePaymentStatus: "paid",
     certificateUnlocked: true,
+    lorUnlocked: true,
+    lorStatus: "approved",
+    lorCode: ensuredLor.lorCode,
+    lorIssuedDate: ensuredLor.lorIssuedDate,
     razorpayOrderId: orderId,
     razorpayPaymentId: paymentId
   });
-  return { displayCertId, docKey };
+  return {
+    displayCertId,
+    docKey,
+    lorCode: ensuredLor.lorCode,
+    lorIssuedDate: ensuredLor.lorIssuedDate
+  };
 }
 function createApiApp(options = {}) {
   const { includeCatchAll = true } = options;
@@ -1393,7 +2036,8 @@ function createApiApp(options = {}) {
         firestoreStatus,
         razorpayConfigured: rzp.configured,
         razorpayKeyIdExists: rzp.hasKeyId,
-        razorpayKeySecretExists: rzp.hasKeySecret
+        razorpayKeySecretExists: rzp.hasKeySecret,
+        razorpayKeyIdValid: rzp.keyIdValid
       });
     } catch (err) {
       return respondFirestoreError(res, err, "Health check failed.");
@@ -1413,6 +2057,7 @@ function createApiApp(options = {}) {
         razorpayConfigured: rzp.configured,
         razorpayKeyIdExists: rzp.hasKeyId,
         razorpayKeySecretExists: rzp.hasKeySecret,
+        razorpayKeyIdValid: rzp.keyIdValid,
         settings
       });
     } catch {
@@ -1422,6 +2067,7 @@ function createApiApp(options = {}) {
         razorpayConfigured: rzp.configured,
         razorpayKeyIdExists: rzp.hasKeyId,
         razorpayKeySecretExists: rzp.hasKeySecret,
+        razorpayKeyIdValid: rzp.keyIdValid,
         settings: DEFAULT_SETTINGS
       });
     }
@@ -1432,6 +2078,20 @@ function createApiApp(options = {}) {
       return res.json(settings);
     } catch {
       return res.json(DEFAULT_SETTINGS);
+    }
+  });
+  app.get("/api/public/live-registrations", async (_req, res) => {
+    try {
+      const payload = await getPublicLiveRegistrations();
+      return res.json(payload);
+    } catch {
+      return res.json({
+        enabled: true,
+        frequencySeconds: DEFAULT_LIVE_NOTIFICATION_SETTINGS.frequencySeconds,
+        allowApplicantNames: false,
+        registrations: [],
+        sourceStatus: "unavailable"
+      });
     }
   });
   const handleCertificateVerification = async (req, res) => {
@@ -1752,7 +2412,13 @@ function createApiApp(options = {}) {
       }
       const bundle = await loadStudentBundleWithFallback(studentId);
       const token = signStudentToken(studentId, email);
-      return res.status(201).json({ token, ...bundle });
+      const refreshToken = signStudentRefreshToken(studentId, email);
+      res.setHeader("Set-Cookie", buildExpressSessionCookie(refreshToken, req));
+      return res.status(201).json({
+        token,
+        expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        ...bundle
+      });
     } catch (err) {
       return respondFirestoreError(res, err, "Student registration failed.");
     }
@@ -1820,10 +2486,135 @@ function createApiApp(options = {}) {
         return res.status(404).json({ error: "Student workspace not found." });
       }
       const token = signStudentToken(studentId, email);
-      return res.json({ token, ...bundle });
+      const refreshToken = signStudentRefreshToken(studentId, email);
+      res.setHeader("Set-Cookie", buildExpressSessionCookie(refreshToken, req));
+      return res.json({
+        token,
+        expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        ...bundle
+      });
     } catch (err) {
       return respondFirestoreError(res, err, "Student login failed.");
     }
+  });
+  function resolveExpressSessionAuth(req) {
+    const header = req.headers.authorization || "";
+    const bearerToken = header.startsWith("Bearer ") ? header.slice(7).trim() : typeof req.body?.token === "string" && req.body.token.trim() ? req.body.token.trim() : "";
+    if (bearerToken) {
+      const verifiedAccess = verifyStudentToken(bearerToken, "access");
+      if (verifiedAccess) {
+        return { ok: true, auth: verifiedAccess };
+      }
+    }
+    const cookies = parseExpressCookies(req);
+    const refreshCookie = cookies[STUDENT_SESSION_COOKIE_NAME] || "";
+    if (refreshCookie) {
+      if (!verifyExpressCookieOriginSafety(req)) {
+        return {
+          ok: false,
+          status: 403,
+          error: "Cross-origin cookie session access denied.",
+          clearCookie: false
+        };
+      }
+      const verifiedRefresh = verifyStudentToken(refreshCookie, "refresh");
+      if (verifiedRefresh) {
+        return { ok: true, auth: verifiedRefresh };
+      }
+      return {
+        ok: false,
+        status: 401,
+        error: "Session expired or invalid. Please sign in again.",
+        clearCookie: true
+      };
+    }
+    return {
+      ok: false,
+      status: 401,
+      error: bearerToken ? "Session expired or invalid. Please sign in again." : "No active student session found.",
+      clearCookie: false
+    };
+  }
+  app.get("/api/student/session/restore", async (req, res) => {
+    try {
+      const resolved = resolveExpressSessionAuth(req);
+      if (!resolved.ok) {
+        if (resolved.clearCookie) {
+          res.setHeader("Set-Cookie", buildClearExpressSessionCookie(req));
+        }
+        return res.status(resolved.status).json({ authenticated: false, error: resolved.error });
+      }
+      const bundle = await loadStudentBundleWithFallback(resolved.auth.studentId);
+      if (!bundle || !bundle.student) {
+        res.setHeader("Set-Cookie", buildClearExpressSessionCookie(req));
+        return res.status(401).json({ authenticated: false, error: "Student workspace not found." });
+      }
+      if (bundle.student.accountStatus === "inactive") {
+        res.setHeader("Set-Cookie", buildClearExpressSessionCookie(req));
+        return res.status(403).json({
+          authenticated: false,
+          error: "This student account is currently inactive. Contact the Codex administrator."
+        });
+      }
+      const email = String(
+        bundle.student.email || resolved.auth.email
+      ).toLowerCase();
+      const token = signStudentToken(resolved.auth.studentId, email);
+      const refreshToken = signStudentRefreshToken(resolved.auth.studentId, email);
+      res.setHeader("Set-Cookie", buildExpressSessionCookie(refreshToken, req));
+      return res.json({
+        authenticated: true,
+        token,
+        expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        ...bundle
+      });
+    } catch (err) {
+      return respondFirestoreError(res, err, "Unable to restore student session.");
+    }
+  });
+  app.post("/api/student/session/refresh", async (req, res) => {
+    try {
+      const resolved = resolveExpressSessionAuth(req);
+      if (!resolved.ok) {
+        if (resolved.clearCookie) {
+          res.setHeader("Set-Cookie", buildClearExpressSessionCookie(req));
+        }
+        return res.status(resolved.status).json({ error: resolved.error });
+      }
+      const { studentData } = await getStudentAndTasksWithFallback(
+        resolved.auth.studentId
+      );
+      if (!studentData) {
+        res.setHeader("Set-Cookie", buildClearExpressSessionCookie(req));
+        return res.status(401).json({ error: "Student registration not found." });
+      }
+      if (studentData.accountStatus === "inactive") {
+        res.setHeader("Set-Cookie", buildClearExpressSessionCookie(req));
+        return res.status(403).json({
+          error: "This student account is currently inactive. Contact the Codex administrator."
+        });
+      }
+      const email = String(
+        studentData.email || resolved.auth.email
+      ).toLowerCase();
+      const token = signStudentToken(resolved.auth.studentId, email);
+      const refreshToken = signStudentRefreshToken(resolved.auth.studentId, email);
+      res.setHeader("Set-Cookie", buildExpressSessionCookie(refreshToken, req));
+      return res.json({
+        token,
+        expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        studentId: resolved.auth.studentId
+      });
+    } catch (err) {
+      return respondFirestoreError(res, err, "Unable to refresh student session.");
+    }
+  });
+  app.post("/api/student/logout", (req, res) => {
+    if (!verifyExpressCookieOriginSafety(req)) {
+      return res.status(403).json({ error: "Cross-origin logout request rejected." });
+    }
+    res.setHeader("Set-Cookie", buildClearExpressSessionCookie(req));
+    return res.json({ ok: true });
   });
   app.get(
     "/api/student/me",
@@ -2365,14 +3156,18 @@ function createApiApp(options = {}) {
         console.log("[Razorpay Env Check /api/payments/create-order]", {
           RAZORPAY_KEY_ID_EXISTS: rzp.hasKeyId,
           RAZORPAY_KEY_SECRET_EXISTS: rzp.hasKeySecret,
+          RAZORPAY_KEY_ID_VALID: rzp.keyIdValid,
+          RAZORPAY_KEYS_SWAPPED: rzp.swapped,
           VERCEL_ENV: process.env.VERCEL_ENV || "local"
         });
         if (!rzp.configured) {
+          const invalidFormat = rzp.hasKeyId && !rzp.keyIdValid;
           return res.status(503).json({
-            code: "RAZORPAY_NOT_CONFIGURED",
+            code: invalidFormat ? "RAZORPAY_INVALID_KEY_ID" : "RAZORPAY_NOT_CONFIGURED",
             razorpayKeyIdExists: rzp.hasKeyId,
             razorpayKeySecretExists: rzp.hasKeySecret,
-            error: "Razorpay keys are not configured on the server. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in your environment variables."
+            razorpayKeyIdValid: rzp.keyIdValid,
+            error: invalidFormat ? "Configured RAZORPAY_KEY_ID is invalid (must begin with rzp_test_ or rzp_live_). Update RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in server environment secrets." : "Razorpay keys are not configured on the server. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in your environment variables."
           });
         }
         const { keyId, keySecret } = rzp;
@@ -2446,8 +3241,7 @@ function createApiApp(options = {}) {
           })
         });
         if (!rzpRes.ok) {
-          const errBody = await rzpRes.text();
-          console.error("Razorpay order creation error:", rzpRes.status, errBody);
+          const errBody = await rzpRes.text().catch(() => "");
           let rzpDesc = "";
           try {
             const parsed = JSON.parse(errBody);
@@ -2455,6 +3249,16 @@ function createApiApp(options = {}) {
               rzpDesc = parsed.error.description;
             }
           } catch {
+          }
+          console.warn("[Razorpay] Order creation rejected:", {
+            status: rzpRes.status,
+            description: rzpDesc || "Gateway error"
+          });
+          if (rzpRes.status === 401) {
+            return res.status(503).json({
+              code: "RAZORPAY_AUTH_FAILED",
+              error: "Razorpay authentication failed (HTTP 401). Verify that RAZORPAY_KEY_ID (rzp_test_... or rzp_live_...) and RAZORPAY_KEY_SECRET in your server environment secrets are an active matching pair."
+            });
           }
           return res.status(502).json({
             error: rzpDesc ? `Razorpay gateway error: ${rzpDesc}` : "Razorpay gateway refused order creation. Check Razorpay API keys."
@@ -2570,12 +3374,13 @@ function createApiApp(options = {}) {
             `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
             {
               method: "GET",
-              headers: { Authorization: authHeader }
+              headers: { Authorization: authHeader },
+              signal: AbortSignal.timeout(1e4)
             }
           );
           if (!rzpPayRes.ok) {
-            return res.status(400).json({
-              error: "Unable to verify payment status with Razorpay gateway. Certificate remains locked."
+            return res.status(rzpPayRes.status === 401 ? 503 : 400).json({
+              error: "Unable to confirm payment status with Razorpay gateway. Certificate remains locked."
             });
           }
           const rzpPayData = await rzpPayRes.json();
@@ -2587,7 +3392,7 @@ function createApiApp(options = {}) {
             });
           }
           if (rzpPayData.status === "authorized") {
-            fetch(
+            const capRes = await fetch(
               `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/capture`,
               {
                 method: "POST",
@@ -2598,26 +3403,47 @@ function createApiApp(options = {}) {
                 body: JSON.stringify({
                   amount: rzpPayData.amount || expectedPaise,
                   currency: "INR"
-                })
+                }),
+                signal: AbortSignal.timeout(1e4)
               }
-            ).catch(() => null);
+            );
+            if (!capRes.ok) {
+              return res.status(502).json({
+                error: "Payment authorized but capture confirmation failed. Certificate remains locked \u2014 retry verification."
+              });
+            }
           }
         } catch (gatewayErr) {
-          console.warn("Razorpay payment detail lookup warning after valid HMAC:", gatewayErr);
+          console.warn("Razorpay payment detail lookup failed (fail-closed):", gatewayErr);
+          return res.status(503).json({
+            error: "Razorpay payment confirmation timed out or could not be reached. Certificate remains locked \u2014 retry verification."
+          });
         }
         const { studentData, tasksList, adminAvailable } = await getStudentAndTasksWithFallback(studentId);
         if (!studentData) {
           return res.status(404).json({ error: "Student profile missing." });
         }
         if (isStudentCertificateAlreadyUnlocked(studentData)) {
+          const existingCertId = String(
+            studentData.completionCertId || studentData.certificateId || ""
+          );
+          const ensuredLor = await ensureVerifiedLorRecordServer({
+            studentId,
+            studentData,
+            tasksList,
+            displayCertId: existingCertId,
+            paymentId: String(studentData.razorpayPaymentId || paymentId || ""),
+            adminAvailable
+          });
           const existingBundle = await loadStudentBundleWithFallback(studentId);
           return res.json({
             verified: true,
             alreadyVerified: true,
             unlocked: true,
-            certificateId: String(
-              studentData.completionCertId || studentData.certificateId || ""
-            ),
+            certificateUnlocked: true,
+            lorUnlocked: true,
+            certificateId: existingCertId,
+            lorCode: ensuredLor.lorCode,
             ...existingBundle || {}
           });
         }
@@ -2641,9 +3467,10 @@ function createApiApp(options = {}) {
             error: "All 5 internship tasks must be approved before issuing a certificate."
           });
         }
-        const { displayCertId } = await finalizeVerifiedCertificatePayment({
+        const { displayCertId, lorCode } = await finalizeVerifiedCertificatePayment({
           studentId,
           studentData,
+          tasksList,
           orderId,
           paymentId,
           amountInr: Number(settings.certificateFeeInr || 100),
@@ -2653,7 +3480,10 @@ function createApiApp(options = {}) {
         return res.json({
           verified: true,
           unlocked: true,
+          certificateUnlocked: true,
+          lorUnlocked: true,
           certificateId: displayCertId,
+          lorCode,
           ...bundle
         });
       } catch (err) {
@@ -2676,14 +3506,26 @@ function createApiApp(options = {}) {
           return res.status(404).json({ error: "Student profile not found." });
         }
         if (isStudentCertificateAlreadyUnlocked(studentData)) {
+          const existingCertId = String(
+            studentData.completionCertId || studentData.certificateId || ""
+          );
+          const ensuredLor = await ensureVerifiedLorRecordServer({
+            studentId,
+            studentData,
+            tasksList,
+            displayCertId: existingCertId,
+            paymentId: String(studentData.razorpayPaymentId || ""),
+            adminAvailable
+          });
           const bundle = await loadStudentBundleWithFallback(studentId);
           return res.json({
             recovered: false,
             unlocked: true,
+            certificateUnlocked: true,
+            lorUnlocked: true,
             alreadyPaid: true,
-            certificateId: String(
-              studentData.completionCertId || studentData.certificateId || ""
-            ),
+            certificateId: existingCertId,
+            lorCode: ensuredLor.lorCode,
             ...bundle || {}
           });
         }
@@ -2769,9 +3611,10 @@ function createApiApp(options = {}) {
               (item) => typeof item.id === "string" && (item.status === "captured" || item.status === "authorized") && (item.currency || "").toUpperCase() === "INR" && Number(item.amount || 0) >= expectedPaise && item.order_id === orderId && (!item.notes?.studentId || item.notes.studentId === studentId)
             );
             if (verifiedItem && verifiedItem.id) {
-              const { displayCertId } = await finalizeVerifiedCertificatePayment({
+              const { displayCertId, lorCode } = await finalizeVerifiedCertificatePayment({
                 studentId,
                 studentData,
+                tasksList,
                 orderId,
                 paymentId: verifiedItem.id,
                 amountInr,
@@ -2781,7 +3624,10 @@ function createApiApp(options = {}) {
               return res.json({
                 recovered: true,
                 unlocked: true,
+                certificateUnlocked: true,
+                lorUnlocked: true,
                 certificateId: displayCertId,
+                lorCode,
                 ...bundle || {}
               });
             }
@@ -2857,6 +3703,93 @@ function createApiApp(options = {}) {
       return res.status(401).json({ error: "Invalid or expired Firebase ID token." });
     }
   });
+  app.get(
+    "/api/admin/live-notifications-settings",
+    requireFirebaseAdmin,
+    async (_req, res) => {
+      try {
+        const settings = await getLiveNotificationSettings();
+        return res.json({
+          settings,
+          persistenceMode: canUseAdminFirestore() ? "firestore" : "local_memory"
+        });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          "Could not load live notification settings."
+        );
+      }
+    }
+  );
+  app.post(
+    "/api/admin/live-notifications-settings",
+    requireFirebaseAdmin,
+    async (req, res) => {
+      try {
+        const token = (req.headers.authorization || "").slice(7).trim();
+        const decoded = await adminAuth.verifyIdToken(token);
+        const adminEmail = String(
+          decoded.email || CODEX_ENTERPRISE.adminEmail
+        ).toLowerCase();
+        const normalized = normalizeLiveNotificationSettings(
+          req.body,
+          DEFAULT_SETTINGS.domains
+        );
+        clearLiveFeedCache();
+        if (canUseAdminFirestore()) {
+          try {
+            const logId = `log_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+            const batch = adminDb.batch();
+            batch.set(
+              adminDb.collection("settings").doc("live_notifications"),
+              {
+                enabled: normalized.enabled,
+                allowApplicantNames: normalized.allowApplicantNames,
+                allowedDomains: normalized.allowedDomains,
+                frequencySeconds: normalized.frequencySeconds,
+                updatedAt: FieldValue.serverTimestamp()
+              }
+            );
+            batch.set(adminDb.collection("adminActivityLogs").doc(logId), {
+              logId,
+              adminEmail,
+              action: "UPDATE_LIVE_NOTIFICATIONS",
+              targetType: "settings",
+              targetId: "live_notifications",
+              details: `${normalized.enabled ? "Enabled" : "Disabled"} popup | Names ${normalized.allowApplicantNames ? "allowed" : "anonymous"} | ${normalized.allowedDomains.length} domains | ${normalized.frequencySeconds}s interval`,
+              createdAt: FieldValue.serverTimestamp()
+            });
+            await batch.commit();
+            const saved = await getLiveNotificationSettings();
+            return res.json({
+              ok: true,
+              settings: saved,
+              persistenceMode: "firestore"
+            });
+          } catch (err) {
+            if (!isPermissionDeniedError(err)) throw err;
+            adminFirestoreDisabled = true;
+          }
+        }
+        devLiveSettingsMemory = {
+          ...normalized,
+          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+        };
+        return res.json({
+          ok: true,
+          settings: devLiveSettingsMemory,
+          persistenceMode: "local_memory"
+        });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          "Could not save live notification settings."
+        );
+      }
+    }
+  );
   if (includeCatchAll) {
     app.all("/api/*", (req, res) => {
       res.status(404).json({

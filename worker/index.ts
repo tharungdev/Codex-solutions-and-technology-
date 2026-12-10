@@ -28,6 +28,7 @@ import {
 } from './crypto';
 import {
   DEFAULT_SETTINGS,
+  ensureVerifiedLorRecord,
   finalizeVerifiedCertificatePayment,
   findStudentByEmail,
   FirestoreError,
@@ -2200,15 +2201,26 @@ async function handleVerifyPayment(
 
     // Safe idempotent retry if this student's certificate is already verified & unlocked
     if (isStudentCertificateAlreadyUnlocked(studentData)) {
+      const existingCertId = String(
+        studentData.completionCertId || studentData.certificateId || ''
+      );
+      const ensuredLor = await ensureVerifiedLorRecord(runtime, {
+        studentId,
+        studentData,
+        tasksList,
+        displayCertId: existingCertId,
+        paymentId: String(studentData.razorpayPaymentId || paymentId || ''),
+      });
       const existingBundle = await loadStudentBundle(runtime, studentId);
       return jsonResponse(
         {
           verified: true,
           alreadyVerified: true,
           unlocked: true,
-          certificateId: String(
-            studentData.completionCertId || studentData.certificateId || ''
-          ),
+          certificateUnlocked: true,
+          lorUnlocked: true,
+          certificateId: existingCertId,
+          lorCode: ensuredLor.lorCode,
           ...(existingBundle || {}),
         },
         200,
@@ -2360,9 +2372,10 @@ async function handleVerifyPayment(
       );
     }
 
-    const { displayCertId } = await finalizeVerifiedCertificatePayment(runtime, {
+    const { displayCertId, lorCode } = await finalizeVerifiedCertificatePayment(runtime, {
       studentId,
       studentData,
+      tasksList,
       orderId,
       paymentId,
       amountInr: Number(settings.certificateFeeInr || 100),
@@ -2373,7 +2386,10 @@ async function handleVerifyPayment(
       {
         verified: true,
         unlocked: true,
+        certificateUnlocked: true,
+        lorUnlocked: true,
         certificateId: displayCertId,
+        lorCode,
         ...(bundle || {}),
       },
       200,
@@ -2403,15 +2419,26 @@ async function handleReconcilePayment(
     }
 
     if (isStudentCertificateAlreadyUnlocked(studentData)) {
+      const existingCertId = String(
+        studentData.completionCertId || studentData.certificateId || ''
+      );
+      const ensuredLor = await ensureVerifiedLorRecord(runtime, {
+        studentId,
+        studentData,
+        tasksList,
+        displayCertId: existingCertId,
+        paymentId: String(studentData.razorpayPaymentId || ''),
+      });
       const bundle = await loadStudentBundle(runtime, studentId);
       return jsonResponse(
         {
           recovered: false,
           unlocked: true,
+          certificateUnlocked: true,
+          lorUnlocked: true,
           alreadyPaid: true,
-          certificateId: String(
-            studentData.completionCertId || studentData.certificateId || ''
-          ),
+          certificateId: existingCertId,
+          lorCode: ensuredLor.lorCode,
           ...(bundle || {}),
         },
         200,
@@ -2523,9 +2550,10 @@ async function handleReconcilePayment(
         if (!cap.ok || !cap.captured) continue;
       }
 
-      const { displayCertId } = await finalizeVerifiedCertificatePayment(runtime, {
+      const { displayCertId, lorCode } = await finalizeVerifiedCertificatePayment(runtime, {
         studentId,
         studentData,
+        tasksList,
         orderId,
         paymentId: verifiedItem.id,
         amountInr,
@@ -2535,7 +2563,10 @@ async function handleReconcilePayment(
         {
           recovered: true,
           unlocked: true,
+          certificateUnlocked: true,
+          lorUnlocked: true,
           certificateId: displayCertId,
+          lorCode,
           ...(bundle || {}),
         },
         200,

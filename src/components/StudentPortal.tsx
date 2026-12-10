@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
+  Bell,
   Bookmark,
   Briefcase,
   Check,
@@ -13,6 +14,7 @@ import {
   Download,
   ExternalLink,
   FileBadge2,
+  FileImage,
   FileText,
   Gift,
   HelpCircle,
@@ -57,6 +59,7 @@ import type {
   InternshipStudent,
   PaymentRecord,
   PortalTab,
+  RecommendationLetter,
   StudentSessionData,
   SupportMessage,
   SupportTicket,
@@ -65,6 +68,7 @@ import type {
 } from '../types';
 import { CertificatePreview } from './CertificatePreview';
 import { OfferLetterPreview } from './OfferLetterPreview';
+import { CertificateLorUnlockModal } from './portal/CertificateLorUnlockModal';
 import { GraduationTrackerCard } from './portal/GraduationTrackerCard';
 import { LorSection } from './portal/LorSection';
 import { CareerRewardsSection } from './portal/CareerRewardsSection';
@@ -73,6 +77,7 @@ import { PlacementSection } from './portal/PlacementSection';
 import { ReferEarnSection } from './portal/ReferEarnSection';
 import { StudentDashboardTour } from './portal/StudentDashboardTour';
 import {
+  downloadCertificatePngFromRecord,
   downloadFromCertificateRecord,
   downloadOfferLetterPdf,
 } from '../utils/pdfGenerator';
@@ -113,6 +118,7 @@ interface StudentPortalProps {
   tasks: TaskSubmission[];
   payments: PaymentRecord[];
   certificate: CertificateRecord | null;
+  lor?: RecommendationLetter | null;
   tickets: SupportTicket[];
   settings: WebsiteSettings;
   razorpayKeyId: string;
@@ -135,15 +141,15 @@ const WORKSPACE_MARQUEE = [
   },
   {
     tag: 'COMPLETION',
-    text: 'Complete all 5 required tasks to finish the 30-day internship and unlock your official completion certificate',
+    text: 'Complete all 5 required tasks to finish the 30-day internship and unlock your official Certificate + LOR',
   },
   {
     tag: 'OFFER LETTER',
     text: 'Download your official Codex Solutions Offer Letter PDF anytime',
   },
   {
-    tag: 'CERTIFICATE',
-    text: 'Internship registration is 100% free — ₹100 certificate processing fee applies after completing all tasks',
+    tag: 'CERTIFICATE + LOR',
+    text: 'Internship registration is 100% free — ₹100 verified processing fee unlocks both Completion Certificate and Letter of Recommendation',
   },
 ];
 
@@ -279,6 +285,7 @@ export function StudentPortal({
   tasks,
   payments,
   certificate,
+  lor = null,
   tickets,
   settings,
   razorpayKeyId,
@@ -355,7 +362,12 @@ export function StudentPortal({
   const [paymentBannerError, setPaymentBannerError] = useState('');
   const [justUnlockedBanner, setJustUnlockedBanner] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [downloadingPng, setDownloadingPng] = useState(false);
   const [showCertOfferModal, setShowCertOfferModal] = useState(false);
+  const [showUnlockCelebrationModal, setShowUnlockCelebrationModal] =
+    useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notifMenuRef = useRef<HTMLDivElement | null>(null);
 
   const [profileForm, setProfileForm] = useState({
     fullName: student.fullName,
@@ -428,6 +440,19 @@ export function StudentPortal({
       student.certificatePaymentStatus === 'paid' ||
       student.certificateUnlocked === true ||
       student.certificateStatus === 'Issued');
+  const lorUnlocked = Boolean(
+    (lor && lor.status === 'approved') ||
+      paymentPaid ||
+      (student.lorUnlocked === true &&
+        (student.paymentStatus === 'paid' ||
+          student.certificatePaymentStatus === 'paid'))
+  );
+  const activeLorCode =
+    lor?.lorCode ||
+    student.lorCode ||
+    (certificate
+      ? `LOR-${certificate.certificateId.replace(/[^A-Z0-9]/gi, '').slice(-8).toUpperCase()}`
+      : undefined);
   const hasFailedAttempt =
     Boolean(paymentBannerError) ||
     student.paymentStatus === 'failed' ||
@@ -435,6 +460,113 @@ export function StudentPortal({
     payments.some((p) => p.status === 'failed');
 
   const isDemoMode = token === 'demo-tour-token';
+
+  const openUnlockModalIfNotDismissed = (certId?: string | null) => {
+    if (isDemoMode || !certId) return;
+    const saved = loadPortalUiState(student.studentId);
+    if (saved?.dismissedUnlockCertId === certId) return;
+    setShowUnlockCelebrationModal(true);
+  };
+
+  const dismissUnlockCelebrationModal = () => {
+    setShowUnlockCelebrationModal(false);
+    if (!isDemoMode && certificate?.certificateId) {
+      savePortalUiState(student.studentId, {
+        dismissedUnlockCertId: certificate.certificateId,
+      });
+    }
+  };
+
+  // Show the verified Certificate + LOR unlock modal once per issued certificate if not dismissed yet
+  useEffect(() => {
+    if (isDemoMode || !paymentPaid || !certificate?.certificateId) return;
+    const saved = loadPortalUiState(student.studentId);
+    if (saved?.dismissedUnlockCertId !== certificate.certificateId) {
+      setShowUnlockCelebrationModal(true);
+    }
+  }, [isDemoMode, paymentPaid, certificate?.certificateId, student.studentId]);
+
+  // Close notification popover on outside click
+  useEffect(() => {
+    if (!notificationsOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (
+        notifMenuRef.current &&
+        !notifMenuRef.current.contains(e.target as Node)
+      ) {
+        setNotificationsOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [notificationsOpen]);
+
+  // Real, state-derived student notifications (zero fabricated items)
+  const portalNotifications: Array<{
+    id: string;
+    title: string;
+    detail: string;
+    tone: 'emerald' | 'amber' | 'rose' | 'burgundy';
+    targetTab: PortalTab;
+  }> = [];
+  if (paymentPaid && certificate) {
+    portalNotifications.push({
+      id: 'cert-lor-unlocked',
+      title: 'Certificate & Letter of Recommendation Unlocked',
+      detail: `Verified ID ${formatCertificateIdDisplay(certificate.certificateId)} · Ready to download as PDF or PNG.`,
+      tone: 'emerald',
+      targetTab: 'certificates',
+    });
+    if (lorUnlocked) {
+      portalNotifications.push({
+        id: 'lor-ready',
+        title: 'Letter of Recommendation Ready',
+        detail: `${activeLorCode ? `Ref ${activeLorCode} · ` : ''}View or download your signed Codex Solutions LOR.`,
+        tone: 'emerald',
+        targetTab: 'lor',
+      });
+    }
+  } else if (internshipCompleted) {
+    portalNotifications.push({
+      id: 'eligible-unlock',
+      title: 'All 5 Tasks Approved — Ready to Unlock',
+      detail: `Complete the ₹${settings.certificateFeeInr} processing fee to unlock both your Certificate and LOR.`,
+      tone: 'amber',
+      targetTab: 'certificates',
+    });
+  } else if (pendingCount > 0) {
+    portalNotifications.push({
+      id: 'tasks-pending',
+      title: `${pendingCount} Internship Task${pendingCount > 1 ? 's' : ''} Remaining`,
+      detail: `${approvedCount}/${totalCount} tasks approved. Submit project links in Tasks to complete your program.`,
+      tone: 'burgundy',
+      targetTab: 'tasks',
+    });
+  }
+  if (!paymentPaid && hasFailedAttempt && internshipCompleted) {
+    portalNotifications.push({
+      id: 'payment-retry',
+      title: 'Payment Verification Incomplete',
+      detail: 'Your previous payment attempt did not complete. Retry securely in the Certificate tab.',
+      tone: 'rose',
+      targetTab: 'certificates',
+    });
+  }
+  const repliedTickets = tickets.filter(
+    (tkt) =>
+      Boolean(tkt.adminReply) ||
+      (Array.isArray(tkt.messages) &&
+        tkt.messages.some((m) => m.sender === 'admin'))
+  );
+  if (repliedTickets.length > 0) {
+    portalNotifications.push({
+      id: 'support-reply',
+      title: `${repliedTickets.length} Support Ticket Update${repliedTickets.length > 1 ? 's' : ''}`,
+      detail: `Latest reply on "${repliedTickets[0].subject}".`,
+      tone: 'burgundy',
+      targetTab: 'support',
+    });
+  }
 
   // Keep track of browser connectivity without interrupting active session
   useEffect(() => {
@@ -534,11 +666,15 @@ export function StudentPortal({
             tasks: res.tasks,
             payments: res.payments,
             certificate: res.certificate ?? null,
+            lor: res.lor ?? null,
             tickets: res.tickets,
           });
+          openUnlockModalIfNotDismissed(
+            res.certificateId || res.certificate?.certificateId
+          );
           if (res.recovered) {
             onNotify(
-              `Payment verified! Certificate ${res.certificateId || ''} is unlocked and ready for download.`
+              `Payment verified! Certificate ${res.certificateId || ''} and Letter of Recommendation are unlocked and ready.`
             );
           }
         }
@@ -857,8 +993,15 @@ export function StudentPortal({
                   tasks: reconciled.tasks,
                   payments: reconciled.payments,
                   certificate: reconciled.certificate ?? null,
+                  lor: reconciled.lor ?? null,
                   tickets: reconciled.tickets,
                 });
+                openUnlockModalIfNotDismissed(
+                  reconciled.certificateId || reconciled.certificate?.certificateId
+                );
+                onNotify(
+                  'Congratulations! Your Certificate and Letter of Recommendation are unlocked and ready.'
+                );
                 setPaying(false);
                 return;
               }
@@ -870,7 +1013,7 @@ export function StudentPortal({
               // ignore logging error
             }
             setPaymentBannerError(
-              'Payment checkout was closed before completion. Your certificate remains locked — click PAY ₹100 & UNLOCK CERTIFICATE to try again.'
+              'Payment checkout was closed before completion. Your certificate and LOR remain locked — click PAY ₹100 & UNLOCK CERTIFICATE + LOR to try again.'
             );
             setPaying(false);
           },
@@ -882,30 +1025,34 @@ export function StudentPortal({
             setPaymentBannerError('');
             onSessionUpdate(verified);
             broadcastAuthSync('SESSION_SYNC', student.studentId);
+            openUnlockModalIfNotDismissed(
+              verified.certificateId || verified.certificate?.certificateId
+            );
             onNotify(
-              `PAYMENT SUCCESSFUL – CERTIFICATE UNLOCKED! Certificate ${verified.certificateId} is ready for download.`
+              `Congratulations! Your Certificate (${verified.certificateId}) and Letter of Recommendation are unlocked and ready.`
             );
             if (verified.certificate) {
-              await downloadFromCertificateRecord(
-                {
-                  ...verified.certificate,
-                  studentName: student.fullName || verified.certificate.studentName,
-                  studentCode: student.studentCode || verified.certificate.studentCode,
-                  college: student.college || verified.certificate.college,
-                  internshipDomain: student.internshipDomain || verified.certificate.internshipDomain,
-                  startDate: student.internshipStartDate || verified.certificate.startDate,
-                  endDate: student.internshipEndDate || verified.certificate.endDate,
-                },
-                certBranding
-              );
               try {
+                await downloadFromCertificateRecord(
+                  {
+                    ...verified.certificate,
+                    studentName: student.fullName || verified.certificate.studentName,
+                    studentCode: student.studentCode || verified.certificate.studentCode,
+                    college: student.college || verified.certificate.college,
+                    internshipDomain:
+                      student.internshipDomain || verified.certificate.internshipDomain,
+                    startDate: student.internshipStartDate || verified.certificate.startDate,
+                    endDate: student.internshipEndDate || verified.certificate.endDate,
+                  },
+                  certBranding
+                );
                 const tracked = await apiRecordCertificateDownload(
                   token,
                   verified.certificate.certificateId
                 );
                 onSessionUpdate(tracked);
               } catch {
-                // download already succeeded locally
+                // Non-blocking: unlock modal & manual download buttons remain available
               }
             }
           } catch (err) {
@@ -953,9 +1100,13 @@ export function StudentPortal({
           tasks: apiErr.data.tasks,
           payments: apiErr.data.payments,
           certificate: apiErr.data.certificate ?? null,
+          lor: apiErr.data.lor ?? null,
           tickets: apiErr.data.tickets,
         });
-        onNotify('Your certificate payment is already verified and unlocked.');
+        openUnlockModalIfNotDismissed(apiErr.data.certificate?.certificateId);
+        onNotify(
+          'Your payment is already verified — both Certificate and Letter of Recommendation are unlocked.'
+        );
       } else {
         setPaymentBannerError(
           err instanceof Error
@@ -999,6 +1150,41 @@ export function StudentPortal({
       onNotify('Official A4 Completion Certificate PDF downloaded.');
     } finally {
       setDownloadingPdf(false);
+    }
+  };
+
+  const handleDownloadCertificatePng = async () => {
+    if (!certificate) return;
+    if (!student.fullName && !certificate.studentName) {
+      onNotify('Student name missing. Cannot generate certificate image.');
+      return;
+    }
+    setDownloadingPng(true);
+    try {
+      await downloadCertificatePngFromRecord(
+        {
+          ...certificate,
+          studentName: student.fullName || certificate.studentName,
+          studentCode: student.studentCode || certificate.studentCode,
+          college: student.college || certificate.college,
+          internshipDomain: student.internshipDomain || certificate.internshipDomain,
+          startDate: student.internshipStartDate || certificate.startDate,
+          endDate: student.internshipEndDate || certificate.endDate,
+        },
+        certBranding
+      );
+      try {
+        const tracked = await apiRecordCertificateDownload(
+          token,
+          certificate.certificateId
+        );
+        onSessionUpdate(tracked);
+      } catch {
+        // non-blocking download tracking
+      }
+      onNotify('Official Completion Certificate PNG image downloaded.');
+    } finally {
+      setDownloadingPng(false);
     }
   };
 
@@ -1129,7 +1315,19 @@ export function StudentPortal({
   const allNavItems = [...coreNavItems, ...featureNavItems];
   const activeTitle = allNavItems.find((n) => n.id === tab)?.label || 'Dashboard';
 
-  // Upgraded Codex Solutions Sidebar (Codomax-inspired structure + Graduation Tracker)
+  const pillNavItems: Array<{ id: PortalTab; label: string }> = [
+    { id: 'dashboard', label: 'Dashboard' },
+    { id: 'tasks', label: 'Tasks' },
+    { id: 'offer', label: 'Offer Letter' },
+    { id: 'lor', label: 'LOR' },
+    { id: 'certificates', label: 'Certificate' },
+    { id: 'placement', label: 'Placement' },
+    { id: 'support', label: 'Support' },
+    { id: 'profile', label: 'Profile' },
+    { id: 'refer', label: 'Refer' },
+  ];
+
+  // Upgraded Codex Solutions Sidebar Navigation + Graduation Tracker
   const renderNavButton = (item: {
     id: PortalTab;
     label: string;
@@ -1138,6 +1336,9 @@ export function StudentPortal({
     const Icon = item.icon;
     const active = tab === item.id;
     const isCertItem = item.id === 'certificates';
+    const isLorItem = item.id === 'lor';
+    const isUnlockedHighlight =
+      (isCertItem && paymentPaid) || (isLorItem && lorUnlocked);
 
     return (
       <button
@@ -1150,8 +1351,10 @@ export function StudentPortal({
         className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all text-left cursor-pointer ${
           active
             ? 'bg-[#9A144A] text-white shadow-sm'
+            : isUnlockedHighlight
+            ? 'bg-emerald-50/90 border border-emerald-200 text-emerald-800 hover:bg-emerald-100/70'
             : isCertItem && paymentUnlocked
-            ? 'bg-emerald-50/80 border border-emerald-200 text-emerald-800 hover:bg-emerald-100/60'
+            ? 'bg-[#FDF8EC] border border-[#E2D3AA] text-[#0B1F44] hover:bg-[#FAF1D7]'
             : 'text-[#475569] hover:bg-[#FDF2F6] hover:text-[#9A144A]'
         }`}
       >
@@ -1175,16 +1378,31 @@ export function StudentPortal({
             className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
               active
                 ? 'bg-white/20 text-white'
-                : paymentPaid || paymentUnlocked
-                ? 'bg-emerald-100 text-emerald-800'
+                : paymentPaid
+                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                : paymentUnlocked
+                ? 'bg-amber-100 text-amber-900'
                 : 'bg-slate-100 text-slate-600'
             }`}
           >
             {paymentPaid
-              ? 'Issued'
-              : paymentUnlocked
               ? 'Unlocked'
+              : paymentUnlocked
+              ? 'Ready'
               : `${approvedCount}/${totalCount}`}
+          </span>
+        )}
+        {isLorItem && (
+          <span
+            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
+              active
+                ? 'bg-white/20 text-white'
+                : lorUnlocked
+                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                : 'bg-slate-100 text-slate-600'
+            }`}
+          >
+            {lorUnlocked ? 'Unlocked' : 'Locked'}
           </span>
         )}
       </button>
@@ -1321,22 +1539,22 @@ export function StudentPortal({
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="bg-white border-b border-[#ECE8F0] h-16 px-5 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
-          <div className="flex items-center gap-3">
+        <header className="bg-white border-b border-[#ECE8F0] h-16 px-4 sm:px-8 flex items-center justify-between gap-3 sticky top-0 z-30">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
               aria-label="Open workspace menu"
-              className="lg:hidden p-2 rounded-lg border border-[#ECE8F0] text-[#0D1326]"
+              className="lg:hidden p-2 rounded-xl border border-[#ECE8F0] text-[#0D1326] hover:bg-[#FDF2F6] cursor-pointer"
             >
               <Menu className="w-4 h-4" />
             </button>
-            <h1 className="font-display text-lg sm:text-xl font-bold text-[#0D1326]">
+            <h1 className="font-display text-base sm:text-xl font-bold text-[#0D1326] truncate">
               {activeTitle}
             </h1>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={handleStartDashboardTour}
@@ -1356,19 +1574,131 @@ export function StudentPortal({
                 <span>Site Tour</span>
               </button>
             )}
+
+            {/* Real Student Notification Bell Popover */}
+            <div className="relative" ref={notifMenuRef}>
+              <button
+                type="button"
+                onClick={() => setNotificationsOpen((prev) => !prev)}
+                aria-label="View portal notifications"
+                aria-expanded={notificationsOpen}
+                className="relative w-9 h-9 rounded-xl border border-[#ECE8F0] bg-white hover:bg-[#FDF2F6] text-[#0D1326] flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <Bell className="w-4 h-4 text-[#0B1F44]" />
+                {portalNotifications.length > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shadow-xs tabular-nums">
+                    {portalNotifications.length}
+                  </span>
+                )}
+              </button>
+
+              {notificationsOpen && (
+                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#ECE8F0] bg-white shadow-xl z-40 overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#ECE8F0] bg-[#FAF9FC] flex items-center justify-between">
+                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#0B1F44]">
+                      Portal Notifications
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#64748B]">
+                      {portalNotifications.length} update
+                      {portalNotifications.length === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  <div className="divide-y divide-[#ECE8F0] max-h-72 overflow-y-auto">
+                    {portalNotifications.length === 0 ? (
+                      <div className="p-4 text-xs text-[#64748B] text-center">
+                        You are all caught up on your internship progress.
+                      </div>
+                    ) : (
+                      portalNotifications.map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setTab(item.targetTab);
+                            setNotificationsOpen(false);
+                          }}
+                          className="w-full text-left px-4 py-3 hover:bg-[#FDF7FA] transition-colors cursor-pointer"
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <span
+                              className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${
+                                item.tone === 'emerald'
+                                  ? 'bg-emerald-500'
+                                  : item.tone === 'amber'
+                                  ? 'bg-amber-500'
+                                  : item.tone === 'rose'
+                                  ? 'bg-rose-500'
+                                  : 'bg-[#9A144A]'
+                              }`}
+                            />
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-[#0D1326]">
+                                {item.title}
+                              </div>
+                              <div className="text-[11px] text-[#475569] mt-0.5 leading-relaxed">
+                                {item.detail}
+                              </div>
+                            </div>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <div className="hidden sm:block">
               <StatusBadge status={student.internshipStatus || 'active'} />
             </div>
             <div className="text-right">
-              <div className="text-xs sm:text-sm font-bold text-[#0D1326] uppercase">
+              <div className="text-xs sm:text-sm font-bold text-[#0D1326] uppercase max-w-[130px] sm:max-w-none truncate">
                 {student.fullName}
               </div>
-              <div className="text-[11px] text-[#64748B] truncate max-w-[180px] sm:max-w-none">
+              <div className="text-[11px] text-[#64748B] truncate max-w-[130px] sm:max-w-[200px]">
                 {student.internshipDomain}
               </div>
             </div>
           </div>
         </header>
+
+        {/* Horizontal Pill Navigation Strip (Mobile + Desktop Quick Access) */}
+        <nav
+          aria-label="Quick portal navigation"
+          className="bg-white border-b border-[#ECE8F0] px-4 sm:px-8 py-2.5 overflow-x-auto"
+        >
+          <div className="flex items-center gap-2 min-w-max">
+            {pillNavItems.map((item) => {
+              const active = tab === item.id;
+              const unlockedDot =
+                (item.id === 'certificates' && paymentPaid) ||
+                (item.id === 'lor' && lorUnlocked);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setTab(item.id)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all whitespace-nowrap cursor-pointer ${
+                    active
+                      ? 'bg-[#9A144A] border-[#9A144A] text-white shadow-xs'
+                      : unlockedDot
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100/70'
+                      : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#334155] hover:border-[#C2185B]/40 hover:text-[#9A144A]'
+                  }`}
+                >
+                  {unlockedDot && (
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        active ? 'bg-emerald-300' : 'bg-emerald-500'
+                      }`}
+                    />
+                  )}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
 
         {/* Rolling Announcements Marquee (Burgundy Strip) */}
         <div
@@ -1464,19 +1794,31 @@ export function StudentPortal({
                     {certificate &&
                     certificate.status !== 'REVOKED' &&
                     (paymentPaid || student.certificateStatus === 'Issued') ? (
-                      <button
-                        type="button"
-                        disabled={downloadingPdf}
-                        onClick={handleDownloadCertificate}
-                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-xs"
-                      >
-                        {downloadingPdf ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Download className="w-4 h-4" />
+                      <>
+                        <button
+                          type="button"
+                          disabled={downloadingPdf}
+                          onClick={handleDownloadCertificate}
+                          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-xs"
+                        >
+                          {downloadingPdf ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <Download className="w-4 h-4" />
+                          )}
+                          Download Certificate
+                        </button>
+                        {lorUnlocked && (
+                          <button
+                            type="button"
+                            onClick={() => setTab('lor')}
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B1F44] hover:bg-[#132D5E] border border-[#C9A23F]/60 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-xs"
+                          >
+                            <FileBadge2 className="w-4 h-4 text-[#E2BE5B]" />
+                            Open LOR
+                          </button>
                         )}
-                        Download Certificate PDF
-                      </button>
+                      </>
                     ) : (
                       <button
                         type="button"
@@ -1489,7 +1831,7 @@ export function StudentPortal({
                       >
                         <Award className="w-4 h-4" />
                         {internshipCompleted
-                          ? `Pay ₹${settings.certificateFeeInr} & Get Certificate`
+                          ? `Pay ₹${settings.certificateFeeInr} & Unlock Certificate + LOR`
                           : `Complete Tasks (${approvedCount}/${totalCount})`}
                       </button>
                     )}
@@ -1976,7 +2318,7 @@ export function StudentPortal({
                       Completion Certificate &amp; Processing
                     </h2>
                     <p className="text-sm text-[#475569]">
-                      Internship participation is 100% free. The ₹{settings.certificateFeeInr} fee applies only to official certificate processing, unique ID assignment, and QR verification after completing all {totalCount} required tasks.
+                      Internship participation is 100% free. The ₹{settings.certificateFeeInr} verified processing fee unlocks both your official QR-verified Completion Certificate and signed Letter of Recommendation after completing all {totalCount} required tasks.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -1989,11 +2331,11 @@ export function StudentPortal({
                       <>
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-mono font-bold uppercase tracking-wider">
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          PAYMENT SUCCESSFUL – CERTIFICATE UNLOCKED
+                          PAYMENT VERIFIED – CERTIFICATE + LOR UNLOCKED
                         </span>
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#C9A23F] bg-[#FDF8EC] text-[#0B1F44] text-xs font-mono font-bold uppercase tracking-wider">
                           <ShieldCheck className="w-3.5 h-3.5 text-[#B5831A]" />
-                          CERTIFICATE READY FOR DOWNLOAD
+                          READY FOR DOWNLOAD
                         </span>
                       </>
                     ) : hasFailedAttempt && internshipCompleted ? (
@@ -2023,13 +2365,23 @@ export function StudentPortal({
                 )}
 
                 {justUnlockedBanner && paymentPaid && (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900 flex items-center justify-between gap-3">
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2 font-semibold">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                       <span>
-                        PAYMENT SUCCESSFUL – CERTIFICATE UNLOCKED · Your verified A4 certificate is now unlocked for unlimited downloads.
+                        Congratulations! Your verified A4 Completion Certificate and Letter of Recommendation are unlocked for unlimited downloads.
                       </span>
                     </div>
+                    {lorUnlocked && (
+                      <button
+                        type="button"
+                        onClick={() => setTab('lor')}
+                        className="inline-flex items-center gap-1 font-bold text-emerald-800 hover:underline cursor-pointer"
+                      >
+                        Open LOR
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -2045,48 +2397,87 @@ export function StudentPortal({
                       <Lock className="w-5 h-5 text-[#9A144A] shrink-0 mt-0.5" />
                       <div>
                         <div className="font-bold text-[#0D1326]">
-                          Certificate Locked — Complete All Required Tasks First ({approvedCount} / {totalCount} Approved)
+                          Certificate &amp; LOR Locked — Complete All Required Tasks First ({approvedCount} / {totalCount} Approved)
                         </div>
                         <div className="text-xs text-[#475569] mt-1">
-                          Submit and finish all {totalCount} internship tasks in the Tasks tab. The ₹{settings.certificateFeeInr} certificate processing payment becomes available only after all {totalCount} required tasks are approved.
+                          Submit and finish all {totalCount} internship tasks in the Tasks tab. The ₹{settings.certificateFeeInr} processing payment becomes available only after all {totalCount} required tasks are approved.
                         </div>
                       </div>
                     </div>
                   ) : paymentPaid && certificate ? (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-5 flex flex-wrap items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-bold text-emerald-800">
-                          <ShieldCheck className="w-4 h-4" />
-                          {certificate.status === 'REVOKED'
-                            ? 'Certificate Revoked by Administration'
-                            : 'CERTIFICATE READY FOR DOWNLOAD · VERIFIED CREDENTIAL'}
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 p-5 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div className="space-y-1">
+                          <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider font-bold text-emerald-800">
+                            <ShieldCheck className="w-4 h-4" />
+                            {certificate.status === 'REVOKED'
+                              ? 'Certificate Revoked by Administration'
+                              : 'CERTIFICATE READY FOR DOWNLOAD · VERIFIED CREDENTIAL'}
+                          </div>
+                          <div className="text-sm font-bold text-[#0D1326]">
+                            Certificate ID:{' '}
+                            <span className="font-mono">
+                              {formatCertificateIdDisplay(certificate.certificateId)}
+                            </span>
+                          </div>
+                          <div className="text-xs text-emerald-800 font-mono">
+                            Ref: {certificate.paymentId || student.razorpayPaymentId || 'VERIFIED'} · Issued: {certificate.issueDate}
+                            {typeof certificate.downloadCount === 'number'
+                              ? ` · Downloads: ${certificate.downloadCount}`
+                              : ''}
+                          </div>
                         </div>
-                        <div className="text-sm font-bold text-[#0D1326]">
-                          Certificate ID:{' '}
-                          <span className="font-mono">
-                            {formatCertificateIdDisplay(certificate.certificateId)}
-                          </span>
-                        </div>
-                        <div className="text-xs text-emerald-800 font-mono">
-                          Ref: {certificate.paymentId || student.razorpayPaymentId || 'VERIFIED'} · Issued: {certificate.issueDate}
-                          {typeof certificate.downloadCount === 'number'
-                            ? ` · Downloads: ${certificate.downloadCount}`
-                            : ''}
+
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <button
+                            type="button"
+                            disabled={downloadingPdf || certificate.status === 'REVOKED'}
+                            onClick={handleDownloadCertificate}
+                            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#9A144A] to-[#C2185B] hover:opacity-95 disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-md"
+                          >
+                            {downloadingPdf ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Download className="w-4 h-4" />
+                            )}
+                            Download PDF
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={downloadingPng || certificate.status === 'REVOKED'}
+                            onClick={handleDownloadCertificatePng}
+                            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-md border border-[#C9A23F]/60"
+                          >
+                            {downloadingPng ? (
+                              <Loader2 className="w-4 h-4 animate-spin text-[#E2BE5B]" />
+                            ) : (
+                              <FileImage className="w-4 h-4 text-[#E2BE5B]" />
+                            )}
+                            Download Image (PNG)
+                          </button>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        disabled={downloadingPdf || certificate.status === 'REVOKED'}
-                        onClick={handleDownloadCertificate}
-                        className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 disabled:opacity-50 text-white text-sm font-bold cursor-pointer shadow-md border border-[#C9A23F]/50"
-                      >
-                        {downloadingPdf ? (
-                          <Loader2 className="w-4 h-4 animate-spin text-[#E2BE5B]" />
-                        ) : (
-                          <Download className="w-4 h-4 text-[#E2BE5B]" />
-                        )}
-                        DOWNLOAD CERTIFICATE
-                      </button>
+
+                      {lorUnlocked && (
+                        <div className="pt-3 border-t border-emerald-200/80 flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-2 text-xs text-emerald-900">
+                            <FileBadge2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                            <span>
+                              <strong>Bonus Unlocked:</strong> Your official signed{' '}
+                              <strong>Letter of Recommendation (LOR)</strong> is also unlocked and ready to preview or download.
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setTab('lor')}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100/70 text-emerald-900 text-xs font-bold transition-colors cursor-pointer shrink-0"
+                          >
+                            Open Letter of Recommendation
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="rounded-2xl border-2 border-[#C9A23F] bg-white p-6 shadow-sm space-y-4">
@@ -2099,19 +2490,19 @@ export function StudentPortal({
                             </span>
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDF8EC] border border-[#E2D3AA] text-xs font-mono font-bold text-[#0B1F44] tabular-nums">
                               <Lock className="w-3.5 h-3.5 text-[#B5831A]" />
-                              Certificate Processing Fee: ₹{settings.certificateFeeInr}
+                              Certificate + LOR Processing Fee: ₹{settings.certificateFeeInr}
                             </span>
                           </div>
                           <h3 className="font-display text-xl sm:text-2xl font-extrabold text-[#0B1F44]">
                             Internship Completed Successfully!
                           </h3>
                           <div className="text-xs sm:text-sm text-[#334155] leading-relaxed rounded-xl border border-[#E2D3AA] bg-[#FDF8EC] px-4 py-3.5">
-                            Internship participation is 100% free. Your completion certificate is currently{' '}
-                            <strong className="text-[#0B1F44] font-bold">LOCKED</strong>. To unlock, generate, and download your official A4 Internship Completion Certificate (with unique Certificate ID and QR-code verification), complete the{' '}
+                            Internship participation is 100% free. Your Completion Certificate and Letter of Recommendation are currently{' '}
+                            <strong className="text-[#0B1F44] font-bold">LOCKED</strong>. Complete the{' '}
                             <strong className="text-[#0B1F44] font-extrabold tabular-nums">
                               ₹{settings.certificateFeeInr}
                             </strong>{' '}
-                            certificate processing fee via Razorpay.
+                            processing fee via Razorpay to automatically unlock both your official A4 Completion Certificate (with unique Certificate ID and QR verification) and signed Letter of Recommendation.
                           </div>
                         </div>
                       </div>
@@ -2130,7 +2521,7 @@ export function StudentPortal({
                           )}
                           {paying
                             ? 'PROCESSING PAYMENT...'
-                            : `PAY ₹${settings.certificateFeeInr} & UNLOCK CERTIFICATE`}
+                            : `PAY ₹${settings.certificateFeeInr} & UNLOCK CERTIFICATE + LOR`}
                         </button>
                       </div>
                     </div>
@@ -2320,12 +2711,17 @@ export function StudentPortal({
             <LorSection
               token={token}
               student={student}
-              approvedCount={approvedCount}
-              totalCount={totalCount}
-              allTasksApproved={approvedCount >= totalCount}
+              tasks={tasks}
+              certificate={certificate}
+              initialLor={lor}
+              paymentPaid={paymentPaid}
               settings={settings}
+              allTasksApproved={approvedCount >= totalCount}
+              approvedTasksCount={approvedCount}
+              totalTasksCount={totalCount}
               onNotify={onNotify}
               onGoToTasks={() => setTab('tasks')}
+              onGoToCertificates={() => setTab('certificates')}
             />
           )}
 
@@ -2745,6 +3141,10 @@ export function StudentPortal({
             </div>
           )}
         </main>
+
+        <footer className="mt-auto border-t border-[#ECE8F0] bg-white/80 px-5 sm:px-8 py-4 text-center text-xs text-[#64748B]">
+          © 2026 Codex Solutions and Technologies. All rights reserved.
+        </footer>
       </div>
 
       {/* Interactive Student Dashboard Walkthrough */}
@@ -2756,80 +3156,41 @@ export function StudentPortal({
         onClose={handleCloseDashboardTour}
       />
 
-      {/* Post-Completion Certificate Payment Popup (Strictly Gated on All 5 Tasks Approved) */}
-      {showCertOfferModal && internshipCompleted && !paymentPaid && (
-        <div
-          className="fixed inset-0 z-50 bg-[#07142B]/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="post-completion-cert-title"
-        >
-          <div className="codex-modal-enter bg-white border border-[#C9A23F]/45 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden my-6">
-            <div className="bg-gradient-to-r from-[#07142B] via-[#0B1F44] to-[#132D5E] px-6 py-5 text-white flex items-start justify-between gap-4 border-b-2 border-[#C9A23F]">
-              <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-[#C9A23F]/15 border border-[#C9A23F]/60 text-[#E2BE5B] flex items-center justify-center shrink-0">
-                  <Award className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#E2BE5B] font-semibold mb-1">
-                    ALL {totalCount} TASKS COMPLETED &amp; APPROVED
-                  </div>
-                  <h2
-                    id="post-completion-cert-title"
-                    className="font-display text-lg sm:text-xl font-bold tracking-tight text-white leading-snug"
-                  >
-                    Internship Completed Successfully!
-                  </h2>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCertOfferModal(false)}
-                aria-label="Close certificate payment popup"
-                className="p-1.5 rounded-lg text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer shrink-0"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      {/* Premium Post-Completion Eligibility Popup (Before Payment, Strictly Gated on All 5 Tasks Approved) */}
+      <CertificateLorUnlockModal
+        open={showCertOfferModal && internshipCompleted && !paymentPaid}
+        mode="eligible"
+        studentName={student.fullName}
+        feeInr={settings.certificateFeeInr}
+        onClose={() => setShowCertOfferModal(false)}
+        onOpenCertificate={() => {
+          setShowCertOfferModal(false);
+          setTab('certificates');
+        }}
+        onOpenLor={() => {
+          setShowCertOfferModal(false);
+          setTab('lor');
+        }}
+      />
 
-            <div className="p-6 sm:p-7 space-y-5 bg-white">
-              <div className="rounded-xl border border-[#E2D3AA] bg-[#FDF8EC] px-4 py-4 text-sm text-[#0B1F44] leading-relaxed font-medium">
-                You have completed all required internship tasks! Pay the mandatory{' '}
-                <strong className="font-extrabold tabular-nums">
-                  ₹{settings.certificateFeeInr}
-                </strong>{' '}
-                certificate processing fee to receive your official internship completion certificate with a unique Certificate ID and QR-code verification.
-              </div>
-
-              <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                <button
-                  type="button"
-                  disabled={paying}
-                  onClick={() => {
-                    setShowCertOfferModal(false);
-                    handlePayNow();
-                  }}
-                  className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 text-white border border-[#C9A23F]/60 text-xs sm:text-sm font-bold shadow-md transition-opacity cursor-pointer"
-                >
-                  <CreditCard className="w-4 h-4 text-[#E2BE5B]" />
-                  PAY ₹{settings.certificateFeeInr} &amp; UNLOCK CERTIFICATE
-                </button>
-                <button
-                  type="button"
-                  disabled={paying}
-                  onClick={() => {
-                    setShowCertOfferModal(false);
-                    setTab('certificates');
-                  }}
-                  className="flex-1 py-3 px-4 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0B1F44] text-xs sm:text-sm font-semibold transition-colors cursor-pointer text-center"
-                >
-                  Open Certificate Section
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Premium Post-Payment Celebration Popup (Shown Once After Verified Payment Unlocks Certificate + LOR) */}
+      <CertificateLorUnlockModal
+        open={showUnlockCelebrationModal && paymentPaid && Boolean(certificate)}
+        mode="unlocked"
+        studentName={student.fullName}
+        certificateId={certificate?.certificateId}
+        lorCode={activeLorCode}
+        feeInr={settings.certificateFeeInr}
+        onClose={dismissUnlockCelebrationModal}
+        onOpenCertificate={() => {
+          dismissUnlockCelebrationModal();
+          setTab('certificates');
+        }}
+        onOpenLor={() => {
+          dismissUnlockCelebrationModal();
+          setTab('lor');
+        }}
+      />
     </div>
   );
 }
