@@ -73,6 +73,11 @@ import {
   type PublicLiveRegistrationItem,
   type PublicLiveRegistrationsResponse,
 } from '../src/utils/liveNotifications';
+import {
+  cloneDefaultRewardsPopupSettings,
+  normalizeRewardsPopupSettings,
+  type RewardsPopupSettings,
+} from '../src/utils/rewardsPopup';
 import type { Env, ExecutionContext, StudentTokenPayload } from './types';
 
 export type { AssetsBinding, Env, ExecutionContext } from './types';
@@ -571,6 +576,150 @@ async function getWorkerLiveNotificationSettings(
     ...DEFAULT_LIVE_NOTIFICATION_SETTINGS,
     allowedDomains: [...DEFAULT_LIVE_NOTIFICATION_SETTINGS.allowedDomains],
   };
+}
+
+const WORKER_REWARDS_POPUP_CACHE_TTL_MS = 45_000;
+let workerRewardsPopupCache: {
+  expiresAt: number;
+  settings: RewardsPopupSettings;
+} | null = null;
+
+async function getWorkerRewardsPopupSettings(
+  runtime: FirebaseRuntime
+): Promise<RewardsPopupSettings> {
+  if (runtime.hasServiceAccount) {
+    try {
+      const doc = await fsRestGetDoc(runtime, 'settings', 'rewards_popup');
+      if (doc) {
+        return normalizeRewardsPopupSettings(doc);
+      }
+    } catch {
+      // Fall through to safe defaults
+    }
+  }
+  return cloneDefaultRewardsPopupSettings();
+}
+
+async function handlePublicRewardsPopup(
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  const now = Date.now();
+  if (workerRewardsPopupCache && now < workerRewardsPopupCache.expiresAt) {
+    return jsonResponse(
+      { settings: workerRewardsPopupCache.settings },
+      200,
+      corsHeaders
+    );
+  }
+  const settings = await getWorkerRewardsPopupSettings(runtime);
+  workerRewardsPopupCache = {
+    expiresAt: now + WORKER_REWARDS_POPUP_CACHE_TTL_MS,
+    settings,
+  };
+  return jsonResponse({ settings }, 200, corsHeaders);
+}
+
+async function handleAdminGetRewardsPopupSettings(
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  try {
+    const settings = await getWorkerRewardsPopupSettings(runtime);
+    return jsonResponse(
+      {
+        settings,
+        persistenceMode: runtime.hasServiceAccount ? 'firestore' : 'unavailable',
+      },
+      200,
+      corsHeaders
+    );
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Could not load rewards popup settings.',
+      corsHeaders
+    );
+  }
+}
+
+async function handleAdminSaveRewardsPopupSettings(
+  adminEmail: string,
+  body: Record<string, unknown>,
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  if (!runtime.hasServiceAccount) {
+    return jsonResponse(
+      {
+        code: 'FIRESTORE_IAM_REQUIRED',
+        error:
+          'Server-side Firestore access requires FIREBASE_SERVICE_ACCOUNT_JSON to persist rewards popup settings.',
+      },
+      503,
+      corsHeaders
+    );
+  }
+
+  try {
+    const normalized = normalizeRewardsPopupSettings(body);
+    workerRewardsPopupCache = null;
+
+    const logId = `log_${Date.now()}_${randomHex(3)}`;
+    await fsRestCommit(runtime, [
+      {
+        update: {
+          name: `${runtime.docPrefix}/settings/rewards_popup`,
+          fields: encodeFsFields({
+            enabled: normalized.enabled,
+            eyebrow: normalized.eyebrow,
+            heading: normalized.heading,
+            subheading: normalized.subheading,
+            cards: normalized.cards,
+            bottomBanner: normalized.bottomBanner,
+          }),
+        },
+        updateTransforms: [
+          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+      {
+        update: {
+          name: `${runtime.docPrefix}/adminActivityLogs/${logId}`,
+          fields: encodeFsFields({
+            logId,
+            adminEmail: adminEmail.toLowerCase(),
+            action: 'UPDATE_REWARDS_POPUP',
+            targetType: 'settings',
+            targetId: 'rewards_popup',
+            details: `${normalized.enabled ? 'Enabled' : 'Disabled'} automatic rewards popup | Heading: ${normalized.heading}`,
+          }),
+        },
+        updateTransforms: [
+          { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+    ]);
+
+    const saved = await getWorkerRewardsPopupSettings(runtime);
+    return jsonResponse(
+      {
+        ok: true,
+        settings: saved,
+        persistenceMode: 'firestore',
+      },
+      200,
+      corsHeaders
+    );
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Could not save rewards popup settings.',
+      corsHeaders
+    );
+  }
 }
 
 async function handlePublicLiveRegistrations(
@@ -2764,6 +2913,10 @@ export default {
         return handlePublicLiveRegistrations(runtime, corsHeaders);
       }
 
+      if (method === 'GET' && cleanPath === '/api/public/rewards-popup') {
+        return handlePublicRewardsPopup(runtime, corsHeaders);
+      }
+
       if (
         method === 'GET' &&
         (cleanPath === '/api/certificates/verify' ||
@@ -2813,6 +2966,16 @@ export default {
         );
         if (!adminCheck.ok) return adminCheck.response;
         return handleAdminGetLiveNotificationSettings(runtime, corsHeaders);
+      }
+
+      if (method === 'GET' && cleanPath === '/api/admin/rewards-popup-settings') {
+        const adminCheck = await requireFirebaseAdmin(
+          request,
+          runtime,
+          corsHeaders
+        );
+        if (!adminCheck.ok) return adminCheck.response;
+        return handleAdminGetRewardsPopupSettings(runtime, corsHeaders);
       }
 
       // -------------------------
@@ -3073,6 +3236,21 @@ export default {
           );
           if (!adminCheck.ok) return adminCheck.response;
           return handleAdminSaveLiveNotificationSettings(
+            adminCheck.decoded.email,
+            body,
+            runtime,
+            corsHeaders
+          );
+        }
+
+        if (cleanPath === '/api/admin/rewards-popup-settings') {
+          const adminCheck = await requireFirebaseAdmin(
+            request,
+            runtime,
+            corsHeaders
+          );
+          if (!adminCheck.ok) return adminCheck.response;
+          return handleAdminSaveRewardsPopupSettings(
             adminCheck.decoded.email,
             body,
             runtime,

@@ -28,6 +28,11 @@ import {
   type PublicLiveRegistrationItem,
   type PublicLiveRegistrationsResponse,
 } from '../src/utils/liveNotifications.ts';
+import {
+  cloneDefaultRewardsPopupSettings,
+  normalizeRewardsPopupSettings,
+  type RewardsPopupSettings,
+} from '../src/utils/rewardsPopup.ts';
 
 function loadLocalDotEnv(): void {
   try {
@@ -1187,6 +1192,52 @@ async function getLiveNotificationSettings(): Promise<LiveNotificationSettings> 
   };
 }
 
+let rewardsPopupCache: {
+  expiresAt: number;
+  settings: RewardsPopupSettings;
+} | null = null;
+let devRewardsPopupMemory: RewardsPopupSettings | null = null;
+
+function clearRewardsPopupCache(): void {
+  rewardsPopupCache = null;
+}
+
+async function getRewardsPopupSettings(): Promise<RewardsPopupSettings> {
+  const now = Date.now();
+  if (rewardsPopupCache && now < rewardsPopupCache.expiresAt) {
+    return rewardsPopupCache.settings;
+  }
+
+  if (canUseAdminFirestore()) {
+    try {
+      const snap = await adminDb
+        .collection('settings')
+        .doc('rewards_popup')
+        .get();
+      if (snap.exists) {
+        const normalized = normalizeRewardsPopupSettings(
+          serializeDoc(snap.data() || {})
+        );
+        rewardsPopupCache = {
+          expiresAt: now + LIVE_FEED_CACHE_TTL_MS,
+          settings: normalized,
+        };
+        return normalized;
+      }
+    } catch (err) {
+      if (isPermissionDeniedError(err)) {
+        adminFirestoreDisabled = true;
+      }
+    }
+  }
+
+  if (devRewardsPopupMemory) {
+    return devRewardsPopupMemory;
+  }
+
+  return cloneDefaultRewardsPopupSettings();
+}
+
 async function getPublicLiveRegistrations(): Promise<PublicLiveRegistrationsResponse> {
   const now = Date.now();
   if (liveFeedCache && now < liveFeedCache.expiresAt) {
@@ -2196,6 +2247,15 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         registrations: [],
         sourceStatus: 'unavailable',
       });
+    }
+  });
+
+  app.get('/api/public/rewards-popup', async (_req, res) => {
+    try {
+      const settings = await getRewardsPopupSettings();
+      return res.json({ settings });
+    } catch {
+      return res.json({ settings: cloneDefaultRewardsPopupSettings() });
     }
   });
 
@@ -4256,6 +4316,94 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
           res,
           err,
           'Could not save live notification settings.'
+        );
+      }
+    }
+  );
+
+  app.get(
+    '/api/admin/rewards-popup-settings',
+    requireFirebaseAdmin,
+    async (_req, res) => {
+      try {
+        const settings = await getRewardsPopupSettings();
+        return res.json({
+          settings,
+          persistenceMode: canUseAdminFirestore() ? 'firestore' : 'local_memory',
+        });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          'Could not load rewards popup settings.'
+        );
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/rewards-popup-settings',
+    requireFirebaseAdmin,
+    async (req, res) => {
+      try {
+        const token = (req.headers.authorization || '').slice(7).trim();
+        const decoded = await adminAuth.verifyIdToken(token);
+        const adminEmail = String(
+          decoded.email || CODEX_ENTERPRISE.adminEmail
+        ).toLowerCase();
+
+        const normalized = normalizeRewardsPopupSettings(req.body);
+        clearRewardsPopupCache();
+
+        if (canUseAdminFirestore()) {
+          try {
+            const logId = `log_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+            const batch = adminDb.batch();
+            batch.set(adminDb.collection('settings').doc('rewards_popup'), {
+              enabled: normalized.enabled,
+              eyebrow: normalized.eyebrow,
+              heading: normalized.heading,
+              subheading: normalized.subheading,
+              cards: normalized.cards,
+              bottomBanner: normalized.bottomBanner,
+              updatedAt: FieldValue.serverTimestamp(),
+            });
+            batch.set(adminDb.collection('adminActivityLogs').doc(logId), {
+              logId,
+              adminEmail,
+              action: 'UPDATE_REWARDS_POPUP',
+              targetType: 'settings',
+              targetId: 'rewards_popup',
+              details: `${normalized.enabled ? 'Enabled' : 'Disabled'} automatic rewards popup | Heading: ${normalized.heading}`,
+              createdAt: FieldValue.serverTimestamp(),
+            });
+            await batch.commit();
+            const saved = await getRewardsPopupSettings();
+            return res.json({
+              ok: true,
+              settings: saved,
+              persistenceMode: 'firestore',
+            });
+          } catch (err) {
+            if (!isPermissionDeniedError(err)) throw err;
+            adminFirestoreDisabled = true;
+          }
+        }
+
+        devRewardsPopupMemory = {
+          ...normalized,
+          updatedAt: new Date().toISOString(),
+        };
+        return res.json({
+          ok: true,
+          settings: devRewardsPopupMemory,
+          persistenceMode: 'local_memory',
+        });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          'Could not save rewards popup settings.'
         );
       }
     }

@@ -208,6 +208,25 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidRewardsPopupSettings(data) {
+      return data.keys().hasAll([
+        'enabled', 'eyebrow', 'heading', 'subheading',
+        'cards', 'bottomBanner', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'enabled', 'eyebrow', 'heading', 'subheading',
+        'cards', 'bottomBanner', 'updatedAt'
+      ])
+      && data.enabled is bool
+      && data.eyebrow is string && data.eyebrow.size() >= 2 && data.eyebrow.size() <= 80
+      && data.heading is string && data.heading.size() >= 2 && data.heading.size() <= 100
+      && data.subheading is string && data.subheading.size() >= 2 && data.subheading.size() <= 180
+      && data.cards is list && data.cards.size() == 3
+      && data.cards[0] is map && data.cards[1] is map && data.cards[2] is map
+      && data.bottomBanner is string && data.bottomBanner.size() >= 2 && data.bottomBanner.size() <= 120
+      && data.updatedAt is timestamp;
+    }
+
     function isValidSupportTicket(data) {
       return data.keys().hasAll([
         'ticketId', 'studentId', 'studentName', 'studentEmail',
@@ -707,23 +726,37 @@ service cloud.firestore {
     }
 
     match /settings/{settingId} {
-      allow get: if settingId == 'public' || isAdmin();
+      allow get: if settingId == 'public' || settingId == 'rewards_popup' || isAdmin();
       allow list: if isAdmin();
       allow create: if isAdmin()
         && isValidId(settingId)
-        && settingId == 'public'
-        && isValidSettings(incoming())
-        && incoming().updatedAt == request.time;
+        && incoming().updatedAt == request.time
+        && (
+          (settingId == 'public' && isValidSettings(incoming()))
+          || (settingId == 'rewards_popup' && isValidRewardsPopupSettings(incoming()))
+        );
       allow update: if isAdmin()
         && isValidId(settingId)
-        && settingId == 'public'
-        && isValidSettings(incoming())
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'certificateFeeInr', 'domains', 'companyPhone', 'companyEmail',
-          'companyAddress', 'companyWebsite', 'signatoryName', 'signatoryTitle',
-          'certificateSubtitle', 'updatedAt'
-        ]);
+        && (
+          (
+            settingId == 'public'
+            && isValidSettings(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'certificateFeeInr', 'domains', 'companyPhone', 'companyEmail',
+              'companyAddress', 'companyWebsite', 'signatoryName', 'signatoryTitle',
+              'certificateSubtitle', 'updatedAt'
+            ])
+          )
+          || (
+            settingId == 'rewards_popup'
+            && isValidRewardsPopupSettings(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'enabled', 'eyebrow', 'heading', 'subheading',
+              'cards', 'bottomBanner', 'updatedAt'
+            ])
+          )
+        );
       allow delete: if false;
     }
 

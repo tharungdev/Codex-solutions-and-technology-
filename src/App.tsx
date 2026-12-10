@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Loader2, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react';
 import {
   apiFetchPublicConfig,
+  apiFetchRewardsPopupSettings,
   apiLogoutStudent,
   apiRefreshStudentToken,
   apiRestoreStudentSession,
@@ -42,6 +43,13 @@ import { TourWelcomeModal } from './components/TourWelcomeModal';
 import { TourCompletionModal } from './components/TourCompletionModal';
 import { GuidedTourOverlay } from './components/GuidedTourOverlay';
 import { LiveRegistrationPopup } from './components/LiveRegistrationPopup';
+import { AutomaticRewardsPopup } from './components/AutomaticRewardsPopup';
+import {
+  cloneDefaultRewardsPopupSettings,
+  hasSeenRewardsPopupInSession,
+  markRewardsPopupSeenInSession,
+  type RewardsPopupSettings,
+} from './utils/rewardsPopup';
 import {
   DEMO_TOUR_CERTIFICATE,
   DEMO_TOUR_STUDENT,
@@ -134,6 +142,13 @@ function AppShell() {
     initialPortalIntent.isPortal
   );
 
+  // Automatic Promotional Rewards Popup (once per browser session, admin-configurable)
+  const [rewardsPopupSettings, setRewardsPopupSettings] =
+    useState<RewardsPopupSettings>(() => cloneDefaultRewardsPopupSettings());
+  const [rewardsPopupConfigLoaded, setRewardsPopupConfigLoaded] = useState(false);
+  const [rewardsPopupOpen, setRewardsPopupOpen] = useState(false);
+  const hasScheduledRewardsPopupRef = useRef(false);
+
   const viewRef = useRef<AppView>(view);
   viewRef.current = view;
 
@@ -211,17 +226,22 @@ function AppShell() {
   // Startup: initialize Firebase local persistence, wait for Auth init, fetch public config & restore student session cookie
   useEffect(() => {
     let mounted = true;
+    let resolvedRewardsEnabled = true;
     Promise.all([
       waitForFirebaseAuthReady(),
       testConnection(),
       apiFetchPublicConfig(),
       apiRestoreStudentSession(),
+      apiFetchRewardsPopupSettings(),
     ])
-      .then(([, , cfg, restoreResult]) => {
+      .then(([, , cfg, restoreResult, rewardsCfg]) => {
         if (!mounted) return;
         setSettings(cfg.settings);
         setRazorpayKeyId(cfg.razorpayKeyId);
         setRazorpayConfigured(cfg.razorpayConfigured);
+        setRewardsPopupSettings(rewardsCfg);
+        setRewardsPopupConfigLoaded(true);
+        resolvedRewardsEnabled = rewardsCfg.enabled;
 
         if (restoreResult.status === 'restored') {
           setStudentSession(restoreResult.session);
@@ -254,9 +274,17 @@ function AppShell() {
       })
       .finally(() => {
         if (!mounted) return;
+        setRewardsPopupConfigLoaded(true);
         setInitializing(false);
         // Check for first-time visitor tour only on the main home landing page
-        if (!initialPortalIntent.isPortal && initialRoute.key === 'home') {
+        // Skip auto-opening tour modal when the automatic rewards popup will show in this session so modals never collide
+        const willShowRewardsPopup =
+          resolvedRewardsEnabled && !hasSeenRewardsPopupInSession();
+        if (
+          !initialPortalIntent.isPortal &&
+          initialRoute.key === 'home' &&
+          !willShowRewardsPopup
+        ) {
           try {
             const hasSeen = localStorage.getItem(TOUR_STORAGE_KEY);
             if (!hasSeen) {
@@ -274,6 +302,62 @@ function AppShell() {
       mounted = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Automatically open promotional rewards popup once per browser session after initial render
+  useEffect(() => {
+    if (initializing || !rewardsPopupConfigLoaded) return;
+    if (!rewardsPopupSettings.enabled) return;
+    if (view === 'portal' || view === 'verify') return;
+    if (
+      authModalOpen ||
+      noticeModalOpen ||
+      tourActive ||
+      tourWelcomeOpen ||
+      tourCompletionOpen
+    ) {
+      return;
+    }
+    if (hasScheduledRewardsPopupRef.current || hasSeenRewardsPopupInSession()) {
+      return;
+    }
+
+    hasScheduledRewardsPopupRef.current = true;
+    let fired = false;
+    const timerId = window.setTimeout(() => {
+      fired = true;
+      if (
+        viewRef.current === 'portal' ||
+        viewRef.current === 'verify' ||
+        hasSeenRewardsPopupInSession()
+      ) {
+        return;
+      }
+      markRewardsPopupSeenInSession();
+      setRewardsPopupOpen(true);
+    }, 650);
+
+    return () => {
+      window.clearTimeout(timerId);
+      if (!fired) {
+        hasScheduledRewardsPopupRef.current = false;
+      }
+    };
+  }, [
+    initializing,
+    rewardsPopupConfigLoaded,
+    rewardsPopupSettings.enabled,
+    view,
+    authModalOpen,
+    noticeModalOpen,
+    tourActive,
+    tourWelcomeOpen,
+    tourCompletionOpen,
+  ]);
+
+  const handleCloseRewardsPopup = useCallback(() => {
+    markRewardsPopupSeenInSession();
+    setRewardsPopupOpen(false);
   }, []);
 
   // Subscribe to background token refreshes & genuine session invalidations
@@ -885,10 +969,17 @@ function AppShell() {
         }}
       />
 
+      <AutomaticRewardsPopup
+        open={rewardsPopupOpen}
+        settings={rewardsPopupSettings}
+        onClose={handleCloseRewardsPopup}
+      />
+
       <LiveRegistrationPopup
         suppressed={
           initializing ||
           view === 'portal' ||
+          rewardsPopupOpen ||
           authModalOpen ||
           noticeModalOpen ||
           tourActive ||

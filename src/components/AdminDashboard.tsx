@@ -27,6 +27,7 @@ import {
   Settings,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   Trash2,
   Users,
   X,
@@ -43,10 +44,12 @@ import {
   adminFetchAllTasks,
   adminFetchAllTickets,
   adminFetchLiveNotificationSettings,
+  adminFetchRewardsPopupSettings,
   adminIssueCertificateForStudent,
   adminReissueCertificate,
   adminRespondToTicket,
   adminSaveLiveNotificationSettings,
+  adminSaveRewardsPopupSettings,
   adminSaveWebsiteSettings,
   adminSendResetEmail,
   adminSendVerification,
@@ -77,6 +80,10 @@ import {
   DEFAULT_LIVE_NOTIFICATION_SETTINGS,
   type LiveNotificationSettings,
 } from '../utils/liveNotifications';
+import {
+  cloneDefaultRewardsPopupSettings,
+  type RewardsPopupSettings,
+} from '../utils/rewardsPopup';
 import { CertificatePreview } from './CertificatePreview';
 import { downloadFromCertificateRecord } from '../utils/pdfGenerator';
 
@@ -182,6 +189,14 @@ export function AdminDashboard() {
   const [liveNotifPersistence, setLiveNotifPersistence] = useState('firestore');
   const [savingLiveNotif, setSavingLiveNotif] = useState(false);
 
+  // Automatic Promotional Rewards Popup settings
+  const [rewardsPopupForm, setRewardsPopupForm] = useState<RewardsPopupSettings>(
+    () => cloneDefaultRewardsPopupSettings()
+  );
+  const [rewardsPopupPersistence, setRewardsPopupPersistence] =
+    useState('firestore');
+  const [savingRewardsPopup, setSavingRewardsPopup] = useState(false);
+
   const notify = useCallback((msg: string) => {
     setToastMsg(msg);
     setTimeout(() => {
@@ -212,17 +227,27 @@ export function AdminDashboard() {
     setLoading(true);
     setLoadError('');
     try {
-      const [st, tk, ct, pm, tkt, actLogs, pubSettings, liveNotifRes] =
-        await Promise.all([
-          adminFetchAllStudents(),
-          adminFetchAllTasks(),
-          adminFetchAllCertificates(),
-          adminFetchAllPayments(),
-          adminFetchAllTickets(),
-          adminFetchActivityLogs(),
-          fetchPublicSettings(),
-          adminFetchLiveNotificationSettings().catch(() => null),
-        ]);
+      const [
+        st,
+        tk,
+        ct,
+        pm,
+        tkt,
+        actLogs,
+        pubSettings,
+        liveNotifRes,
+        rewardsPopupRes,
+      ] = await Promise.all([
+        adminFetchAllStudents(),
+        adminFetchAllTasks(),
+        adminFetchAllCertificates(),
+        adminFetchAllPayments(),
+        adminFetchAllTickets(),
+        adminFetchActivityLogs(),
+        fetchPublicSettings(),
+        adminFetchLiveNotificationSettings().catch(() => null),
+        adminFetchRewardsPopupSettings().catch(() => null),
+      ]);
       setStudents(st);
       setTasks(tk);
       setCertificates(ct);
@@ -236,6 +261,10 @@ export function AdminDashboard() {
       if (liveNotifRes) {
         setLiveNotifForm(liveNotifRes.settings);
         setLiveNotifPersistence(liveNotifRes.persistenceMode);
+      }
+      if (rewardsPopupRes) {
+        setRewardsPopupForm(rewardsPopupRes.settings);
+        setRewardsPopupPersistence(rewardsPopupRes.persistenceMode);
       }
     } catch (err) {
       setLoadError(
@@ -480,6 +509,33 @@ export function AdminDashboard() {
       );
     } finally {
       setSavingLiveNotif(false);
+    }
+  };
+
+  const handleSaveRewardsPopupSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingRewardsPopup(true);
+    try {
+      const saved = await adminSaveRewardsPopupSettings({
+        enabled: rewardsPopupForm.enabled,
+        eyebrow: rewardsPopupForm.eyebrow,
+        heading: rewardsPopupForm.heading,
+        subheading: rewardsPopupForm.subheading,
+        cards: rewardsPopupForm.cards,
+        bottomBanner: rewardsPopupForm.bottomBanner,
+      });
+      setRewardsPopupForm(saved.settings);
+      setRewardsPopupPersistence(saved.persistenceMode);
+      await loadAdminData();
+      notify('Automatic promotional rewards popup settings updated.');
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : 'Could not save rewards popup settings.'
+      );
+    } finally {
+      setSavingRewardsPopup(false);
     }
   };
 
@@ -2367,6 +2423,248 @@ export function AdminDashboard() {
                   )}
                   Save Live Notification Settings
                 </button>
+              </form>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-[#E2E8F0] p-6 max-w-3xl mt-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-[#0B1228] text-amber-300 flex items-center justify-center shrink-0">
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-[#0D1326]">
+                      Automatic Promotional Rewards Popup
+                    </h2>
+                    <p className="text-xs text-[#64748B]">
+                      Automatically displayed once per visitor session on public Codex Skills pages. Toggle visibility or customize promotional copy below.
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                    rewardsPopupForm.enabled
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-slate-100 text-slate-600 border border-slate-200'
+                  }`}
+                >
+                  {rewardsPopupForm.enabled ? 'ACTIVE' : 'PAUSED'}
+                </span>
+              </div>
+
+              <form onSubmit={handleSaveRewardsPopupSettings} className="space-y-5 mt-5">
+                <div className="grid sm:grid-cols-2 gap-4 items-center">
+                  <label className="flex items-start gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={rewardsPopupForm.enabled}
+                      onChange={(e) =>
+                        setRewardsPopupForm((p) => ({
+                          ...p,
+                          enabled: e.target.checked,
+                        }))
+                      }
+                      className="mt-1 h-4 w-4 accent-[#0D1E44]"
+                    />
+                    <div>
+                      <div className="text-sm font-semibold text-[#0D1326]">
+                        Enable Automatic Rewards Popup
+                      </div>
+                      <p className="text-xs text-[#64748B] mt-0.5">
+                        Shows automatically once per browser session after initial page load. Closing prevents re-opening during the same session.
+                      </p>
+                    </div>
+                  </label>
+
+                  <div className="text-xs text-[#64748B]">
+                    Storage mode:{' '}
+                    <span className="font-mono font-semibold text-[#0D1326]">
+                      {rewardsPopupPersistence === 'firestore'
+                        ? 'settings/rewards_popup (Firestore)'
+                        : 'Session memory (configure Service Account for Firestore sync)'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label
+                      htmlFor="rewards-popup-eyebrow"
+                      className="block text-xs font-semibold text-[#0D1326] mb-1.5"
+                    >
+                      Small Heading
+                    </label>
+                    <input
+                      id="rewards-popup-eyebrow"
+                      type="text"
+                      maxLength={80}
+                      value={rewardsPopupForm.eyebrow}
+                      onChange={(e) =>
+                        setRewardsPopupForm((p) => ({
+                          ...p,
+                          eyebrow: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326]"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="rewards-popup-heading"
+                      className="block text-xs font-semibold text-[#0D1326] mb-1.5"
+                    >
+                      Main Heading
+                    </label>
+                    <input
+                      id="rewards-popup-heading"
+                      type="text"
+                      maxLength={100}
+                      value={rewardsPopupForm.heading}
+                      onChange={(e) =>
+                        setRewardsPopupForm((p) => ({
+                          ...p,
+                          heading: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="rewards-popup-subheading"
+                    className="block text-xs font-semibold text-[#0D1326] mb-1.5"
+                  >
+                    Supporting Text
+                  </label>
+                  <input
+                    id="rewards-popup-subheading"
+                    type="text"
+                    maxLength={180}
+                    value={rewardsPopupForm.subheading}
+                    onChange={(e) =>
+                      setRewardsPopupForm((p) => ({
+                        ...p,
+                        subheading: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326]"
+                  />
+                </div>
+
+                <div className="space-y-3">
+                  <div className="text-xs font-semibold text-[#0D1326]">
+                    Reward Cards (3 Featured Highlights)
+                  </div>
+                  <div className="grid gap-3">
+                    {rewardsPopupForm.cards.map((card, idx) => (
+                      <div
+                        key={card.key}
+                        className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 grid sm:grid-cols-2 gap-3"
+                      >
+                        <div>
+                          <label
+                            htmlFor={`rewards-card-title-${idx}`}
+                            className="block text-[11px] font-semibold text-[#475569] mb-1"
+                          >
+                            Card {idx + 1} Title
+                          </label>
+                          <input
+                            id={`rewards-card-title-${idx}`}
+                            type="text"
+                            maxLength={80}
+                            value={card.title}
+                            onChange={(e) => {
+                              const nextVal = e.target.value;
+                              setRewardsPopupForm((p) => {
+                                const nextCards = p.cards.map((item, i) =>
+                                  i === idx ? { ...item, title: nextVal } : item
+                                ) as RewardsPopupSettings['cards'];
+                                return { ...p, cards: nextCards };
+                              });
+                            }}
+                            className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0D1326]"
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor={`rewards-card-desc-${idx}`}
+                            className="block text-[11px] font-semibold text-[#475569] mb-1"
+                          >
+                            Card {idx + 1} Description
+                          </label>
+                          <input
+                            id={`rewards-card-desc-${idx}`}
+                            type="text"
+                            maxLength={240}
+                            value={card.description}
+                            onChange={(e) => {
+                              const nextVal = e.target.value;
+                              setRewardsPopupForm((p) => {
+                                const nextCards = p.cards.map((item, i) =>
+                                  i === idx
+                                    ? { ...item, description: nextVal }
+                                    : item
+                                ) as RewardsPopupSettings['cards'];
+                                return { ...p, cards: nextCards };
+                              });
+                            }}
+                            className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#0D1326]"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="rewards-popup-banner"
+                    className="block text-xs font-semibold text-[#0D1326] mb-1.5"
+                  >
+                    Bottom Banner Text
+                  </label>
+                  <input
+                    id="rewards-popup-banner"
+                    type="text"
+                    maxLength={120}
+                    value={rewardsPopupForm.bottomBanner}
+                    onChange={(e) =>
+                      setRewardsPopupForm((p) => ({
+                        ...p,
+                        bottomBanner: e.target.value,
+                      }))
+                    }
+                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326]"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    disabled={savingRewardsPopup}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0D1E44] hover:bg-[#162C5E] text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                  >
+                    {savingRewardsPopup && (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    )}
+                    Save Rewards Popup Settings
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setRewardsPopupForm((prev) => ({
+                        ...cloneDefaultRewardsPopupSettings(),
+                        enabled: prev.enabled,
+                      }))
+                    }
+                    className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#334155] text-sm font-semibold cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    Reset Defaults
+                  </button>
+                </div>
               </form>
             </div>
           </>

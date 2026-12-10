@@ -59,6 +59,11 @@ import {
   type LiveNotificationSettings,
   type PublicLiveRegistrationsResponse,
 } from './utils/liveNotifications';
+import {
+  cloneDefaultRewardsPopupSettings,
+  normalizeRewardsPopupSettings,
+  type RewardsPopupSettings,
+} from './utils/rewardsPopup';
 
 function hasValidFirebaseConfig(): boolean {
   return Boolean(
@@ -2469,3 +2474,97 @@ export async function adminSaveLiveNotificationSettings(
       typeof data.persistenceMode === 'string' ? data.persistenceMode : 'firestore',
   };
 }
+
+export async function apiFetchRewardsPopupSettings(): Promise<RewardsPopupSettings> {
+  try {
+    const res = await fetch('/api/public/rewards-popup', {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      return cloneDefaultRewardsPopupSettings();
+    }
+    const text = await res.text();
+    const data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+    return normalizeRewardsPopupSettings(data.settings);
+  } catch {
+    return cloneDefaultRewardsPopupSettings();
+  }
+}
+
+export async function adminFetchRewardsPopupSettings(): Promise<{
+  settings: RewardsPopupSettings;
+  persistenceMode: string;
+}> {
+  await requireAdminSession();
+  const idToken = await auth.currentUser?.getIdToken();
+  if (!idToken) {
+    throw new Error('Administrator Firebase ID token unavailable.');
+  }
+
+  const res = await fetch('/api/admin/rewards-popup-settings', {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+    },
+    cache: 'no-store',
+  });
+  const text = await res.text();
+  let data: Record<string, unknown> = {};
+  try {
+    data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    data = {};
+  }
+  if (!res.ok) {
+    throw new Error(
+      typeof data.error === 'string'
+        ? data.error
+        : 'Could not load rewards popup settings.'
+    );
+  }
+  return {
+    settings: normalizeRewardsPopupSettings(data.settings),
+    persistenceMode:
+      typeof data.persistenceMode === 'string' ? data.persistenceMode : 'firestore',
+  };
+}
+
+export async function adminSaveRewardsPopupSettings(
+  settings: Omit<RewardsPopupSettings, 'updatedAt'>
+): Promise<{ settings: RewardsPopupSettings; persistenceMode: string }> {
+  await requireAdminSession();
+  const idToken = await auth.currentUser?.getIdToken();
+  if (!idToken) {
+    throw new Error('Administrator Firebase ID token unavailable.');
+  }
+
+  const res = await fetch('/api/admin/rewards-popup-settings', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify(settings),
+  });
+  const text = await res.text();
+  let data: Record<string, unknown> = {};
+  try {
+    data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    data = {};
+  }
+  if (!res.ok) {
+    throw new Error(
+      typeof data.error === 'string'
+        ? data.error
+        : 'Could not save rewards popup settings.'
+    );
+  }
+  return {
+    settings: normalizeRewardsPopupSettings(data.settings),
+    persistenceMode:
+      typeof data.persistenceMode === 'string' ? data.persistenceMode : 'firestore',
+  };
+}
+

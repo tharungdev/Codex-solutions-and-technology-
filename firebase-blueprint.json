@@ -510,6 +510,52 @@
         "updatedAt"
       ]
     },
+    "RewardsPopupSettings": {
+      "title": "RewardsPopupSettings",
+      "description": "Administrator-configurable promotional rewards popup displayed automatically on first website session.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "eyebrow": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "heading": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "subheading": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "cards": {
+          "type": "array"
+        },
+        "bottomBanner": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "enabled",
+        "eyebrow",
+        "heading",
+        "subheading",
+        "cards",
+        "bottomBanner",
+        "updatedAt"
+      ]
+    },
     "SupportTicket": {
       "title": "SupportTicket",
       "description": "Student support inquiry and admin resolution thread.",
@@ -949,6 +995,10 @@
     "/settings/{settingId}": {
       "schema": "WebsiteSettings",
       "description": "Publicly readable website settings configured by the administrator."
+    },
+    "/settings/rewards_popup": {
+      "schema": "RewardsPopupSettings",
+      "description": "Publicly readable, admin-configurable automatic promotional rewards popup configuration."
     },
     "/supportTickets/{ticketId}": {
       "schema": "SupportTicket",
