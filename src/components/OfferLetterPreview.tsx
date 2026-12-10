@@ -203,22 +203,13 @@ export function OfferLetterPreview({
               For Codex Solutions and Technologies,
             </div>
 
-            {/* Handwritten Royal Blue Ink Signature SVG */}
-            <svg
-              viewBox="0 0 210 60"
-              className="w-40 h-12 -mb-1"
-              aria-label="Authorized Signature Tharun G."
-            >
-              <path
-                d="M8,16 C28,11 54,8 78,9 M42,10 C38,24 33,38 28,48 M44,38 C49,22 55,14 55,11 C53,22 49,35 50,39 C54,32 58,31 60,38 C64,39 70,32 73,33 C69,34 66,40 73,40 C78,40 82,33 84,32 C82,36 84,40 90,38 C95,36 98,31 101,32 C99,37 103,40 109,37 C114,35 117,31 120,32 C119,36 123,39 129,37 M152,14 C139,12 130,24 132,37 C134,48 148,49 154,39 C157,33 147,33 144,34 M154,34 C153,45 150,53 146,58 C156,53 166,49 175,48"
-                fill="none"
-                stroke="#1E40AF"
-                strokeWidth="2.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle cx="168" cy="39" r="1.9" fill="#1E40AF" />
-            </svg>
+            {/* Official Authorized Handwritten Signature */}
+            <img
+              src={BRAND_ASSETS.signature}
+              alt="Authorized Signature — Tharun G."
+              className="h-12 sm:h-14 w-auto object-contain object-left -mb-1 select-none"
+              draggable={false}
+            />
 
             <div className="w-48 h-[2px] bg-[#EBA816] mb-1.5" />
             <div className="text-sm font-extrabold text-[#0D1E44] tracking-wide">

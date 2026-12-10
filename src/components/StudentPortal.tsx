@@ -18,7 +18,6 @@ import {
   FileText,
   Gift,
   HelpCircle,
-  Info,
   LayoutDashboard,
   Link2,
   ListChecks,
@@ -1899,13 +1898,25 @@ export function StudentPortal({
                 </div>
               </div>
 
-              {/* Task Review Policy Notice */}
-              <div className="rounded-xl border border-[#F3DCE7] bg-[#FDF7FA] p-4 flex items-start gap-3 text-xs sm:text-sm text-[#5B213B]">
-                <Info className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
-                <div>
-                  <strong>Submission Review Process:</strong> Submit valid GitHub, Google Drive, LinkedIn, or deployed project URLs below. Submitted links are reviewed within 1–2 minutes. Complete all {totalCount} tasks first; after completion, pay the ₹{settings.certificateFeeInr} certificate processing fee to receive your official completion certificate.
+              {/* Project Submission & Verification Card */}
+              <section
+                aria-label="Project Submission and Verification"
+                className="rounded-xl border border-[#ECE8F0] border-l-4 border-l-[#9A144A] bg-white px-4 py-3.5 sm:px-5 sm:py-4 shadow-2xs"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-[#FDF2F6] border border-[#F3DCE7] text-[#9A144A] flex items-center justify-center shrink-0 mt-0.5">
+                    <ShieldCheck className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 space-y-1">
+                    <h3 className="text-sm font-bold text-[#0B1F44] tracking-tight leading-snug">
+                      Project Submission &amp; Verification
+                    </h3>
+                    <p className="text-xs sm:text-[13px] text-[#475569] leading-relaxed">
+                      Submit valid GitHub repositories, Google Drive folders, LinkedIn posts, or live deployed URLs for each assigned task. Submitted links are verified for accessibility and completeness before approval. After all {totalCount} required tasks are approved, complete the ₹{settings.certificateFeeInr} processing fee to unlock your verified Completion Certificate and Letter of Recommendation.
+                    </p>
+                  </div>
                 </div>
-              </div>
+              </section>
 
               {/* Quick Task Grid with Emerald Top Border on Completed Cards */}
               <div className="grid md:grid-cols-2 gap-5">

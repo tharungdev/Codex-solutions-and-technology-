@@ -453,9 +453,10 @@ export async function downloadOfferLetterPdf(
   student: InternshipStudent,
   settings?: Partial<WebsiteSettings>
 ): Promise<void> {
-  const [msmeAsset, startupTnAsset] = await Promise.all([
+  const [msmeAsset, startupTnAsset, signatureAsset] = await Promise.all([
     loadImageAsset(BRAND_ASSETS.msmeOfficial),
     loadImageAsset(BRAND_ASSETS.startupTn),
+    loadImageAsset(BRAND_ASSETS.signature),
   ]);
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -653,7 +654,20 @@ export async function downloadOfferLetterPdf(
   doc.setFontSize(9.4);
   doc.text('For Codex Solutions and Technologies,', L, sy);
 
-  drawBlueHandwrittenSignature(doc, L + 2.5, sy + 14.0);
+  if (signatureAsset) {
+    const sigW = 43.5;
+    const sigH = sigW * (signatureAsset.height / Math.max(1, signatureAsset.width));
+    doc.addImage(
+      signatureAsset.dataUrl,
+      signatureAsset.format,
+      L + 1.0,
+      sy + 19.6 - sigH,
+      sigW,
+      sigH
+    );
+  } else {
+    drawBlueHandwrittenSignature(doc, L + 2.5, sy + 14.0);
+  }
 
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.55);
@@ -1470,9 +1484,10 @@ export async function downloadRecommendationLetterPdf(
   const INK: [number, number, number] = [30, 41, 59];
   const AMBER_TEXT: [number, number, number] = [168, 118, 22];
 
-  const [msmeAsset, startupTnAsset] = await Promise.all([
+  const [msmeAsset, startupTnAsset, signatureAsset] = await Promise.all([
     loadImageAsset(BRAND_ASSETS.msmeOfficial),
     loadImageAsset(BRAND_ASSETS.startupTn),
+    loadImageAsset(BRAND_ASSETS.signature),
   ]);
 
   // Crisp White Page
@@ -1718,7 +1733,20 @@ export async function downloadRecommendationLetterPdf(
   doc.setFontSize(9.0);
   doc.text('For Codex Solutions and Technologies,', L, sy);
 
-  drawBlueHandwrittenSignature(doc, L + 2.5, sy + 13.0);
+  if (signatureAsset) {
+    const sigW = 42.0;
+    const sigH = sigW * (signatureAsset.height / Math.max(1, signatureAsset.width));
+    doc.addImage(
+      signatureAsset.dataUrl,
+      signatureAsset.format,
+      L + 1.0,
+      sy + 18.4 - sigH,
+      sigW,
+      sigH
+    );
+  } else {
+    drawBlueHandwrittenSignature(doc, L + 2.5, sy + 13.0);
+  }
 
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.55);
@@ -1833,9 +1861,10 @@ export async function downloadRecommendationLetterPng(
   if (typeof document === 'undefined') return;
 
   const resolved = resolveLorDocument(lor, settings, tasks);
-  const [msmeImg, startupTnImg] = await Promise.all([
+  const [msmeImg, startupTnImg, signatureImg] = await Promise.all([
     loadHtmlImage(BRAND_ASSETS.msmeOfficial),
     loadHtmlImage(BRAND_ASSETS.startupTn),
+    loadHtmlImage(BRAND_ASSETS.signature),
   ]);
 
   if (typeof document.fonts !== 'undefined') {
@@ -2108,10 +2137,16 @@ export async function downloadRecommendationLetterPng(
   ctx.font = '700 23px "Helvetica Neue", Arial, sans-serif';
   ctx.fillText('For Codex Solutions and Technologies,', L, sy);
 
-  // Blue Handwritten Signature
-  ctx.fillStyle = '#1755B8';
-  ctx.font = '400 72px "Great Vibes", "Brush Script MT", cursive';
-  ctx.fillText('Tharun G', L + 10, sy + 92);
+  // Official Uploaded Handwritten Signature
+  if (signatureImg) {
+    const sigW = 295;
+    const sigH = sigW * (signatureImg.naturalHeight / Math.max(1, signatureImg.naturalWidth));
+    ctx.drawImage(signatureImg, L + 6, sy + 112 - sigH, sigW, sigH);
+  } else {
+    ctx.fillStyle = '#1755B8';
+    ctx.font = '400 72px "Great Vibes", "Brush Script MT", cursive';
+    ctx.fillText('Tharun G', L + 10, sy + 92);
+  }
 
   ctx.strokeStyle = '#D4A024';
   ctx.lineWidth = 3.5;

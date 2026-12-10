@@ -32,10 +32,11 @@ export function normalizeCompanyEmail(value: unknown): string {
 }
 
 export const BRAND_ASSETS = {
-  certificateTemplate: '/assets/certificate-template.png',
+  certificateTemplate: '/assets/certificate-template.png?v=2',
   msmeOfficial: '/assets/msme-official.png',
   startupTn:
     '/assets/aistudio/WhatsApp_Image_2026-12-06_at_4.35.24_PM_c7d46809.jpeg',
+  signature: '/assets/tharun-signature.png',
 } as const;
 
 export interface ServiceOffering {

@@ -269,12 +269,12 @@ export function LorPreview({ lor, settings, tasks }: LorPreviewProps) {
                 <div className="text-[11px] font-bold text-[#0B2351]">
                   For Codex Solutions and Technologies,
                 </div>
-                <div
-                  className="mt-2 mb-1 text-[28px] text-[#1755B8] leading-none"
-                  style={{ fontFamily: "'Great Vibes', 'Brush Script MT', cursive" }}
-                >
-                  Tharun G
-                </div>
+                <img
+                  src={BRAND_ASSETS.signature}
+                  alt="Authorized Signature — Tharun G."
+                  className="mt-1.5 mb-0.5 h-11 w-auto object-contain object-left select-none"
+                  draggable={false}
+                />
                 <div className="h-[1.5px] w-44 bg-[#D4A024]" />
                 <div className="mt-1.5 text-[11.5px] font-extrabold text-[#0B2351] tracking-wide">
                   {doc.signatoryName.toUpperCase()}
