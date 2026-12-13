@@ -41,6 +41,7 @@ import { PUBLIC_FAQ_ITEMS } from '../seo';
 import type { InternshipDomain, WebsiteSettings } from '../types';
 import { WinterInternshipNote } from './WinterInternshipNote';
 import { RealisticSnowfall } from './RealisticSnowfall';
+import { CompanyProfileVideo } from './CompanyProfileVideo';
 
 export interface PublicPageNavProps {
   settings: WebsiteSettings;
@@ -1729,6 +1730,7 @@ export function CompanyProfilePage({
   settings,
   onNavigatePath,
   onStartRegistration,
+  onNotify,
 }: PublicPageNavProps) {
   const serviceDetailMap: Record<string, string> = {
     'Web Development': '/services/web-development',
@@ -1804,6 +1806,16 @@ export function CompanyProfilePage({
             </div>
           </div>
         </section>
+
+        {/* Official Animated Company Profile Video */}
+        <CompanyProfileVideo
+          variant="profile"
+          companyEmail={settings.companyEmail}
+          companyPhone={settings.companyPhone}
+          domainCount={settings.domains?.length || 8}
+          onStartProject={() => onNavigatePath('/contact')}
+          onNotify={onNotify}
+        />
 
         {/* Official Identity & Founder Summary */}
         <section className="py-14 bg-white border-b border-[#DCE7F2]">

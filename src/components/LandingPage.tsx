@@ -47,6 +47,7 @@ import { RealisticSnowfall } from './RealisticSnowfall';
 import { AnimatedCounter, ScrollReveal } from './ScrollReveal';
 import { FlagshipShowcaseSection } from './FlagshipShowcaseSection';
 import { SpotlightCard } from './SpotlightCard';
+import { CompanyProfileVideo } from './CompanyProfileVideo';
 import type {
   CertificateRecord,
   InternshipDomain,
@@ -1028,6 +1029,19 @@ export function LandingPage({
           </div>
         </div>
       </section>
+
+      {/* Official Animated Company Profile Showreel */}
+      <CompanyProfileVideo
+        variant="homepage"
+        companyEmail={settings.companyEmail}
+        companyPhone={settings.companyPhone}
+        domainCount={domains.length}
+        onStartProject={() => scrollToSection('contact')}
+        onOpenCompanyProfile={
+          onNavigatePath ? () => onNavigatePath('/company-profile') : undefined
+        }
+        onNotify={onNotify}
+      />
 
       {/* 6. Industries We Serve + Registered Enterprise Accreditation */}
       <section
