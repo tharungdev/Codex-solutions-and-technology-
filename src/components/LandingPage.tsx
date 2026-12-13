@@ -42,6 +42,8 @@ import {
 import { LinkedInIcon } from './LinkedInIcon';
 import { PUBLIC_FAQ_ITEMS } from '../seo';
 import { PublicFooter } from './PublicInfoPages';
+import { WinterInternshipNote } from './WinterInternshipNote';
+import { RealisticSnowfall } from './RealisticSnowfall';
 import type {
   CertificateRecord,
   InternshipDomain,
@@ -269,11 +271,12 @@ export function LandingPage({
   }, [initialVerifyId]);
 
   const rollingMessages = [
+    `SPECIAL NOTE · Winter Internship 2026 Opened — Christmas Certificate Offer: ₹249 Now Just ₹${settings.certificateFeeInr}`,
     `CODEX SOLUTIONS AND TECHNOLOGIES · Virtual Internship Admissions Open Across ${domains.length} Tech Tracks`,
     '100% Free Internship Registration — Complete All Assigned Tasks & Earn Your Official Completion Certificate',
     'Passwordless Student Portal Login via Registered Email & Mobile Number',
     `Govt. MSME Registered Enterprise (${CODEX_ENTERPRISE.legalName}) · ${CODEX_ENTERPRISE.udyamNumber}`,
-    `QR-Verifiable A4 Landscape Completion Certificates (₹${settings.certificateFeeInr} Certificate Processing Fee via Razorpay)`,
+    `QR-Verifiable A4 Landscape Completion Certificates (Christmas Offer ₹${settings.certificateFeeInr}, Regular ₹249 via Razorpay)`,
   ];
 
   const handleVerifySubmit = async (e: React.FormEvent) => {
@@ -322,8 +325,9 @@ export function LandingPage({
           }}
           aria-hidden="true"
         />
+        <RealisticSnowfall density="subtle" className="z-0 opacity-85" />
 
-        <div className="relative max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6" data-tour="tour-home">
             <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#FB3768]/40 bg-[#C2185B]/15 text-[11px] font-mono uppercase tracking-[0.14em] text-[#F9A8D4] font-semibold mb-6">
               <Sparkles className="w-3.5 h-3.5 text-[#FB3768]" />
@@ -479,8 +483,17 @@ export function LandingPage({
         </div>
       </div>
 
+      {/* Special Seasonal Dispatch: Winter Internship 2026 Opened + Christmas Offer */}
+      <WinterInternshipNote
+        domainCount={domains.length}
+        selectedTrack={selectedTrack}
+        certificateFeeInr={settings.certificateFeeInr}
+        onApply={() => onStartRegistration(selectedTrack)}
+        onExploreTracks={() => scrollToSection('academy')}
+      />
+
       {/* 2. Our Services 3x2 White Grid */}
-      <section id="services" className="py-20 bg-white">
+      <section id="services" className="py-16 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="text-center max-w-2xl mx-auto mb-14">
             <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#9A144A] font-semibold mb-2">

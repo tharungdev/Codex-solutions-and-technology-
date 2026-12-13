@@ -78,9 +78,18 @@ export function CertificateNoticeModal({
 
           <div className="rounded-xl border border-[#E2D3AA] bg-[#FDF8EC] px-4 py-3.5 flex items-start gap-2.5 text-xs sm:text-sm text-[#0B1F44]">
             <ShieldCheck className="w-4 h-4 text-[#C9A23F] shrink-0 mt-0.5" />
-            <span className="font-medium leading-relaxed">
-              Join us and develop your practical skills! No payment is collected during registration — the ₹{certificateFeeInr} certificate fee is paid only after completing all internship tasks.
-            </span>
+            <div className="space-y-1 leading-relaxed">
+              {certificateFeeInr < 249 && (
+                <div className="text-xs font-bold text-[#9A144A] tabular-nums">
+                  Christmas Special Offer: Certificate processing reduced from{' '}
+                  <span className="line-through text-slate-500">₹249</span> to{' '}
+                  <span>just ₹{certificateFeeInr}</span>
+                </div>
+              )}
+              <span className="block font-medium">
+                Join us and develop your practical skills! No payment is collected during registration — the ₹{certificateFeeInr} certificate fee is paid only after completing all internship tasks.
+              </span>
+            </div>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-3 pt-1">

@@ -39,6 +39,7 @@ import {
 } from '../data/curriculum';
 import { PUBLIC_FAQ_ITEMS } from '../seo';
 import type { InternshipDomain, WebsiteSettings } from '../types';
+import { WinterInternshipNote } from './WinterInternshipNote';
 
 export interface PublicPageNavProps {
   settings: WebsiteSettings;
@@ -508,7 +509,14 @@ export function InternshipsPage({
           </div>
         </section>
 
-        <section className="py-16 bg-white">
+        <WinterInternshipNote
+          domainCount={domains.length}
+          selectedTrack={selectedTrack}
+          certificateFeeInr={settings.certificateFeeInr}
+          onApply={() => onStartRegistration(selectedTrack)}
+        />
+
+        <section className="py-12 sm:py-16 bg-white">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-3">
               How the 30-Day Virtual Internship Works
