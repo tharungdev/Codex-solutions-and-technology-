@@ -39,7 +39,7 @@ export function WinterInternshipNote({
       className="bg-white pt-8 pb-4 sm:pt-10 sm:pb-6"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
-        <div className="relative overflow-hidden rounded-2xl border border-amber-200/20 bg-[radial-gradient(circle_at_10%_0%,rgba(125,211,252,0.14),transparent_42%),radial-gradient(circle_at_68%_100%,rgba(245,196,81,0.12),transparent_48%),linear-gradient(135deg,#060E1F_0%,#0B1933_52%,#190D1F_100%)] text-white shadow-[0_24px_60px_rgba(6,14,31,0.22)]">
+        <div className="relative overflow-hidden rounded-2xl border border-sky-200/25 bg-[radial-gradient(circle_at_10%_0%,rgba(125,211,252,0.18),transparent_44%),radial-gradient(circle_at_68%_100%,rgba(245,196,81,0.13),transparent_48%),linear-gradient(135deg,#06101F_0%,#0B1F3A_52%,#0F2C4D_100%)] text-white shadow-[0_24px_60px_rgba(6,16,31,0.24)]">
           {/* Crisp top frost-and-champagne horizon hairline */}
           <div
             className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-amber-200/70 to-transparent"
@@ -110,7 +110,7 @@ export function WinterInternshipNote({
                   <div className="sm:text-right shrink-0">
                     <div className="flex sm:justify-end items-baseline gap-2.5 tabular-nums">
                       {savingsInr > 0 && (
-                        <span className="text-base sm:text-lg font-semibold text-slate-400 line-through decoration-[#FB3768]/85 decoration-2">
+                        <span className="text-base sm:text-lg font-semibold text-slate-400 line-through decoration-sky-300/80 decoration-2">
                           ₹{REGULAR_CERTIFICATE_FEE_INR}
                         </span>
                       )}
@@ -160,7 +160,7 @@ export function WinterInternshipNote({
                   <button
                     type="button"
                     onClick={onApply}
-                    className="min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#FB3768] to-[#C2185B] hover:brightness-110 text-white text-sm font-bold tracking-tight transition-all duration-150 cursor-pointer shadow-lg shadow-[#9A144A]/35 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
+                    className="codex-cta-sheen min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] hover:brightness-110 text-white text-sm font-bold tracking-tight transition-all duration-150 cursor-pointer shadow-lg shadow-sky-950/45 border border-sky-300/25 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200"
                   >
                     <span>
                       Register Free &amp; Lock ₹{offerFee} Offer
@@ -241,8 +241,8 @@ export function WinterInternshipNote({
             </div>
           </div>
 
-          {/* Live realistic snowfall drifting gently across the entire winter card & tree */}
-          <RealisticSnowfall density="rich" className="z-20" />
+          {/* Live abundant realistic snowfall drifting across the entire winter card & tree */}
+          <RealisticSnowfall density="abundant" className="z-20" />
         </div>
       </div>
     </section>

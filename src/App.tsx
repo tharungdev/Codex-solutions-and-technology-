@@ -44,6 +44,8 @@ import { TourCompletionModal } from './components/TourCompletionModal';
 import { GuidedTourOverlay } from './components/GuidedTourOverlay';
 import { LiveRegistrationPopup } from './components/LiveRegistrationPopup';
 import { AutomaticRewardsPopup } from './components/AutomaticRewardsPopup';
+import { RealisticSnowfall } from './components/RealisticSnowfall';
+import { ScrollProgressBar } from './components/ScrollProgressBar';
 import {
   cloneDefaultRewardsPopupSettings,
   hasSeenRewardsPopupInSession,
@@ -750,7 +752,7 @@ function AppShell() {
 
       {initializing ? (
         <div className="min-h-[65vh] flex flex-col items-center justify-center gap-3 text-sm text-[#475569] px-4 text-center">
-          <Loader2 className="w-6 h-6 animate-spin text-[#9A144A]" />
+          <Loader2 className="w-6 h-6 animate-spin text-[#0F4C81]" />
           <div className="font-medium text-[#0D1326]">
             {view === 'portal'
               ? 'Restoring your Student Workspace session...'
@@ -802,7 +804,7 @@ function AppShell() {
         />
       ) : view === 'portal' && restoreNetworkError ? (
         <div className="min-h-[65vh] flex items-center justify-center px-4 py-12">
-          <div className="max-w-md w-full bg-white border border-[#ECE8F0] rounded-2xl p-6 text-center shadow-sm space-y-4">
+          <div className="max-w-md w-full bg-white border border-[#DCE7F2] rounded-2xl p-6 text-center shadow-sm space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
               <WifiOff className="w-6 h-6" />
             </div>
@@ -819,7 +821,7 @@ function AppShell() {
                 type="button"
                 disabled={retryingRestore}
                 onClick={handleRetrySessionRestore}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
               >
                 <RefreshCw
                   className={`w-4 h-4 ${retryingRestore ? 'animate-spin' : ''}`}
@@ -838,8 +840,8 @@ function AppShell() {
         </div>
       ) : view === 'portal' ? (
         <div className="min-h-[65vh] flex items-center justify-center px-4 py-12">
-          <div className="max-w-md w-full bg-white border border-[#ECE8F0] rounded-2xl p-6 text-center shadow-sm space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#FDF2F6] border border-[#F3DCE7] text-[#9A144A] flex items-center justify-center mx-auto">
+          <div className="max-w-md w-full bg-white border border-[#DCE7F2] rounded-2xl p-6 text-center shadow-sm space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-[#EAF4FC] border border-[#D2E5F5] text-[#0F4C81] flex items-center justify-center mx-auto">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <div className="space-y-1.5">
@@ -858,7 +860,7 @@ function AppShell() {
                   setAuthInitialTab('login');
                   setAuthModalOpen(true);
                 }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] text-white text-sm font-semibold hover:opacity-95 cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] text-white text-sm font-semibold hover:opacity-95 cursor-pointer"
               >
                 Sign In to Dashboard
               </button>
@@ -969,6 +971,18 @@ function AppShell() {
         }}
       />
 
+      {view !== 'portal' && (
+        <>
+          <ScrollProgressBar />
+          <div
+            className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
+            aria-hidden="true"
+          >
+            <RealisticSnowfall density="rich" tone="mixed" className="opacity-75" />
+          </div>
+        </>
+      )}
+
       <AutomaticRewardsPopup
         open={rewardsPopupOpen}
         settings={rewardsPopupSettings}
@@ -991,9 +1005,9 @@ function AppShell() {
       {toastMsg && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-[#0D101B] text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium border border-[#C2185B]/45"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-[#06101F] text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium border border-[#1D6FA5]/45"
         >
-          <CheckCircle2 className="w-4 h-4 text-[#FB3768] shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#38BDF8] shrink-0" />
           <span>{toastMsg}</span>
         </div>
       )}

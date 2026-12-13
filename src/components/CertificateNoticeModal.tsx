@@ -70,7 +70,7 @@ export function CertificateNoticeModal({
           <ul className="space-y-3 text-sm text-[#334155]">
             {bulletPoints.map((item) => (
               <li key={item} className="flex items-start gap-2.5 leading-relaxed">
-                <CheckCircle2 className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[#0F4C81] shrink-0 mt-0.5" />
                 <span>{item}</span>
               </li>
             ))}
@@ -80,7 +80,7 @@ export function CertificateNoticeModal({
             <ShieldCheck className="w-4 h-4 text-[#C9A23F] shrink-0 mt-0.5" />
             <div className="space-y-1 leading-relaxed">
               {certificateFeeInr < 249 && (
-                <div className="text-xs font-bold text-[#9A144A] tabular-nums">
+                <div className="text-xs font-bold text-[#0F4C81] tabular-nums">
                   Christmas Special Offer: Certificate processing reduced from{' '}
                   <span className="line-through text-slate-500">₹249</span> to{' '}
                   <span>just ₹{certificateFeeInr}</span>
@@ -96,7 +96,7 @@ export function CertificateNoticeModal({
             <button
               type="button"
               onClick={onContinueRegistration}
-              className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-md transition-opacity cursor-pointer text-center whitespace-nowrap"
+              className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-md transition-opacity cursor-pointer text-center whitespace-nowrap"
             >
               Continue Free Registration
             </button>

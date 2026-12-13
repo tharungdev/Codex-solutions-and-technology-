@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 
 interface RealisticSnowfallProps {
-  density?: 'subtle' | 'rich';
+  density?: 'subtle' | 'rich' | 'abundant';
+  tone?: 'dark-bg' | 'mixed';
   className?: string;
 }
 
@@ -14,7 +15,9 @@ interface SnowflakeParticle {
   driftFrequency: number;
   phase: number;
   opacity: number;
-  depth: number; // 0 = distant micro crystal, 1 = mid flake, 2 = soft foreground bokeh
+  depth: number; // 0 = distant micro crystal, 1 = mid soft flake, 2 = foreground bokeh, 3 = delicate 6-point crystal
+  rotation: number;
+  rotationSpeed: number;
   warmTint: boolean;
 }
 
@@ -23,51 +26,101 @@ function createFlake(
   height: number,
   initialScatter: boolean
 ): SnowflakeParticle {
-  const depthRoll = Math.random();
-  const depth = depthRoll < 0.55 ? 0 : depthRoll < 0.88 ? 1 : 2;
+  const roll = Math.random();
+  const depth = roll < 0.44 ? 0 : roll < 0.76 ? 1 : roll < 0.9 ? 2 : 3;
 
   const radius =
     depth === 0
-      ? 0.7 + Math.random() * 0.9
+      ? 0.8 + Math.random() * 1.0
       : depth === 1
-      ? 1.5 + Math.random() * 1.4
-      : 3.0 + Math.random() * 2.4;
+      ? 1.7 + Math.random() * 1.6
+      : depth === 2
+      ? 3.2 + Math.random() * 2.8
+      : 3.4 + Math.random() * 2.6;
 
   const speedY =
     depth === 0
-      ? 14 + Math.random() * 14
+      ? 16 + Math.random() * 16
       : depth === 1
-      ? 26 + Math.random() * 22
-      : 42 + Math.random() * 26;
+      ? 28 + Math.random() * 24
+      : depth === 2
+      ? 44 + Math.random() * 28
+      : 22 + Math.random() * 18;
 
   const opacity =
     depth === 0
-      ? 0.22 + Math.random() * 0.3
+      ? 0.28 + Math.random() * 0.34
       : depth === 1
-      ? 0.45 + Math.random() * 0.35
-      : 0.16 + Math.random() * 0.22;
+      ? 0.52 + Math.random() * 0.36
+      : depth === 2
+      ? 0.2 + Math.random() * 0.24
+      : 0.48 + Math.random() * 0.34;
 
   return {
     x: Math.random() * width,
-    y: initialScatter ? Math.random() * height : -radius * 3 - Math.random() * 24,
+    y: initialScatter
+      ? Math.random() * height
+      : -radius * 3 - Math.random() * 32,
     radius,
     speedY,
     driftAmplitude:
       depth === 0
-        ? 6 + Math.random() * 8
+        ? 8 + Math.random() * 10
         : depth === 1
-        ? 14 + Math.random() * 16
-        : 20 + Math.random() * 22,
-    driftFrequency: 0.35 + Math.random() * 0.55,
+        ? 16 + Math.random() * 18
+        : 22 + Math.random() * 24,
+    driftFrequency: 0.38 + Math.random() * 0.6,
     phase: Math.random() * Math.PI * 2,
     opacity,
     depth,
-    warmTint: Math.random() < 0.18,
+    rotation: Math.random() * Math.PI * 2,
+    rotationSpeed: (Math.random() - 0.5) * 0.9,
+    warmTint: Math.random() < 0.16,
   };
 }
 
+function drawCrystalStar(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  rotation: number,
+  strokeStyle: string
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+  ctx.strokeStyle = strokeStyle;
+  ctx.lineWidth = Math.max(0.75, radius * 0.18);
+  ctx.lineCap = 'round';
+
+  for (let i = 0; i < 3; i += 1) {
+    ctx.rotate(Math.PI / 3);
+    ctx.beginPath();
+    ctx.moveTo(-radius, 0);
+    ctx.lineTo(radius, 0);
+    ctx.stroke();
+
+    // Fine crystalline side branches
+    const branchPos = radius * 0.55;
+    const branchLen = radius * 0.28;
+    ctx.beginPath();
+    ctx.moveTo(branchPos, 0);
+    ctx.lineTo(branchPos + branchLen * 0.65, branchLen * 0.7);
+    ctx.moveTo(branchPos, 0);
+    ctx.lineTo(branchPos + branchLen * 0.65, -branchLen * 0.7);
+    ctx.moveTo(-branchPos, 0);
+    ctx.lineTo(-branchPos - branchLen * 0.65, branchLen * 0.7);
+    ctx.moveTo(-branchPos, 0);
+    ctx.lineTo(-branchPos - branchLen * 0.65, -branchLen * 0.7);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function RealisticSnowfall({
-  density = 'subtle',
+  density = 'rich',
+  tone = 'dark-bg',
   className = '',
 }: RealisticSnowfallProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -91,10 +144,13 @@ export function RealisticSnowfall({
 
     const computeCount = (w: number, h: number) => {
       const area = (w * h) / 10000;
-      const factor = density === 'rich' ? 1.55 : 0.72;
-      const maxCount = density === 'rich' ? 115 : 68;
-      const minCount = density === 'rich' ? 38 : 22;
-      return Math.max(minCount, Math.min(maxCount, Math.round(area * factor)));
+      if (density === 'abundant') {
+        return Math.max(70, Math.min(210, Math.round(area * 2.45)));
+      }
+      if (density === 'rich') {
+        return Math.max(52, Math.min(155, Math.round(area * 1.85)));
+      }
+      return Math.max(32, Math.min(95, Math.round(area * 1.05)));
     };
 
     const resize = () => {
@@ -125,50 +181,75 @@ export function RealisticSnowfall({
       if (width === 0 || height === 0) return;
       ctx.clearRect(0, 0, width, height);
 
-      // Gentle ambient winter breeze gust
+      // Organic winter breeze with secondary cross-gust
       const windGust =
-        Math.sin(elapsed * 0.28) * 11 + Math.cos(elapsed * 0.13) * 6;
+        Math.sin(elapsed * 0.32) * 14 + Math.cos(elapsed * 0.17) * 8;
 
       for (let i = 0; i < flakes.length; i += 1) {
         const f = flakes[i];
         if (!prefersReducedMotion) {
           f.y += f.speedY * dtSec;
+          f.rotation += f.rotationSpeed * dtSec;
           const sway =
             Math.sin(elapsed * f.driftFrequency + f.phase) *
             f.driftAmplitude *
             dtSec;
-          const depthWind =
-            windGust * (f.depth === 0 ? 0.35 : f.depth === 1 ? 0.7 : 1.0) * dtSec;
-          f.x += sway + depthWind;
+          const depthFactor =
+            f.depth === 0 ? 0.38 : f.depth === 1 ? 0.72 : f.depth === 3 ? 0.6 : 1.05;
+          f.x += sway + windGust * depthFactor * dtSec;
 
-          if (f.y > height + f.radius * 3) {
+          if (f.y > height + f.radius * 4) {
             flakes[i] = createFlake(width, height, false);
             continue;
           }
-          if (f.x > width + f.radius * 4) f.x = -f.radius * 3;
-          if (f.x < -f.radius * 4) f.x = width + f.radius * 3;
+          if (f.x > width + f.radius * 5) f.x = -f.radius * 4;
+          if (f.x < -f.radius * 5) f.x = width + f.radius * 4;
         }
 
         const r = f.radius;
-        const baseColor = f.warmTint ? '255, 247, 224' : '236, 246, 255';
+        const opacityScale = tone === 'mixed' ? 0.68 : 1;
+        const alpha = Math.min(1, f.opacity * opacityScale);
 
-        if (f.depth === 0) {
-          ctx.fillStyle = `rgba(${baseColor}, ${f.opacity.toFixed(3)})`;
+        // In mixed-background mode (over both light & dark sections), use cool glacier-ice sky tint
+        const baseColor =
+          tone === 'mixed'
+            ? '147, 197, 253'
+            : f.warmTint
+            ? '255, 248, 228'
+            : '240, 249, 255';
+
+        if (f.depth === 3) {
+          drawCrystalStar(
+            ctx,
+            f.x,
+            f.y,
+            r,
+            f.rotation,
+            `rgba(${baseColor}, ${alpha.toFixed(3)})`
+          );
+        } else if (f.depth === 0) {
+          ctx.fillStyle = `rgba(${baseColor}, ${alpha.toFixed(3)})`;
           ctx.beginPath();
           ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
           ctx.fill();
         } else {
-          // Soft radial bokeh falloff for realistic photographic depth of field
-          const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r * 1.45);
-          grad.addColorStop(0, `rgba(${baseColor}, ${f.opacity.toFixed(3)})`);
+          const grad = ctx.createRadialGradient(
+            f.x,
+            f.y,
+            0,
+            f.x,
+            f.y,
+            r * 1.5
+          );
+          grad.addColorStop(0, `rgba(${baseColor}, ${alpha.toFixed(3)})`);
           grad.addColorStop(
             0.55,
-            `rgba(${baseColor}, ${(f.opacity * 0.55).toFixed(3)})`
+            `rgba(${baseColor}, ${(alpha * 0.52).toFixed(3)})`
           );
           grad.addColorStop(1, `rgba(${baseColor}, 0)`);
           ctx.fillStyle = grad;
           ctx.beginPath();
-          ctx.arc(f.x, f.y, r * 1.45, 0, Math.PI * 2);
+          ctx.arc(f.x, f.y, r * 1.5, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -208,7 +289,7 @@ export function RealisticSnowfall({
       window.cancelAnimationFrame(rafId);
       observer?.disconnect();
     };
-  }, [density]);
+  }, [density, tone]);
 
   return (
     <canvas

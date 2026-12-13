@@ -131,11 +131,11 @@ export function TechnologiesMarqueeSection() {
   return (
     <section
       id="technologies"
-      className="py-16 bg-white border-t border-[#ECE8F0]"
+      className="py-16 bg-white border-t border-[#DCE7F2]"
       aria-labelledby="technologies-heading"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 mb-10 text-center">
-        <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#9A144A] font-semibold mb-2">
+        <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#0F4C81] font-semibold mb-2">
           Industry Ecosystems
         </p>
         <h2
@@ -170,7 +170,7 @@ export function TechnologiesMarqueeSection() {
                 <div
                   key={`${dup}-${brand.name}`}
                   title={brand.name}
-                  className="group w-[176px] sm:w-[196px] h-[84px] rounded-2xl border border-[#ECE8F0] bg-white px-5 py-4 flex items-center justify-center shadow-2xs hover:border-[#C2185B]/45 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 shrink-0"
+                  className="group w-[176px] sm:w-[196px] h-[84px] rounded-2xl border border-[#DCE7F2] bg-white px-5 py-4 flex items-center justify-center shadow-2xs hover:border-[#1D6FA5]/45 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 shrink-0"
                 >
                   <img
                     src={brand.logo}
@@ -197,11 +197,11 @@ export function AcademicReachSection() {
   return (
     <section
       id="academic-reach"
-      className="py-18 bg-[#FDF7FA] border-t border-[#F3DCE7]"
+      className="py-18 bg-[#F4F9FD] border-t border-[#D2E5F5]"
       aria-labelledby="academic-reach-heading"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 mb-11 text-center">
-        <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#9A144A] font-semibold mb-2">
+        <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#0F4C81] font-semibold mb-2">
           Academic Reach
         </p>
         <h2
@@ -217,11 +217,11 @@ export function AcademicReachSection() {
 
       <div className="codex-marquee-wrap relative overflow-hidden py-3">
         <div
-          className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-24 bg-gradient-to-r from-[#FDF7FA] to-transparent z-10"
+          className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-24 bg-gradient-to-r from-[#F4F9FD] to-transparent z-10"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-24 bg-gradient-to-l from-[#FDF7FA] to-transparent z-10"
+          className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-24 bg-gradient-to-l from-[#F4F9FD] to-transparent z-10"
           aria-hidden="true"
         />
 
@@ -235,9 +235,9 @@ export function AcademicReachSection() {
               {ACADEMIC_INSTITUTIONS.map((college) => (
                 <div
                   key={`${dup}-${college.name}`}
-                  className="group w-[268px] sm:w-[292px] h-[104px] rounded-2xl border border-[#ECE8F0] bg-white px-4 py-3.5 flex items-center gap-3.5 shadow-sm hover:border-[#C2185B]/40 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 shrink-0"
+                  className="group w-[268px] sm:w-[292px] h-[104px] rounded-2xl border border-[#DCE7F2] bg-white px-4 py-3.5 flex items-center gap-3.5 shadow-sm hover:border-[#1D6FA5]/40 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 shrink-0"
                 >
-                  <div className="w-14 h-14 rounded-xl bg-white border border-[#ECE8F0] p-1.5 flex items-center justify-center shrink-0">
+                  <div className="w-14 h-14 rounded-xl bg-white border border-[#DCE7F2] p-1.5 flex items-center justify-center shrink-0">
                     {college.logo ? (
                       <img
                         src={college.logo}
@@ -247,7 +247,7 @@ export function AcademicReachSection() {
                         className="w-full h-full object-contain"
                       />
                     ) : (
-                      <div className="w-full h-full rounded-lg bg-[#FDF2F6] text-[#9A144A] flex items-center justify-center">
+                      <div className="w-full h-full rounded-lg bg-[#EAF4FC] text-[#0F4C81] flex items-center justify-center">
                         <GraduationCap className="w-6 h-6" />
                       </div>
                     )}

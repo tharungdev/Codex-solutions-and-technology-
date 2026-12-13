@@ -225,18 +225,18 @@ export function AuthModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
-      className="fixed inset-0 z-50 bg-[#0D101B]/80 backdrop-blur-sm overflow-y-auto overscroll-contain"
+      className="fixed inset-0 z-50 bg-[#06101F]/80 backdrop-blur-sm overflow-y-auto overscroll-contain"
     >
       <div className="min-h-full w-full flex flex-col items-center justify-start px-3 py-4 sm:px-6 sm:py-8">
-        <div className="codex-modal-enter my-auto bg-white border border-[#ECE8F0] rounded-2xl max-w-xl w-full shadow-2xl">
+        <div className="codex-modal-enter my-auto bg-white border border-[#DCE7F2] rounded-2xl max-w-xl w-full shadow-2xl">
           {/* Top Burgundy/Slate Header */}
-          <div className="bg-gradient-to-r from-[#0D101B] via-[#3A0A1E] to-[#9A144A] px-5 sm:px-6 py-5 text-white flex items-start justify-between gap-4 border-b border-[#C2185B]/40 rounded-t-2xl">
+          <div className="bg-gradient-to-r from-[#06101F] via-[#0E2A47] to-[#0F4C81] px-5 sm:px-6 py-5 text-white flex items-start justify-between gap-4 border-b border-[#1D6FA5]/40 rounded-t-2xl">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#F9A8D4] font-semibold leading-normal">
+                <span className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#BAE6FD] font-semibold leading-normal">
                   CODEX SOLUTIONS &amp; TECHNOLOGIES
                 </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#FCECF3]/20 text-[#F9A8D4] border border-[#F9A8D4]/30 whitespace-nowrap leading-normal">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#E0F2FE]/20 text-[#BAE6FD] border border-[#BAE6FD]/30 whitespace-nowrap leading-normal">
                   <ShieldCheck className="w-2.5 h-2.5 shrink-0" />
                   Verified Portal
                 </span>
@@ -265,7 +265,7 @@ export function AuthModal({
             <div
               role="tablist"
               aria-label="Student authentication mode"
-              className="grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-[#FDF7FA] border border-[#F3DCE7]"
+              className="grid grid-cols-2 gap-2 p-1.5 rounded-xl bg-[#F4F9FD] border border-[#D2E5F5]"
             >
               <button
                 type="button"
@@ -277,8 +277,8 @@ export function AuthModal({
                 }}
                 className={`min-h-[44px] py-2.5 px-3 sm:px-4 rounded-lg text-xs sm:text-sm leading-snug font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 text-center ${
                   activeTab === 'login'
-                    ? 'bg-[#9A144A] text-white shadow-sm'
-                    : 'text-[#475569] hover:text-[#9A144A] hover:bg-white/70'
+                    ? 'bg-[#0F4C81] text-white shadow-sm'
+                    : 'text-[#475569] hover:text-[#0F4C81] hover:bg-white/70'
                 }`}
               >
                 <Lock className="w-4 h-4 shrink-0" />
@@ -294,8 +294,8 @@ export function AuthModal({
                 }}
                 className={`min-h-[44px] py-2.5 px-3 sm:px-4 rounded-lg text-xs sm:text-sm leading-snug font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 text-center ${
                   activeTab === 'register'
-                    ? 'bg-[#9A144A] text-white shadow-sm'
-                    : 'text-[#475569] hover:text-[#9A144A] hover:bg-white/70'
+                    ? 'bg-[#0F4C81] text-white shadow-sm'
+                    : 'text-[#475569] hover:text-[#0F4C81] hover:bg-white/70'
                 }`}
               >
                 <UserPlus className="w-4 h-4 shrink-0" />
@@ -334,7 +334,7 @@ export function AuthModal({
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     placeholder="student@college.edu"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#CBD5E1] text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                   />
                 </div>
               </div>
@@ -343,9 +343,9 @@ export function AuthModal({
                 <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
                   Registered Mobile Number *
                 </label>
-                <div className="flex items-center rounded-xl border border-[#CBD5E1] bg-white focus-within:border-[#9A144A] overflow-hidden">
+                <div className="flex items-center rounded-xl border border-[#CBD5E1] bg-white focus-within:border-[#0F4C81] overflow-hidden">
                   <span
-                    className="inline-flex items-center px-3 py-2.5 bg-[#FDF7FA] border-r border-[#CBD5E1] text-xs font-mono font-semibold text-[#0D1326] shrink-0 select-none"
+                    className="inline-flex items-center px-3 py-2.5 bg-[#F4F9FD] border-r border-[#CBD5E1] text-xs font-mono font-semibold text-[#0D1326] shrink-0 select-none"
                     aria-label="Country code +91"
                   >
                     +91
@@ -366,7 +366,7 @@ export function AuthModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer shadow-md"
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer shadow-md"
               >
                 {loading ? (
                   <>
@@ -381,17 +381,17 @@ export function AuthModal({
                 )}
               </button>
 
-              <div className="rounded-xl border border-[#F3DCE7] bg-[#FDF7FA] p-3.5 flex items-start gap-2.5 text-[11px] text-[#5B213B] leading-relaxed">
-                <Info className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
+              <div className="rounded-xl border border-[#D2E5F5] bg-[#F4F9FD] p-3.5 flex items-start gap-2.5 text-[11px] text-[#1E3A5F] leading-relaxed">
+                <Info className="w-4 h-4 text-[#0F4C81] shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
-                  <div className="font-bold text-[#5B213B]">
+                  <div className="font-bold text-[#1E3A5F]">
                     Your Internship. Your Journey. Your Access.
                   </div>
                   <p>
                     Continue with the email address and mobile number you used during registration to securely access your Codex Solutions internship portal. Support:{' '}
                     <a
                       href={`mailto:${CODEX_ENTERPRISE.email}`}
-                      className="font-semibold text-[#9A144A] hover:underline"
+                      className="font-semibold text-[#0F4C81] hover:underline"
                     >
                       {CODEX_ENTERPRISE.email}
                     </a>
@@ -404,8 +404,8 @@ export function AuthModal({
             /* STUDENT REGISTRATION: 100% FREE DIRECT ENROLLMENT            */
             /* ============================================================ */
             <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
-              <div className="rounded-xl border border-[#F3DCE7] bg-[#FDF7FA] px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-[#0D1326]">
-                <Award className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
+              <div className="rounded-xl border border-[#D2E5F5] bg-[#F4F9FD] px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-[#0D1326]">
+                <Award className="w-4 h-4 text-[#0F4C81] shrink-0 mt-0.5" />
                 <span>
                   <strong>100% Free Internship Registration:</strong> No registration fee or upfront payment. After completing all assigned tasks, a ₹{certificateFeeInr} certificate processing fee is required to receive your official completion certificate.
                 </span>
@@ -425,16 +425,16 @@ export function AuthModal({
                       setRegForm((p) => ({ ...p, fullName: e.target.value }))
                     }
                     placeholder="Enter your official full name"
-                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#0D1326] mb-1">
                     Mobile Number *
                   </label>
-                  <div className="flex items-center rounded-xl border border-[#CBD5E1] bg-white focus-within:border-[#9A144A] overflow-hidden">
+                  <div className="flex items-center rounded-xl border border-[#CBD5E1] bg-white focus-within:border-[#0F4C81] overflow-hidden">
                     <span
-                      className="inline-flex items-center px-3 py-2.5 bg-[#FDF7FA] border-r border-[#CBD5E1] text-xs font-mono font-semibold text-[#0D1326] shrink-0 select-none"
+                      className="inline-flex items-center px-3 py-2.5 bg-[#F4F9FD] border-r border-[#CBD5E1] text-xs font-mono font-semibold text-[#0D1326] shrink-0 select-none"
                       aria-label="Country code +91"
                     >
                       +91
@@ -466,7 +466,7 @@ export function AuthModal({
                     setRegForm((p) => ({ ...p, email: e.target.value }))
                   }
                   placeholder="student@college.edu"
-                  className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                  className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                 />
               </div>
 
@@ -484,7 +484,7 @@ export function AuthModal({
                       setRegForm((p) => ({ ...p, college: e.target.value }))
                     }
                     placeholder="Engineering College / University"
-                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                   />
                 </div>
                 <div>
@@ -499,7 +499,7 @@ export function AuthModal({
                       setRegForm((p) => ({ ...p, degree: e.target.value }))
                     }
                     placeholder="B.E. CSE / B.Tech IT / MCA"
-                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                   />
                 </div>
               </div>
@@ -517,7 +517,7 @@ export function AuthModal({
                       internshipDomain: e.target.value,
                     }))
                   }
-                  className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                  className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                 >
                   {domains.map((dom) => (
                     <option key={dom} value={dom}>
@@ -542,7 +542,7 @@ export function AuthModal({
                     }))
                   }
                   placeholder="Current year, semester, or learning objectives..."
-                  className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                  className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                 />
               </div>
 
@@ -561,14 +561,14 @@ export function AuthModal({
                     }))
                   }
                   placeholder="e.g. COD-XXXXXXXX"
-                  className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2 text-sm font-mono text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                  className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2 text-sm font-mono text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer shadow-md"
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer shadow-md"
               >
                 {loading ? (
                   <>
@@ -587,7 +587,7 @@ export function AuthModal({
                 Registration &amp; onboarding inquiries:{' '}
                 <a
                   href={`mailto:${CODEX_ENTERPRISE.email}`}
-                  className="font-semibold text-[#9A144A] hover:underline"
+                  className="font-semibold text-[#0F4C81] hover:underline"
                 >
                   {CODEX_ENTERPRISE.email}
                 </a>

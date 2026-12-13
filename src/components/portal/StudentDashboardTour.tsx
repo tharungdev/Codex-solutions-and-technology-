@@ -146,8 +146,8 @@ export function StudentDashboardTour({
       role="dialog"
       aria-label="Student Dashboard Tour"
     >
-      <div className="rounded-2xl bg-white border border-[#9A144A]/35 shadow-2xl overflow-hidden">
-        <div className="bg-gradient-to-r from-[#0B1F44] via-[#132D5E] to-[#9A144A] px-5 py-3.5 text-white flex items-center justify-between gap-3">
+      <div className="rounded-2xl bg-white border border-[#0F4C81]/35 shadow-2xl overflow-hidden">
+        <div className="bg-gradient-to-r from-[#0B1F44] via-[#132D5E] to-[#0F4C81] px-5 py-3.5 text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <Compass className="w-4 h-4 text-[#E2BE5B] shrink-0" />
             <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#E2BE5B] font-bold truncate">
@@ -164,9 +164,9 @@ export function StudentDashboardTour({
           </button>
         </div>
 
-        <div className="w-full h-1 bg-[#ECE8F0]">
+        <div className="w-full h-1 bg-[#DCE7F2]">
           <div
-            className="h-full bg-gradient-to-r from-[#C2185B] to-emerald-500 transition-all duration-300"
+            className="h-full bg-gradient-to-r from-[#1D6FA5] to-emerald-500 transition-all duration-300"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -214,7 +214,7 @@ export function StudentDashboardTour({
                 <button
                   type="button"
                   onClick={() => onStepChange(safeIndex + 1)}
-                  className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-xs font-bold cursor-pointer"
                 >
                   Next
                   <ArrowRight className="w-3.5 h-3.5" />

@@ -133,10 +133,10 @@ export function WorkshopsSection({
 
   return (
     <div className="space-y-6" data-tour="tour-portal-workshops">
-      <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 sm:p-7">
+      <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 sm:p-7">
         <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#9A144A] font-semibold">
+            <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#0F4C81] font-semibold">
               Live Learning
             </span>
             <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D1326] mt-1">
@@ -147,7 +147,7 @@ export function WorkshopsSection({
             </p>
           </div>
 
-          <div className="inline-flex rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-1 gap-1">
+          <div className="inline-flex rounded-xl border border-[#DCE7F2] bg-[#FAF9FC] p-1 gap-1">
             {(
               [
                 {
@@ -170,8 +170,8 @@ export function WorkshopsSection({
                 onClick={() => setFilter(item.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   filter === item.id
-                    ? 'bg-[#9A144A] text-white shadow-2xs'
-                    : 'text-[#475569] hover:text-[#9A144A]'
+                    ? 'bg-[#0F4C81] text-white shadow-2xs'
+                    : 'text-[#475569] hover:text-[#0F4C81]'
                 }`}
               >
                 {item.label}
@@ -182,12 +182,12 @@ export function WorkshopsSection({
 
         {loading ? (
           <div className="py-12 flex items-center justify-center gap-2 text-sm text-[#64748B]">
-            <Loader2 className="w-4 h-4 animate-spin text-[#9A144A]" />
+            <Loader2 className="w-4 h-4 animate-spin text-[#0F4C81]" />
             Loading workshops and live classes...
           </div>
         ) : visibleSessions.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#CBD5E1] bg-[#FAF9FC] p-8 text-center">
-            <Video className="w-9 h-9 text-[#9A144A]/70 mx-auto mb-3" />
+            <Video className="w-9 h-9 text-[#0F4C81]/70 mx-auto mb-3" />
             <h3 className="font-display text-base font-bold text-[#0D1326]">
               {filter === 'upcoming'
                 ? 'No Upcoming Workshops Scheduled Right Now'
@@ -211,7 +211,7 @@ export function WorkshopsSection({
               return (
                 <div
                   key={session.workshopId}
-                  className="rounded-2xl border border-[#ECE8F0] bg-white p-5 flex flex-col justify-between gap-4 hover:border-[#9A144A]/35 transition-colors"
+                  className="rounded-2xl border border-[#DCE7F2] bg-white p-5 flex flex-col justify-between gap-4 hover:border-[#0F4C81]/35 transition-colors"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-2">
@@ -230,7 +230,7 @@ export function WorkshopsSection({
                             Completed
                           </span>
                         )}
-                        <span className="text-[11px] font-mono font-semibold text-[#9A144A]">
+                        <span className="text-[11px] font-mono font-semibold text-[#0F4C81]">
                           {session.domain}
                         </span>
                       </div>
@@ -255,21 +255,21 @@ export function WorkshopsSection({
 
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#475569] pt-1">
                       <span className="inline-flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-[#9A144A]" />
+                        <Calendar className="w-3.5 h-3.5 text-[#0F4C81]" />
                         {session.scheduledDate}
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-[#9A144A]" />
+                        <Clock className="w-3.5 h-3.5 text-[#0F4C81]" />
                         {session.scheduledTime} ({session.durationMinutes} min)
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <UserCheck className="w-3.5 h-3.5 text-[#9A144A]" />
+                        <UserCheck className="w-3.5 h-3.5 text-[#0F4C81]" />
                         {session.instructor}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-[#ECE8F0]">
+                  <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-[#DCE7F2]">
                     {!isPast && (
                       <button
                         type="button"
@@ -278,7 +278,7 @@ export function WorkshopsSection({
                         className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
                           isRegistered
                             ? 'border border-[#CBD5E1] bg-white text-[#475569] hover:bg-slate-50'
-                            : 'bg-gradient-to-r from-[#C2185B] to-[#9A144A] text-white hover:opacity-95'
+                            : 'bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] text-white hover:opacity-95'
                         }`}
                       >
                         {savingId === session.workshopId && (

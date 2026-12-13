@@ -133,8 +133,8 @@ export function LorSection({
 
   if (loading && !isUnlocked) {
     return (
-      <div className="bg-white border border-[#ECE8F0] rounded-2xl p-8 flex items-center justify-center gap-2 text-sm text-[#475569]">
-        <Loader2 className="w-4 h-4 animate-spin text-[#9A144A]" />
+      <div className="bg-white border border-[#DCE7F2] rounded-2xl p-8 flex items-center justify-center gap-2 text-sm text-[#475569]">
+        <Loader2 className="w-4 h-4 animate-spin text-[#0F4C81]" />
         Checking your Letter of Recommendation status...
       </div>
     );
@@ -143,7 +143,7 @@ export function LorSection({
   return (
     <div className="space-y-5">
       {/* Header Card */}
-      <div className="bg-white border border-[#ECE8F0] rounded-2xl p-5 sm:p-6 shadow-xs">
+      <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5 sm:p-6 shadow-xs">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -175,7 +175,7 @@ export function LorSection({
                 type="button"
                 onClick={handleDownloadPdf}
                 disabled={downloadingPdf || downloadingPng}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold shadow-sm transition-colors disabled:opacity-60 cursor-pointer"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-sm font-semibold shadow-sm transition-colors disabled:opacity-60 cursor-pointer"
               >
                 {downloadingPdf ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -204,7 +204,7 @@ export function LorSection({
         {/* Verified Credential Strip */}
         {isUnlocked && effectiveLor && (
           <div className="mt-5 pt-4 border-t border-[#F1ECF3] grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-            <div className="rounded-xl bg-[#FAF8FB] border border-[#ECE8F0] px-3.5 py-2.5">
+            <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                 LOR Reference ID
               </div>
@@ -212,7 +212,7 @@ export function LorSection({
                 {effectiveLor.lorCode}
               </div>
             </div>
-            <div className="rounded-xl bg-[#FAF8FB] border border-[#ECE8F0] px-3.5 py-2.5">
+            <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                 Intern ID
               </div>
@@ -220,11 +220,11 @@ export function LorSection({
                 {effectiveLor.studentCode}
               </div>
             </div>
-            <div className="rounded-xl bg-[#FAF8FB] border border-[#ECE8F0] px-3.5 py-2.5">
+            <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                 Linked Certificate
               </div>
-              <div className="mt-0.5 font-mono font-bold text-[#9A144A] truncate">
+              <div className="mt-0.5 font-mono font-bold text-[#0F4C81] truncate">
                 {effectiveLor.certificateId || student.completionCertId || 'Verified'}
               </div>
             </div>
@@ -250,9 +250,9 @@ export function LorSection({
             tasks={tasks}
           />
 
-          <div className="bg-white border border-[#ECE8F0] rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white border border-[#DCE7F2] rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 text-sm text-[#334155]">
-              <div className="w-9 h-9 rounded-xl bg-[#FDF2F6] border border-[#F3DCE7] text-[#9A144A] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#EAF4FC] border border-[#D2E5F5] text-[#0F4C81] flex items-center justify-center shrink-0">
                 <Award className="w-5 h-5" />
               </div>
               <div>
@@ -267,7 +267,7 @@ export function LorSection({
             <button
               type="button"
               onClick={onGoToCertificates}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#E5DCE6] bg-[#FAF8FB] hover:bg-[#FDF2F6] text-xs font-semibold text-[#9A144A] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#E5DCE6] bg-[#FAF8FB] hover:bg-[#EAF4FC] text-xs font-semibold text-[#0F4C81] cursor-pointer"
             >
               Open Certificate Tab
               <ArrowRight className="w-3.5 h-3.5" />
@@ -276,8 +276,8 @@ export function LorSection({
         </div>
       ) : !allTasksApproved ? (
         /* Locked — Tasks Not Yet Completed */
-        <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 sm:p-8 text-center max-w-2xl mx-auto">
-          <div className="w-12 h-12 rounded-2xl bg-[#FDF2F6] border border-[#F3DCE7] text-[#9A144A] flex items-center justify-center mx-auto">
+        <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 sm:p-8 text-center max-w-2xl mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-[#EAF4FC] border border-[#D2E5F5] text-[#0F4C81] flex items-center justify-center mx-auto">
             <Lock className="w-6 h-6" />
           </div>
           <h3 className="mt-4 font-display text-lg font-bold text-[#0D1326]">
@@ -295,7 +295,7 @@ export function LorSection({
             <button
               type="button"
               onClick={onGoToTasks}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-sm font-semibold cursor-pointer"
             >
               Continue Internship Tasks
               <ArrowRight className="w-4 h-4" />
@@ -304,7 +304,7 @@ export function LorSection({
         </div>
       ) : (
         /* Locked — Tasks Done, Waiting for Verified Certificate Processing Payment */
-        <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 sm:p-8 text-center max-w-2xl mx-auto space-y-4">
+        <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 sm:p-8 text-center max-w-2xl mx-auto space-y-4">
           <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
             <FileText className="w-6 h-6" />
           </div>
@@ -333,7 +333,7 @@ export function LorSection({
             <button
               type="button"
               onClick={onGoToCertificates}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-sm font-semibold shadow-sm cursor-pointer"
             >
               Pay ₹{settings.certificateFeeInr} &amp; Unlock Certificate + LOR
               <ArrowRight className="w-4 h-4" />

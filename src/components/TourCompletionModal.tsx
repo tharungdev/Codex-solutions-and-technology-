@@ -14,15 +14,15 @@ export function TourCompletionModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0D101B]/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fade-in">
-      <div className="codex-modal-enter bg-white border border-[#ECE8F0] rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden my-6 text-center">
+    <div className="fixed inset-0 z-50 bg-[#06101F]/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fade-in">
+      <div className="codex-modal-enter bg-white border border-[#DCE7F2] rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden my-6 text-center">
         {/* Top Trophy Banner */}
-        <div className="bg-gradient-to-r from-[#0D101B] via-[#2A0817] to-[#9A144A] px-6 py-8 text-white border-b border-[#C2185B]/35 flex flex-col items-center">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#EBA816] to-[#C9A23F] text-[#0D101B] flex items-center justify-center shadow-lg mb-4">
+        <div className="bg-gradient-to-r from-[#06101F] via-[#2A0817] to-[#0F4C81] px-6 py-8 text-white border-b border-[#1D6FA5]/35 flex flex-col items-center">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#EBA816] to-[#C9A23F] text-[#06101F] flex items-center justify-center shadow-lg mb-4">
             <Award className="w-9 h-9" />
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-[#F9A8D4]/30 text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#F9A8D4] mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-[#BAE6FD]/30 text-[11px] font-mono font-semibold uppercase tracking-[0.14em] text-[#BAE6FD] mb-2">
             <Sparkles className="w-3.5 h-3.5 text-[#EBA816]" />
             Tour Completed Successfully
           </div>
@@ -57,7 +57,7 @@ export function TourCompletionModal({
             <button
               type="button"
               onClick={onGoToRegistration}
-              className="w-full sm:w-1/2 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-bold shadow-md shadow-[#9A144A]/25 transition-all cursor-pointer"
+              className="w-full sm:w-1/2 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-bold shadow-md shadow-[#0F4C81]/25 transition-all cursor-pointer"
             >
               Go to Registration
               <ArrowRight className="w-4 h-4" />

@@ -202,8 +202,8 @@ function StatusBadge({ status }: { status: string }) {
     },
     active: {
       label: 'Active Intern',
-      classes: 'bg-[#FDF2F6] text-[#9A144A] border-[#F3DCE7]',
-      dot: 'bg-[#C2185B]',
+      classes: 'bg-[#EAF4FC] text-[#0F4C81] border-[#D2E5F5]',
+      dot: 'bg-[#1D6FA5]',
     },
     Issued: {
       label: 'Issued',
@@ -974,7 +974,7 @@ export function StudentPortal({
           domain: student.internshipDomain,
         },
         theme: {
-          color: '#9A144A',
+          color: '#0F4C81',
         },
         modal: {
           ondismiss: async () => {
@@ -1349,12 +1349,12 @@ export function StudentPortal({
         }}
         className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all text-left cursor-pointer ${
           active
-            ? 'bg-[#9A144A] text-white shadow-sm'
+            ? 'bg-[#0F4C81] text-white shadow-sm'
             : isUnlockedHighlight
             ? 'bg-emerald-50/90 border border-emerald-200 text-emerald-800 hover:bg-emerald-100/70'
             : isCertItem && paymentUnlocked
             ? 'bg-[#FDF8EC] border border-[#E2D3AA] text-[#0B1F44] hover:bg-[#FAF1D7]'
-            : 'text-[#475569] hover:bg-[#FDF2F6] hover:text-[#9A144A]'
+            : 'text-[#475569] hover:bg-[#EAF4FC] hover:text-[#0F4C81]'
         }`}
       >
         <span className="flex items-center gap-3 min-w-0">
@@ -1366,7 +1366,7 @@ export function StudentPortal({
             className={`px-2 py-0.5 rounded-full text-[11px] font-mono tabular-nums shrink-0 ${
               active
                 ? 'bg-white/20 text-white'
-                : 'bg-[#FDF2F6] text-[#9A144A]'
+                : 'bg-[#EAF4FC] text-[#0F4C81]'
             }`}
           >
             {pendingCount}
@@ -1409,21 +1409,21 @@ export function StudentPortal({
   };
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white text-[#0D1326] border-r border-[#ECE8F0]">
-      <div className="px-5 h-16 flex items-center justify-between border-b border-[#ECE8F0] shrink-0">
+    <div className="flex flex-col h-full bg-white text-[#0D1326] border-r border-[#DCE7F2]">
+      <div className="px-5 h-16 flex items-center justify-between border-b border-[#DCE7F2] shrink-0">
         <button
           type="button"
           onClick={onBackToSite}
           className="flex items-center gap-2.5 text-left cursor-pointer"
         >
-          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#C2185B] to-[#9A144A] text-white font-display font-extrabold text-sm flex items-center justify-center shadow-xs">
+          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#1D6FA5] to-[#0F4C81] text-white font-display font-extrabold text-sm flex items-center justify-center shadow-xs">
             C
           </span>
           <div>
             <div className="font-display font-extrabold text-[14px] leading-tight text-[#0D1326]">
               CODEX SOLUTIONS
             </div>
-            <div className="text-[10px] font-mono text-[#9A144A] font-semibold">
+            <div className="text-[10px] font-mono text-[#0F4C81] font-semibold">
               Intern Workspace
             </div>
           </div>
@@ -1431,7 +1431,7 @@ export function StudentPortal({
         <button
           type="button"
           onClick={() => setMobileSidebarOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg text-[#475569] hover:bg-[#FDF2F6]"
+          className="lg:hidden p-1.5 rounded-lg text-[#475569] hover:bg-[#EAF4FC]"
           aria-label="Close sidebar"
         >
           <X className="w-4 h-4" />
@@ -1463,9 +1463,9 @@ export function StudentPortal({
         <button
           type="button"
           onClick={handleStartDashboardTour}
-          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-[#475569] hover:bg-[#FDF2F6] hover:text-[#9A144A] transition-all text-left cursor-pointer"
+          className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-[#475569] hover:bg-[#EAF4FC] hover:text-[#0F4C81] transition-all text-left cursor-pointer"
         >
-          <Compass className="w-4 h-4 shrink-0 text-[#FB3768]" />
+          <Compass className="w-4 h-4 shrink-0 text-[#38BDF8]" />
           <span className="truncate">Dashboard Tour</span>
         </button>
 
@@ -1506,7 +1506,7 @@ export function StudentPortal({
       </nav>
 
       {/* Prominent Green Graduation Tracker Card at Bottom of Sidebar */}
-      <div className="p-3 border-t border-[#ECE8F0] shrink-0 bg-white">
+      <div className="p-3 border-t border-[#DCE7F2] shrink-0 bg-white">
         <GraduationTrackerCard
           approvedCount={approvedCount}
           totalCount={totalCount}
@@ -1538,13 +1538,13 @@ export function StudentPortal({
       )}
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="bg-white border-b border-[#ECE8F0] h-16 px-4 sm:px-8 flex items-center justify-between gap-3 sticky top-0 z-30">
+        <header className="bg-white border-b border-[#DCE7F2] h-16 px-4 sm:px-8 flex items-center justify-between gap-3 sticky top-0 z-30">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
               aria-label="Open workspace menu"
-              className="lg:hidden p-2 rounded-xl border border-[#ECE8F0] text-[#0D1326] hover:bg-[#FDF2F6] cursor-pointer"
+              className="lg:hidden p-2 rounded-xl border border-[#DCE7F2] text-[#0D1326] hover:bg-[#EAF4FC] cursor-pointer"
             >
               <Menu className="w-4 h-4" />
             </button>
@@ -1557,17 +1557,17 @@ export function StudentPortal({
             <button
               type="button"
               onClick={handleStartDashboardTour}
-              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#9A144A]/30 bg-[#FDF2F6] hover:bg-[#F3DCE7] text-[#9A144A] text-xs font-semibold cursor-pointer transition-colors shadow-2xs"
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#0F4C81]/30 bg-[#EAF4FC] hover:bg-[#D2E5F5] text-[#0F4C81] text-xs font-semibold cursor-pointer transition-colors shadow-2xs"
               title="Start or replay the interactive student dashboard tour"
             >
-              <Compass className="w-3.5 h-3.5 text-[#FB3768]" />
+              <Compass className="w-3.5 h-3.5 text-[#38BDF8]" />
               <span>Dashboard Tour</span>
             </button>
             {onStartTour && (
               <button
                 type="button"
                 onClick={onStartTour}
-                className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#ECE8F0] bg-white hover:bg-[#FAF9FC] text-[#475569] text-xs font-semibold cursor-pointer transition-colors"
+                className="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#DCE7F2] bg-white hover:bg-[#FAF9FC] text-[#475569] text-xs font-semibold cursor-pointer transition-colors"
                 title="Full site & portal tour"
               >
                 <span>Site Tour</span>
@@ -1581,7 +1581,7 @@ export function StudentPortal({
                 onClick={() => setNotificationsOpen((prev) => !prev)}
                 aria-label="View portal notifications"
                 aria-expanded={notificationsOpen}
-                className="relative w-9 h-9 rounded-xl border border-[#ECE8F0] bg-white hover:bg-[#FDF2F6] text-[#0D1326] flex items-center justify-center transition-colors cursor-pointer"
+                className="relative w-9 h-9 rounded-xl border border-[#DCE7F2] bg-white hover:bg-[#EAF4FC] text-[#0D1326] flex items-center justify-center transition-colors cursor-pointer"
               >
                 <Bell className="w-4 h-4 text-[#0B1F44]" />
                 {portalNotifications.length > 0 && (
@@ -1592,8 +1592,8 @@ export function StudentPortal({
               </button>
 
               {notificationsOpen && (
-                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#ECE8F0] bg-white shadow-xl z-40 overflow-hidden">
-                  <div className="px-4 py-3 border-b border-[#ECE8F0] bg-[#FAF9FC] flex items-center justify-between">
+                <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#DCE7F2] bg-white shadow-xl z-40 overflow-hidden">
+                  <div className="px-4 py-3 border-b border-[#DCE7F2] bg-[#FAF9FC] flex items-center justify-between">
                     <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#0B1F44]">
                       Portal Notifications
                     </span>
@@ -1602,7 +1602,7 @@ export function StudentPortal({
                       {portalNotifications.length === 1 ? '' : 's'}
                     </span>
                   </div>
-                  <div className="divide-y divide-[#ECE8F0] max-h-72 overflow-y-auto">
+                  <div className="divide-y divide-[#DCE7F2] max-h-72 overflow-y-auto">
                     {portalNotifications.length === 0 ? (
                       <div className="p-4 text-xs text-[#64748B] text-center">
                         You are all caught up on your internship progress.
@@ -1616,7 +1616,7 @@ export function StudentPortal({
                             setTab(item.targetTab);
                             setNotificationsOpen(false);
                           }}
-                          className="w-full text-left px-4 py-3 hover:bg-[#FDF7FA] transition-colors cursor-pointer"
+                          className="w-full text-left px-4 py-3 hover:bg-[#F4F9FD] transition-colors cursor-pointer"
                         >
                           <div className="flex items-start gap-2.5">
                             <span
@@ -1627,7 +1627,7 @@ export function StudentPortal({
                                   ? 'bg-amber-500'
                                   : item.tone === 'rose'
                                   ? 'bg-rose-500'
-                                  : 'bg-[#9A144A]'
+                                  : 'bg-[#0F4C81]'
                               }`}
                             />
                             <div className="min-w-0">
@@ -1664,7 +1664,7 @@ export function StudentPortal({
         {/* Horizontal Pill Navigation Strip (Mobile + Desktop Quick Access) */}
         <nav
           aria-label="Quick portal navigation"
-          className="bg-white border-b border-[#ECE8F0] px-4 sm:px-8 py-2.5 overflow-x-auto"
+          className="bg-white border-b border-[#DCE7F2] px-4 sm:px-8 py-2.5 overflow-x-auto"
         >
           <div className="flex items-center gap-2 min-w-max">
             {pillNavItems.map((item) => {
@@ -1679,10 +1679,10 @@ export function StudentPortal({
                   onClick={() => setTab(item.id)}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all whitespace-nowrap cursor-pointer ${
                     active
-                      ? 'bg-[#9A144A] border-[#9A144A] text-white shadow-xs'
+                      ? 'bg-[#0F4C81] border-[#0F4C81] text-white shadow-xs'
                       : unlockedDot
                       ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100/70'
-                      : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#334155] hover:border-[#C2185B]/40 hover:text-[#9A144A]'
+                      : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#334155] hover:border-[#1D6FA5]/40 hover:text-[#0F4C81]'
                   }`}
                 >
                   {unlockedDot && (
@@ -1701,7 +1701,7 @@ export function StudentPortal({
 
         {/* Rolling Announcements Marquee (Burgundy Strip) */}
         <div
-          className="codex-marquee-wrap bg-[#3A0A1E] text-white overflow-hidden whitespace-nowrap py-2.5 text-xs border-b border-[#C2185B]/35"
+          className="codex-marquee-wrap bg-[#0E2A47] text-white overflow-hidden whitespace-nowrap py-2.5 text-xs border-b border-[#1D6FA5]/35"
           aria-label="Intern guidance strip"
         >
           <div className="codex-marquee-track items-center">
@@ -1716,7 +1716,7 @@ export function StudentPortal({
                     key={`${dup}-${item.tag}`}
                     className="inline-flex items-center gap-2.5 px-6"
                   >
-                    <span className="px-2 py-0.5 rounded bg-[#C2185B] text-white text-[10px] font-mono font-bold tracking-wider">
+                    <span className="px-2 py-0.5 rounded bg-[#1D6FA5] text-white text-[10px] font-mono font-bold tracking-wider">
                       {item.tag}
                     </span>
                     <span className="text-slate-100">{item.text}</span>
@@ -1742,13 +1742,13 @@ export function StudentPortal({
           {tab === 'dashboard' && (
             <>
               <div className="grid lg:grid-cols-12 gap-5">
-                <div data-tour="tour-portal-dashboard" className="lg:col-span-8 rounded-2xl border border-[#ECE8F0] bg-gradient-to-br from-white via-[#FDF7FA] to-[#FDF2F6] p-6 sm:p-7 shadow-xs">
+                <div data-tour="tour-portal-dashboard" className="lg:col-span-8 rounded-2xl border border-[#DCE7F2] bg-gradient-to-br from-white via-[#F4F9FD] to-[#EAF4FC] p-6 sm:p-7 shadow-xs">
                   <div className="flex flex-wrap items-center gap-3 mb-4">
-                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#C2185B] to-[#9A144A] text-white font-display font-bold text-lg flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#1D6FA5] to-[#0F4C81] text-white font-display font-bold text-lg flex items-center justify-center shrink-0">
                       {firstName.charAt(0).toUpperCase()}
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#F3DCE7] text-[#9A144A] font-mono font-semibold tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-[#D2E5F5] text-[#0F4C81] font-mono font-semibold tabular-nums">
                         {student.studentCode}
                       </span>
                       <StatusBadge status={student.certificateStatus} />
@@ -1756,14 +1756,14 @@ export function StudentPortal({
                   </div>
 
                   <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-2">
-                    Welcome, <span className="text-[#9A144A] uppercase">{firstName}</span>
+                    Welcome, <span className="text-[#0F4C81] uppercase">{firstName}</span>
                   </h2>
                   <p className="text-sm text-[#475569] leading-relaxed max-w-2xl mb-3">
                     Domain: <strong className="text-[#0D1326]">{student.internshipDomain}</strong> ·{' '}
                     {student.college}. Submit all {totalCount} required task links to complete your free internship. After completing all tasks, pay the ₹{settings.certificateFeeInr} certificate processing fee to receive your official completion certificate.
                   </p>
-                  <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-[#ECE8F0] text-xs font-mono text-[#0D1326] mb-5 tabular-nums">
-                    <span className="font-bold text-[#9A144A]">Duration: {internshipPeriod.durationLabel}</span>
+                  <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-[#DCE7F2] text-xs font-mono text-[#0D1326] mb-5 tabular-nums">
+                    <span className="font-bold text-[#0F4C81]">Duration: {internshipPeriod.durationLabel}</span>
                     <span className="text-slate-300">|</span>
                     <span>
                       Period: {internshipPeriod.startDisplay} to {internshipPeriod.endDisplay}
@@ -1774,7 +1774,7 @@ export function StudentPortal({
                     <button
                       type="button"
                       onClick={() => setTab('tasks')}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                     >
                       <ListChecks className="w-4 h-4" />
                       Submit Tasks
@@ -1785,9 +1785,9 @@ export function StudentPortal({
                         await downloadOfferLetterPdf(student, settings);
                         onNotify('Offer Letter PDF downloaded.');
                       }}
-                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#F3DCE7] bg-white hover:bg-[#FDF2F6] text-[#0D1326] text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#D2E5F5] bg-white hover:bg-[#EAF4FC] text-[#0D1326] text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                     >
-                      <Download className="w-4 h-4 text-[#9A144A]" />
+                      <Download className="w-4 h-4 text-[#0F4C81]" />
                       Download Offer Letter
                     </button>
                     {certificate &&
@@ -1884,7 +1884,7 @@ export function StudentPortal({
                   <div>
                     <div className="h-2 bg-white/80 rounded-full overflow-hidden mb-2 border border-[#E2D3AA]/60">
                       <div
-                        className="h-full bg-gradient-to-r from-[#C2185B] to-[#9A144A] rounded-full transition-all duration-300"
+                        className="h-full bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] rounded-full transition-all duration-300"
                         style={{ width: `${progressPct}%` }}
                       />
                     </div>
@@ -1901,10 +1901,10 @@ export function StudentPortal({
               {/* Project Submission & Verification Card */}
               <section
                 aria-label="Project Submission and Verification"
-                className="rounded-xl border border-[#ECE8F0] border-l-4 border-l-[#9A144A] bg-white px-4 py-3.5 sm:px-5 sm:py-4 shadow-2xs"
+                className="rounded-xl border border-[#DCE7F2] border-l-4 border-l-[#0F4C81] bg-white px-4 py-3.5 sm:px-5 sm:py-4 shadow-2xs"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-[#FDF2F6] border border-[#F3DCE7] text-[#9A144A] flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-8 h-8 rounded-lg bg-[#EAF4FC] border border-[#D2E5F5] text-[#0F4C81] flex items-center justify-center shrink-0 mt-0.5">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 space-y-1">
@@ -1932,12 +1932,12 @@ export function StudentPortal({
                       className={`rounded-2xl border bg-white p-6 flex flex-col justify-between transition-all ${
                         isApproved
                           ? 'border-emerald-200 border-t-4 border-t-emerald-500'
-                          : 'border-[#ECE8F0] hover:border-[#C2185B]/60'
+                          : 'border-[#DCE7F2] hover:border-[#1D6FA5]/60'
                       }`}
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-3">
-                          <span className="px-2.5 py-1 rounded-md bg-[#FDF2F6] text-[#9A144A] font-mono text-[11px] font-bold uppercase tracking-wider">
+                          <span className="px-2.5 py-1 rounded-md bg-[#EAF4FC] text-[#0F4C81] font-mono text-[11px] font-bold uppercase tracking-wider">
                             {t.kind}
                           </span>
                           <StatusBadge status={t.status} />
@@ -1950,13 +1950,13 @@ export function StudentPortal({
                         </p>
                       </div>
 
-                      <div className="pt-4 border-t border-[#ECE8F0] flex flex-wrap items-center justify-between gap-2">
+                      <div className="pt-4 border-t border-[#DCE7F2] flex flex-wrap items-center justify-between gap-2">
                         {validSubmitted ? (
                           <a
                             href={validSubmitted}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-xs font-mono text-[#9A144A] underline truncate max-w-[200px]"
+                            className="inline-flex items-center gap-1 text-xs font-mono text-[#0F4C81] underline truncate max-w-[200px]"
                           >
                             <Link2 className="w-3 h-3 shrink-0" />
                             Submitted Link
@@ -1978,7 +1978,7 @@ export function StudentPortal({
                             setActiveTaskIndex(index);
                             setTab('tasks');
                           }}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-[#9A144A] hover:text-[#C2185B] cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#0F4C81] hover:text-[#1D6FA5] cursor-pointer"
                         >
                           {isApproved ? 'View / Update Link' : 'Submit Link →'}
                         </button>
@@ -1992,7 +1992,7 @@ export function StudentPortal({
 
           {tab === 'tasks' && (
             <div className="space-y-5">
-              <div className="bg-white border border-[#ECE8F0] rounded-2xl p-5">
+              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                   <div>
                     <h2 className="font-display text-xl font-bold text-[#0D1326]">
@@ -2002,7 +2002,7 @@ export function StudentPortal({
                       Paste a valid GitHub, Google Drive, LinkedIn, or live website URL. Submitted links are reviewed within 1–2 minutes. Finish all {totalCount} tasks to complete your internship.
                     </p>
                   </div>
-                  <div className="text-xs font-mono font-semibold text-[#9A144A] bg-[#FDF2F6] border border-[#F3DCE7] px-3 py-1.5 rounded-lg tabular-nums">
+                  <div className="text-xs font-mono font-semibold text-[#0F4C81] bg-[#EAF4FC] border border-[#D2E5F5] px-3 py-1.5 rounded-lg tabular-nums">
                     {approvedCount} of {totalCount} Approved
                   </div>
                 </div>
@@ -2018,10 +2018,10 @@ export function StudentPortal({
                         onClick={() => setActiveTaskIndex(index)}
                         className={`rounded-xl p-3 border text-left transition-all cursor-pointer flex sm:flex-col items-center sm:items-start justify-between gap-2 ${
                           isActive
-                            ? 'bg-[#9A144A] text-white border-[#9A144A] shadow-sm'
+                            ? 'bg-[#0F4C81] text-white border-[#0F4C81] shadow-sm'
                             : isApproved
                             ? 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
-                            : 'bg-[#F8FAFC] border-[#ECE8F0] text-[#0D1326]'
+                            : 'bg-[#F8FAFC] border-[#DCE7F2] text-[#0D1326]'
                         }`}
                       >
                         <div className="flex items-center justify-between w-full gap-2">
@@ -2031,7 +2031,7 @@ export function StudentPortal({
                                 ? 'text-white'
                                 : isApproved
                                 ? 'text-emerald-700'
-                                : 'text-[#9A144A]'
+                                : 'text-[#0F4C81]'
                             }`}
                           >
                             0{t.order}
@@ -2078,10 +2078,10 @@ export function StudentPortal({
                 );
 
                 return (
-                  <article className="bg-white border border-[#ECE8F0] rounded-2xl overflow-hidden shadow-xs">
-                    <div className="px-6 py-5 bg-[#FDF7FA] border-b border-[#F3DCE7] flex flex-wrap items-center justify-between gap-3">
+                  <article className="bg-white border border-[#DCE7F2] rounded-2xl overflow-hidden shadow-xs">
+                    <div className="px-6 py-5 bg-[#F4F9FD] border-b border-[#D2E5F5] flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <div className="text-xs font-mono uppercase tracking-[0.14em] text-[#9A144A] font-semibold tabular-nums">
+                        <div className="text-xs font-mono uppercase tracking-[0.14em] text-[#0F4C81] font-semibold tabular-nums">
                           Step 0{safeTaskIndex + 1} of 0{tasks.length} · {currentTask.kind}
                         </div>
                         <h3 className="font-display text-xl font-bold text-[#0D1326] mt-1">
@@ -2155,7 +2155,7 @@ export function StudentPortal({
                         </div>
                       )}
 
-                      <div data-tour="tour-portal-submission" className="rounded-xl border border-[#ECE8F0] bg-[#F8FAFC] p-5 space-y-4">
+                      <div data-tour="tour-portal-submission" className="rounded-xl border border-[#DCE7F2] bg-[#F8FAFC] p-5 space-y-4">
                         <div className="grid sm:grid-cols-2 gap-4">
                           <div>
                             <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
@@ -2172,7 +2172,7 @@ export function StudentPortal({
                                 )
                               }
                               placeholder="https://github.com/username/project"
-                              className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                              className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                             />
                           </div>
                           <div>
@@ -2190,7 +2190,7 @@ export function StudentPortal({
                                 )
                               }
                               placeholder="Optional secondary URL"
-                              className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                              className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                             />
                           </div>
                         </div>
@@ -2211,7 +2211,7 @@ export function StudentPortal({
                               )
                             }
                             placeholder="Brief description of what you built..."
-                            className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                            className="w-full rounded-lg border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                           />
                         </div>
 
@@ -2225,7 +2225,7 @@ export function StudentPortal({
                             type="button"
                             disabled={isBusy || Boolean(verifyingTaskIds[currentTask.submissionId] || currentTask.status === 'submitted')}
                             onClick={() => handleTaskSubmit(currentTask)}
-                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer"
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer"
                           >
                             {isBusy || Boolean(verifyingTaskIds[currentTask.submissionId] || currentTask.status === 'submitted') ? (
                               <>
@@ -2246,14 +2246,14 @@ export function StudentPortal({
                         </div>
                       </div>
 
-                      <div className="pt-4 border-t border-[#ECE8F0] flex items-center justify-between gap-3">
+                      <div className="pt-4 border-t border-[#DCE7F2] flex items-center justify-between gap-3">
                         <button
                           type="button"
                           disabled={safeTaskIndex === 0}
                           onClick={() =>
                             setActiveTaskIndex((i) => Math.max(0, i - 1))
                           }
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0D1326] hover:bg-[#FDF2F6] disabled:opacity-40 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0D1326] hover:bg-[#EAF4FC] disabled:opacity-40 cursor-pointer"
                         >
                           <ArrowLeft className="w-3.5 h-3.5" />
                           Previous Step
@@ -2275,7 +2275,7 @@ export function StudentPortal({
                               Math.min(tasks.length - 1, i + 1)
                             )
                           }
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#FDF7FA] border border-[#F3DCE7] text-xs font-semibold text-[#9A144A] disabled:opacity-40 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#F4F9FD] border border-[#D2E5F5] text-xs font-semibold text-[#0F4C81] disabled:opacity-40 cursor-pointer"
                         >
                           Next Step
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -2290,14 +2290,14 @@ export function StudentPortal({
 
           {tab === 'offer' && (
             <div data-tour="tour-portal-offer" className="space-y-5">
-              <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h2 className="font-display text-xl font-bold text-[#0D1326] mb-1">
                     Internship Offer Letter
                   </h2>
                   <p className="text-sm text-[#475569]">
                     Issued by {CODEX_ENTERPRISE.brand} ({CODEX_ENTERPRISE.legalName}) upon registration · Student Code:{' '}
-                    <span className="font-mono font-semibold text-[#9A144A] tabular-nums">
+                    <span className="font-mono font-semibold text-[#0F4C81] tabular-nums">
                       {student.studentCode}
                     </span>
                   </p>
@@ -2309,7 +2309,7 @@ export function StudentPortal({
                     await downloadOfferLetterPdf(student, settings);
                     onNotify('Offer Letter PDF downloaded.');
                   }}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold transition-opacity cursor-pointer shrink-0 shadow-sm"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold transition-opacity cursor-pointer shrink-0 shadow-sm"
                 >
                   <Download className="w-4 h-4" />
                   Download Official Offer Letter PDF
@@ -2322,7 +2322,7 @@ export function StudentPortal({
 
           {tab === 'certificates' && (
             <div className="space-y-6">
-              <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 space-y-5">
+              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <h2 className="font-display text-xl font-bold text-[#0D1326] mb-1">
@@ -2356,7 +2356,7 @@ export function StudentPortal({
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#CBD5E1] bg-[#F8FAFC] text-[#0B1F44] text-xs font-mono font-bold uppercase tracking-wider">
-                        <Lock className="w-3.5 h-3.5 text-[#9A144A]" />
+                        <Lock className="w-3.5 h-3.5 text-[#0F4C81]" />
                         LOCKED – PAYMENT REQUIRED
                       </span>
                     )}
@@ -2404,8 +2404,8 @@ export function StudentPortal({
 
                 <div data-tour="tour-portal-cert-request" className="space-y-4">
                   {!internshipCompleted && !paymentPaid ? (
-                    <div className="rounded-xl border border-[#ECE8F0] bg-[#F8FAFC] p-5 flex items-start gap-3 text-sm text-[#334155]">
-                      <Lock className="w-5 h-5 text-[#9A144A] shrink-0 mt-0.5" />
+                    <div className="rounded-xl border border-[#DCE7F2] bg-[#F8FAFC] p-5 flex items-start gap-3 text-sm text-[#334155]">
+                      <Lock className="w-5 h-5 text-[#0F4C81] shrink-0 mt-0.5" />
                       <div>
                         <div className="font-bold text-[#0D1326]">
                           Certificate &amp; LOR Locked — Complete All Required Tasks First ({approvedCount} / {totalCount} Approved)
@@ -2444,7 +2444,7 @@ export function StudentPortal({
                             type="button"
                             disabled={downloadingPdf || certificate.status === 'REVOKED'}
                             onClick={handleDownloadCertificate}
-                            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#9A144A] to-[#C2185B] hover:opacity-95 disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-md"
+                            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#0F4C81] to-[#1D6FA5] hover:opacity-95 disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-md"
                           >
                             {downloadingPdf ? (
                               <Loader2 className="w-4 h-4 animate-spin" />
@@ -2550,7 +2550,7 @@ export function StudentPortal({
                         </>
                       ) : (
                         <>
-                          <Lock className="w-3.5 h-3.5 text-[#9A144A]" />
+                          <Lock className="w-3.5 h-3.5 text-[#0F4C81]" />
                           Locked Certificate Preview (Unlocks Automatically After Verified ₹{settings.certificateFeeInr} Payment)
                         </>
                       )}
@@ -2560,7 +2560,7 @@ export function StudentPortal({
                         href={`/verify.html?id=${encodeURIComponent(
                           formatCertificateIdDisplay(certificate.certificateId)
                         )}`}
-                        className="inline-flex items-center gap-1 font-mono font-semibold text-[#9A144A] hover:underline"
+                        className="inline-flex items-center gap-1 font-mono font-semibold text-[#0F4C81] hover:underline"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         Open Public Verification Page
@@ -2601,7 +2601,7 @@ export function StudentPortal({
                           <div className="w-12 h-12 rounded-2xl bg-[#0B1F44] border border-[#C9A23F] text-[#E2BE5B] flex items-center justify-center mx-auto shadow-md">
                             <Lock className="w-6 h-6" />
                           </div>
-                          <div className="text-[11px] font-mono uppercase tracking-[0.16em] font-bold text-[#9A144A]">
+                          <div className="text-[11px] font-mono uppercase tracking-[0.16em] font-bold text-[#0F4C81]">
                             {paying
                               ? 'PROCESSING PAYMENT'
                               : hasFailedAttempt && internshipCompleted
@@ -2650,7 +2650,7 @@ export function StudentPortal({
                       {payments.map((p) => (
                         <div
                           key={p.paymentId}
-                          className="rounded-xl border border-[#ECE8F0] bg-[#F8FAFC] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+                          className="rounded-xl border border-[#DCE7F2] bg-[#F8FAFC] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
                         >
                           <div className="font-mono text-[#0D1326]">
                             Order: {p.razorpayOrderId}{' '}
@@ -2671,7 +2671,7 @@ export function StudentPortal({
                 )}
               </div>
 
-              <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 space-y-4">
+              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-4">
                 <h3 className="text-base font-bold text-[#0D1326]">
                   Quick Credential Verification Check
                 </h3>
@@ -2680,19 +2680,19 @@ export function StudentPortal({
                   className="flex flex-col sm:flex-row gap-3"
                 >
                   <div className="relative flex-1">
-                    <Search className="w-4 h-4 text-[#9A144A] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                    <Search className="w-4 h-4 text-[#0F4C81] absolute left-3.5 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
                       value={verifyInput}
                       onChange={(e) => setVerifyInput(e.target.value)}
                       placeholder="Enter Certificate ID"
-                      className="w-full pl-10 pr-4 py-2 rounded-lg border border-[#CBD5E1] text-sm font-mono focus:outline-none focus:border-[#9A144A]"
+                      className="w-full pl-10 pr-4 py-2 rounded-lg border border-[#CBD5E1] text-sm font-mono focus:outline-none focus:border-[#0F4C81]"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={verifyLoading}
-                    className="px-4 py-2 rounded-lg bg-[#9A144A] text-white text-sm font-semibold hover:bg-[#C2185B] cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-[#0F4C81] text-white text-sm font-semibold hover:bg-[#1D6FA5] cursor-pointer"
                   >
                     {verifyLoading ? 'Verifying...' : 'Verify'}
                   </button>
@@ -2767,10 +2767,10 @@ export function StudentPortal({
           {tab === 'profile' && (
             <div className="space-y-6">
               {/* Verified Registered Account Summary (Locked Sensitive Details) */}
-              <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 sm:p-7 space-y-5">
+              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 sm:p-7 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
-                    <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#9A144A] font-semibold">
+                    <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#0F4C81] font-semibold">
                       Verified Intern Identity
                     </span>
                     <h2 className="font-display text-xl font-bold text-[#0D1326] mt-0.5">
@@ -2784,7 +2784,7 @@ export function StudentPortal({
                 </div>
 
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4">
+                  <div className="rounded-xl border border-[#DCE7F2] bg-[#FAF9FC] p-4">
                     <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">
                       <span>Full Name</span>
                       <Lock className="w-3 h-3 text-slate-400" />
@@ -2793,16 +2793,16 @@ export function StudentPortal({
                       {student.fullName}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4">
+                  <div className="rounded-xl border border-[#DCE7F2] bg-[#FAF9FC] p-4">
                     <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">
                       <span>Student ID</span>
                       <Lock className="w-3 h-3 text-slate-400" />
                     </div>
-                    <div className="text-sm font-mono font-bold text-[#9A144A] mt-1">
+                    <div className="text-sm font-mono font-bold text-[#0F4C81] mt-1">
                       {student.studentCode}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4">
+                  <div className="rounded-xl border border-[#DCE7F2] bg-[#FAF9FC] p-4">
                     <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">
                       <span>Email Address</span>
                       <Lock className="w-3 h-3 text-slate-400" />
@@ -2811,7 +2811,7 @@ export function StudentPortal({
                       {student.email}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4">
+                  <div className="rounded-xl border border-[#DCE7F2] bg-[#FAF9FC] p-4">
                     <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">
                       <span>Mobile Number</span>
                       <Lock className="w-3 h-3 text-slate-400" />
@@ -2820,7 +2820,7 @@ export function StudentPortal({
                       {formatCleanMobileDisplay(student.mobile)}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4">
+                  <div className="rounded-xl border border-[#DCE7F2] bg-[#FAF9FC] p-4">
                     <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">
                       <span>Internship Domain</span>
                       <Lock className="w-3 h-3 text-slate-400" />
@@ -2829,7 +2829,7 @@ export function StudentPortal({
                       {student.internshipDomain}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4">
+                  <div className="rounded-xl border border-[#DCE7F2] bg-[#FAF9FC] p-4">
                     <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">
                       <span>Registration Date</span>
                       <Lock className="w-3 h-3 text-slate-400" />
@@ -2838,7 +2838,7 @@ export function StudentPortal({
                       {formatRegistrationDate()}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[#ECE8F0] bg-[#FAF9FC] p-4 sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="rounded-xl border border-[#DCE7F2] bg-[#FAF9FC] p-4 sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <div className="text-[11px] font-semibold text-[#64748B]">
                         Internship Status &amp; Program Window
@@ -2859,7 +2859,7 @@ export function StudentPortal({
               </div>
 
               {/* Editable Academic & Portfolio Links */}
-              <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6 sm:p-7">
+              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 sm:p-7">
                 <h3 className="font-display text-lg font-bold text-[#0D1326] mb-1">
                   Academic &amp; Portfolio Links
                 </h3>
@@ -2883,7 +2883,7 @@ export function StudentPortal({
                             college: e.target.value,
                           }))
                         }
-                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0F4C81]"
                       />
                     </div>
                     <div>
@@ -2896,7 +2896,7 @@ export function StudentPortal({
                         onChange={(e) =>
                           setProfileForm((p) => ({ ...p, degree: e.target.value }))
                         }
-                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0F4C81]"
                       />
                     </div>
                   </div>
@@ -2915,7 +2915,7 @@ export function StudentPortal({
                           registrationDetails: e.target.value,
                         }))
                       }
-                      className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
+                      className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0F4C81]"
                     />
                   </div>
 
@@ -2934,7 +2934,7 @@ export function StudentPortal({
                           }))
                         }
                         placeholder="https://www.linkedin.com/in/..."
-                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0F4C81]"
                       />
                     </div>
                     <div>
@@ -2951,7 +2951,7 @@ export function StudentPortal({
                           }))
                         }
                         placeholder="https://github.com/..."
-                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
+                        className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0F4C81]"
                       />
                     </div>
                   </div>
@@ -2959,7 +2959,7 @@ export function StudentPortal({
                   <button
                     type="submit"
                     disabled={savingProfile}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer"
                   >
                     {savingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
                     Save Academic &amp; Portfolio Links
@@ -2971,7 +2971,7 @@ export function StudentPortal({
 
           {tab === 'support' && (
             <div className="space-y-6">
-              <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6">
+              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6">
                 <h2 className="font-display text-xl font-bold text-[#0D1326] mb-1">
                   Student Support Desk
                 </h2>
@@ -2979,7 +2979,7 @@ export function StudentPortal({
                   Questions regarding task submissions, Razorpay payments, LOR requests, or certificate PDF downloads? Submit a ticket below or email us directly at{' '}
                   <a
                     href={`mailto:${CODEX_ENTERPRISE.email}`}
-                    className="font-semibold text-[#9A144A] hover:underline"
+                    className="font-semibold text-[#0F4C81] hover:underline"
                   >
                     {CODEX_ENTERPRISE.email}
                   </a>
@@ -2997,7 +2997,7 @@ export function StudentPortal({
                       value={ticketSubject}
                       onChange={(e) => setTicketSubject(e.target.value)}
                       placeholder="e.g. Need help downloading my certificate PDF"
-                      className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
+                      className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0F4C81]"
                     />
                   </div>
                   <div>
@@ -3011,13 +3011,13 @@ export function StudentPortal({
                       value={ticketMessage}
                       onChange={(e) => setTicketMessage(e.target.value)}
                       placeholder="Describe your question clearly..."
-                      className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#9A144A]"
+                      className="w-full rounded-lg border border-[#CBD5E1] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0F4C81]"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={sendingTicket}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
                   >
                     {sendingTicket && <Loader2 className="w-4 h-4 animate-spin" />}
                     Submit Support Ticket
@@ -3025,7 +3025,7 @@ export function StudentPortal({
                 </form>
               </div>
 
-              <div className="bg-white border border-[#ECE8F0] rounded-2xl p-6">
+              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6">
                 <h3 className="text-base font-bold text-[#0D1326] mb-4">
                   Your Support Tickets ({tickets.length})
                 </h3>
@@ -3059,9 +3059,9 @@ export function StudentPortal({
                       return (
                         <div
                           key={tkt.ticketId}
-                          className="rounded-xl border border-[#ECE8F0] p-4 space-y-3"
+                          className="rounded-xl border border-[#DCE7F2] p-4 space-y-3"
                         >
-                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#ECE8F0]">
+                          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#DCE7F2]">
                             <div>
                               <span className="font-semibold text-sm text-[#0D1326]">
                                 {tkt.subject}
@@ -3079,15 +3079,15 @@ export function StudentPortal({
                                 key={`${tkt.ticketId}-msg-${idx}`}
                                 className={`rounded-xl p-3 text-sm ${
                                   msg.sender === 'admin'
-                                    ? 'bg-[#FDF7FA] border border-[#F3DCE7] text-[#0D1326]'
-                                    : 'bg-[#FAF9FC] border border-[#ECE8F0] text-[#334155]'
+                                    ? 'bg-[#F4F9FD] border border-[#D2E5F5] text-[#0D1326]'
+                                    : 'bg-[#FAF9FC] border border-[#DCE7F2] text-[#334155]'
                                 }`}
                               >
                                 <div className="flex items-center justify-between gap-2 mb-1">
                                   <span
                                     className={`text-[11px] font-mono font-semibold ${
                                       msg.sender === 'admin'
-                                        ? 'text-[#9A144A]'
+                                        ? 'text-[#0F4C81]'
                                         : 'text-[#0B1F44]'
                                     }`}
                                   >
@@ -3114,7 +3114,7 @@ export function StudentPortal({
                           </div>
 
                           {tkt.status === 'open' && (
-                            <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-[#ECE8F0]">
+                            <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-[#DCE7F2]">
                               <input
                                 type="text"
                                 maxLength={1200}
@@ -3126,7 +3126,7 @@ export function StudentPortal({
                                   }))
                                 }
                                 placeholder="Write a follow-up reply to this ticket..."
-                                className="flex-1 rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-[#9A144A]"
+                                className="flex-1 rounded-lg border border-[#CBD5E1] px-3 py-2 text-xs sm:text-sm focus:outline-none focus:border-[#0F4C81]"
                               />
                               <button
                                 type="button"
@@ -3153,7 +3153,7 @@ export function StudentPortal({
           )}
         </main>
 
-        <footer className="mt-auto border-t border-[#ECE8F0] bg-white/80 px-5 sm:px-8 py-4 text-center text-xs text-[#64748B]">
+        <footer className="mt-auto border-t border-[#DCE7F2] bg-white/80 px-5 sm:px-8 py-4 text-center text-xs text-[#64748B]">
           © 2026 Codex Solutions and Technologies. All rights reserved.
         </footer>
       </div>

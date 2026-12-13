@@ -40,6 +40,7 @@ import {
 import { PUBLIC_FAQ_ITEMS } from '../seo';
 import type { InternshipDomain, WebsiteSettings } from '../types';
 import { WinterInternshipNote } from './WinterInternshipNote';
+import { RealisticSnowfall } from './RealisticSnowfall';
 
 export interface PublicPageNavProps {
   settings: WebsiteSettings;
@@ -165,19 +166,19 @@ export function PublicFooter({
   };
 
   return (
-    <footer className="bg-[#090C14] text-slate-300 py-12 border-t border-[#C2185B]/25">
+    <footer className="bg-[#090C14] text-slate-300 py-12 border-t border-[#1D6FA5]/25">
       <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-8 text-xs">
         <div className="grid md:grid-cols-12 gap-8 items-start">
           <div className="md:col-span-5 space-y-2">
             <div className="text-white font-display text-sm font-extrabold tracking-tight">
               {CODEX_ENTERPRISE.brand}
             </div>
-            <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#F9A8D4] font-semibold">
+            <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#BAE6FD] font-semibold">
               {CODEX_ENTERPRISE.tagline}
             </div>
             <p className="text-slate-400 leading-relaxed">
               Registered Enterprise:{' '}
-              <span className="text-[#F9A8D4] font-semibold">
+              <span className="text-[#BAE6FD] font-semibold">
                 {CODEX_ENTERPRISE.legalName}
               </span>{' '}
               · MSME / Udyam: {CODEX_ENTERPRISE.udyamNumber}
@@ -188,14 +189,14 @@ export function PublicFooter({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-slate-300">
               <a
                 href={`tel:${settings.companyPhone.replace(/\s+/g, '')}`}
-                className="hover:text-[#F9A8D4] transition-colors"
+                className="hover:text-[#BAE6FD] transition-colors"
               >
                 {settings.companyPhone}
               </a>
               <span aria-hidden="true">·</span>
               <a
                 href={`mailto:${settings.companyEmail}`}
-                className="hover:text-[#F9A8D4] transition-colors"
+                className="hover:text-[#BAE6FD] transition-colors"
               >
                 {settings.companyEmail}
               </a>
@@ -205,7 +206,7 @@ export function PublicFooter({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Codex Solutions and Technologies on LinkedIn"
-                className="inline-flex items-center gap-1.5 text-[#F9A8D4] hover:underline font-semibold"
+                className="inline-flex items-center gap-1.5 text-[#BAE6FD] hover:underline font-semibold"
               >
                 <LinkedInIcon className="w-3.5 h-3.5 shrink-0" />
                 <span>LinkedIn Profile</span>
@@ -217,44 +218,44 @@ export function PublicFooter({
             aria-label="Footer navigation"
             className="md:col-span-4 grid grid-cols-2 gap-y-2 gap-x-4 text-slate-300"
           >
-            <a href="/" onClick={(e) => handleLink(e, '/')} className="hover:text-[#F9A8D4] transition-colors">
+            <a href="/" onClick={(e) => handleLink(e, '/')} className="hover:text-[#BAE6FD] transition-colors">
               Home
             </a>
-            <a href="/company-profile" onClick={(e) => handleLink(e, '/company-profile')} className="hover:text-[#F9A8D4] transition-colors">
+            <a href="/company-profile" onClick={(e) => handleLink(e, '/company-profile')} className="hover:text-[#BAE6FD] transition-colors">
               Company Profile
             </a>
-            <a href="/services" onClick={(e) => handleLink(e, '/services')} className="hover:text-[#F9A8D4] transition-colors">
+            <a href="/services" onClick={(e) => handleLink(e, '/services')} className="hover:text-[#BAE6FD] transition-colors">
               Services
             </a>
-            <a href="/internships" onClick={(e) => handleLink(e, '/internships')} className="hover:text-[#F9A8D4] transition-colors">
+            <a href="/internships" onClick={(e) => handleLink(e, '/internships')} className="hover:text-[#BAE6FD] transition-colors">
               Virtual Internships
             </a>
-            <a href="/training" onClick={(e) => handleLink(e, '/training')} className="hover:text-[#F9A8D4] transition-colors">
+            <a href="/training" onClick={(e) => handleLink(e, '/training')} className="hover:text-[#BAE6FD] transition-colors">
               IT Training
             </a>
-            <a href="/projects" onClick={(e) => handleLink(e, '/projects')} className="hover:text-[#F9A8D4] transition-colors">
+            <a href="/projects" onClick={(e) => handleLink(e, '/projects')} className="hover:text-[#BAE6FD] transition-colors">
               Projects
             </a>
-            <a href="/about" onClick={(e) => handleLink(e, '/about')} className="hover:text-[#F9A8D4] transition-colors">
+            <a href="/about" onClick={(e) => handleLink(e, '/about')} className="hover:text-[#BAE6FD] transition-colors">
               About Us
             </a>
             <a
               href="/verify-certificate"
               onClick={(e) => handleLink(e, '/verify-certificate')}
-              className="hover:text-[#F9A8D4] transition-colors"
+              className="hover:text-[#BAE6FD] transition-colors"
             >
               Verify Certificate
             </a>
-            <a href="/faq" onClick={(e) => handleLink(e, '/faq')} className="hover:text-[#F9A8D4] transition-colors">
+            <a href="/faq" onClick={(e) => handleLink(e, '/faq')} className="hover:text-[#BAE6FD] transition-colors">
               FAQ
             </a>
-            <a href="/contact" onClick={(e) => handleLink(e, '/contact')} className="hover:text-[#F9A8D4] transition-colors">
+            <a href="/contact" onClick={(e) => handleLink(e, '/contact')} className="hover:text-[#BAE6FD] transition-colors">
               Contact
             </a>
-            <a href="/privacy-policy" onClick={(e) => handleLink(e, '/privacy-policy')} className="hover:text-[#F9A8D4] transition-colors">
+            <a href="/privacy-policy" onClick={(e) => handleLink(e, '/privacy-policy')} className="hover:text-[#BAE6FD] transition-colors">
               Privacy Policy
             </a>
-            <a href="/terms" onClick={(e) => handleLink(e, '/terms')} className="hover:text-[#F9A8D4] transition-colors">
+            <a href="/terms" onClick={(e) => handleLink(e, '/terms')} className="hover:text-[#BAE6FD] transition-colors">
               Terms &amp; Conditions
             </a>
           </nav>
@@ -284,7 +285,7 @@ export function PublicFooter({
           <p className="font-display text-[11px] sm:text-xs font-semibold tracking-[0.14em] text-slate-400">
             © 2026 CODEX SOLUTIONS AND TECHNOLOGIES. ALL RIGHTS RESERVED.
           </p>
-          <p className="text-xs sm:text-[13px] font-medium tracking-[0.03em] text-[#F9A8D4]/75">
+          <p className="text-xs sm:text-[13px] font-medium tracking-[0.03em] text-[#BAE6FD]/75">
             Innovating today. Engineering tomorrow. Empowering the digital future.
           </p>
         </div>
@@ -301,9 +302,9 @@ export function ServicesPage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <main className="flex-1">
-        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 sm:py-20 border-b border-[#C2185B]/25">
+        <section className="bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white py-16 sm:py-20 border-b border-[#1D6FA5]/25">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
-            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#BAE6FD] font-semibold mb-3">
               Codex Solutions and Technologies · {CODEX_ENTERPRISE.tagline}
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-3xl mb-5">
@@ -319,7 +320,7 @@ export function ServicesPage({
                   e.preventDefault();
                   onNavigatePath('/contact');
                 }}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#FB3768] to-[#C2185B] text-white text-sm font-bold"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] text-white text-sm font-bold"
               >
                 Request a Consultation
                 <ArrowRight className="w-4 h-4" />
@@ -375,11 +376,11 @@ export function ServicesPage({
                 return (
                   <article
                     key={srv.title}
-                    className="rounded-2xl border border-[#ECE8F0] bg-white p-6 flex flex-col justify-between hover:border-[#C2185B]/45 transition-colors"
+                    className="rounded-2xl border border-[#DCE7F2] bg-white p-6 flex flex-col justify-between hover:border-[#1D6FA5]/45 transition-colors"
                   >
                     <div>
-                      <div className="w-11 h-11 rounded-xl bg-[#FDF2F6] border border-[#F3DCE7] text-[#9A144A] flex items-center justify-center mb-5">
-                        <Icon className="w-5 h-5 text-[#C2185B]" />
+                      <div className="w-11 h-11 rounded-xl bg-[#EAF4FC] border border-[#D2E5F5] text-[#0F4C81] flex items-center justify-center mb-5">
+                        <Icon className="w-5 h-5 text-[#1D6FA5]" />
                       </div>
                       <h3 className="font-display text-lg font-bold text-[#0D1326] mb-2.5">
                         {srv.title}
@@ -390,7 +391,7 @@ export function ServicesPage({
                       <ul className="space-y-2 text-xs text-[#0D1326] font-medium mb-6">
                         {srv.deliverables.map((d) => (
                           <li key={d} className="flex items-center gap-2">
-                            <Check className="w-3.5 h-3.5 text-[#C2185B] shrink-0" />
+                            <Check className="w-3.5 h-3.5 text-[#1D6FA5] shrink-0" />
                             <span>{d}</span>
                           </li>
                         ))}
@@ -402,7 +403,7 @@ export function ServicesPage({
                         e.preventDefault();
                         onNavigatePath(srv.detailPath || '/contact');
                       }}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#9A144A] hover:text-[#C2185B]"
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F4C81] hover:text-[#1D6FA5]"
                     >
                       {srv.detailPath ? 'View Service Details' : 'Discuss your project'}
                       <ArrowRight className="w-4 h-4" />
@@ -414,7 +415,7 @@ export function ServicesPage({
           </div>
         </section>
 
-        <section className="py-14 bg-[#FDF7FA] border-t border-[#F3DCE7]">
+        <section className="py-14 bg-[#F4F9FD] border-t border-[#D2E5F5]">
           <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
               <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-2">
@@ -428,7 +429,7 @@ export function ServicesPage({
               <button
                 type="button"
                 onClick={() => onStartRegistration()}
-                className="px-5 py-3 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-bold cursor-pointer"
+                className="px-5 py-3 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-sm font-bold cursor-pointer"
               >
                 Register Free for Internship
               </button>
@@ -438,7 +439,7 @@ export function ServicesPage({
                   e.preventDefault();
                   onNavigatePath('/training');
                 }}
-                className="px-5 py-3 rounded-xl border border-[#ECE8F0] bg-white hover:bg-[#FDF2F6] text-[#0D1326] text-sm font-semibold"
+                className="px-5 py-3 rounded-xl border border-[#DCE7F2] bg-white hover:bg-[#EAF4FC] text-[#0D1326] text-sm font-semibold"
               >
                 Explore Training
               </a>
@@ -467,9 +468,10 @@ export function InternshipsPage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <main className="flex-1">
-        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 sm:py-20 border-b border-[#C2185B]/25">
-          <div className="max-w-7xl mx-auto px-5 sm:px-8">
-            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+        <section className="relative overflow-hidden bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white py-16 sm:py-20 border-b border-[#1D6FA5]/25">
+          <RealisticSnowfall density="abundant" className="z-0 opacity-90" />
+          <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#BAE6FD] font-semibold mb-3">
               Codex Academy · 30-Day Virtual Internship Programs
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-3xl mb-5">
@@ -482,7 +484,7 @@ export function InternshipsPage({
               <button
                 type="button"
                 onClick={() => onStartRegistration(selectedTrack)}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#FB3768] to-[#C2185B] text-white text-sm font-bold cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] text-white text-sm font-bold cursor-pointer"
               >
                 Register Free Now
                 <ArrowRight className="w-4 h-4" />
@@ -500,9 +502,9 @@ export function InternshipsPage({
                   e.preventDefault();
                   onNavigatePath('/verify-certificate');
                 }}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-[#F9A8D4]/40 bg-[#9A144A]/35 text-white text-sm font-semibold"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-[#BAE6FD]/40 bg-[#0F4C81]/35 text-white text-sm font-semibold"
               >
-                <Award className="w-4 h-4 text-[#F9A8D4]" />
+                <Award className="w-4 h-4 text-[#BAE6FD]" />
                 Verify Certificate
               </a>
             </div>
@@ -549,9 +551,9 @@ export function InternshipsPage({
               ].map((item) => (
                 <article
                   key={item.step}
-                  className="rounded-2xl border border-[#ECE8F0] p-6 bg-[#FDFCFE]"
+                  className="rounded-2xl border border-[#DCE7F2] p-6 bg-[#FDFCFE]"
                 >
-                  <div className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#9A144A] text-white font-mono text-xs font-bold mb-4">
+                  <div className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#0F4C81] text-white font-mono text-xs font-bold mb-4">
                     {item.step}
                   </div>
                   <h3 className="font-display text-base font-bold text-[#0D1326] mb-2">
@@ -564,7 +566,7 @@ export function InternshipsPage({
           </div>
         </section>
 
-        <section className="py-16 bg-[#FDF7FA] border-y border-[#F3DCE7]">
+        <section className="py-16 bg-[#F4F9FD] border-y border-[#D2E5F5]">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
               <div>
@@ -578,14 +580,14 @@ export function InternshipsPage({
               <button
                 type="button"
                 onClick={() => onStartRegistration(selectedTrack)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-sm font-semibold cursor-pointer"
               >
                 Enroll Free in {selectedTrack}
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex flex-wrap gap-2 pb-6 border-b border-[#ECE8F0]">
+            <div className="flex flex-wrap gap-2 pb-6 border-b border-[#DCE7F2]">
               {domains.map((domain) => (
                 <button
                   key={domain}
@@ -593,8 +595,8 @@ export function InternshipsPage({
                   onClick={() => setSelectedTrack(domain)}
                   className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
                     selectedTrack === domain
-                      ? 'bg-[#9A144A] text-white'
-                      : 'bg-white text-[#475569] border border-[#ECE8F0] hover:text-[#9A144A]'
+                      ? 'bg-[#0F4C81] text-white'
+                      : 'bg-white text-[#475569] border border-[#DCE7F2] hover:text-[#0F4C81]'
                   }`}
                 >
                   {domain}
@@ -606,9 +608,9 @@ export function InternshipsPage({
               {trackModules.map((mod) => (
                 <article
                   key={mod.order}
-                  className="rounded-xl p-5 border border-[#ECE8F0] bg-white"
+                  className="rounded-xl p-5 border border-[#DCE7F2] bg-white"
                 >
-                  <div className="flex items-center justify-between text-xs font-mono text-[#9A144A] font-semibold mb-2">
+                  <div className="flex items-center justify-between text-xs font-mono text-[#0F4C81] font-semibold mb-2">
                     <span>{mod.kind}</span>
                     <span className="text-[#64748B]">0{mod.order} / 05</span>
                   </div>
@@ -633,9 +635,9 @@ export function AboutPage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <main className="flex-1">
-        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 sm:py-20 border-b border-[#C2185B]/25">
+        <section className="bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white py-16 sm:py-20 border-b border-[#1D6FA5]/25">
           <div className="max-w-5xl mx-auto px-5 sm:px-8">
-            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#BAE6FD] font-semibold mb-3">
               Official Organization Profile · {CODEX_ENTERPRISE.tagline}
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-5">
@@ -652,8 +654,8 @@ export function AboutPage({
         <section className="py-16 bg-white">
           <div className="max-w-5xl mx-auto px-5 sm:px-8 space-y-12">
             <div className="grid md:grid-cols-2 gap-8">
-              <div className="rounded-2xl border border-[#ECE8F0] p-7">
-                <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-3">
+              <div className="rounded-2xl border border-[#DCE7F2] p-7">
+                <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-bold mb-3">
                   <Building2 className="w-4 h-4" />
                   Verified Enterprise Details
                 </div>
@@ -667,7 +669,7 @@ export function AboutPage({
                   </div>
                   <div>
                     <dt className="text-xs font-mono uppercase text-[#64748B]">Official Tagline</dt>
-                    <dd className="font-semibold text-[#9A144A]">{CODEX_ENTERPRISE.tagline}</dd>
+                    <dd className="font-semibold text-[#0F4C81]">{CODEX_ENTERPRISE.tagline}</dd>
                   </div>
                   <div>
                     <dt className="text-xs font-mono uppercase text-[#64748B]">Registered Enterprise Name</dt>
@@ -679,12 +681,12 @@ export function AboutPage({
                   </div>
                   <div>
                     <dt className="text-xs font-mono uppercase text-[#64748B]">MSME / Udyam Registration</dt>
-                    <dd className="font-mono font-semibold text-[#9A144A]">{CODEX_ENTERPRISE.udyamNumber}</dd>
+                    <dd className="font-mono font-semibold text-[#0F4C81]">{CODEX_ENTERPRISE.udyamNumber}</dd>
                   </div>
                   <div>
                     <dt className="text-xs font-mono uppercase text-[#64748B]">Official Website</dt>
                     <dd>
-                      <a href={CODEX_ENTERPRISE.officialUrl} className="text-[#9A144A] font-semibold hover:underline">
+                      <a href={CODEX_ENTERPRISE.officialUrl} className="text-[#0F4C81] font-semibold hover:underline">
                         {CODEX_ENTERPRISE.officialUrl}
                       </a>
                     </dd>
@@ -694,7 +696,7 @@ export function AboutPage({
                     <dd>
                       <a
                         href={`mailto:${settings.companyEmail}`}
-                        className="text-[#9A144A] font-semibold hover:underline break-all"
+                        className="text-[#0F4C81] font-semibold hover:underline break-all"
                       >
                         {settings.companyEmail}
                       </a>
@@ -707,7 +709,7 @@ export function AboutPage({
                         href={CODEX_ENTERPRISE.linkedinUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-[#9A144A] font-semibold hover:underline"
+                        className="inline-flex items-center gap-1.5 text-[#0F4C81] font-semibold hover:underline"
                       >
                         <LinkedInIcon className="w-4 h-4 shrink-0" />
                         <span>Codex Solutions and Technologies LinkedIn</span>
@@ -721,7 +723,7 @@ export function AboutPage({
                 </dl>
               </div>
 
-              <div className="rounded-2xl border border-[#ECE8F0] bg-[#FDF7FA] p-7 flex flex-col justify-between">
+              <div className="rounded-2xl border border-[#DCE7F2] bg-[#F4F9FD] p-7 flex flex-col justify-between">
                 <div>
                   <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-4">
                     Founder &amp; CEO Profile
@@ -731,7 +733,7 @@ export function AboutPage({
                       <div className="font-display text-lg font-bold text-[#0D1326]">
                         Tharun G
                       </div>
-                      <div className="text-xs font-mono uppercase tracking-wider text-[#9A144A] font-semibold">
+                      <div className="text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-semibold">
                         Founder &amp; Chief Executive Officer
                       </div>
                     </div>
@@ -743,7 +745,7 @@ export function AboutPage({
                     </p>
                   </div>
                 </div>
-                <div className="mt-6 pt-5 border-t border-[#F3DCE7] flex flex-wrap items-center gap-4">
+                <div className="mt-6 pt-5 border-t border-[#D2E5F5] flex flex-wrap items-center gap-4">
                   <img
                     src={BRAND_ASSETS.msmeOfficial}
                     alt="MSME — Micro, Small & Medium Enterprises Government of India"
@@ -764,8 +766,8 @@ export function AboutPage({
 
             {/* Mission, Vision & Business Activities */}
             <div className="grid md:grid-cols-2 gap-6">
-              <article className="rounded-2xl border border-[#ECE8F0] p-7 bg-white">
-                <p className="text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-2">
+              <article className="rounded-2xl border border-[#DCE7F2] p-7 bg-white">
+                <p className="text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-bold mb-2">
                   Our Mission
                 </p>
                 <h2 className="font-display text-xl font-extrabold text-[#0D1326] mb-3">
@@ -776,8 +778,8 @@ export function AboutPage({
                 </p>
               </article>
 
-              <article className="rounded-2xl border border-[#ECE8F0] p-7 bg-white">
-                <p className="text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-2">
+              <article className="rounded-2xl border border-[#DCE7F2] p-7 bg-white">
+                <p className="text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-bold mb-2">
                   Our Vision
                 </p>
                 <h2 className="font-display text-xl font-extrabold text-[#0D1326] mb-3">
@@ -808,7 +810,7 @@ export function AboutPage({
                     desc: 'Cloud architectures on Cloudflare and Firebase, fail-closed payment workflows, and open QR-verified credentials built on transparency.',
                   },
                 ].map((item) => (
-                  <article key={item.title} className="rounded-2xl border border-[#ECE8F0] bg-[#FDFCFE] p-6">
+                  <article key={item.title} className="rounded-2xl border border-[#DCE7F2] bg-[#FDFCFE] p-6">
                     <h3 className="font-display text-base font-bold text-[#0D1326] mb-2">
                       {item.title}
                     </h3>
@@ -818,7 +820,7 @@ export function AboutPage({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#ECE8F0] p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div className="rounded-2xl border border-[#DCE7F2] p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
               <div>
                 <h2 className="font-display text-xl font-bold text-[#0D1326] mb-1">
                   Explore Our Programs &amp; Services
@@ -834,7 +836,7 @@ export function AboutPage({
                     e.preventDefault();
                     onNavigatePath('/services');
                   }}
-                  className="px-4 py-2.5 rounded-xl border border-[#ECE8F0] text-sm font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
+                  className="px-4 py-2.5 rounded-xl border border-[#DCE7F2] text-sm font-semibold text-[#0D1326] hover:bg-[#EAF4FC]"
                 >
                   View Services
                 </a>
@@ -844,14 +846,14 @@ export function AboutPage({
                     e.preventDefault();
                     onNavigatePath('/projects');
                   }}
-                  className="px-4 py-2.5 rounded-xl border border-[#ECE8F0] text-sm font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
+                  className="px-4 py-2.5 rounded-xl border border-[#DCE7F2] text-sm font-semibold text-[#0D1326] hover:bg-[#EAF4FC]"
                 >
                   View Projects
                 </a>
                 <button
                   type="button"
                   onClick={() => onStartRegistration()}
-                  className="px-5 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-sm font-semibold cursor-pointer"
                 >
                   Register Free
                 </button>
@@ -874,9 +876,9 @@ export function FaqPage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <main className="flex-1">
-        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 border-b border-[#C2185B]/25">
+        <section className="bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white py-16 border-b border-[#1D6FA5]/25">
           <div className="max-w-4xl mx-auto px-5 sm:px-8">
-            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[#BAE6FD] font-semibold mb-3">
               <HelpCircle className="w-4 h-4" />
               Help &amp; Factual Reference
             </div>
@@ -896,23 +898,23 @@ export function FaqPage({
               return (
                 <article
                   key={item.question}
-                  className="rounded-2xl border border-[#ECE8F0] bg-white overflow-hidden"
+                  className="rounded-2xl border border-[#DCE7F2] bg-white overflow-hidden"
                 >
                   <h2 className="text-base font-bold text-[#0D1326]">
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpenIndex(isOpen ? null : idx)}
-                      className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-[#FDF7FA] transition-colors cursor-pointer"
+                      className="w-full px-6 py-4 text-left flex items-center justify-between gap-4 hover:bg-[#F4F9FD] transition-colors cursor-pointer"
                     >
                       <span>
-                        <span className="block text-[10px] font-mono uppercase tracking-wider text-[#9A144A] mb-0.5">
+                        <span className="block text-[10px] font-mono uppercase tracking-wider text-[#0F4C81] mb-0.5">
                           {item.category}
                         </span>
                         {item.question}
                       </span>
                       <ChevronDown
-                        className={`w-4 h-4 text-[#9A144A] shrink-0 transition-transform ${
+                        className={`w-4 h-4 text-[#0F4C81] shrink-0 transition-transform ${
                           isOpen ? 'rotate-180' : ''
                         }`}
                       />
@@ -929,7 +931,7 @@ export function FaqPage({
               );
             })}
 
-            <div className="pt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#ECE8F0] mt-8">
+            <div className="pt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#DCE7F2] mt-8">
               <p className="text-sm text-[#475569]">
                 Need direct assistance regarding a project or internship?
               </p>
@@ -940,7 +942,7 @@ export function FaqPage({
                     e.preventDefault();
                     onNavigatePath('/verify-certificate');
                   }}
-                  className="px-4 py-2.5 rounded-xl border border-[#ECE8F0] text-sm font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
+                  className="px-4 py-2.5 rounded-xl border border-[#DCE7F2] text-sm font-semibold text-[#0D1326] hover:bg-[#EAF4FC]"
                 >
                   Verify Certificate
                 </a>
@@ -950,7 +952,7 @@ export function FaqPage({
                     e.preventDefault();
                     onNavigatePath('/contact');
                   }}
-                  className="px-5 py-2.5 rounded-xl bg-[#9A144A] text-white text-sm font-semibold hover:bg-[#C2185B]"
+                  className="px-5 py-2.5 rounded-xl bg-[#0F4C81] text-white text-sm font-semibold hover:bg-[#1D6FA5]"
                 >
                   Contact Us
                 </a>
@@ -993,9 +995,9 @@ export function ContactPage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <main className="flex-1">
-        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 border-b border-[#C2185B]/25">
+        <section className="bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white py-16 border-b border-[#1D6FA5]/25">
           <div className="max-w-6xl mx-auto px-5 sm:px-8">
-            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#BAE6FD] font-semibold mb-3">
               Direct Business &amp; Student Support
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight mb-4">
@@ -1014,46 +1016,46 @@ export function ContactPage({
                 Official Contact Information
               </h2>
               <div className="space-y-4 text-sm">
-                <div className="rounded-xl border border-[#ECE8F0] p-4 flex items-start gap-3">
-                  <Mail className="w-5 h-5 text-[#9A144A] shrink-0 mt-0.5" />
+                <div className="rounded-xl border border-[#DCE7F2] p-4 flex items-start gap-3">
+                  <Mail className="w-5 h-5 text-[#0F4C81] shrink-0 mt-0.5" />
                   <div>
                     <div className="text-xs font-mono uppercase text-[#64748B]">Email</div>
                     <a
                       href={`mailto:${settings.companyEmail}`}
-                      className="font-semibold text-[#0D1326] hover:text-[#9A144A]"
+                      className="font-semibold text-[#0D1326] hover:text-[#0F4C81]"
                     >
                       {settings.companyEmail}
                     </a>
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#ECE8F0] p-4 flex items-start gap-3">
-                  <Phone className="w-5 h-5 text-[#9A144A] shrink-0 mt-0.5" />
+                <div className="rounded-xl border border-[#DCE7F2] p-4 flex items-start gap-3">
+                  <Phone className="w-5 h-5 text-[#0F4C81] shrink-0 mt-0.5" />
                   <div>
                     <div className="text-xs font-mono uppercase text-[#64748B]">Phone</div>
                     <a
                       href={`tel:${settings.companyPhone.replace(/\s+/g, '')}`}
-                      className="font-semibold text-[#0D1326] hover:text-[#9A144A]"
+                      className="font-semibold text-[#0D1326] hover:text-[#0F4C81]"
                     >
                       {settings.companyPhone}
                     </a>
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#ECE8F0] p-4 flex items-start gap-3">
-                  <MapPin className="w-5 h-5 text-[#9A144A] shrink-0 mt-0.5" />
+                <div className="rounded-xl border border-[#DCE7F2] p-4 flex items-start gap-3">
+                  <MapPin className="w-5 h-5 text-[#0F4C81] shrink-0 mt-0.5" />
                   <div>
                     <div className="text-xs font-mono uppercase text-[#64748B]">Registered Address</div>
                     <div className="text-[#0D1326] font-medium">{settings.companyAddress}</div>
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#ECE8F0] p-4 flex items-start gap-3">
-                  <LinkedInIcon className="w-5 h-5 text-[#9A144A] shrink-0 mt-0.5" />
+                <div className="rounded-xl border border-[#DCE7F2] p-4 flex items-start gap-3">
+                  <LinkedInIcon className="w-5 h-5 text-[#0F4C81] shrink-0 mt-0.5" />
                   <div>
                     <div className="text-xs font-mono uppercase text-[#64748B]">Official LinkedIn Profile</div>
                     <a
                       href={CODEX_ENTERPRISE.linkedinUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-semibold text-[#9A144A] hover:underline break-all"
+                      className="font-semibold text-[#0F4C81] hover:underline break-all"
                     >
                       LinkedIn — Codex Solutions &amp; Technologies
                     </a>
@@ -1065,7 +1067,7 @@ export function ContactPage({
             <div className="lg:col-span-7">
               <form
                 onSubmit={handleSubmit}
-                className="rounded-2xl border border-[#ECE8F0] bg-[#FDFCFE] p-6 sm:p-8 space-y-4"
+                className="rounded-2xl border border-[#DCE7F2] bg-[#FDFCFE] p-6 sm:p-8 space-y-4"
               >
                 <h2 className="font-display text-2xl font-bold text-[#0D1326]">
                   Schedule a Consultation
@@ -1081,7 +1083,7 @@ export function ContactPage({
                     value={form.fullName}
                     onChange={(e) => setForm((p) => ({ ...p, fullName: e.target.value }))}
                     placeholder="Your Full Name"
-                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                   />
                 </div>
                 <div>
@@ -1095,7 +1097,7 @@ export function ContactPage({
                     value={form.email}
                     onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
                     placeholder="name@example.com"
-                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                   />
                 </div>
                 <div>
@@ -1108,7 +1110,7 @@ export function ContactPage({
                     value={form.company}
                     onChange={(e) => setForm((p) => ({ ...p, company: e.target.value }))}
                     placeholder="Organization Name"
-                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                   />
                 </div>
                 <div>
@@ -1121,12 +1123,12 @@ export function ContactPage({
                     value={form.details}
                     onChange={(e) => setForm((p) => ({ ...p, details: e.target.value }))}
                     placeholder="Tell us about your website, software, or internship question..."
-                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
+                    className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#FB3768] to-[#C2185B] hover:opacity-95 text-white text-sm font-extrabold cursor-pointer"
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] hover:opacity-95 text-white text-sm font-extrabold cursor-pointer"
                 >
                   {submitted ? 'Consultation Inquiry Logged ✓' : 'Send Inquiry'}
                 </button>
@@ -1147,11 +1149,11 @@ export function NotFoundPage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <main className="flex-1 flex items-center justify-center py-20 px-5">
-        <div className="max-w-xl w-full text-center rounded-2xl border border-[#ECE8F0] bg-[#FDFCFE] p-8 sm:p-10">
-          <div className="w-12 h-12 rounded-full bg-[#FDF2F6] border border-[#F3DCE7] text-[#9A144A] flex items-center justify-center mx-auto mb-4">
+        <div className="max-w-xl w-full text-center rounded-2xl border border-[#DCE7F2] bg-[#FDFCFE] p-8 sm:p-10">
+          <div className="w-12 h-12 rounded-full bg-[#EAF4FC] border border-[#D2E5F5] text-[#0F4C81] flex items-center justify-center mx-auto mb-4">
             <AlertCircle className="w-6 h-6" />
           </div>
-          <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#9A144A] font-bold mb-2">
+          <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#0F4C81] font-bold mb-2">
             HTTP 404 · Page Not Found
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-3">
@@ -1167,7 +1169,7 @@ export function NotFoundPage({
                 e.preventDefault();
                 onNavigatePath('/');
               }}
-              className="px-5 py-2.5 rounded-xl bg-[#9A144A] text-white text-sm font-semibold hover:bg-[#C2185B]"
+              className="px-5 py-2.5 rounded-xl bg-[#0F4C81] text-white text-sm font-semibold hover:bg-[#1D6FA5]"
             >
               Return Home
             </a>
@@ -1177,7 +1179,7 @@ export function NotFoundPage({
                 e.preventDefault();
                 onNavigatePath('/services');
               }}
-              className="px-4 py-2.5 rounded-xl border border-[#ECE8F0] bg-white text-sm font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
+              className="px-4 py-2.5 rounded-xl border border-[#DCE7F2] bg-white text-sm font-semibold text-[#0D1326] hover:bg-[#EAF4FC]"
             >
               Services
             </a>
@@ -1187,7 +1189,7 @@ export function NotFoundPage({
                 e.preventDefault();
                 onNavigatePath('/internships');
               }}
-              className="px-4 py-2.5 rounded-xl border border-[#ECE8F0] bg-white text-sm font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
+              className="px-4 py-2.5 rounded-xl border border-[#DCE7F2] bg-white text-sm font-semibold text-[#0D1326] hover:bg-[#EAF4FC]"
             >
               Internships
             </a>
@@ -1197,7 +1199,7 @@ export function NotFoundPage({
                 e.preventDefault();
                 onNavigatePath('/verify-certificate');
               }}
-              className="px-4 py-2.5 rounded-xl border border-[#ECE8F0] bg-white text-sm font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
+              className="px-4 py-2.5 rounded-xl border border-[#DCE7F2] bg-white text-sm font-semibold text-[#0D1326] hover:bg-[#EAF4FC]"
             >
               Verify Certificate
             </a>
@@ -1223,9 +1225,9 @@ export function TrainingPage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <main className="flex-1">
-        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 sm:py-20 border-b border-[#C2185B]/25">
+        <section className="bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white py-16 sm:py-20 border-b border-[#1D6FA5]/25">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
-            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#BAE6FD] font-semibold mb-3">
               IT Training &amp; Skill Development · {CODEX_ENTERPRISE.tagline}
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-3xl mb-5">
@@ -1238,7 +1240,7 @@ export function TrainingPage({
               <button
                 type="button"
                 onClick={() => onStartRegistration()}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#FB3768] to-[#C2185B] text-white text-sm font-bold cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] text-white text-sm font-bold cursor-pointer"
               >
                 Start Free Track Registration
                 <ArrowRight className="w-4 h-4" />
@@ -1260,7 +1262,7 @@ export function TrainingPage({
         <section className="py-16 bg-white">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
             <div className="max-w-2xl mb-10">
-              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-2">
+              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-bold mb-2">
                 <BookOpen className="w-4 h-4" />
                 Project-Based Methodology
               </div>
@@ -1297,9 +1299,9 @@ export function TrainingPage({
               ].map((item) => (
                 <article
                   key={item.step}
-                  className="rounded-2xl border border-[#ECE8F0] p-6 bg-[#FDFCFE]"
+                  className="rounded-2xl border border-[#DCE7F2] p-6 bg-[#FDFCFE]"
                 >
-                  <div className="text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-3">
+                  <div className="text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-bold mb-3">
                     {item.step}
                   </div>
                   <h3 className="font-display text-base font-bold text-[#0D1326] mb-2">
@@ -1312,7 +1314,7 @@ export function TrainingPage({
           </div>
         </section>
 
-        <section className="py-16 bg-[#FDF7FA] border-y border-[#F3DCE7]">
+        <section className="py-16 bg-[#F4F9FD] border-y border-[#D2E5F5]">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
             <div className="max-w-2xl mb-10">
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-2">
@@ -1327,10 +1329,10 @@ export function TrainingPage({
               {TRAINING_AREAS.map((area) => (
                 <article
                   key={area.domain}
-                  className="rounded-2xl border border-[#ECE8F0] bg-white p-5 flex flex-col justify-between"
+                  className="rounded-2xl border border-[#DCE7F2] bg-white p-5 flex flex-col justify-between"
                 >
                   <div>
-                    <div className="text-[11px] font-mono uppercase tracking-wider text-[#9A144A] font-semibold mb-1.5">
+                    <div className="text-[11px] font-mono uppercase tracking-wider text-[#0F4C81] font-semibold mb-1.5">
                       {area.moduleCount} Structured Modules
                     </div>
                     <h3 className="font-display text-lg font-bold text-[#0D1326] mb-3">
@@ -1339,7 +1341,7 @@ export function TrainingPage({
                     <ul className="space-y-2 text-xs text-[#475569] mb-5">
                       {area.highlights.map((h) => (
                         <li key={h} className="flex items-start gap-2">
-                          <Check className="w-3.5 h-3.5 text-[#C2185B] shrink-0 mt-0.5" />
+                          <Check className="w-3.5 h-3.5 text-[#1D6FA5] shrink-0 mt-0.5" />
                           <span>{h}</span>
                         </li>
                       ))}
@@ -1348,7 +1350,7 @@ export function TrainingPage({
                   <button
                     type="button"
                     onClick={() => onStartRegistration(area.domain)}
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#9A144A] hover:text-[#C2185B] cursor-pointer self-start"
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F4C81] hover:text-[#1D6FA5] cursor-pointer self-start"
                   >
                     Enroll in track
                     <ArrowRight className="w-4 h-4" />
@@ -1360,7 +1362,7 @@ export function TrainingPage({
         </section>
 
         <section className="py-14 bg-white">
-          <div className="max-w-5xl mx-auto px-5 sm:px-8 rounded-2xl border border-[#ECE8F0] bg-[#FDFCFE] p-7 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="max-w-5xl mx-auto px-5 sm:px-8 rounded-2xl border border-[#DCE7F2] bg-[#FDFCFE] p-7 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
               <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-2">
                 Have Questions About Curriculum or Institutional Training?
@@ -1376,7 +1378,7 @@ export function TrainingPage({
                   e.preventDefault();
                   onNavigatePath('/internships');
                 }}
-                className="px-5 py-2.5 rounded-xl border border-[#ECE8F0] bg-white text-sm font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
+                className="px-5 py-2.5 rounded-xl border border-[#DCE7F2] bg-white text-sm font-semibold text-[#0D1326] hover:bg-[#EAF4FC]"
               >
                 Explore Internships
               </a>
@@ -1386,7 +1388,7 @@ export function TrainingPage({
                   e.preventDefault();
                   onNavigatePath('/contact');
                 }}
-                className="px-5 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold"
+                className="px-5 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-sm font-semibold"
               >
                 Contact Team
               </a>
@@ -1449,9 +1451,9 @@ export function ProjectsPage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <main className="flex-1">
-        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 sm:py-20 border-b border-[#C2185B]/25">
+        <section className="bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white py-16 sm:py-20 border-b border-[#1D6FA5]/25">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
-            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#BAE6FD] font-semibold mb-3">
               Engineering Showcase · {CODEX_ENTERPRISE.tagline}
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-3xl mb-5">
@@ -1467,7 +1469,7 @@ export function ProjectsPage({
                   e.preventDefault();
                   onNavigatePath('/verify-certificate');
                 }}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#FB3768] to-[#C2185B] text-white text-sm font-bold"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] text-white text-sm font-bold"
               >
                 Inspect Live Verification Registry
                 <ArrowRight className="w-4 h-4" />
@@ -1503,14 +1505,14 @@ export function ProjectsPage({
                 return (
                   <article
                     key={proj.title}
-                    className="rounded-2xl border border-[#ECE8F0] bg-white p-7 flex flex-col justify-between hover:border-[#C2185B]/45 transition-colors"
+                    className="rounded-2xl border border-[#DCE7F2] bg-white p-7 flex flex-col justify-between hover:border-[#1D6FA5]/45 transition-colors"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-3 mb-5">
-                        <div className="w-11 h-11 rounded-xl bg-[#FDF2F6] border border-[#F3DCE7] text-[#9A144A] flex items-center justify-center">
-                          <Icon className="w-5 h-5 text-[#C2185B]" />
+                        <div className="w-11 h-11 rounded-xl bg-[#EAF4FC] border border-[#D2E5F5] text-[#0F4C81] flex items-center justify-center">
+                          <Icon className="w-5 h-5 text-[#1D6FA5]" />
                         </div>
-                        <span className="text-[11px] font-mono uppercase tracking-wider text-[#9A144A] font-semibold">
+                        <span className="text-[11px] font-mono uppercase tracking-wider text-[#0F4C81] font-semibold">
                           {proj.category}
                         </span>
                       </div>
@@ -1524,7 +1526,7 @@ export function ProjectsPage({
                         {proj.stack.map((tech) => (
                           <span
                             key={tech}
-                            className="px-2.5 py-1 rounded-lg bg-[#FDF7FA] border border-[#F3DCE7] text-xs font-mono text-[#0D1326]"
+                            className="px-2.5 py-1 rounded-lg bg-[#F4F9FD] border border-[#D2E5F5] text-xs font-mono text-[#0D1326]"
                           >
                             {tech}
                           </span>
@@ -1537,7 +1539,7 @@ export function ProjectsPage({
                         e.preventDefault();
                         onNavigatePath(proj.actionPath);
                       }}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#9A144A] hover:text-[#C2185B]"
+                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F4C81] hover:text-[#1D6FA5]"
                     >
                       {proj.actionLabel}
                       <ArrowRight className="w-4 h-4" />
@@ -1561,9 +1563,9 @@ export function PrivacyPolicyPage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <main className="flex-1">
-        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-14 border-b border-[#C2185B]/25">
+        <section className="bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white py-14 border-b border-[#1D6FA5]/25">
           <div className="max-w-4xl mx-auto px-5 sm:px-8">
-            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[#BAE6FD] font-semibold mb-3">
               <FileText className="w-4 h-4" />
               Legal &amp; Data Protection
             </div>
@@ -1629,7 +1631,7 @@ export function PrivacyPolicyPage({
               </h2>
               <p>
                 For record updates or privacy questions, contact {CODEX_ENTERPRISE.brand} at{' '}
-                <a href={`mailto:${settings.companyEmail}`} className="text-[#9A144A] font-semibold hover:underline">
+                <a href={`mailto:${settings.companyEmail}`} className="text-[#0F4C81] font-semibold hover:underline">
                   {settings.companyEmail}
                 </a>{' '}
                 or call {settings.companyPhone}.
@@ -1650,9 +1652,9 @@ export function TermsPage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <main className="flex-1">
-        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-14 border-b border-[#C2185B]/25">
+        <section className="bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white py-14 border-b border-[#1D6FA5]/25">
           <div className="max-w-4xl mx-auto px-5 sm:px-8">
-            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+            <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[#BAE6FD] font-semibold mb-3">
               <Scale className="w-4 h-4" />
               Platform &amp; Service Terms
             </div>
@@ -1709,7 +1711,7 @@ export function TermsPage({
               </h2>
               <p>
                 These terms are governed by applicable Indian law with business headquarters in Kanchipuram, Tamil Nadu, India. Questions may be directed to{' '}
-                <a href={`mailto:${settings.companyEmail}`} className="text-[#9A144A] font-semibold hover:underline">
+                <a href={`mailto:${settings.companyEmail}`} className="text-[#0F4C81] font-semibold hover:underline">
                   {settings.companyEmail}
                 </a>
                 .
@@ -1739,7 +1741,7 @@ export function CompanyProfilePage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <main className="flex-1">
-        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 sm:py-20 border-b border-[#C2185B]/25">
+        <section className="bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white py-16 sm:py-20 border-b border-[#1D6FA5]/25">
           <div className="max-w-6xl mx-auto px-5 sm:px-8">
             <nav aria-label="Breadcrumb" className="text-xs font-mono text-slate-300 mb-4 flex items-center gap-2">
               <a
@@ -1748,14 +1750,14 @@ export function CompanyProfilePage({
                   e.preventDefault();
                   onNavigatePath('/');
                 }}
-                className="hover:text-[#F9A8D4]"
+                className="hover:text-[#BAE6FD]"
               >
                 Home
               </a>
               <span aria-hidden="true">/</span>
-              <span className="text-[#F9A8D4]">Company Profile</span>
+              <span className="text-[#BAE6FD]">Company Profile</span>
             </nav>
-            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#BAE6FD] font-semibold mb-3">
               Authoritative Corporate Profile · {CODEX_ENTERPRISE.tagline}
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-4xl mb-5">
@@ -1764,7 +1766,7 @@ export function CompanyProfilePage({
             <p className="text-base text-slate-200 leading-relaxed max-w-3xl mb-8">
               <strong className="text-white">{CODEX_ENTERPRISE.brand}</strong> (registered enterprise:{' '}
               <strong className="text-white">{CODEX_ENTERPRISE.legalName}</strong>, MSME{' '}
-              <span className="font-mono text-[#F9A8D4]">{CODEX_ENTERPRISE.udyamNumber}</span>), founded by{' '}
+              <span className="font-mono text-[#BAE6FD]">{CODEX_ENTERPRISE.udyamNumber}</span>), founded by{' '}
               <strong className="text-white">Tharun G</strong> in Kanchipuram, Tamil Nadu, India, operates across three divisions: Technology Services, IT Training &amp; Internships, and Digital Solutions.
             </p>
             <div className="flex flex-wrap gap-3">
@@ -1774,7 +1776,7 @@ export function CompanyProfilePage({
                   e.preventDefault();
                   onNavigatePath('/services');
                 }}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#FB3768] to-[#C2185B] text-white text-sm font-bold"
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] text-white text-sm font-bold"
               >
                 Explore 8 Core Services
                 <ArrowRight className="w-4 h-4" />
@@ -1804,10 +1806,10 @@ export function CompanyProfilePage({
         </section>
 
         {/* Official Identity & Founder Summary */}
-        <section className="py-14 bg-white border-b border-[#ECE8F0]">
+        <section className="py-14 bg-white border-b border-[#DCE7F2]">
           <div className="max-w-6xl mx-auto px-5 sm:px-8 grid md:grid-cols-12 gap-8">
-            <div className="md:col-span-7 rounded-2xl border border-[#ECE8F0] p-7">
-              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-3">
+            <div className="md:col-span-7 rounded-2xl border border-[#DCE7F2] p-7">
+              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-bold mb-3">
                 <Building2 className="w-4 h-4" />
                 Verified Enterprise Facts
               </div>
@@ -1829,7 +1831,7 @@ export function CompanyProfilePage({
                 </div>
                 <div>
                   <dt className="text-xs font-mono uppercase text-[#64748B]">Tagline</dt>
-                  <dd className="font-semibold text-[#9A144A]">{CODEX_ENTERPRISE.tagline}</dd>
+                  <dd className="font-semibold text-[#0F4C81]">{CODEX_ENTERPRISE.tagline}</dd>
                 </div>
                 <div>
                   <dt className="text-xs font-mono uppercase text-[#64748B]">MSME / Udyam Number</dt>
@@ -1838,7 +1840,7 @@ export function CompanyProfilePage({
                 <div>
                   <dt className="text-xs font-mono uppercase text-[#64748B]">Official Website</dt>
                   <dd>
-                    <a href={CODEX_ENTERPRISE.officialUrl} className="text-[#9A144A] font-semibold hover:underline">
+                    <a href={CODEX_ENTERPRISE.officialUrl} className="text-[#0F4C81] font-semibold hover:underline">
                       {CODEX_ENTERPRISE.website}
                     </a>
                   </dd>
@@ -1850,20 +1852,20 @@ export function CompanyProfilePage({
               </dl>
             </div>
 
-            <div className="md:col-span-5 rounded-2xl border border-[#ECE8F0] bg-[#FDF7FA] p-7 flex flex-col justify-between">
+            <div className="md:col-span-5 rounded-2xl border border-[#DCE7F2] bg-[#F4F9FD] p-7 flex flex-col justify-between">
               <div className="space-y-3 text-sm text-[#475569]">
                 <h2 className="font-display text-xl font-extrabold text-[#0D1326]">
                   Official Contact &amp; Verification Channels
                 </h2>
                 <p>
                   Email:{' '}
-                  <a href={`mailto:${settings.companyEmail}`} className="font-semibold text-[#9A144A] hover:underline">
+                  <a href={`mailto:${settings.companyEmail}`} className="font-semibold text-[#0F4C81] hover:underline">
                     {settings.companyEmail}
                   </a>
                 </p>
                 <p>
                   Phone:{' '}
-                  <a href={`tel:${settings.companyPhone.replace(/\s+/g, '')}`} className="font-semibold text-[#0D1326] hover:text-[#9A144A]">
+                  <a href={`tel:${settings.companyPhone.replace(/\s+/g, '')}`} className="font-semibold text-[#0D1326] hover:text-[#0F4C81]">
                     {settings.companyPhone}
                   </a>
                 </p>
@@ -1873,7 +1875,7 @@ export function CompanyProfilePage({
                     href={CODEX_ENTERPRISE.linkedinUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 font-semibold text-[#9A144A] hover:underline align-middle"
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#0F4C81] hover:underline align-middle"
                   >
                     <LinkedInIcon className="w-3.5 h-3.5 shrink-0" />
                     <span>Official LinkedIn Profile</span>
@@ -1887,13 +1889,13 @@ export function CompanyProfilePage({
                       e.preventDefault();
                       onNavigatePath('/verify-certificate');
                     }}
-                    className="font-semibold text-[#9A144A] hover:underline"
+                    className="font-semibold text-[#0F4C81] hover:underline"
                   >
                     Public QR Certificate Verification
                   </a>
                 </p>
               </div>
-              <div className="mt-6 pt-5 border-t border-[#F3DCE7] flex flex-wrap items-center gap-4">
+              <div className="mt-6 pt-5 border-t border-[#D2E5F5] flex flex-wrap items-center gap-4">
                 <img
                   src={BRAND_ASSETS.msmeOfficial}
                   alt="MSME — Micro, Small & Medium Enterprises Government of India"
@@ -1914,7 +1916,7 @@ export function CompanyProfilePage({
         </section>
 
         {/* Three Business Divisions */}
-        <section className="py-14 bg-[#FDF7FA] border-b border-[#F3DCE7]">
+        <section className="py-14 bg-[#F4F9FD] border-b border-[#D2E5F5]">
           <div className="max-w-6xl mx-auto px-5 sm:px-8">
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-3">
               Three Core Business Divisions
@@ -1924,8 +1926,8 @@ export function CompanyProfilePage({
             </p>
             <div className="grid md:grid-cols-3 gap-6">
               {BUSINESS_DIVISIONS.map((div) => (
-                <article key={div.number} className="rounded-2xl border border-[#ECE8F0] bg-white p-6">
-                  <div className="text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-1.5">
+                <article key={div.number} className="rounded-2xl border border-[#DCE7F2] bg-white p-6">
+                  <div className="text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-bold mb-1.5">
                     {div.number}
                   </div>
                   <h3 className="font-display text-lg font-extrabold text-[#0D1326] mb-2">
@@ -1935,7 +1937,7 @@ export function CompanyProfilePage({
                   <ul className="space-y-1.5 text-xs text-[#0D1326] font-medium">
                     {div.items.map((item) => (
                       <li key={item} className="flex items-center gap-2">
-                        <Check className="w-3.5 h-3.5 text-[#C2185B] shrink-0" />
+                        <Check className="w-3.5 h-3.5 text-[#1D6FA5] shrink-0" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -1947,7 +1949,7 @@ export function CompanyProfilePage({
         </section>
 
         {/* Dedicated Service Links */}
-        <section className="py-14 bg-white border-b border-[#ECE8F0]">
+        <section className="py-14 bg-white border-b border-[#DCE7F2]">
           <div className="max-w-6xl mx-auto px-5 sm:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
               <div>
@@ -1964,7 +1966,7 @@ export function CompanyProfilePage({
                   e.preventDefault();
                   onNavigatePath('/services');
                 }}
-                className="text-sm font-semibold text-[#9A144A] hover:underline"
+                className="text-sm font-semibold text-[#0F4C81] hover:underline"
               >
                 All Services Overview →
               </a>
@@ -1973,9 +1975,9 @@ export function CompanyProfilePage({
               {SERVICE_OFFERINGS.map((srv) => {
                 const targetPath = serviceDetailMap[srv.title] || '/services';
                 return (
-                  <article key={srv.number} className="rounded-xl border border-[#ECE8F0] p-5 flex flex-col justify-between bg-[#FDFCFE]">
+                  <article key={srv.number} className="rounded-xl border border-[#DCE7F2] p-5 flex flex-col justify-between bg-[#FDFCFE]">
                     <div>
-                      <div className="text-xs font-mono font-bold text-[#9A144A] mb-1">{srv.number}</div>
+                      <div className="text-xs font-mono font-bold text-[#0F4C81] mb-1">{srv.number}</div>
                       <h3 className="font-display text-base font-bold text-[#0D1326] mb-2">{srv.title}</h3>
                       <p className="text-xs text-[#475569] leading-relaxed mb-4">{srv.description}</p>
                     </div>
@@ -1985,7 +1987,7 @@ export function CompanyProfilePage({
                         e.preventDefault();
                         onNavigatePath(targetPath);
                       }}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#9A144A] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F4C81] hover:underline"
                     >
                       {serviceDetailMap[srv.title] ? 'Open Service Page' : 'View in Services'}
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -2000,8 +2002,8 @@ export function CompanyProfilePage({
         {/* Training, Internships & Production Systems */}
         <section className="py-14 bg-white">
           <div className="max-w-6xl mx-auto px-5 sm:px-8 grid md:grid-cols-2 gap-8">
-            <div className="rounded-2xl border border-[#F3DCE7] bg-[#FDF7FA] p-7">
-              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-2">
+            <div className="rounded-2xl border border-[#D2E5F5] bg-[#F4F9FD] p-7">
+              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-bold mb-2">
                 <Award className="w-4 h-4" />
                 Division 02 · Training &amp; Internships
               </div>
@@ -2015,7 +2017,7 @@ export function CompanyProfilePage({
                 <button
                   type="button"
                   onClick={() => onStartRegistration()}
-                  className="px-4 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-xs font-bold cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-xs font-bold cursor-pointer"
                 >
                   Register Free for Internship
                 </button>
@@ -2025,15 +2027,15 @@ export function CompanyProfilePage({
                     e.preventDefault();
                     onNavigatePath('/training');
                   }}
-                  className="px-4 py-2.5 rounded-xl border border-[#ECE8F0] bg-white text-xs font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
+                  className="px-4 py-2.5 rounded-xl border border-[#DCE7F2] bg-white text-xs font-semibold text-[#0D1326] hover:bg-[#EAF4FC]"
                 >
                   IT Training Curriculum
                 </a>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#ECE8F0] bg-white p-7">
-              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-2">
+            <div className="rounded-2xl border border-[#DCE7F2] bg-white p-7">
+              <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-bold mb-2">
                 <ShieldCheck className="w-4 h-4" />
                 Verifiable Production Systems
               </div>
@@ -2050,7 +2052,7 @@ export function CompanyProfilePage({
                     e.preventDefault();
                     onNavigatePath('/projects');
                   }}
-                  className="px-4 py-2.5 rounded-xl bg-[#0D1326] hover:bg-[#3A0A1E] text-white text-xs font-bold"
+                  className="px-4 py-2.5 rounded-xl bg-[#0D1326] hover:bg-[#0E2A47] text-white text-xs font-bold"
                 >
                   Inspect Projects Showcase
                 </a>
@@ -2060,7 +2062,7 @@ export function CompanyProfilePage({
                     e.preventDefault();
                     onNavigatePath('/verify-certificate');
                   }}
-                  className="px-4 py-2.5 rounded-xl border border-[#ECE8F0] text-xs font-semibold text-[#0D1326] hover:bg-[#FDF2F6]"
+                  className="px-4 py-2.5 rounded-xl border border-[#DCE7F2] text-xs font-semibold text-[#0D1326] hover:bg-[#EAF4FC]"
                 >
                   Verify a Certificate ID
                 </a>
@@ -2087,7 +2089,7 @@ export function ServiceDetailPage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <main className="flex-1">
-        <section className="bg-gradient-to-br from-[#0D101B] via-[#1C0A18] to-[#3A0A1E] text-white py-16 sm:py-20 border-b border-[#C2185B]/25">
+        <section className="bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white py-16 sm:py-20 border-b border-[#1D6FA5]/25">
           <div className="max-w-6xl mx-auto px-5 sm:px-8">
             <nav aria-label="Breadcrumb" className="text-xs font-mono text-slate-300 mb-4 flex flex-wrap items-center gap-2">
               <a
@@ -2096,7 +2098,7 @@ export function ServiceDetailPage({
                   e.preventDefault();
                   onNavigatePath('/');
                 }}
-                className="hover:text-[#F9A8D4]"
+                className="hover:text-[#BAE6FD]"
               >
                 Home
               </a>
@@ -2107,14 +2109,14 @@ export function ServiceDetailPage({
                   e.preventDefault();
                   onNavigatePath('/services');
                 }}
-                className="hover:text-[#F9A8D4]"
+                className="hover:text-[#BAE6FD]"
               >
                 Services
               </a>
               <span aria-hidden="true">/</span>
-              <span className="text-[#F9A8D4]">{spec.title}</span>
+              <span className="text-[#BAE6FD]">{spec.title}</span>
             </nav>
-            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#F9A8D4] font-semibold mb-3">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#BAE6FD] font-semibold mb-3">
               Codex Solutions and Technologies · {CODEX_ENTERPRISE.tagline}
             </p>
             <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight max-w-4xl mb-4">
@@ -2130,7 +2132,7 @@ export function ServiceDetailPage({
                   e.preventDefault();
                   onNavigatePath('/contact');
                 }}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#FB3768] to-[#C2185B] text-white text-sm font-bold"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] text-white text-sm font-bold"
               >
                 Request {spec.title} Consultation
                 <ArrowRight className="w-4 h-4" />
@@ -2159,23 +2161,23 @@ export function ServiceDetailPage({
           </div>
         </section>
 
-        <section className="py-16 bg-white border-b border-[#ECE8F0]">
+        <section className="py-16 bg-white border-b border-[#DCE7F2]">
           <div className="max-w-6xl mx-auto px-5 sm:px-8 grid md:grid-cols-2 gap-8">
-            <div className="rounded-2xl border border-[#ECE8F0] p-7">
+            <div className="rounded-2xl border border-[#DCE7F2] p-7">
               <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-4">
                 Engineering Scope
               </h2>
               <ul className="space-y-3 text-sm text-[#475569]">
                 {spec.scope.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#C2185B] shrink-0 mt-0.5" />
+                    <Check className="w-4 h-4 text-[#1D6FA5] shrink-0 mt-0.5" />
                     <span>{item}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-[#ECE8F0] bg-[#FDF7FA] p-7 flex flex-col justify-between">
+            <div className="rounded-2xl border border-[#DCE7F2] bg-[#F4F9FD] p-7 flex flex-col justify-between">
               <div>
                 <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-4">
                   Core Deliverables
@@ -2183,21 +2185,21 @@ export function ServiceDetailPage({
                 <ul className="space-y-3 text-sm text-[#0D1326] mb-6">
                   {spec.deliverables.map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <ShieldCheck className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
+                      <ShieldCheck className="w-4 h-4 text-[#0F4C81] shrink-0 mt-0.5" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
               <div>
-                <div className="text-xs font-mono uppercase tracking-wider text-[#9A144A] font-semibold mb-2">
+                <div className="text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-semibold mb-2">
                   Primary Engineering Stack
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {spec.stack.map((tech) => (
                     <span
                       key={tech}
-                      className="px-3 py-1 rounded-lg bg-white border border-[#F3DCE7] text-xs font-mono text-[#0D1326]"
+                      className="px-3 py-1 rounded-lg bg-white border border-[#D2E5F5] text-xs font-mono text-[#0D1326]"
                     >
                       {tech}
                     </span>
@@ -2220,14 +2222,14 @@ export function ServiceDetailPage({
                   e.preventDefault();
                   onNavigatePath('/services');
                 }}
-                className="text-sm font-semibold text-[#9A144A] hover:underline"
+                className="text-sm font-semibold text-[#0F4C81] hover:underline"
               >
                 Back to All 8 Services →
               </a>
             </div>
             <div className="grid md:grid-cols-3 gap-5">
               {siblingServices.map((other) => (
-                <article key={other.key} className="rounded-xl border border-[#ECE8F0] bg-white p-5 flex flex-col justify-between">
+                <article key={other.key} className="rounded-xl border border-[#DCE7F2] bg-white p-5 flex flex-col justify-between">
                   <div>
                     <h3 className="font-display text-base font-bold text-[#0D1326] mb-2">
                       {other.title}
@@ -2242,7 +2244,7 @@ export function ServiceDetailPage({
                       e.preventDefault();
                       onNavigatePath(other.path);
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9A144A] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F4C81] hover:underline"
                   >
                     Read {other.title}
                     <ArrowRight className="w-3.5 h-3.5" />
