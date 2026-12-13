@@ -42,6 +42,7 @@ import type { InternshipDomain, WebsiteSettings } from '../types';
 import { WinterInternshipNote } from './WinterInternshipNote';
 import { RealisticSnowfall } from './RealisticSnowfall';
 import { CompanyProfileVideo } from './CompanyProfileVideo';
+import { WinterSpecialCampaign } from './WinterSpecialCampaign';
 
 export interface PublicPageNavProps {
   settings: WebsiteSettings;
@@ -359,6 +360,10 @@ export function ServicesPage({
             </div>
           </div>
         </section>
+
+        <WinterSpecialCampaign
+          onSelectInquiry={() => onNavigatePath('/contact')}
+        />
 
         <section className="py-16 sm:py-20 bg-white">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">

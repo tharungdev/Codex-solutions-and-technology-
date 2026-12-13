@@ -48,6 +48,8 @@ import { AnimatedCounter, ScrollReveal } from './ScrollReveal';
 import { FlagshipShowcaseSection } from './FlagshipShowcaseSection';
 import { SpotlightCard } from './SpotlightCard';
 import { CompanyProfileVideo } from './CompanyProfileVideo';
+import { GlobalDeliveryMap } from './GlobalDeliveryMap';
+import { WinterSpecialCampaign } from './WinterSpecialCampaign';
 import type {
   CertificateRecord,
   InternshipDomain,
@@ -199,18 +201,6 @@ const EXTRA_INDUSTRIES = [
   'Manufacturing & IoT',
 ];
 
-const GLOBAL_HUBS = [
-  { label: 'CA Canada', x: 255, y: 122 },
-  { label: 'US United States', x: 240, y: 175 },
-  { label: 'GB United Kingdom', x: 465, y: 112 },
-  { label: 'FR France', x: 478, y: 145 },
-  { label: 'DE Germany', x: 515, y: 125 },
-  { label: 'AE UAE', x: 605, y: 205 },
-  { label: 'SG Singapore', x: 730, y: 252 },
-  { label: 'MY Malaysia', x: 725, y: 235 },
-  { label: 'AU Australia', x: 825, y: 315 },
-];
-
 const ROTATING_CLIENT_SPECIALTIES = [
   'Web & Full-Stack Platforms',
   'AI Integration & Automation',
@@ -296,7 +286,14 @@ export function LandingPage({
     };
   }, [initialVerifyId]);
 
+  const handleCampaignInquiry = (contextNote: string) => {
+    setConsultSubmitted(false);
+    setConsultForm((prev) => ({ ...prev, details: contextNote }));
+    scrollToSection('contact');
+  };
+
   const rollingMessages = [
+    '❄️ WINTER SPECIAL OFFER · Exclusive Seasonal Discounts on Website & Mobile App Development — Contact Us for Exclusive Offers',
     `SPECIAL NOTE · Winter Internship 2026 Opened — Christmas Certificate Offer: ₹249 Now Just ₹${settings.certificateFeeInr}`,
     `CODEX SOLUTIONS AND TECHNOLOGIES · Virtual Internship Admissions Open Across ${domains.length} Tech Tracks`,
     '100% Free Internship Registration — Complete All Assigned Tasks & Earn Your Official Completion Certificate',
@@ -726,6 +723,9 @@ export function LandingPage({
         </div>
       </section>
 
+      {/* Premium Winter Special Discount Campaign — Website & Mobile App Development */}
+      <WinterSpecialCampaign onSelectInquiry={handleCampaignInquiry} />
+
       {/* Flagship Interactive Engineering & Delivery Showcase */}
       <FlagshipShowcaseSection
         onRequestConsultation={() => scrollToSection('contact')}
@@ -908,127 +908,8 @@ export function LandingPage({
       <AcademicReachSection />
       <TechnologiesMarqueeSection />
 
-      {/* 5. Global Reach Vector Map */}
-      <section className="py-20 bg-[#F4F9FD] border-t border-[#D2E5F5]">
-        <div className="max-w-7xl mx-auto px-5 sm:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0D1326] mb-3">
-              Delivering Technology Worldwide
-            </h2>
-            <p className="text-[#475569] text-base leading-relaxed">
-              <strong className="text-[#0D1326]">
-                {CODEX_ENTERPRISE.brand}
-              </strong>{' '}
-              delivers technology and digital solutions to clients across global markets from our Kanchipuram headquarters.
-            </p>
-          </div>
-
-          <div className="rounded-3xl border border-[#DCE7F2] bg-white p-4 sm:p-8 shadow-xs overflow-hidden">
-            <svg
-              viewBox="0 0 1000 420"
-              className="w-full h-auto"
-              role="img"
-              aria-label="Global delivery map centered on Codex Solutions Headquarters in Kanchipuram, India"
-            >
-              <g fill="#E2E8F0">
-                <path d="M115,90 L280,75 L320,120 L290,190 L225,220 L185,190 L145,140 Z" />
-                <path d="M250,235 L320,255 L345,320 L300,395 L265,375 L255,305 Z" />
-                <path d="M445,85 L560,80 L575,140 L515,155 L455,145 Z" />
-                <path d="M455,165 L560,165 L590,235 L545,335 L495,330 L450,245 Z" />
-                <path d="M565,75 L820,85 L845,165 L765,240 L675,245 L625,215 L575,165 Z" />
-                <path d="M775,280 L875,275 L890,340 L815,355 L770,320 Z" />
-              </g>
-
-              <g
-                fill="none"
-                stroke="#1D6FA5"
-                strokeWidth="1.8"
-                strokeDasharray="6 6"
-                opacity="0.88"
-                className="codex-route-flow"
-              >
-                {GLOBAL_HUBS.map((hub) => {
-                  const midX = (665 + hub.x) / 2;
-                  const midY =
-                    Math.min(665, hub.y) > 200
-                      ? 150
-                      : Math.min(200, hub.y) - 35;
-                  return (
-                    <path
-                      key={hub.label}
-                      d={`M665,200 Q${midX},${midY} ${hub.x},${hub.y}`}
-                    />
-                  );
-                })}
-              </g>
-
-              {GLOBAL_HUBS.map((hub) => (
-                <g key={hub.label}>
-                  <circle cx={hub.x} cy={hub.y} r="5" fill="#0F4C81" />
-                  <rect
-                    x={hub.x - 42}
-                    y={hub.y + 8}
-                    width="84"
-                    height="18"
-                    rx="4"
-                    fill="#FFFFFF"
-                    stroke="#DCE7F2"
-                  />
-                  <text
-                    x={hub.x}
-                    y={hub.y + 20}
-                    textAnchor="middle"
-                    fontSize="8.5"
-                    fontWeight="600"
-                    fill="#0D1326"
-                  >
-                    {hub.label}
-                  </text>
-                </g>
-              ))}
-
-              <g>
-                <circle
-                  cx="665"
-                  cy="200"
-                  r="14"
-                  fill="#38BDF8"
-                  opacity="0.22"
-                />
-                <circle cx="665" cy="200" r="6" fill="#0F4C81" />
-                <rect
-                  x="612"
-                  y="214"
-                  width="106"
-                  height="26"
-                  rx="6"
-                  fill="#FFFFFF"
-                  stroke="#0F4C81"
-                />
-                <text
-                  x="665"
-                  y="225"
-                  textAnchor="middle"
-                  fontSize="8.5"
-                  fontWeight="800"
-                  fill="#0D1326"
-                >
-                  INDIA · HQ
-                </text>
-                <text
-                  x="665"
-                  y="235"
-                  textAnchor="middle"
-                  fontSize="7.5"
-                  fill="#0F4C81"
-                >
-                  Kanchipuram, Tamil Nadu
-                </text>
-              </g>
-            </svg>
-          </div>
-        </div>
-      </section>
+      {/* 5. Global Reach Live Delivery Map */}
+      <GlobalDeliveryMap />
 
       {/* Official Animated Company Profile Showreel */}
       <CompanyProfileVideo
