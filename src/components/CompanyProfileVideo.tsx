@@ -1,24 +1,37 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowRight,
+  Captions,
   Download,
   Film,
+  Loader2,
   Maximize2,
+  Mic,
+  MicOff,
   Minimize2,
   Pause,
   Play,
+  RefreshCw,
   RotateCcw,
+  UserRound,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
 import {
   CorporateAmbientAudio,
+  CorporateVoiceoverDirector,
+  loadReelBrandAssets,
   REEL_CHAPTERS,
   REEL_DURATION_SEC,
   REEL_HEIGHT,
   REEL_WIDTH,
   renderCompanyReelFrame,
+  SCENE_DURATION_SEC,
+  STUDIO_VOICE_OPTIONS,
+  type ReelBrandAssets,
+  type StudioVoicePersona,
 } from '../utils/companyReelRenderer';
 import { ScrollReveal } from './ScrollReveal';
 
@@ -53,28 +66,58 @@ export function CompanyProfileVideo({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const timeRef = useRef<number>(0);
+  const ambientClockRef = useRef<number>(0);
   const playingRef = useRef<boolean>(false);
   const userPausedRef = useRef<boolean>(false);
   const inViewRef = useRef<boolean>(false);
+  const assetsRef = useRef<ReelBrandAssets>({
+    worldMap: null,
+    msmeLogo: null,
+    startupTnLogo: null,
+  });
   const audioRef = useRef<CorporateAmbientAudio | null>(null);
+  const voiceRef = useRef<CorporateVoiceoverDirector | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const recordingCancelRef = useRef<boolean>(false);
 
   const [isPlaying, setIsPlaying] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [musicEnabled, setMusicEnabled] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const [voicePersona, setVoicePersona] = useState<StudioVoicePersona>('kore');
+  const [isNarrating, setIsNarrating] = useState(false);
+  const [isVoiceLoading, setIsVoiceLoading] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [showCaptions, setShowCaptions] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
+  const [isPreparingExport, setIsPreparingExport] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
 
+  const musicEnabledRef = useRef(false);
+  const voiceEnabledRef = useRef(false);
+  const isNarratingRef = useRef(false);
+  const isVoiceLoadingRef = useRef(false);
+  const voiceErrorRef = useRef(false);
+  const completedVoiceSceneRef = useRef<number>(-1);
+  const speechCompletedAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    musicEnabledRef.current = musicEnabled;
+  }, [musicEnabled]);
+
+  useEffect(() => {
+    voiceEnabledRef.current = voiceEnabled;
+  }, [voiceEnabled]);
+
   const renderSettings = useMemo(
-    () => ({ companyEmail, companyPhone, domainCount }),
-    [companyEmail, companyPhone, domainCount]
+    () => ({ companyEmail, companyPhone, domainCount, showCaptions }),
+    [companyEmail, companyPhone, domainCount, showCaptions]
   );
 
   const activeChapterIdx = Math.min(
     REEL_CHAPTERS.length - 1,
-    Math.floor(currentTime / 6)
+    Math.floor(currentTime / SCENE_DURATION_SEC)
   );
   const activeChapter = REEL_CHAPTERS[activeChapterIdx] ?? REEL_CHAPTERS[0];
 
@@ -83,10 +126,64 @@ export function CompanyProfileVideo({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    renderCompanyReelFrame(ctx, timeRef.current, renderSettings);
+    renderCompanyReelFrame(
+      ctx,
+      timeRef.current,
+      renderSettings,
+      assetsRef.current,
+      ambientClockRef.current
+    );
   }, [renderSettings]);
 
-  // Ensure initial crisp frame + animation loop
+  // Preload MSME, StartupTN, and World Map assets for crisp canvas compositing
+  useEffect(() => {
+    const cancelLoad = loadReelBrandAssets((loaded) => {
+      assetsRef.current = loaded;
+      drawCurrentFrame();
+    });
+    return cancelLoad;
+  }, [drawCurrentFrame]);
+
+  // Initialize studio voiceover director connected to the shared Web Audio mixer
+  useEffect(() => {
+    voiceRef.current = new CorporateVoiceoverDirector(
+      {
+        onSpeakingChange: (speaking) => {
+          isNarratingRef.current = speaking;
+          setIsNarrating(speaking);
+          audioRef.current?.setDucking(speaking);
+        },
+        onStatusChange: (status) => {
+          isVoiceLoadingRef.current = status.state === 'loading';
+          setIsVoiceLoading(status.state === 'loading');
+          if (status.state === 'error' && status.error) {
+            voiceErrorRef.current = true;
+            setVoiceError(status.error);
+          } else if (status.state === 'speaking' || status.state === 'loading') {
+            voiceErrorRef.current = false;
+            setVoiceError(null);
+          }
+        },
+        onSceneCompleted: (sceneIdx) => {
+          completedVoiceSceneRef.current = sceneIdx;
+          speechCompletedAtRef.current = performance.now();
+        },
+      },
+      () => {
+        if (!audioRef.current) {
+          audioRef.current = new CorporateAmbientAudio();
+        }
+        return audioRef.current.getSharedNodes();
+      }
+    );
+
+    return () => {
+      voiceRef.current?.dispose();
+      voiceRef.current = null;
+    };
+  }, []);
+
+  // Main 60 FPS render loop + Viewport IntersectionObserver
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -103,16 +200,94 @@ export function CompanyProfileVideo({
       lastTs = now;
 
       if (playingRef.current) {
-        timeRef.current = (timeRef.current + dt) % REEL_DURATION_SEC;
+        ambientClockRef.current += dt;
+
+        const prevSec = timeRef.current;
+        const currentSceneIdx = Math.min(
+          5,
+          Math.floor(prevSec / SCENE_DURATION_SEC)
+        );
+        const sceneStartSec = currentSceneIdx * SCENE_DURATION_SEC;
+        const sceneEndSec = sceneStartSec + SCENE_DURATION_SEC;
+        const holdThresholdSec = sceneEndSec - 0.8;
+
+        let nextSec = prevSec + dt;
+
+        if (voiceEnabledRef.current && !voiceErrorRef.current) {
+          const speechDoneForScene =
+            completedVoiceSceneRef.current === currentSceneIdx;
+          const postSpeechPauseDone =
+            speechDoneForScene && now - speechCompletedAtRef.current >= 450;
+
+          if (!speechDoneForScene) {
+            // Keep the current scene alive & smoothly animated until the narrator
+            // completes the final word (never cut off mid-sentence!)
+            if (nextSec > holdThresholdSec) {
+              nextSec = holdThresholdSec;
+            }
+          } else if (postSpeechPauseDone) {
+            // Once the narrator finishes + a natural 0.45s breath, smoothly
+            // guide into the 0.55s transition so there is never dead silence
+            const transitionLeadSec = sceneEndSec - 0.62;
+            if (
+              prevSec >= sceneStartSec + 4.2 &&
+              prevSec < transitionLeadSec
+            ) {
+              nextSec = transitionLeadSec;
+            }
+          } else if (nextSec > holdThresholdSec) {
+            nextSec = holdThresholdSec;
+          }
+        }
+
+        const wrappedAround = nextSec >= REEL_DURATION_SEC;
+        timeRef.current = wrappedAround ? nextSec % REEL_DURATION_SEC : nextSec;
         drawCurrentFrame();
 
-        const sceneIdx = Math.min(5, Math.floor(timeRef.current / 6));
-        audioRef.current?.setScene(sceneIdx);
+        const nextSceneIdx = Math.min(
+          5,
+          Math.floor(timeRef.current / SCENE_DURATION_SEC)
+        );
+
+        if (nextSceneIdx !== currentSceneIdx || wrappedAround) {
+          completedVoiceSceneRef.current = -1;
+          speechCompletedAtRef.current = 0;
+        }
+
+        if (wrappedAround) {
+          voiceRef.current?.resetSceneTracking();
+          // If recording HD video, stop cleanly right when all 6 narrated scenes finish
+          if (
+            recorderRef.current &&
+            recorderRef.current.state !== 'inactive'
+          ) {
+            setExportProgress(100);
+            recorderRef.current.stop();
+          }
+        }
+
+        if (musicEnabledRef.current) {
+          audioRef.current?.setScene(nextSceneIdx);
+        }
+        if (voiceEnabledRef.current && !voiceErrorRef.current) {
+          void voiceRef.current?.speakScene(nextSceneIdx);
+        }
 
         uiSyncAccum += dt;
         if (uiSyncAccum >= 0.08) {
           uiSyncAccum = 0;
           setCurrentTime(timeRef.current);
+          if (
+            recorderRef.current &&
+            recorderRef.current.state !== 'inactive'
+          ) {
+            setExportProgress(
+              Math.min(
+                99,
+                Math.max(1, Math.round((timeRef.current / REEL_DURATION_SEC) * 100))
+              )
+            );
+          }
         }
       }
 
@@ -121,7 +296,6 @@ export function CompanyProfileVideo({
 
     rafId = window.requestAnimationFrame(tick);
 
-    // Auto-play smoothly when visible in viewport (unless reduced motion)
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
@@ -134,9 +308,10 @@ export function CompanyProfileVideo({
           playingRef.current = false;
           setIsPlaying(false);
           audioRef.current?.pause();
+          voiceRef.current?.stop();
         }
       },
-      { threshold: 0.28 }
+      { threshold: 0.25 }
     );
 
     if (containerRef.current) {
@@ -154,6 +329,7 @@ export function CompanyProfileVideo({
       document.removeEventListener('fullscreenchange', onFullscreenChange);
       audioRef.current?.dispose();
       audioRef.current = null;
+      voiceRef.current?.stop();
       if (recorderRef.current && recorderRef.current.state !== 'inactive') {
         recordingCancelRef.current = true;
         recorderRef.current.stop();
@@ -161,57 +337,196 @@ export function CompanyProfileVideo({
     };
   }, [drawCurrentFrame]);
 
+  const startMusicIfNeeded = (sceneIdx: number) => {
+    if (!audioRef.current) {
+      audioRef.current = new CorporateAmbientAudio();
+    }
+    audioRef.current.start();
+    audioRef.current.setScene(sceneIdx);
+  };
+
+  const resetVoiceCompletionTracking = () => {
+    completedVoiceSceneRef.current = -1;
+    speechCompletedAtRef.current = 0;
+    voiceErrorRef.current = false;
+  };
+
+  const handleEnableFullExperience = () => {
+    // Restart cleanly if near the very end or mid-opening so the client hears the full intro
+    if (timeRef.current > REEL_DURATION_SEC - 4 || timeRef.current < 3) {
+      timeRef.current = 0;
+      setCurrentTime(0);
+      drawCurrentFrame();
+    } else {
+      const activeIdx = Math.min(
+        5,
+        Math.floor(timeRef.current / SCENE_DURATION_SEC)
+      );
+      if (timeRef.current - activeIdx * SCENE_DURATION_SEC > 2.2) {
+        timeRef.current = activeIdx * SCENE_DURATION_SEC;
+        setCurrentTime(timeRef.current);
+        drawCurrentFrame();
+      }
+    }
+    const targetScene = Math.min(
+      5,
+      Math.floor(timeRef.current / SCENE_DURATION_SEC)
+    );
+
+    playingRef.current = true;
+    userPausedRef.current = false;
+    setIsPlaying(true);
+
+    startMusicIfNeeded(targetScene);
+    setMusicEnabled(true);
+    musicEnabledRef.current = true;
+
+    if (voiceRef.current?.isSupported()) {
+      resetVoiceCompletionTracking();
+      setVoiceError(null);
+      setVoiceEnabled(true);
+      voiceEnabledRef.current = true;
+      voiceRef.current.setEnabled(true, targetScene);
+    } else {
+      onNotify?.('Studio soundtrack enabled (Web Audio playback unavailable).');
+    }
+  };
+
   const togglePlay = () => {
-    if (isExporting) return;
+    if (isExporting || isPreparingExport) return;
+    const sceneIdx = Math.min(5, Math.floor(timeRef.current / SCENE_DURATION_SEC));
     if (playingRef.current) {
       playingRef.current = false;
       userPausedRef.current = true;
       setIsPlaying(false);
       audioRef.current?.pause();
+      voiceRef.current?.stop();
     } else {
       playingRef.current = true;
       userPausedRef.current = false;
       setIsPlaying(true);
-      if (soundEnabled) {
-        if (!audioRef.current) audioRef.current = new CorporateAmbientAudio();
-        audioRef.current.start();
-        audioRef.current.setScene(Math.min(5, Math.floor(timeRef.current / 6)));
+      if (musicEnabledRef.current) {
+        startMusicIfNeeded(sceneIdx);
+      }
+      if (voiceEnabledRef.current) {
+        resetVoiceCompletionTracking();
+        voiceRef.current?.setEnabled(true, sceneIdx);
       }
     }
   };
 
   const handleRestart = () => {
-    if (isExporting) return;
+    if (isExporting || isPreparingExport) return;
     timeRef.current = 0;
     setCurrentTime(0);
     drawCurrentFrame();
     playingRef.current = true;
     userPausedRef.current = false;
     setIsPlaying(true);
-    if (soundEnabled) {
-      audioRef.current?.setScene(0);
+    if (musicEnabledRef.current) {
+      startMusicIfNeeded(0);
+    }
+    if (voiceEnabledRef.current) {
+      resetVoiceCompletionTracking();
+      setVoiceError(null);
+      voiceRef.current?.setEnabled(true, 0);
     }
   };
 
   const handleSeek = (targetSec: number) => {
-    if (isExporting) return;
+    if (isExporting || isPreparingExport) return;
     const clamped = Math.max(0, Math.min(REEL_DURATION_SEC - 0.05, targetSec));
     timeRef.current = clamped;
     setCurrentTime(clamped);
     drawCurrentFrame();
-    if (soundEnabled) {
-      audioRef.current?.setScene(Math.min(5, Math.floor(clamped / 6)));
+    resetVoiceCompletionTracking();
+    const sceneIdx = Math.min(5, Math.floor(clamped / SCENE_DURATION_SEC));
+    if (musicEnabledRef.current) {
+      audioRef.current?.setScene(sceneIdx);
+    }
+    if (voiceEnabledRef.current && playingRef.current) {
+      void voiceRef.current?.speakScene(sceneIdx, true);
     }
   };
 
-  const toggleSound = () => {
-    if (!soundEnabled) {
-      if (!audioRef.current) {
-        audioRef.current = new CorporateAmbientAudio();
+  const toggleVoice = () => {
+    if (!voiceRef.current?.isSupported()) {
+      onNotify?.('Studio voiceover playback is not supported in this browser.');
+      return;
+    }
+    const next = !voiceEnabled;
+    setVoiceEnabled(next);
+    voiceEnabledRef.current = next;
+
+    const sceneIdx = Math.min(5, Math.floor(timeRef.current / SCENE_DURATION_SEC));
+    if (next) {
+      if (timeRef.current - sceneIdx * SCENE_DURATION_SEC > 2.2) {
+        timeRef.current = sceneIdx * SCENE_DURATION_SEC;
+        setCurrentTime(timeRef.current);
+        drawCurrentFrame();
       }
-      audioRef.current.start();
-      audioRef.current.setScene(Math.min(5, Math.floor(timeRef.current / 6)));
-      setSoundEnabled(true);
+      resetVoiceCompletionTracking();
+      setVoiceError(null);
+      if (!playingRef.current) {
+        playingRef.current = true;
+        userPausedRef.current = false;
+        setIsPlaying(true);
+      }
+      // Softly activate studio music bed alongside real voiceover for balanced cinema mix
+      if (!musicEnabledRef.current) {
+        startMusicIfNeeded(sceneIdx);
+        setMusicEnabled(true);
+        musicEnabledRef.current = true;
+      }
+      voiceRef.current.setEnabled(true, sceneIdx);
+    } else {
+      resetVoiceCompletionTracking();
+      setVoiceError(null);
+      voiceRef.current.setEnabled(false);
+    }
+  };
+
+  const handleSwitchVoicePersona = () => {
+    if (isExporting || isPreparingExport) return;
+    const nextVoice: StudioVoicePersona =
+      voicePersona === 'kore' ? 'charon' : 'kore';
+    setVoicePersona(nextVoice);
+    resetVoiceCompletionTracking();
+    setVoiceError(null);
+    const sceneIdx = Math.min(5, Math.floor(timeRef.current / SCENE_DURATION_SEC));
+    if (voiceEnabledRef.current) {
+      timeRef.current = sceneIdx * SCENE_DURATION_SEC;
+      setCurrentTime(timeRef.current);
+      drawCurrentFrame();
+    }
+    voiceRef.current?.setVoice(nextVoice, playingRef.current ? sceneIdx : undefined);
+  };
+
+  const handleRetryVoice = () => {
+    const sceneIdx = Math.min(5, Math.floor(timeRef.current / SCENE_DURATION_SEC));
+    timeRef.current = sceneIdx * SCENE_DURATION_SEC;
+    setCurrentTime(timeRef.current);
+    drawCurrentFrame();
+    resetVoiceCompletionTracking();
+    setVoiceError(null);
+    setVoiceEnabled(true);
+    voiceEnabledRef.current = true;
+    if (!playingRef.current) {
+      playingRef.current = true;
+      userPausedRef.current = false;
+      setIsPlaying(true);
+    }
+    voiceRef.current?.setEnabled(true, sceneIdx);
+  };
+
+  const toggleMusic = () => {
+    const next = !musicEnabled;
+    const sceneIdx = Math.min(5, Math.floor(timeRef.current / SCENE_DURATION_SEC));
+    setMusicEnabled(next);
+    musicEnabledRef.current = next;
+
+    if (next) {
+      startMusicIfNeeded(sceneIdx);
       if (!playingRef.current) {
         playingRef.current = true;
         userPausedRef.current = false;
@@ -219,7 +534,6 @@ export function CompanyProfileVideo({
       }
     } else {
       audioRef.current?.pause();
-      setSoundEnabled(false);
     }
   };
 
@@ -239,6 +553,7 @@ export function CompanyProfileVideo({
 
   const handleCancelExport = () => {
     recordingCancelRef.current = true;
+    setIsPreparingExport(false);
     if (recorderRef.current && recorderRef.current.state !== 'inactive') {
       recorderRef.current.stop();
     }
@@ -246,7 +561,7 @@ export function CompanyProfileVideo({
     setExportProgress(0);
   };
 
-  const handleExportVideo = () => {
+  const handleExportVideo = async () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     if (
@@ -260,8 +575,9 @@ export function CompanyProfileVideo({
     }
 
     const mimeCandidates = [
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
       'video/webm;codecs=vp9',
-      'video/webm;codecs=vp8',
       'video/webm',
     ];
     const mimeType =
@@ -269,10 +585,34 @@ export function CompanyProfileVideo({
 
     try {
       recordingCancelRef.current = false;
-      const stream = canvas.captureStream(30);
+      setIsPreparingExport(true);
+
+      // Initialize shared Web Audio mixer so exported HD video captures BOTH studio voiceover & music
+      startMusicIfNeeded(0);
+      setMusicEnabled(true);
+      musicEnabledRef.current = true;
+
+      const voiceReady = (await voiceRef.current?.preloadAllScenes()) ?? false;
+      setIsPreparingExport(false);
+      if (recordingCancelRef.current) return;
+
+      if (voiceReady) {
+        setVoiceError(null);
+        setVoiceEnabled(true);
+        voiceEnabledRef.current = true;
+      }
+
+      const videoStream = canvas.captureStream(30);
+      const audioStream = audioRef.current?.getAudioStream();
+      const combinedTracks: MediaStreamTrack[] = [
+        ...videoStream.getVideoTracks(),
+        ...(audioStream ? audioStream.getAudioTracks() : []),
+      ];
+      const combinedStream = new MediaStream(combinedTracks);
+
       const recorder = new MediaRecorder(
-        stream,
-        mimeType ? { mimeType, videoBitsPerSecond: 6_500_000 } : undefined
+        combinedStream,
+        mimeType ? { mimeType, videoBitsPerSecond: 7_500_000 } : undefined
       );
       recorderRef.current = recorder;
 
@@ -296,44 +636,51 @@ export function CompanyProfileVideo({
         link.click();
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 4000);
-        onNotify?.('Animated Company Profile video downloaded (.webm HD).');
+        onNotify?.(
+          voiceReady
+            ? 'Narrated Company Profile HD video downloaded (.webm).'
+            : 'Animated Company Profile HD video downloaded (.webm).'
+        );
       };
 
-      // Reset to 00:00 and capture one full clean 36-second loop
       timeRef.current = 0;
       setCurrentTime(0);
+      resetVoiceCompletionTracking();
       drawCurrentFrame();
       playingRef.current = true;
       userPausedRef.current = false;
       setIsPlaying(true);
       setIsExporting(true);
       setExportProgress(1);
+
+      if (voiceReady) {
+        voiceRef.current?.setEnabled(true, 0);
+      }
       recorder.start(250);
 
-      const startedAt = performance.now();
-      const totalMs = REEL_DURATION_SEC * 1000;
-      const progressTimer = window.setInterval(() => {
-        if (recordingCancelRef.current || !recorderRef.current) {
-          window.clearInterval(progressTimer);
-          return;
+      // Safety fallback timeout (90s) in case recorder doesn't receive wrap-around stop
+      window.setTimeout(() => {
+        if (
+          !recordingCancelRef.current &&
+          recorderRef.current === recorder &&
+          recorder.state !== 'inactive'
+        ) {
+          recorder.stop();
         }
-        const elapsed = performance.now() - startedAt;
-        const pct = Math.min(99, Math.round((elapsed / totalMs) * 100));
-        setExportProgress(pct);
-        if (elapsed >= totalMs) {
-          window.clearInterval(progressTimer);
-          if (recorder.state !== 'inactive') {
-            recorder.stop();
-          }
-        }
-      }, 200);
+      }, (REEL_DURATION_SEC + 30) * 1000);
     } catch {
+      setIsPreparingExport(false);
       setIsExporting(false);
       onNotify?.('Unable to export video right now. Please try again.');
     }
   };
 
   const progressPct = (currentTime / REEL_DURATION_SEC) * 100;
+  const audioPromptVisible =
+    !voiceEnabled && !musicEnabled && !isExporting && !isPreparingExport;
+  const currentVoiceMeta =
+    STUDIO_VOICE_OPTIONS.find((v) => v.id === voicePersona) ??
+    STUDIO_VOICE_OPTIONS[0];
 
   return (
     <section
@@ -359,12 +706,21 @@ export function CompanyProfileVideo({
               <span className="text-[#BAE6FD]">client-ready digital systems.</span>
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-              Watch our 36-second animated corporate profile covering our 8 technology services, global delivery footprint, MSME &amp; StartupTN credentials, and product engineering standards.
+              Watch our 60-second studio-narrated corporate profile covering our 8 technology services, global delivery footprint, MSME &amp; StartupTN credentials, and product engineering standards.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
-            {isExporting ? (
+            {isPreparingExport ? (
+              <button
+                type="button"
+                onClick={handleCancelExport}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#38BDF8]/60 bg-[#0F4C81]/35 text-[#BAE6FD] text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Preparing Studio Voice…</span>
+              </button>
+            ) : isExporting ? (
               <button
                 type="button"
                 onClick={handleCancelExport}
@@ -376,7 +732,7 @@ export function CompanyProfileVideo({
             ) : (
               <button
                 type="button"
-                onClick={handleExportVideo}
+                onClick={() => void handleExportVideo()}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#BAE6FD]/30 bg-white/[0.06] hover:bg-white/[0.12] hover:border-[#38BDF8]/70 text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-4 h-4 text-[#38BDF8]" />
@@ -411,7 +767,19 @@ export function CompanyProfileVideo({
               className="w-full h-full block cursor-pointer select-none"
             />
 
-            {/* Subtle Center Play Affordance when Paused */}
+            {/* One-Click Voiceover & Studio Audio Activation Button (respects browser autoplay policy) */}
+            {audioPromptVisible && (
+              <button
+                type="button"
+                onClick={handleEnableFullExperience}
+                className="absolute right-3.5 top-3.5 sm:right-5 sm:top-5 z-20 inline-flex items-center gap-2 rounded-xl border border-[#F5C451]/65 bg-[#06101F]/90 hover:bg-[#0F274A] px-3.5 py-2 text-xs sm:text-sm font-bold text-[#FEF08A] shadow-[0_10px_28px_rgba(2,8,23,0.65)] backdrop-blur-md transition-all hover:scale-[1.02] cursor-pointer"
+              >
+                <Mic className="w-4 h-4 text-[#F5C451] shrink-0" />
+                <span>Enable Voice &amp; Sound</span>
+              </button>
+            )}
+
+            {/* Center Play Button when Paused */}
             {!isPlaying && !isExporting && (
               <button
                 type="button"
@@ -426,9 +794,9 @@ export function CompanyProfileVideo({
             )}
 
             {/* Measured Bottom Gradient Scrim & Interactive Player Controls */}
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#030914]/95 via-[#030914]/75 to-transparent pt-10 pb-3.5 px-4 sm:px-6">
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#030914]/95 via-[#030914]/75 to-transparent pt-8 pb-3 px-4 sm:px-6">
               {/* Interactive Scrubbing Bar */}
-              <div className="mb-3">
+              <div className="mb-2.5">
                 <input
                   type="range"
                   min={0}
@@ -445,8 +813,8 @@ export function CompanyProfileVideo({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 sm:gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
                   <button
                     type="button"
                     onClick={togglePlay}
@@ -473,18 +841,85 @@ export function CompanyProfileVideo({
 
                   <button
                     type="button"
-                    onClick={toggleSound}
-                    aria-label={soundEnabled ? 'Mute ambient score' : 'Enable ambient score'}
-                    className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition-colors cursor-pointer"
+                    onClick={toggleVoice}
+                    disabled={isExporting || isPreparingExport}
+                    aria-label={
+                      voiceEnabled
+                        ? 'Mute studio voiceover narration'
+                        : 'Enable studio voiceover narration'
+                    }
+                    className={`inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                      voiceEnabled
+                        ? 'bg-[#F5C451]/20 border-[#F5C451]/60 text-[#FEF08A]'
+                        : 'bg-white/10 hover:bg-white/20 border-white/15 text-white'
+                    }`}
                   >
-                    {soundEnabled ? (
+                    {isVoiceLoading ? (
+                      <Loader2 className="w-4 h-4 text-[#F5C451] animate-spin" />
+                    ) : voiceEnabled ? (
+                      <Mic className="w-4 h-4 text-[#F5C451]" />
+                    ) : (
+                      <MicOff className="w-4 h-4 text-slate-300" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {isVoiceLoading
+                        ? 'Loading Voice…'
+                        : voiceEnabled
+                          ? isNarrating
+                            ? 'Studio Voice'
+                            : 'Voice On'
+                          : 'Voice Off'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSwitchVoicePersona}
+                    disabled={isExporting || isPreparingExport}
+                    title={`Switch studio narrator (currently ${currentVoiceMeta.label})`}
+                    aria-label={`Switch studio narrator voice, currently ${currentVoiceMeta.label}`}
+                    className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-white/15 bg-white/10 hover:bg-white/20 text-xs font-semibold text-slate-100 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <UserRound className="w-3.5 h-3.5 text-[#38BDF8]" />
+                    <span className="hidden md:inline">
+                      {currentVoiceMeta.shortLabel}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={toggleMusic}
+                    aria-label={
+                      musicEnabled ? 'Mute studio music' : 'Enable studio music'
+                    }
+                    className={`inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                      musicEnabled
+                        ? 'bg-[#38BDF8]/20 border-[#38BDF8]/55 text-[#BAE6FD]'
+                        : 'bg-white/10 hover:bg-white/20 border-white/15 text-white'
+                    }`}
+                  >
+                    {musicEnabled ? (
                       <Volume2 className="w-4 h-4 text-[#38BDF8]" />
                     ) : (
                       <VolumeX className="w-4 h-4 text-slate-300" />
                     )}
                     <span className="hidden sm:inline">
-                      {soundEnabled ? 'Sound On' : 'Sound Off'}
+                      {musicEnabled ? 'Music On' : 'Music Off'}
                     </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowCaptions((prev) => !prev)}
+                    aria-label={showCaptions ? 'Hide captions' : 'Show captions'}
+                    className={`inline-flex items-center gap-1 h-9 px-2.5 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
+                      showCaptions
+                        ? 'bg-white/15 border-white/30 text-white'
+                        : 'bg-white/5 hover:bg-white/15 border-white/10 text-slate-400'
+                    }`}
+                  >
+                    <Captions className="w-4 h-4" />
+                    <span className="hidden md:inline">CC</span>
                   </button>
 
                   <span className="text-xs font-mono tabular-nums text-slate-200 pl-1">
@@ -493,7 +928,7 @@ export function CompanyProfileVideo({
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="hidden md:inline text-xs text-slate-300">
+                  <span className="hidden lg:inline text-xs text-slate-300">
                     Scene {activeChapter.number} ·{' '}
                     <strong className="text-white font-semibold">
                       {activeChapter.title}
@@ -520,12 +955,39 @@ export function CompanyProfileVideo({
           </div>
         </div>
 
+        {/* Clean Error Recovery Notice if Studio Voiceover API returns an error */}
+        {voiceError && (
+          <div
+            role="alert"
+            className="mt-3.5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-2.5 text-xs sm:text-sm text-amber-100"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <AlertCircle className="w-4 h-4 text-amber-300 shrink-0" />
+              <span className="leading-snug">{voiceError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleRetryVoice}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/50 bg-amber-400/15 hover:bg-amber-400/25 px-3 py-1.5 text-xs font-bold text-amber-100 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Retry Studio Voice</span>
+            </button>
+          </div>
+        )}
+
         {/* 6 Interactive Chapter Jump Controls */}
         <div className="mt-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           {REEL_CHAPTERS.map((chap, idx) => {
             const isActive = idx === activeChapterIdx;
             const localFill = isActive
-              ? Math.max(0, Math.min(100, ((currentTime - chap.startSec) / 6) * 100))
+              ? Math.max(
+                  0,
+                  Math.min(
+                    100,
+                    ((currentTime - chap.startSec) / SCENE_DURATION_SEC) * 100
+                  )
+                )
               : idx < activeChapterIdx
                 ? 100
                 : 0;
@@ -542,7 +1004,11 @@ export function CompanyProfileVideo({
                 }`}
               >
                 <div className="flex items-center justify-between text-[11px] font-mono mb-1">
-                  <span className={isActive ? 'text-[#F5C451] font-bold' : 'text-[#38BDF8]'}>
+                  <span
+                    className={
+                      isActive ? 'text-[#F5C451] font-bold' : 'text-[#38BDF8]'
+                    }
+                  >
                     {chap.number}
                   </span>
                   <span className="text-slate-400 tabular-nums">

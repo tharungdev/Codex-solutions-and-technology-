@@ -522,6 +522,626 @@ export const TRACK_MODULES: Record<string, ModuleBlueprint[]> = {
         'Configure campaign tracking and compile an executive KPI summary report, then submit the link.',
     },
   ],
+  'Frontend Development (React & TypeScript)': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — TypeScript Component Architecture',
+      description:
+        'Build a reusable typed React UI library with semantic accessibility and responsive Tailwind layouts.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — State Management & Async Data Views',
+      description:
+        'Implement complex client state, optimistic form validation, loading skeletons, and error recovery.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Interactive Dashboard & Filtering',
+      description:
+        'Create a multi-view frontend dashboard featuring real-time search, sorting, and chart visualizations.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Production Optimization & Deployment',
+      description:
+        'Audit bundle performance, Lighthouse scores, and deploy your live React TypeScript application.',
+    },
+  ],
+  'Backend & API Engineering': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — RESTful API Design & Schema Modeling',
+      description:
+        'Design normalized database models and clean REST endpoints with request validation and error codes.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Authentication & Role-Based Security',
+      description:
+        'Implement signed JWT/session tokens, rate limiting, input sanitization, and access control middleware.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Database Indexing & Background Jobs',
+      description:
+        'Optimize slow queries, build transactional writes, and add webhook or scheduled automation handlers.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — API Documentation & Cloud Rollout',
+      description:
+        'Publish OpenAPI documentation, automated endpoint tests, and deploy your backend service cleanly.',
+    },
+  ],
+  'Android & Mobile App Development': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Mobile UI Layouts & Navigation Flows',
+      description:
+        'Build responsive touch-first screens with clean navigation stacks and adaptive mobile ergonomics.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Local Storage & Offline Persistence',
+      description:
+        'Implement structured local storage, user preferences, and seamless state persistence across app restarts.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — REST API Integration & Authentication',
+      description:
+        'Connect your mobile app to live cloud APIs with real-time loading states and secure session handling.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Release Packaging & Capstone Demo',
+      description:
+        'Polish performance, test across screen sizes, prepare an APK/release build, and submit your repository.',
+    },
+  ],
+  'C / C++ & Systems Programming': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Memory Management & Pointers',
+      description:
+        'Implement clean modular C/C++ utilities demonstrating pointers, dynamic allocation, and leak-free safety.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Core Data Structures & Algorithms',
+      description:
+        'Build custom linked lists, trees, hash tables, and benchmarked sorting/searching routines from scratch.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — File I/O, Multithreading & CLI Tools',
+      description:
+        'Develop a high-speed command-line processor handling binary/CSV files and concurrent worker threads.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Systems Capstone & Performance Report',
+      description:
+        'Deliver a documented C/C++ mini-engine or utility with compiler tests and complexity benchmarks.',
+    },
+  ],
+  'Data Analytics & Business Intelligence': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Spreadsheet & SQL Data Cleaning',
+      description:
+        'Clean, normalize, and join raw multi-table business datasets using SQL queries and structured formulas.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — KPI Modeling & Cohort Analysis',
+      description:
+        'Define revenue, retention, and operational KPIs to uncover trends across customer segments.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Interactive BI Dashboard (Power BI / Tableau)',
+      description:
+        'Design an executive interactive dashboard with drill-down filters and clear visual hierarchy.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Executive Insight Presentation',
+      description:
+        'Translate analytical findings into actionable business recommendations and submit your dashboard link.',
+    },
+  ],
+  'Cloud Computing & DevOps': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Linux Server & Container Fundamentals',
+      description:
+        'Package a web service using Dockerfiles, environment variables, and reproducible multi-stage builds.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — CI/CD Automated Pipelines',
+      description:
+        'Configure automated linting, test execution, and build workflows using GitHub Actions.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Cloud Deployment, DNS & IAM Hardening',
+      description:
+        'Deploy services with HTTPS, least-privilege IAM policies, and secure secret management.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Monitoring, Logging & Architecture Brief',
+      description:
+        'Document uptime monitoring, rollback runbooks, and submit your deployed cloud infrastructure repo.',
+    },
+  ],
+  'Cybersecurity & Ethical Hacking': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Networking, Reconnaissance & Threat Modeling',
+      description:
+        'Analyze network protocols, attack surfaces, and create a structured threat model for a web application.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — OWASP Top 10 Vulnerability Assessment',
+      description:
+        'Identify and document SQL injection, XSS, CSRF, and broken access control flaws in lab scenarios.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Security Hardening & Defense Controls',
+      description:
+        'Implement secure HTTP headers, input validation, password hashing, and audit logging best practices.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Penetration Audit & Remediation Report',
+      description:
+        'Compile a professional executive vulnerability assessment and remediation plan for final submission.',
+    },
+  ],
+  'Graphic Design & Brand Identity': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Brand Discovery, Typography & Color Systems',
+      description:
+        'Craft a cohesive visual identity board including logo concepts, typography pairings, and color palettes.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Social Media & Marketing Campaign Creatives',
+      description:
+        'Design a unified multi-format creative suite for Instagram, LinkedIn, banners, and promotional posters.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Print Collateral & Presentation Deck',
+      description:
+        'Create print-ready brochures, corporate stationery, and a clean executive pitch deck template.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Complete Brand Guidelines Book',
+      description:
+        'Assemble your final brand style guide and Behance/Drive portfolio showcase for review.',
+    },
+  ],
+  'Video Editing & Motion Graphics': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Storyboarding, Pacing & Narrative Cuts',
+      description:
+        'Structure raw footage into a tight narrative edit with rhythmic pacing and clean audio leveling.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Color Grading & Sound Design',
+      description:
+        'Apply consistent LUT color grading, subtle background score ducking, and crisp sound transitions.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Kinetic Typography & Brand Lower Thirds',
+      description:
+        'Animate clean title intros, motion callouts, and reusable lower-third templates for corporate video.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Promotional Brand Reel Capstone',
+      description:
+        'Export a polished 60-second promotional showreel optimized for YouTube, LinkedIn, and Reels.',
+    },
+  ],
+  'Content Writing & Copywriting': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Brand Voice & Audience Research',
+      description:
+        'Build a brand tone-of-voice guide and outline high-intent topics tailored to target reader personas.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — SEO Long-Form Article Production',
+      description:
+        'Write structured, search-optimized articles with compelling headlines, metadata, and clean readability.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Conversion Copywriting & Email Sequences',
+      description:
+        'Draft landing page hero copy, value propositions, and a 4-email client onboarding nurture sequence.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Editorial Portfolio & Case Study',
+      description:
+        'Publish a polished B2B case study and compile your writing portfolio link for final assessment.',
+    },
+  ],
+  'Human Resources (HR) & Talent Acquisition': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Job Descriptions & Sourcing Blueprint',
+      description:
+        'Draft structured role scorecards, inclusive job descriptions, and multi-channel candidate sourcing plans.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Resume Screening & Interview Rubrics',
+      description:
+        'Create ATS screening checklists and standardized behavioral interview evaluation templates.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Employee Onboarding & Engagement Plan',
+      description:
+        'Design a 30-60-90 day new-hire onboarding checklist and remote employee engagement framework.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — HR Policy Handbook & Recruitment Report',
+      description:
+        'Compile a mini HR operations handbook and hiring funnel analytics report for capstone submission.',
+    },
+  ],
+  'Finance, Accounting & Financial Analysis': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Financial Statements & Ratio Analysis',
+      description:
+        'Analyze income statements, balance sheets, and cash flow statements to evaluate liquidity and solvency.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Budgeting, Forecasting & Variance Models',
+      description:
+        'Build a dynamic 12-month operating budget and revenue forecast model in Excel or Google Sheets.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Tax Compliance, GST & Cost Control',
+      description:
+        'Prepare structured invoicing workflows, expense categorization, and unit-economics margin breakdowns.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Corporate Valuation & Executive Brief',
+      description:
+        'Submit a comprehensive company financial health report with clear investment or management takeaways.',
+    },
+  ],
+  'Business Development & Sales Strategy': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Ideal Customer Profile & Market Mapping',
+      description:
+        'Define target industries, decision-maker personas, and a qualified B2B prospect research sheet.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Outreach Playbook & Discovery Scripts',
+      description:
+        'Craft personalized cold outreach sequences, follow-up cadences, and consultative discovery questions.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Proposal Deck & Objection Handling',
+      description:
+        'Build a persuasive client pitch deck alongside structured responses to common commercial objections.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Sales Pipeline & Go-To-Market Plan',
+      description:
+        'Design a CRM funnel tracker and submit a complete 90-day growth & partnership execution plan.',
+    },
+  ],
+  'Project Management & Operations': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Project Charter & Work Breakdown Structure',
+      description:
+        'Translate business goals into clear milestones, deliverables, stakeholder roles, and RACI matrices.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Agile Sprint Planning & Kanban Boards',
+      description:
+        'Author user stories, acceptance criteria, sprint backlogs, and release schedules for a real product.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Risk Register & Process SOPs',
+      description:
+        'Document operational Standard Operating Procedures (SOPs) and proactive risk mitigation matrices.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Executive Delivery Review Capstone',
+      description:
+        'Compile a complete project status report, timeline Gantt chart, and retrospective presentation.',
+    },
+  ],
+  'Embedded Systems & IoT': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Microcontroller & Sensor Interfacing',
+      description:
+        'Design circuit schematics and firmware logic for GPIO, PWM, ADC, and environmental sensor acquisition.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Communication Protocols (UART, I2C, SPI)',
+      description:
+        'Implement reliable serial peripheral communication and structured telemetry formatting in C/C++.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — IoT Cloud Connectivity (MQTT / HTTP)',
+      description:
+        'Stream simulated or hardware sensor readings to a cloud dashboard with threshold alert triggers.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Smart IoT Prototype Documentation',
+      description:
+        'Submit complete circuit diagrams, firmware source code, and a working simulation/hardware demo video.',
+    },
+  ],
+  'VLSI & Electronics Design': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Digital Logic & RTL Design Foundations',
+      description:
+        'Model combinational and sequential logic blocks cleanly in Verilog/SystemVerilog with testbenches.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Finite State Machines & Timing Analysis',
+      description:
+        'Design and verify a multi-state FSM controller with waveform simulation and timing constraint checks.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Verification & Functional Coverage',
+      description:
+        'Build structured test scenarios to validate edge cases, reset behavior, and bus protocol integrity.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Mini-Processor / Peripheral RTL Capstone',
+      description:
+        'Deliver your complete RTL codebase, waveform plots, and synthesis summary report for evaluation.',
+    },
+  ],
+  'AutoCAD & Mechanical Design': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Precision 2D Orthographic Drafting',
+      description:
+        'Produce dimensioned multi-view engineering drawings adhering to standard tolerance and layer conventions.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — 3D Part Modeling & Mechanical Assemblies',
+      description:
+        'Construct parametric 3D mechanical components, mated assemblies, and exploded bill-of-materials views.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Material Selection & Design Optimization',
+      description:
+        'Evaluate manufacturability, stress concentration points, and weight optimization for a mechanical part.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Production Drawing Package Capstone',
+      description:
+        'Submit PDF engineering blueprints, CAD files, and rendered isometric documentation of your assembly.',
+    },
+  ],
+  'Civil & Structural CAD Planning': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Architectural Floor Plan & Site Layout',
+      description:
+        'Draft a scaled residential or commercial floor plan with zoning, circulation, and standard annotations.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Elevations, Sections & Structural Grid',
+      description:
+        'Create front/side elevations, cross-sections, column grids, and foundation layout drawings.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Quantity Estimation & Material BOQ',
+      description:
+        'Prepare an organized Bill of Quantities (BOQ) and material estimation sheet from your CAD drawings.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Complete Construction Drawing Set',
+      description:
+        'Compile a clean PDF drawing package and estimation workbook for final engineering review.',
+    },
+  ],
+  'Bioinformatics & Healthcare Analytics': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Biological Databases & Sequence Exploration',
+      description:
+        'Navigate public genomic/clinical datasets (NCBI, UniProt) and document structured sequence queries.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Healthcare Data Cleaning & Exploratory Analysis',
+      description:
+        'Process anonymized clinical or biomarker datasets using Python/R to identify statistical patterns.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Predictive Health Visualization & Reporting',
+      description:
+        'Build clear visual plots of patient outcome trends, disease correlations, or expression clusters.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Research Summary & Reproducible Notebook',
+      description:
+        'Submit your reproducible analysis notebook and structured scientific summary report.',
+    },
+  ],
+  'Clinical Research & Medical Documentation': [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: 'Module 01',
+      title: 'Week 1 — Clinical Trial Phases & GCP Standards',
+      description:
+        'Summarize ICH-GCP guidelines, ethical review protocols, and clinical trial phase documentation.',
+    },
+    {
+      order: 3,
+      kind: 'Module 02',
+      title: 'Week 2 — Protocol Design & Case Report Forms (CRF)',
+      description:
+        'Draft a mock study eligibility checklist, informed consent outline, and structured CRF template.',
+    },
+    {
+      order: 4,
+      kind: 'Module 03',
+      title: 'Week 3 — Pharmacovigilance & Adverse Event Logging',
+      description:
+        'Document safety reporting workflows, data privacy compliance, and accurate medical coding practices.',
+    },
+    {
+      order: 5,
+      kind: 'Module 04',
+      title: 'Week 4 — Clinical Study Dossier Capstone',
+      description:
+        'Submit a polished clinical research literature review and mock trial documentation dossier.',
+    },
+  ],
 };
 
 export function getModulesForDomain(domain: InternshipDomain): ModuleBlueprint[] {
@@ -580,6 +1200,46 @@ const DOMAIN_CERT_WORDING: Record<string, string> = {
     'Successfully completed an internship in Data Science, demonstrating practical knowledge of data analysis, data visualization, Python libraries and analytical problem-solving.',
   'Digital Marketing':
     'Successfully completed an internship in Digital Marketing, demonstrating practical knowledge of audience research, technical SEO audits, multi-channel campaign planning and conversion analytics.',
+  'Frontend Development (React & TypeScript)':
+    'Successfully completed an internship in Frontend Development (React & TypeScript), demonstrating practical knowledge of component architecture, responsive design systems, state management and web performance optimization.',
+  'Backend & API Engineering':
+    'Successfully completed an internship in Backend & API Engineering, demonstrating practical knowledge of RESTful API design, authentication, database modeling, security hardening and cloud deployment.',
+  'Android & Mobile App Development':
+    'Successfully completed an internship in Android & Mobile App Development, demonstrating practical knowledge of mobile UI ergonomics, local persistence, API integration and cross-device application delivery.',
+  'C / C++ & Systems Programming':
+    'Successfully completed an internship in C / C++ & Systems Programming, demonstrating practical knowledge of memory management, core data structures, algorithms and modular systems development.',
+  'Data Analytics & Business Intelligence':
+    'Successfully completed an internship in Data Analytics & Business Intelligence, demonstrating practical knowledge of SQL data cleaning, KPI modeling, interactive BI dashboards and executive reporting.',
+  'Cloud Computing & DevOps':
+    'Successfully completed an internship in Cloud Computing & DevOps, demonstrating practical knowledge of containerization, CI/CD automation, cloud security practices and infrastructure deployment.',
+  'Cybersecurity & Ethical Hacking':
+    'Successfully completed an internship in Cybersecurity & Ethical Hacking, demonstrating practical knowledge of threat modeling, OWASP vulnerability assessment, system hardening and security auditing.',
+  'Graphic Design & Brand Identity':
+    'Successfully completed an internship in Graphic Design & Brand Identity, demonstrating practical knowledge of visual identity systems, typography, campaign creatives and brand guideline documentation.',
+  'Video Editing & Motion Graphics':
+    'Successfully completed an internship in Video Editing & Motion Graphics, demonstrating practical knowledge of narrative editing, color grading, sound mixing and kinetic brand animation.',
+  'Content Writing & Copywriting':
+    'Successfully completed an internship in Content Writing & Copywriting, demonstrating practical knowledge of brand voice strategy, SEO content production, conversion copywriting and editorial publishing.',
+  'Human Resources (HR) & Talent Acquisition':
+    'Successfully completed an internship in Human Resources (HR) & Talent Acquisition, demonstrating practical knowledge of candidate sourcing, screening rubrics, employee onboarding and HR operations.',
+  'Finance, Accounting & Financial Analysis':
+    'Successfully completed an internship in Finance, Accounting & Financial Analysis, demonstrating practical knowledge of financial statement analysis, budgeting, forecasting and corporate valuation principles.',
+  'Business Development & Sales Strategy':
+    'Successfully completed an internship in Business Development & Sales Strategy, demonstrating practical knowledge of market research, B2B outreach, client proposals and sales pipeline management.',
+  'Project Management & Operations':
+    'Successfully completed an internship in Project Management & Operations, demonstrating practical knowledge of sprint planning, milestone tracking, operational SOPs and risk management.',
+  'Embedded Systems & IoT':
+    'Successfully completed an internship in Embedded Systems & IoT, demonstrating practical knowledge of microcontroller interfacing, communication protocols, IoT cloud connectivity and hardware prototyping.',
+  'VLSI & Electronics Design':
+    'Successfully completed an internship in VLSI & Electronics Design, demonstrating practical knowledge of digital logic modeling, RTL design, finite state machines and functional verification.',
+  'AutoCAD & Mechanical Design':
+    'Successfully completed an internship in AutoCAD & Mechanical Design, demonstrating practical knowledge of 2D engineering drafting, 3D parametric modeling, mechanical assemblies and blueprint documentation.',
+  'Civil & Structural CAD Planning':
+    'Successfully completed an internship in Civil & Structural CAD Planning, demonstrating practical knowledge of architectural floor planning, structural layouts, elevations and quantity estimation.',
+  'Bioinformatics & Healthcare Analytics':
+    'Successfully completed an internship in Bioinformatics & Healthcare Analytics, demonstrating practical knowledge of biological databases, healthcare data processing, visualization and analytical reporting.',
+  'Clinical Research & Medical Documentation':
+    'Successfully completed an internship in Clinical Research & Medical Documentation, demonstrating practical knowledge of clinical trial standards, GCP protocols, case report forms and medical documentation.',
 };
 
 export function getCertificateDomainWording(domain: string): string {
@@ -591,6 +1251,15 @@ export function getCertificateDomainWording(domain: string): string {
   if (lower.includes('full stack')) {
     return DOMAIN_CERT_WORDING['Full Stack Development'];
   }
+  if (lower.includes('frontend')) {
+    return DOMAIN_CERT_WORDING['Frontend Development (React & TypeScript)'];
+  }
+  if (lower.includes('backend') || lower.includes('api')) {
+    return DOMAIN_CERT_WORDING['Backend & API Engineering'];
+  }
+  if (lower.includes('android') || lower.includes('mobile')) {
+    return DOMAIN_CERT_WORDING['Android & Mobile App Development'];
+  }
   if (lower.includes('web')) {
     return DOMAIN_CERT_WORDING['Web Development'];
   }
@@ -600,19 +1269,49 @@ export function getCertificateDomainWording(domain: string): string {
   if (lower.includes('java')) {
     return DOMAIN_CERT_WORDING['Java Development'];
   }
-  if (lower.includes('ui/ux') || lower.includes('ui ux') || lower.includes('design')) {
+  if (lower.includes('ui/ux') || lower.includes('ui ux')) {
     return DOMAIN_CERT_WORDING['UI/UX Design'];
+  }
+  if (lower.includes('graphic')) {
+    return DOMAIN_CERT_WORDING['Graphic Design & Brand Identity'];
   }
   if (lower.includes('machine learning') || lower.includes('artificial intelligence') || lower.includes('ai')) {
     return DOMAIN_CERT_WORDING['AI & Machine Learning'];
   }
-  if (lower.includes('data science') || lower.includes('data analytics')) {
+  if (lower.includes('data analytics') || lower.includes('business intelligence')) {
+    return DOMAIN_CERT_WORDING['Data Analytics & Business Intelligence'];
+  }
+  if (lower.includes('data science')) {
     return DOMAIN_CERT_WORDING['Data Science'];
+  }
+  if (lower.includes('cloud') || lower.includes('devops')) {
+    return DOMAIN_CERT_WORDING['Cloud Computing & DevOps'];
+  }
+  if (lower.includes('cyber') || lower.includes('hacking')) {
+    return DOMAIN_CERT_WORDING['Cybersecurity & Ethical Hacking'];
   }
   if (lower.includes('marketing')) {
     return DOMAIN_CERT_WORDING['Digital Marketing'];
   }
-  return `Successfully completed an internship in ${clean || 'Software Technology'}, demonstrating practical knowledge of core engineering concepts, structured project implementation, problem-solving and professional software delivery.`;
+  if (lower.includes('human resources') || lower.includes('hr')) {
+    return DOMAIN_CERT_WORDING['Human Resources (HR) & Talent Acquisition'];
+  }
+  if (lower.includes('finance') || lower.includes('accounting')) {
+    return DOMAIN_CERT_WORDING['Finance, Accounting & Financial Analysis'];
+  }
+  if (lower.includes('embedded') || lower.includes('iot')) {
+    return DOMAIN_CERT_WORDING['Embedded Systems & IoT'];
+  }
+  if (lower.includes('vlsi')) {
+    return DOMAIN_CERT_WORDING['VLSI & Electronics Design'];
+  }
+  if (lower.includes('mechanical') || lower.includes('autocad')) {
+    return DOMAIN_CERT_WORDING['AutoCAD & Mechanical Design'];
+  }
+  if (lower.includes('civil') || lower.includes('structural')) {
+    return DOMAIN_CERT_WORDING['Civil & Structural CAD Planning'];
+  }
+  return `Successfully completed an internship in ${clean || 'Professional Technology & Industry Practices'}, demonstrating practical knowledge of core domain concepts, structured project implementation, analytical problem-solving and professional delivery.`;
 }
 
 export function normalizeCertificateId(rawId?: string | null): string {

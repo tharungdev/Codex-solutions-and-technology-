@@ -38,6 +38,7 @@ import {
 } from './data/curriculum';
 import {
   INTERNSHIP_DOMAINS,
+  mergeDefaultProfessionDomains,
   type AccountStatus,
   type AdminActivityLog,
   type CertificatePreference,
@@ -806,10 +807,7 @@ export async function apiFetchPublicConfig(): Promise<{
         ...DEFAULT_PUBLIC_SETTINGS,
         ...data,
         companyEmail: normalizeCompanyEmail(data.companyEmail),
-        domains:
-          Array.isArray(data.domains) && data.domains.length > 0
-            ? data.domains
-            : DEFAULT_PUBLIC_SETTINGS.domains,
+        domains: mergeDefaultProfessionDomains(data.domains),
       };
     }
   } catch {
@@ -852,11 +850,7 @@ export async function apiFetchPublicConfig(): Promise<{
           companyEmail: normalizeCompanyEmail(
             data.settings.companyEmail ?? settings.companyEmail
           ),
-          domains:
-            Array.isArray(data.settings.domains) &&
-            data.settings.domains.length > 0
-              ? data.settings.domains
-              : settings.domains,
+          domains: mergeDefaultProfessionDomains(data.settings.domains),
         };
       }
     }
@@ -1737,10 +1731,7 @@ export async function fetchPublicSettings(): Promise<WebsiteSettings> {
         ...DEFAULT_PUBLIC_SETTINGS,
         ...data,
         companyEmail: normalizeCompanyEmail(data.companyEmail),
-        domains:
-          Array.isArray(data.domains) && data.domains.length > 0
-            ? data.domains
-            : DEFAULT_PUBLIC_SETTINGS.domains,
+        domains: mergeDefaultProfessionDomains(data.domains),
       };
     }
   } catch {

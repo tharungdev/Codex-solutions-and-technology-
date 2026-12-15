@@ -33,6 +33,11 @@ import {
   normalizeRewardsPopupSettings,
   type RewardsPopupSettings,
 } from '../src/utils/rewardsPopup.ts';
+import {
+  REEL_VOICE_SCRIPTS,
+  getOrGenerateReelVoiceoverWav,
+  parseStudioVoiceId,
+} from './reelVoiceover.ts';
 
 function loadLocalDotEnv(): void {
   try {
@@ -4408,6 +4413,53 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
       }
     }
   );
+
+  // Studio-grade human voiceover endpoint for the Company Profile Film (Gemini 3.8 TTS)
+  app.get('/api/reel-voiceover/:sceneIndex', async (req, res) => {
+    const rawIdx = Number(req.params.sceneIndex);
+    if (
+      !Number.isInteger(rawIdx) ||
+      rawIdx < 0 ||
+      rawIdx >= REEL_VOICE_SCRIPTS.length
+    ) {
+      return res.status(400).json({
+        error: `Invalid scene index. Expected an integer between 0 and ${REEL_VOICE_SCRIPTS.length - 1}.`,
+      });
+    }
+
+    const voiceId = parseStudioVoiceId(req.query.voice);
+    try {
+      const wavBuffer = await getOrGenerateReelVoiceoverWav(rawIdx, voiceId);
+      res.setHeader('Content-Type', 'audio/wav');
+      res.setHeader('Content-Length', String(wavBuffer.length));
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      return res.status(200).send(wavBuffer);
+    } catch (err) {
+      console.error('Reel studio voiceover generation error:', err);
+      const rawMsg =
+        err instanceof Error ? err.message : 'Unable to generate studio voiceover.';
+      const status =
+        /PERMISSION_DENIED|API_KEY_INVALID|403/i.test(rawMsg)
+          ? 403
+          : /RESOURCE_EXHAUSTED|429/i.test(rawMsg)
+            ? 429
+            : 500;
+      const isZeroQuota =
+        /limit:\s*0|free_tier|billing|quota.*exceeded/i.test(rawMsg);
+      const friendlyMsg =
+        status === 403
+          ? 'Voiceover API key is missing or invalid. Please check CODEX_GEMINI_API_KEY in Settings > Secrets.'
+          : status === 429
+            ? isZeroQuota
+              ? 'Your Gemini API key has no available TTS quota on the free tier. Enable billing on your Gemini API key (paid tier) in Google AI Studio and update CODEX_GEMINI_API_KEY in Settings > Secrets.'
+              : 'Studio voiceover rate limit was temporarily reached. Please wait a few seconds and click Retry Studio Voice.'
+            : rawMsg;
+      return res.status(status).json({
+        error: friendlyMsg,
+        code: status === 429 ? (isZeroQuota ? 'QUOTA_EXCEEDED' : 'RATE_LIMITED') : 'VOICEOVER_ERROR',
+      });
+    }
+  });
 
   if (includeCatchAll) {
     // Strict API catch-all: Guarantees unhandled API routes return JSON 404 and NEVER fall through to HTML
