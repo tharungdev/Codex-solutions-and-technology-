@@ -14,7 +14,6 @@ import {
   Play,
   RefreshCw,
   RotateCcw,
-  UserRound,
   Volume2,
   VolumeX,
   X,
@@ -29,9 +28,7 @@ import {
   REEL_WIDTH,
   renderCompanyReelFrame,
   SCENE_DURATION_SEC,
-  STUDIO_VOICE_OPTIONS,
   type ReelBrandAssets,
-  type StudioVoicePersona,
 } from '../utils/companyReelRenderer';
 import { ScrollReveal } from './ScrollReveal';
 
@@ -83,7 +80,6 @@ export function CompanyProfileVideo({
   const [isPlaying, setIsPlaying] = useState(false);
   const [musicEnabled, setMusicEnabled] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
-  const [voicePersona, setVoicePersona] = useState<StudioVoicePersona>('kore');
   const [isNarrating, setIsNarrating] = useState(false);
   const [isVoiceLoading, setIsVoiceLoading] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
@@ -486,22 +482,6 @@ export function CompanyProfileVideo({
     }
   };
 
-  const handleSwitchVoicePersona = () => {
-    if (isExporting || isPreparingExport) return;
-    const nextVoice: StudioVoicePersona =
-      voicePersona === 'kore' ? 'charon' : 'kore';
-    setVoicePersona(nextVoice);
-    resetVoiceCompletionTracking();
-    setVoiceError(null);
-    const sceneIdx = Math.min(5, Math.floor(timeRef.current / SCENE_DURATION_SEC));
-    if (voiceEnabledRef.current) {
-      timeRef.current = sceneIdx * SCENE_DURATION_SEC;
-      setCurrentTime(timeRef.current);
-      drawCurrentFrame();
-    }
-    voiceRef.current?.setVoice(nextVoice, playingRef.current ? sceneIdx : undefined);
-  };
-
   const handleRetryVoice = () => {
     const sceneIdx = Math.min(5, Math.floor(timeRef.current / SCENE_DURATION_SEC));
     timeRef.current = sceneIdx * SCENE_DURATION_SEC;
@@ -678,9 +658,6 @@ export function CompanyProfileVideo({
   const progressPct = (currentTime / REEL_DURATION_SEC) * 100;
   const audioPromptVisible =
     !voiceEnabled && !musicEnabled && !isExporting && !isPreparingExport;
-  const currentVoiceMeta =
-    STUDIO_VOICE_OPTIONS.find((v) => v.id === voicePersona) ??
-    STUDIO_VOICE_OPTIONS[0];
 
   return (
     <section
@@ -866,23 +843,9 @@ export function CompanyProfileVideo({
                         ? 'Loading Voice…'
                         : voiceEnabled
                           ? isNarrating
-                            ? 'Studio Voice'
+                            ? 'Voice Speaking'
                             : 'Voice On'
                           : 'Voice Off'}
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleSwitchVoicePersona}
-                    disabled={isExporting || isPreparingExport}
-                    title={`Switch studio narrator (currently ${currentVoiceMeta.label})`}
-                    aria-label={`Switch studio narrator voice, currently ${currentVoiceMeta.label}`}
-                    className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-lg border border-white/15 bg-white/10 hover:bg-white/20 text-xs font-semibold text-slate-100 transition-colors cursor-pointer disabled:opacity-50"
-                  >
-                    <UserRound className="w-3.5 h-3.5 text-[#38BDF8]" />
-                    <span className="hidden md:inline">
-                      {currentVoiceMeta.shortLabel}
                     </span>
                   </button>
 

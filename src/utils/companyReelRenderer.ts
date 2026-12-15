@@ -1612,31 +1612,28 @@ export class CorporateAmbientAudio {
   }
 }
 
-export type StudioVoicePersona = 'kore' | 'charon';
-
-export const STUDIO_VOICE_OPTIONS: ReadonlyArray<{
-  id: StudioVoicePersona;
-  label: string;
-  shortLabel: string;
-}> = [
-  { id: 'kore', label: 'Studio Female (Kore)', shortLabel: 'Female Voice' },
-  { id: 'charon', label: 'Executive Male (Charon)', shortLabel: 'Male Voice' },
-];
-
 export interface VoiceoverStatus {
   state: 'idle' | 'loading' | 'speaking' | 'error';
   error?: string;
 }
 
+const DEFAULT_VOICE_ASSET_URLS: readonly string[] = [
+  '/assets/voiceover/scene-0.mp3',
+  '/assets/voiceover/scene-1.mp3',
+  '/assets/voiceover/scene-2.mp3',
+  '/assets/voiceover/scene-3.mp3',
+  '/assets/voiceover/scene-4.mp3',
+  '/assets/voiceover/scene-5.mp3',
+];
+
 /**
- * Broadcast-grade studio voiceover player backed by server-side Gemini 3.8 TTS WAV audio.
- * Routes decoded studio audio through Web Audio API with vocal mastering compression,
- * seamless next-scene prefetching, automatic soundtrack ducking, and direct inclusion
- * inside exported HD .webm videos.
+ * Broadcast-grade default voiceover player using built-in studio MP3 narration assets.
+ * Requires zero API keys, routes decoded studio audio through Web Audio API with vocal
+ * mastering compression, seamless next-scene prefetching, automatic soundtrack ducking,
+ * and direct inclusion inside exported HD .webm videos.
  */
 export class CorporateVoiceoverDirector {
   private enabled = false;
-  private voice: StudioVoicePersona = 'kore';
   private lastSpokenScene = -1;
   private playToken = 0;
 
@@ -1648,8 +1645,8 @@ export class CorporateVoiceoverDirector {
   private activeSource: AudioBufferSourceNode | null = null;
   private activeGain: GainNode | null = null;
 
-  private bufferCache = new Map<string, AudioBuffer>();
-  private inflightLoads = new Map<string, Promise<AudioBuffer>>();
+  private bufferCache = new Map<number, AudioBuffer>();
+  private inflightLoads = new Map<number, Promise<AudioBuffer>>();
 
   private onSpeakingChange?: (speaking: boolean) => void;
   private onStatusChange?: (status: VoiceoverStatus) => void;
@@ -1683,19 +1680,6 @@ export class CorporateVoiceoverDirector {
         (window as unknown as { webkitAudioContext?: typeof AudioContext })
           .webkitAudioContext
     );
-  }
-
-  public getVoice(): StudioVoicePersona {
-    return this.voice;
-  }
-
-  public setVoice(voice: StudioVoicePersona, activeSceneIdx?: number) {
-    if (this.voice === voice) return;
-    this.voice = voice;
-    this.lastSpokenScene = -1;
-    if (this.enabled && typeof activeSceneIdx === 'number') {
-      void this.speakScene(activeSceneIdx, true);
-    }
   }
 
   private ensureAudioGraph(): AudioContext | null {
@@ -1747,16 +1731,17 @@ export class CorporateVoiceoverDirector {
     return ctx;
   }
 
-  private async loadSceneBuffer(
-    sceneIndex: number,
-    voice: StudioVoicePersona
-  ): Promise<AudioBuffer> {
-    const cacheKey = `${voice}:${sceneIndex}`;
-    const cached = this.bufferCache.get(cacheKey);
+  private async loadSceneBuffer(sceneIndex: number): Promise<AudioBuffer> {
+    const cached = this.bufferCache.get(sceneIndex);
     if (cached) return cached;
 
-    const existing = this.inflightLoads.get(cacheKey);
+    const existing = this.inflightLoads.get(sceneIndex);
     if (existing) return existing;
+
+    const audioUrl = DEFAULT_VOICE_ASSET_URLS[sceneIndex];
+    if (!audioUrl) {
+      throw new Error(`No narration track found for scene ${sceneIndex}.`);
+    }
 
     const ctx = this.ensureAudioGraph();
     if (!ctx) {
@@ -1764,50 +1749,35 @@ export class CorporateVoiceoverDirector {
     }
 
     const loadPromise = (async () => {
-      const response = await fetch(
-        `/api/reel-voiceover/${sceneIndex}?voice=${encodeURIComponent(voice)}`,
-        {
-          method: 'GET',
-          headers: { Accept: 'audio/wav, application/json' },
-        }
-      );
+      const response = await fetch(audioUrl, {
+        method: 'GET',
+        headers: { Accept: 'audio/mpeg, audio/*' },
+      });
 
       if (!response.ok) {
-        let errMessage = `Studio voiceover unavailable (${response.status}).`;
-        try {
-          const payload = (await response.json()) as { error?: string };
-          if (payload?.error) errMessage = payload.error;
-        } catch {
-          // Non-JSON error body
-        }
-        throw new Error(errMessage);
-      }
-
-      const contentType = response.headers.get('content-type') || '';
-      if (!contentType.toLowerCase().includes('audio')) {
-        throw new Error('Unexpected response while loading studio voiceover.');
+        throw new Error(`Unable to load voiceover audio (${response.status}).`);
       }
 
       const arrayBuf = await response.arrayBuffer();
-      if (!arrayBuf || arrayBuf.byteLength <= 44) {
-        throw new Error('Received empty studio voiceover audio.');
+      if (!arrayBuf || arrayBuf.byteLength < 256) {
+        throw new Error('Received empty voiceover audio file.');
       }
 
       // Copy buffer before decoding to prevent detachment across retries
       const decoded = await ctx.decodeAudioData(arrayBuf.slice(0));
-      this.bufferCache.set(cacheKey, decoded);
+      this.bufferCache.set(sceneIndex, decoded);
       return decoded;
     })().finally(() => {
-      this.inflightLoads.delete(cacheKey);
+      this.inflightLoads.delete(sceneIndex);
     });
 
-    this.inflightLoads.set(cacheKey, loadPromise);
+    this.inflightLoads.set(sceneIndex, loadPromise);
     return loadPromise;
   }
 
   public prefetchScene(sceneIndex: number) {
     if (sceneIndex < 0 || sceneIndex >= REEL_CHAPTERS.length) return;
-    void this.loadSceneBuffer(sceneIndex, this.voice).catch(() => {
+    void this.loadSceneBuffer(sceneIndex).catch(() => {
       // Silent prefetch — real errors surface when scene is actively requested
     });
   }
@@ -1815,9 +1785,9 @@ export class CorporateVoiceoverDirector {
   public async preloadAllScenes(): Promise<boolean> {
     try {
       this.ensureAudioGraph();
-      for (let idx = 0; idx < REEL_CHAPTERS.length; idx++) {
-        await this.loadSceneBuffer(idx, this.voice);
-      }
+      await Promise.all(
+        REEL_CHAPTERS.map((_, idx) => this.loadSceneBuffer(idx))
+      );
       return true;
     } catch {
       return false;
@@ -1868,19 +1838,17 @@ export class CorporateVoiceoverDirector {
 
     this.lastSpokenScene = sceneIndex;
     const token = ++this.playToken;
-    const voiceAtStart = this.voice;
 
     this.stopActiveSource(30);
     this.onSpeakingChange?.(false);
 
-    const cacheKey = `${voiceAtStart}:${sceneIndex}`;
-    if (!this.bufferCache.has(cacheKey)) {
+    if (!this.bufferCache.has(sceneIndex)) {
       this.onStatusChange?.({ state: 'loading' });
     }
 
     try {
-      const buffer = await this.loadSceneBuffer(sceneIndex, voiceAtStart);
-      if (token !== this.playToken || !this.enabled || this.voice !== voiceAtStart) {
+      const buffer = await this.loadSceneBuffer(sceneIndex);
+      if (token !== this.playToken || !this.enabled) {
         return;
       }
 
@@ -1902,7 +1870,7 @@ export class CorporateVoiceoverDirector {
       const gain = ctx.createGain();
       const now = ctx.currentTime;
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(1.12, now + 0.035);
+      gain.gain.linearRampToValueAtTime(1.08, now + 0.035);
 
       source.connect(gain);
       gain.connect(this.compressor);
@@ -1936,7 +1904,7 @@ export class CorporateVoiceoverDirector {
       const message =
         err instanceof Error
           ? err.message
-          : 'Unable to play studio voiceover right now.';
+          : 'Unable to play voiceover narration right now.';
       this.onStatusChange?.({ state: 'error', error: message });
     }
   }
