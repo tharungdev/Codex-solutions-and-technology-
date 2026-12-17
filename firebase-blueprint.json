@@ -47,6 +47,13 @@
         "ticketIds": {
           "type": "array"
         },
+        "nameCorrectionIds": {
+          "type": "array"
+        },
+        "activeNameCorrectionId": {
+          "type": "string",
+          "maxLength": 128
+        },
         "college": {
           "type": "string",
           "minLength": 2,
@@ -429,7 +436,14 @@
         "reissueCount": {
           "type": "integer"
         },
+        "nameHistory": {
+          "type": "array"
+        },
         "issuedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
           "type": "string",
           "format": "date-time"
         }
@@ -965,6 +979,92 @@
         "referredStudentName", "referredDomain", "status", "adminNote",
         "createdAt", "updatedAt"
       ]
+    },
+    "CertificateNameCorrectionRequest": {
+      "title": "CertificateNameCorrectionRequest",
+      "description": "Student certificate name correction request requiring manual administrator approval.",
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentCode": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^COD-[A-Z0-9]{4,16}$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "studentEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "internshipDomain": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "certificateId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "previousName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "requestedName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 600
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "requestId", "studentId", "studentCode", "studentName", "studentEmail",
+        "internshipDomain", "certificateId", "previousName", "requestedName",
+        "reason", "status", "adminNote", "reviewedBy", "submittedAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1027,6 +1127,10 @@
     "/recommendationLetters/{studentId}": {
       "schema": "RecommendationLetter",
       "description": "Student Letter of Recommendation requests and admin issuance records."
+    },
+    "/certificateNameCorrections/{requestId}": {
+      "schema": "CertificateNameCorrectionRequest",
+      "description": "Student certificate name correction requests reviewed by administrators."
     },
     "/referralSettings/{settingId}": {
       "schema": "ReferralSettings",

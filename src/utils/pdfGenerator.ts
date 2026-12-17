@@ -140,9 +140,9 @@ async function renderGoldCursiveNamePng(
 
     const name = toTitleCaseName(rawName);
     const canvas = document.createElement('canvas');
-    // Exact 660:82 (3x) aspect ratio matching Zone 3 (Y: 266px to 348px) with generous headroom for swashes
-    const W = 1980;
-    const H = 246;
+    // Exact 680:88 (3x) aspect ratio matching Zone 3 (Y: 262px to 350px) with generous headroom for swashes
+    const W = 2040;
+    const H = 264;
     const maxTextW = W - 120;
     canvas.width = W;
     canvas.height = H;
@@ -155,12 +155,12 @@ async function renderGoldCursiveNamePng(
     };
 
     setFont(fontSize);
-    while (fontSize > 60 && ctx.measureText(name).width > maxTextW) {
+    while (fontSize > 63 && ctx.measureText(name).width > maxTextW) {
       fontSize -= 3;
       setFont(fontSize);
     }
 
-    const grad = ctx.createLinearGradient(0, 24, 0, H - 24);
+    const grad = ctx.createLinearGradient(0, 28, 0, H - 28);
     grad.addColorStop(0, '#966510');
     grad.addColorStop(0.45, '#D8A328');
     grad.addColorStop(0.75, '#B58016');
@@ -171,7 +171,7 @@ async function renderGoldCursiveNamePng(
     ctx.fillStyle = grad;
 
     if (ctx.measureText(name).width > maxTextW && name.includes(' ')) {
-      let wrapSize = 66;
+      let wrapSize = 68;
       setFont(wrapSize);
       const lines = splitNameIntoTwoBalancedLines(ctx, name);
       if (lines) {
@@ -183,7 +183,7 @@ async function renderGoldCursiveNamePng(
           wrapSize -= 3;
           setFont(wrapSize);
         }
-        const lineStep = wrapSize * 1.18;
+        const lineStep = wrapSize * 1.16;
         const firstY = H / 2 - lineStep / 2 + 2;
         ctx.fillText(lines[0], W / 2, firstY);
         ctx.fillText(lines[1], W / 2, firstY + lineStep);
@@ -938,40 +938,40 @@ export async function downloadCompletionCertificatePdf(
     return totalW;
   };
 
-  // 1. Zone 1 — Top Center Heading: CERTIFICATE (Y: 134px..172px, baseline 166px)
+  // 1. Zone 1 — Top Center Heading: CERTIFICATE (Y: 130px..168px, baseline 162px)
   doc.setTextColor(...NAVY);
   doc.setFont('times', 'bold');
-  doc.setFontSize(30);
-  drawCenteredSpacedText('CERTIFICATE', centerX, pxY(166), 1.4);
+  doc.setFontSize(29);
+  drawCenteredSpacedText('CERTIFICATE', centerX, pxY(162), 1.4);
 
-  // 2. Zone 1 — Subtitle: OF INTERNSHIP with flanking gold lines (baseline 192px)
+  // 2. Zone 1 — Subtitle: OF INTERNSHIP with flanking gold lines (baseline 188px)
   doc.setTextColor(...NAVY);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
-  const subTotalW = drawCenteredSpacedText('OF INTERNSHIP', centerX, pxY(192), 1.8);
+  const subTotalW = drawCenteredSpacedText('OF INTERNSHIP', centerX, pxY(188), 1.8);
   const subHalfW = subTotalW / 2;
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.38);
-  doc.line(centerX - subHalfW - 19, pxY(188.5), centerX - subHalfW - 4, pxY(188.5));
-  doc.line(centerX + subHalfW + 4, pxY(188.5), centerX + subHalfW + 19, pxY(188.5));
+  doc.line(centerX - subHalfW - 19, pxY(184.5), centerX - subHalfW - 4, pxY(184.5));
+  doc.line(centerX + subHalfW + 4, pxY(184.5), centerX + subHalfW + 19, pxY(184.5));
 
-  // 3. Zone 2 — Presentation Line (baseline 234px — clear 20px+ gap below title)
+  // 3. Zone 2 — Presentation Line (baseline 230px — clear 20px+ gap below title)
   doc.setTextColor(...MUTED);
   doc.setFont('times', 'italic');
   doc.setFontSize(11.8);
-  doc.text('This certificate is proudly presented to', centerX, pxY(234), {
+  doc.text('This certificate is proudly presented to', centerX, pxY(230), {
     align: 'center',
   });
 
-  // 4. Zone 3 — Dedicated Student Name Box (Y: 266px to 348px — Strictly isolated below intro line & above flourish)
+  // 4. Zone 3 — Dedicated Student Name Box (Y: 262px to 350px — Strictly isolated below intro line & above flourish)
   if (cursiveNamePng) {
-    const nameBoxW = pxW(660);
-    const nameBoxH = pxH(82);
+    const nameBoxW = pxW(680);
+    const nameBoxH = pxH(88);
     doc.addImage(
       cursiveNamePng.dataUrl,
       'PNG',
       centerX - nameBoxW / 2,
-      pxY(266),
+      pxY(262),
       nameBoxW,
       nameBoxH
     );
@@ -996,26 +996,26 @@ export async function downloadCompletionCertificatePdf(
       doc.setFontSize(fallbackFontPt);
     }
     const nameLines = doc.splitTextToSize(formattedName, maxFallbackW);
-    const startBaseline = nameLines.length > 1 ? pxY(298) : pxY(314);
+    const startBaseline = nameLines.length > 1 ? pxY(296) : pxY(314);
     doc.text(nameLines, centerX, startBaseline, {
       align: 'center',
       lineHeightFactor: 1.2,
     });
   }
 
-  // 5. Zone 4 — Gold Flourish Underline under Name (Y: 358px)
+  // 5. Zone 4 — Gold Flourish Underline under Name (Y: 360px)
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.45);
-  doc.line(centerX - 62, pxY(358), centerX + 62, pxY(358));
+  doc.line(centerX - 62, pxY(360), centerX + 62, pxY(360));
   doc.setFillColor(...GOLD);
-  doc.circle(centerX, pxY(358), 0.9, 'F');
+  doc.circle(centerX, pxY(360), 0.9, 'F');
 
-  // 6. Zone 5 — Domain-Specific Completion Description (top ~376px, baseline 386px)
+  // 6. Zone 5 — Domain-Specific Completion Description (top ~378px, baseline 388px)
   doc.setTextColor(...INK);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10.2);
   const descLines = doc.splitTextToSize(domainWording, pxW(655));
-  const descStartY = pxY(386);
+  const descStartY = pxY(388);
   const descLineStepMm = 10.2 * 0.352778 * 1.48;
   doc.text(descLines, centerX, descStartY, {
     align: 'center',
@@ -1025,7 +1025,7 @@ export async function downloadCompletionCertificatePdf(
   // 7. Zone 5 — Internship Duration & Dates Pill Strip (dynamically positioned below description, above QR box)
   const descLastBaseline =
     descStartY + Math.max(0, descLines.length - 1) * descLineStepMm;
-  const metaY = Math.min(pxY(494), Math.max(pxY(462), descLastBaseline + pxH(28)));
+  const metaY = Math.min(pxY(494), Math.max(pxY(464), descLastBaseline + pxH(28)));
   const metaText = `Duration: ${durationLabel}   •   Period: ${startDate} to ${endDate}   •   Issued: ${issueDate}`;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.8);
@@ -1294,8 +1294,8 @@ export async function downloadCompletionCertificatePng(
 
   // Zone 1: CERTIFICATE
   ctx.fillStyle = '#0B2351';
-  ctx.font = `700 ${Math.round(40 * SCALE)}px Georgia, "Times New Roman", serif`;
-  drawTrackedCenteredCanvasText(ctx, 'CERTIFICATE', centerX, sy(166), 5.2 * SCALE);
+  ctx.font = `700 ${Math.round(39 * SCALE)}px Georgia, "Times New Roman", serif`;
+  drawTrackedCenteredCanvasText(ctx, 'CERTIFICATE', centerX, sy(162), 5.2 * SCALE);
 
   // Zone 1: OF INTERNSHIP with flanking gold lines
   ctx.fillStyle = '#0B2351';
@@ -1304,47 +1304,47 @@ export async function downloadCompletionCertificatePng(
     ctx,
     'OF INTERNSHIP',
     centerX,
-    sy(192),
+    sy(188),
     6.2 * SCALE
   );
   ctx.strokeStyle = '#D4A024';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(centerX - subW / 2 - sx(62), sy(188.5));
-  ctx.lineTo(centerX - subW / 2 - sx(14), sy(188.5));
-  ctx.moveTo(centerX + subW / 2 + sx(14), sy(188.5));
-  ctx.lineTo(centerX + subW / 2 + sx(62), sy(188.5));
+  ctx.moveTo(centerX - subW / 2 - sx(62), sy(184.5));
+  ctx.lineTo(centerX - subW / 2 - sx(14), sy(184.5));
+  ctx.moveTo(centerX + subW / 2 + sx(14), sy(184.5));
+  ctx.lineTo(centerX + subW / 2 + sx(62), sy(184.5));
   ctx.stroke();
 
   // Zone 2: Presentation Line
   ctx.fillStyle = '#475569';
   ctx.font = `italic ${Math.round(15.5 * SCALE)}px Georgia, "Times New Roman", serif`;
   ctx.textAlign = 'center';
-  ctx.fillText('This certificate is proudly presented to', centerX, sy(234));
+  ctx.fillText('This certificate is proudly presented to', centerX, sy(230));
 
-  // Zone 3: Dedicated Student Name Box (Y: 266..348)
+  // Zone 3: Dedicated Student Name Box (Y: 262..350)
   if (cursiveImg) {
-    const boxW = sx(660);
-    const boxH = sy(82);
-    ctx.drawImage(cursiveImg, centerX - boxW / 2, sy(266), boxW, boxH);
+    const boxW = sx(680);
+    const boxH = sy(88);
+    ctx.drawImage(cursiveImg, centerX - boxW / 2, sy(262), boxW, boxH);
   } else {
     const formattedName = toTitleCaseName(studentName);
     ctx.fillStyle = '#A87616';
     ctx.font = `italic 700 ${Math.round(38 * SCALE)}px Georgia, "Times New Roman", serif`;
     ctx.textAlign = 'center';
-    ctx.fillText(formattedName, centerX, sy(318), sx(640));
+    ctx.fillText(formattedName, centerX, sy(316), sx(640));
   }
 
-  // Zone 4: Gold Flourish Underline (Y: 358)
+  // Zone 4: Gold Flourish Underline (Y: 360)
   ctx.strokeStyle = '#D4A024';
   ctx.lineWidth = 2.8;
   ctx.beginPath();
-  ctx.moveTo(centerX - sx(210), sy(358));
-  ctx.lineTo(centerX + sx(210), sy(358));
+  ctx.moveTo(centerX - sx(210), sy(360));
+  ctx.lineTo(centerX + sx(210), sy(360));
   ctx.stroke();
   ctx.fillStyle = '#D4A024';
   ctx.beginPath();
-  ctx.arc(centerX, sy(358), 5.5, 0, Math.PI * 2);
+  ctx.arc(centerX, sy(360), 5.5, 0, Math.PI * 2);
   ctx.fill();
 
   // Zone 5: Domain-Specific Description
@@ -1352,7 +1352,7 @@ export async function downloadCompletionCertificatePng(
   ctx.font = `400 ${Math.round(13.6 * SCALE)}px "Helvetica Neue", Arial, sans-serif`;
   ctx.textAlign = 'center';
   const descLines = wrapCanvasText(ctx, domainWording, sx(655));
-  const descStartY = sy(386);
+  const descStartY = sy(388);
   const descLineH = 20.5 * SCALE;
   descLines.forEach((line, i) => {
     ctx.fillText(line, centerX, descStartY + i * descLineH);
@@ -1360,7 +1360,7 @@ export async function downloadCompletionCertificatePng(
 
   // Dates Pill Strip
   const descLastY = descStartY + Math.max(0, descLines.length - 1) * descLineH;
-  const metaY = Math.min(sy(494), Math.max(sy(462), descLastY + sy(28)));
+  const metaY = Math.min(sy(494), Math.max(sy(464), descLastY + sy(28)));
   const metaText = `Duration: ${durationLabel}   •   Period: ${startDate} to ${endDate}   •   Issued: ${issueDate}`;
   ctx.font = `700 ${Math.round(11.6 * SCALE)}px "Helvetica Neue", Arial, sans-serif`;
   const metaW = Math.min(sx(640), ctx.measureText(metaText).width + sx(46));

@@ -623,6 +623,10 @@ function AppShell() {
             token: prev.token,
             ...next,
             lor: next.lor !== undefined ? next.lor : prev.lor,
+            nameCorrections:
+              next.nameCorrections !== undefined
+                ? next.nameCorrections
+                : prev.nameCorrections,
           }
         : null
     );
@@ -779,6 +783,7 @@ function AppShell() {
           certificate={studentSession ? studentSession.certificate : DEMO_TOUR_CERTIFICATE}
           lor={studentSession?.lor ?? null}
           tickets={studentSession?.tickets || []}
+          nameCorrections={studentSession?.nameCorrections || []}
           settings={settings}
           razorpayKeyId={razorpayKeyId}
           razorpayConfigured={razorpayConfigured}

@@ -530,6 +530,7 @@ const studentTaskMemoryStore = new Map<string, Record<string, unknown>>();
 const studentMemoryStore = new Map<string, Record<string, unknown>>();
 const certificateMemoryStore = new Map<string, Record<string, unknown>>();
 const lorMemoryStore = new Map<string, Record<string, unknown>>();
+const nameCorrectionMemoryStore = new Map<string, Record<string, unknown>>();
 const paymentMemoryStore = new Map<string, Array<Record<string, unknown>>>();
 const studentPendingOrderStore = new Map<string, string>();
 
@@ -606,31 +607,43 @@ async function getStudentAndTasksWithFallback(studentId: string): Promise<{
 }
 
 async function loadStudentBundle(studentId: string) {
-  const [studentSnap, tasksSnap, paymentsSnap, certsSnap, lorSnap, ticketsSnap] =
-    await Promise.all([
-      adminDb.collection('internshipStudents').doc(studentId).get(),
-      adminDb
-        .collection('taskSubmissions')
-        .where('studentId', '==', studentId)
-        .limit(20)
-        .get(),
-      adminDb
-        .collection('payments')
-        .where('studentId', '==', studentId)
-        .limit(20)
-        .get(),
-      adminDb
-        .collection('certificates')
-        .where('studentId', '==', studentId)
-        .limit(10)
-        .get(),
-      adminDb.collection('recommendationLetters').doc(studentId).get(),
-      adminDb
-        .collection('supportTickets')
-        .where('studentId', '==', studentId)
-        .limit(25)
-        .get(),
-    ]);
+  const [
+    studentSnap,
+    tasksSnap,
+    paymentsSnap,
+    certsSnap,
+    lorSnap,
+    ticketsSnap,
+    correctionsSnap,
+  ] = await Promise.all([
+    adminDb.collection('internshipStudents').doc(studentId).get(),
+    adminDb
+      .collection('taskSubmissions')
+      .where('studentId', '==', studentId)
+      .limit(20)
+      .get(),
+    adminDb
+      .collection('payments')
+      .where('studentId', '==', studentId)
+      .limit(20)
+      .get(),
+    adminDb
+      .collection('certificates')
+      .where('studentId', '==', studentId)
+      .limit(10)
+      .get(),
+    adminDb.collection('recommendationLetters').doc(studentId).get(),
+    adminDb
+      .collection('supportTickets')
+      .where('studentId', '==', studentId)
+      .limit(25)
+      .get(),
+    adminDb
+      .collection('certificateNameCorrections')
+      .where('studentId', '==', studentId)
+      .limit(20)
+      .get(),
+  ]);
 
   if (!studentSnap.exists) return null;
 
@@ -655,8 +668,15 @@ async function loadStudentBundle(studentId: string) {
       const sb = Number((b.createdAt as { seconds?: number } | undefined)?.seconds || 0);
       return sb - sa;
     });
+  const nameCorrections = correctionsSnap.docs
+    .map((d) => serializeDoc(d.data()))
+    .sort((a, b) => {
+      const sa = Number((a.submittedAt as { seconds?: number } | undefined)?.seconds || 0);
+      const sb = Number((b.submittedAt as { seconds?: number } | undefined)?.seconds || 0);
+      return sb - sa;
+    });
 
-  return { student, tasks, payments, certificate, lor, tickets };
+  return { student, tasks, payments, certificate, lor, tickets, nameCorrections };
 }
 
 async function loadStudentBundleWithFallback(studentId: string) {
@@ -667,6 +687,7 @@ async function loadStudentBundleWithFallback(studentId: string) {
     certificate: Record<string, unknown> | null;
     lor: Record<string, unknown> | null;
     tickets: Array<Record<string, unknown>>;
+    nameCorrections: Array<Record<string, unknown>>;
   } | null = null;
 
   if (canUseAdminFirestore()) {
@@ -737,7 +758,28 @@ async function loadStudentBundleWithFallback(studentId: string) {
     );
     const lor = restLor || lorMemoryStore.get(studentId) || null;
 
-    bundle = { student, tasks, payments, certificate, lor, tickets };
+    const correctionIds = Array.isArray(student.nameCorrectionIds)
+      ? student.nameCorrectionIds.map(String)
+      : [];
+    const restCorrections = await Promise.all(
+      correctionIds.map((rid) =>
+        fsRestGetDoc('certificateNameCorrections', rid).catch(() => null)
+      )
+    );
+    const correctionMap = new Map<string, Record<string, unknown>>();
+    for (const item of restCorrections) {
+      if (item && typeof item.requestId === 'string') {
+        correctionMap.set(item.requestId, item);
+      }
+    }
+    for (const [, memItem] of nameCorrectionMemoryStore.entries()) {
+      if (memItem.studentId === studentId && typeof memItem.requestId === 'string') {
+        correctionMap.set(memItem.requestId, memItem);
+      }
+    }
+    const nameCorrections = Array.from(correctionMap.values()).reverse();
+
+    bundle = { student, tasks, payments, certificate, lor, tickets, nameCorrections };
   }
 
   return bundle;
@@ -2899,8 +2941,6 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
       try {
         const studentId = req.studentAuth!.studentId;
         const body = req.body || {};
-        const fullName =
-          typeof body.fullName === 'string' ? body.fullName.trim().slice(0, 120) : '';
         const college =
           typeof body.college === 'string' ? body.college.trim().slice(0, 160) : '';
         const degree =
@@ -2916,10 +2956,10 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         const githubUrl =
           typeof body.githubUrl === 'string' ? body.githubUrl.trim().slice(0, 250) : '';
 
-        if (fullName.length < 2 || college.length < 2) {
+        if (college.length < 2) {
           return res
             .status(400)
-            .json({ error: 'Full name and college name are required.' });
+            .json({ error: 'College or institution name is required.' });
         }
         if (linkedinUrl && !isSafeLink(linkedinUrl)) {
           return res.status(400).json({ error: 'Invalid LinkedIn link.' });
@@ -2929,8 +2969,9 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         }
 
         try {
+          // Official fullName on student/certificate is immutable from student profile edits;
+          // changes must go through Admin-approved Certificate Name Correction requests.
           await adminDb.collection('internshipStudents').doc(studentId).update({
-            fullName,
             college,
             degree,
             registrationDetails,
@@ -2945,7 +2986,6 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
               update: {
                 name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
                 fields: encodeFsFields({
-                  fullName,
                   college,
                   degree,
                   registrationDetails,
@@ -2955,7 +2995,6 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
               },
               updateMask: {
                 fieldPaths: [
-                  'fullName',
                   'college',
                   'degree',
                   'registrationDetails',
@@ -2968,6 +3007,18 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
               ],
             },
           ]);
+        }
+
+        const memStudent = studentMemoryStore.get(studentId);
+        if (memStudent) {
+          studentMemoryStore.set(studentId, {
+            ...memStudent,
+            college,
+            degree,
+            registrationDetails,
+            linkedinUrl,
+            githubUrl,
+          });
         }
 
         const bundle = await loadStudentBundleWithFallback(studentId);
@@ -3457,6 +3508,216 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         return res.status(201).json(bundle);
       } catch (err) {
         return respondFirestoreError(res, err, 'Failed to submit support ticket.');
+      }
+    }
+  );
+
+  app.get(
+    '/api/student/certificate-name-corrections',
+    requireStudentAuth,
+    async (req: AuthenticatedStudentRequest, res) => {
+      try {
+        const studentId = req.studentAuth!.studentId;
+        const bundle = await loadStudentBundleWithFallback(studentId);
+        if (!bundle) {
+          return res.status(404).json({ error: 'Student profile not found.' });
+        }
+        return res.json({ requests: bundle.nameCorrections });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          'Unable to load certificate name correction requests.'
+        );
+      }
+    }
+  );
+
+  app.post(
+    '/api/student/certificate-name-corrections',
+    requireStudentAuth,
+    async (req: AuthenticatedStudentRequest, res) => {
+      try {
+        const studentId = req.studentAuth!.studentId;
+        const body = req.body || {};
+        const requestedName =
+          typeof body.requestedName === 'string'
+            ? body.requestedName.replace(/\s+/g, ' ').trim().slice(0, 120)
+            : '';
+        const reason =
+          typeof body.reason === 'string' ? body.reason.trim().slice(0, 600) : '';
+
+        if (requestedName.length < 2) {
+          return res
+            .status(400)
+            .json({ error: 'Enter a valid corrected name (at least 2 characters).' });
+        }
+        if (reason.length < 5) {
+          return res.status(400).json({
+            error:
+              'Enter a clear reason for this name correction (at least 5 characters).',
+          });
+        }
+
+        const bundle = await loadStudentBundleWithFallback(studentId);
+        if (!bundle) {
+          return res.status(404).json({ error: 'Student profile not found.' });
+        }
+        const studentData = bundle.student;
+        if (studentData.accountStatus === 'inactive') {
+          return res
+            .status(403)
+            .json({ error: 'Your student account is currently inactive.' });
+        }
+
+        const hasPending =
+          (typeof studentData.activeNameCorrectionId === 'string' &&
+            studentData.activeNameCorrectionId.trim().length > 0) ||
+          bundle.nameCorrections.some((r) => r.status === 'pending');
+
+        if (hasPending) {
+          return res.status(409).json({
+            error:
+              'You already have a certificate name correction request pending administrator review.',
+          });
+        }
+
+        const previousName = String(
+          bundle.certificate?.studentName || studentData.fullName || ''
+        )
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 120);
+
+        if (!previousName) {
+          return res
+            .status(400)
+            .json({ error: 'Current certificate name could not be determined.' });
+        }
+        if (requestedName === previousName) {
+          return res.status(400).json({
+            error:
+              'The corrected name must be different from your current certificate name.',
+          });
+        }
+
+        const certificateId =
+          studentData.certificateStatus === 'Issued'
+            ? String(
+                bundle.certificate?.certificateId ||
+                  studentData.completionCertId ||
+                  studentData.certificateId ||
+                  ''
+              ).trim()
+            : '';
+
+        const requestId = `ncr_${crypto.randomBytes(8).toString('hex')}`;
+        const existingIds = Array.isArray(studentData.nameCorrectionIds)
+          ? studentData.nameCorrectionIds.map(String)
+          : [];
+        const nextIds = [...existingIds, requestId].slice(-20);
+
+        const requestRecord = {
+          requestId,
+          studentId,
+          studentCode: String(studentData.studentCode || 'COD-INTERN').slice(0, 32),
+          studentName: previousName,
+          studentEmail: String(studentData.email || '').slice(0, 160),
+          internshipDomain: String(studentData.internshipDomain || '').slice(0, 100),
+          certificateId,
+          previousName,
+          requestedName,
+          reason,
+          status: 'pending',
+          adminNote: '',
+          reviewedBy: '',
+          reviewedAt: null,
+        };
+
+        let persisted = false;
+        if (canUseAdminFirestore()) {
+          try {
+            const batch = adminDb.batch();
+            batch.set(
+              adminDb.collection('certificateNameCorrections').doc(requestId),
+              {
+                ...requestRecord,
+                submittedAt: FieldValue.serverTimestamp(),
+                updatedAt: FieldValue.serverTimestamp(),
+              }
+            );
+            batch.update(adminDb.collection('internshipStudents').doc(studentId), {
+              nameCorrectionIds: nextIds,
+              activeNameCorrectionId: requestId,
+              updatedAt: FieldValue.serverTimestamp(),
+            });
+            await batch.commit();
+            persisted = true;
+          } catch (err) {
+            if (!isPermissionDeniedError(err)) throw err;
+            adminFirestoreDisabled = true;
+          }
+        }
+
+        if (!persisted) {
+          try {
+            await fsRestCommit([
+              {
+                update: {
+                  name: `${FIRESTORE_DOC_PREFIX}/certificateNameCorrections/${requestId}`,
+                  fields: encodeFsFields(requestRecord),
+                },
+                currentDocument: { exists: false },
+                updateTransforms: [
+                  { fieldPath: 'submittedAt', setToServerValue: 'REQUEST_TIME' },
+                  { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+                ],
+              },
+              {
+                update: {
+                  name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+                  fields: encodeFsFields({
+                    nameCorrectionIds: nextIds,
+                    activeNameCorrectionId: requestId,
+                  }),
+                },
+                updateMask: {
+                  fieldPaths: ['nameCorrectionIds', 'activeNameCorrectionId'],
+                },
+                updateTransforms: [
+                  { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+                ],
+              },
+            ]);
+            persisted = true;
+          } catch {
+            // Fall through to memory store for local dev environments without Firestore rules deployed
+          }
+        }
+
+        if (!persisted) {
+          const nowIso = new Date().toISOString();
+          nameCorrectionMemoryStore.set(requestId, {
+            ...requestRecord,
+            submittedAt: nowIso,
+            updatedAt: nowIso,
+          });
+          const memStudent = studentMemoryStore.get(studentId) || { ...studentData };
+          studentMemoryStore.set(studentId, {
+            ...memStudent,
+            nameCorrectionIds: nextIds,
+            activeNameCorrectionId: requestId,
+          });
+        }
+
+        const updatedBundle = await loadStudentBundleWithFallback(studentId);
+        return res.status(201).json(updatedBundle);
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          'Failed to submit certificate name correction request.'
+        );
       }
     }
   );
@@ -4404,6 +4665,210 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
           res,
           err,
           'Could not save rewards popup settings.'
+        );
+      }
+    }
+  );
+
+  app.get('/api/admin/name-corrections', requireFirebaseAdmin, async (_req, res) => {
+    try {
+      if (canUseAdminFirestore()) {
+        try {
+          const snap = await adminDb
+            .collection('certificateNameCorrections')
+            .orderBy('submittedAt', 'desc')
+            .limit(300)
+            .get();
+          return res.json({
+            requests: snap.docs.map((d) => serializeDoc(d.data())),
+            persistenceMode: 'firestore',
+          });
+        } catch (err) {
+          if (!isPermissionDeniedError(err)) throw err;
+          adminFirestoreDisabled = true;
+        }
+      }
+      return res.json({
+        requests: Array.from(nameCorrectionMemoryStore.values()).reverse(),
+        persistenceMode: 'local_memory',
+      });
+    } catch (err) {
+      return respondFirestoreError(
+        res,
+        err,
+        'Could not load certificate name correction requests.'
+      );
+    }
+  });
+
+  app.post(
+    '/api/admin/name-corrections/:requestId/review',
+    requireFirebaseAdmin,
+    async (req, res) => {
+      try {
+        const token = (req.headers.authorization || '').slice(7).trim();
+        const decoded = await adminAuth.verifyIdToken(token);
+        const adminEmail = String(
+          decoded.email || CODEX_ENTERPRISE.adminEmail
+        ).toLowerCase();
+        const requestId = String(req.params.requestId || '').trim();
+        const decision = req.body?.decision;
+        const adminNote =
+          typeof req.body?.adminNote === 'string'
+            ? req.body.adminNote.trim().slice(0, 600)
+            : '';
+
+        if (!requestId) {
+          return res.status(400).json({ error: 'Request ID is required.' });
+        }
+        if (decision !== 'approved' && decision !== 'rejected') {
+          return res
+            .status(400)
+            .json({ error: 'Decision must be "approved" or "rejected".' });
+        }
+        if (decision === 'rejected' && adminNote.length < 3) {
+          return res.status(400).json({
+            error:
+              'Please provide an explanation note before rejecting this correction request.',
+          });
+        }
+
+        if (canUseAdminFirestore()) {
+          try {
+            const reqRef = adminDb
+              .collection('certificateNameCorrections')
+              .doc(requestId);
+            const reqSnap = await reqRef.get();
+            if (!reqSnap.exists) {
+              return res.status(404).json({ error: 'Correction request not found.' });
+            }
+            const reqData = reqSnap.data()!;
+            if (reqData.status !== 'pending') {
+              return res.status(409).json({
+                error: `Request already marked as ${String(reqData.status)}.`,
+              });
+            }
+
+            const studentId = String(reqData.studentId || '');
+            const requestedName = String(reqData.requestedName || '');
+            const previousName = String(reqData.previousName || '');
+            const targetCertId = String(reqData.certificateId || '').trim();
+
+            const batch = adminDb.batch();
+            batch.update(reqRef, {
+              status: decision,
+              adminNote:
+                adminNote ||
+                (decision === 'approved'
+                  ? 'Approved and applied to verified certificate record.'
+                  : ''),
+              reviewedBy: adminEmail,
+              reviewedAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
+            });
+
+            if (studentId) {
+              batch.update(adminDb.collection('internshipStudents').doc(studentId), {
+                ...(decision === 'approved' ? { fullName: requestedName } : {}),
+                activeNameCorrectionId: '',
+                updatedAt: FieldValue.serverTimestamp(),
+              });
+            }
+
+            if (decision === 'approved') {
+              if (targetCertId) {
+                const certRef = adminDb.collection('certificates').doc(targetCertId);
+                const certSnap = await certRef.get();
+                if (certSnap.exists) {
+                  const certData = certSnap.data()!;
+                  const prevHistory = Array.isArray(certData.nameHistory)
+                    ? certData.nameHistory
+                    : [];
+                  batch.update(certRef, {
+                    studentName: requestedName,
+                    reissueCount: Number(certData.reissueCount || 0) + 1,
+                    nameHistory: [
+                      ...prevHistory,
+                      {
+                        previousName,
+                        updatedName: requestedName,
+                        correctedAt: new Date().toISOString(),
+                        correctedBy: adminEmail,
+                        requestId,
+                      },
+                    ].slice(-20),
+                    updatedAt: FieldValue.serverTimestamp(),
+                  });
+                }
+              }
+
+              if (studentId) {
+                const lorRef = adminDb
+                  .collection('recommendationLetters')
+                  .doc(studentId);
+                const lorSnap = await lorRef.get();
+                if (lorSnap.exists) {
+                  batch.update(lorRef, {
+                    studentName: requestedName,
+                    updatedAt: FieldValue.serverTimestamp(),
+                  });
+                }
+              }
+            }
+
+            const logId = `log_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+            batch.set(adminDb.collection('adminActivityLogs').doc(logId), {
+              logId,
+              adminEmail,
+              action:
+                decision === 'approved'
+                  ? 'APPROVE_NAME_CORRECTION'
+                  : 'REJECT_NAME_CORRECTION',
+              targetType: decision === 'approved' ? 'certificate' : 'name_correction',
+              targetId: targetCertId || requestId,
+              details:
+                decision === 'approved'
+                  ? `Approved name change "${previousName}" -> "${requestedName}" (${requestId})`
+                  : `Rejected name change "${previousName}" -> "${requestedName}" (${adminNote})`,
+              createdAt: FieldValue.serverTimestamp(),
+            });
+
+            await batch.commit();
+            return res.json({ ok: true, status: decision, persistenceMode: 'firestore' });
+          } catch (err) {
+            if (!isPermissionDeniedError(err)) throw err;
+            adminFirestoreDisabled = true;
+          }
+        }
+
+        const memReq = nameCorrectionMemoryStore.get(requestId);
+        if (!memReq) {
+          return res.status(404).json({ error: 'Correction request not found.' });
+        }
+        const nowIso = new Date().toISOString();
+        nameCorrectionMemoryStore.set(requestId, {
+          ...memReq,
+          status: decision,
+          adminNote,
+          reviewedBy: adminEmail,
+          reviewedAt: nowIso,
+          updatedAt: nowIso,
+        });
+        const sid = String(memReq.studentId || '');
+        const memStudent = studentMemoryStore.get(sid);
+        if (memStudent) {
+          studentMemoryStore.set(sid, {
+            ...memStudent,
+            ...(decision === 'approved' ? { fullName: memReq.requestedName } : {}),
+            activeNameCorrectionId: '',
+          });
+        }
+        return res.json({ ok: true, status: decision, persistenceMode: 'local_memory' });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          'Could not review certificate name correction request.'
         );
       }
     }

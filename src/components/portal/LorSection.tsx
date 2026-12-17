@@ -9,18 +9,22 @@ import {
   FileText,
   Loader2,
   Lock,
+  Printer,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react';
 import { fetchStudentLor } from '../../portalApi';
+import { computeInclusive30DayPeriod } from '../../data/curriculum';
 import type {
   CertificateRecord,
+  CredentialBadgeStatus,
   InternshipStudent,
   RecommendationLetter,
   TaskSubmission,
   WebsiteSettings,
 } from '../../types';
 import { LorPreview } from '../LorPreview';
-import { buildEffectiveLorRecord } from '../../utils/lorContent';
+import { buildEffectiveLorRecord, resolveLorDocument } from '../../utils/lorContent';
 import {
   downloadRecommendationLetterPdf,
   downloadRecommendationLetterPng,
@@ -40,6 +44,39 @@ interface LorSectionProps {
   onNotify: (msg: string) => void;
   onGoToTasks: () => void;
   onGoToCertificates: () => void;
+}
+
+function LorStatusPill({ status }: { status: CredentialBadgeStatus }) {
+  if (status === 'Issued') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+        <CheckCircle2 className="w-3.5 h-3.5" />
+        Issued
+      </span>
+    );
+  }
+  if (status === 'Processing') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300">
+        <Clock className="w-3.5 h-3.5" />
+        Processing
+      </span>
+    );
+  }
+  if (status === 'Unlocked') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FDF8EC] text-[#0B1F44] border border-[#D4A024]">
+        <Sparkles className="w-3.5 h-3.5 text-[#B5831A]" />
+        Unlocked
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+      <Lock className="w-3.5 h-3.5" />
+      Locked
+    </span>
+  );
 }
 
 export function LorSection({
@@ -100,6 +137,44 @@ export function LorSection({
   });
 
   const isUnlocked = Boolean(effectiveLor && effectiveLor.status === 'approved');
+  const lorBadgeStatus: CredentialBadgeStatus = isUnlocked
+    ? 'Issued'
+    : (fetchedLor?.status || effectiveLor?.status || student.lorStatus) === 'requested'
+    ? 'Processing'
+    : allTasksApproved
+    ? 'Unlocked'
+    : 'Locked';
+
+  const period = computeInclusive30DayPeriod(
+    effectiveLor?.internshipStartDate || student.internshipStartDate
+  );
+  const approvedTasks = tasks
+    .filter((t) => t.status === 'approved')
+    .sort((a, b) => a.order - b.order);
+  const approvedTaskTitles =
+    effectiveLor && effectiveLor.approvedTaskTitles?.length
+      ? effectiveLor.approvedTaskTitles
+      : approvedTasks.map((t) => t.title).filter(Boolean);
+  const resolvedDoc =
+    isUnlocked && effectiveLor
+      ? resolveLorDocument(effectiveLor, settings, tasks)
+      : null;
+
+  const handlePrintLor = () => {
+    if (!effectiveLor || effectiveLor.status !== 'approved' || typeof window === 'undefined') {
+      return;
+    }
+    document.body.classList.add('codex-printing-doc');
+    const cleanup = () => {
+      document.body.classList.remove('codex-printing-doc');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    setTimeout(() => {
+      window.print();
+      setTimeout(cleanup, 1200);
+    }, 60);
+  };
 
   const handleDownloadPdf = async () => {
     if (!effectiveLor || effectiveLor.status !== 'approved') return;
@@ -143,29 +218,24 @@ export function LorSection({
   return (
     <div className="space-y-5">
       {/* Header Card */}
-      <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5 sm:p-6 shadow-xs">
+      <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.16em] font-bold text-[#9A144A]">
+              Official Credential · Codex Solutions &amp; Technologies
+            </span>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D1326]">
-                Letter of Recommendation
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B1F44]">
+                Recommendation Letter
               </h2>
-              {isUnlocked ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Unlocked &amp; Verified
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                  <Lock className="w-3.5 h-3.5" />
-                  Locked
-                </span>
-              )}
+              <LorStatusPill status={lorBadgeStatus} />
             </div>
             <p className="text-sm text-[#475569] max-w-2xl">
               {isUnlocked
-                ? 'Your official Codex Solutions and Technologies Letter of Recommendation is automatically unlocked and ready to preview or download in A4 PDF and high-resolution PNG formats.'
-                : 'Your official signed Letter of Recommendation automatically unlocks together with your Completion Certificate as soon as all 5 tasks are approved and your certificate processing payment is verified.'}
+                ? 'Your official Codex Solutions and Technologies Letter of Recommendation has been verified and issued. Print, save as A4 PDF, or download PNG below.'
+                : allTasksApproved
+                ? 'You have completed all required tasks and unlocked eligibility. Complete the certificate processing verification or wait for administrator approval to issue your official LOR.'
+                : 'Your official signed Letter of Recommendation unlocks once all required internship modules are approved and verified under program rules.'}
             </p>
           </div>
 
@@ -173,14 +243,22 @@ export function LorSection({
             <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
               <button
                 type="button"
+                onClick={handlePrintLor}
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#7E103C] text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                Print / Save PDF
+              </button>
+              <button
+                type="button"
                 onClick={handleDownloadPdf}
                 disabled={downloadingPdf || downloadingPng}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-sm font-semibold shadow-sm transition-colors disabled:opacity-60 cursor-pointer"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B1F44] hover:bg-[#132D5E] text-white text-sm font-semibold shadow-sm transition-colors disabled:opacity-60 cursor-pointer border border-[#D4A024]/60"
               >
                 {downloadingPdf ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin text-[#E2BE5B]" />
                 ) : (
-                  <Download className="w-4 h-4" />
+                  <Download className="w-4 h-4 text-[#E2BE5B]" />
                 )}
                 Download PDF
               </button>
@@ -188,55 +266,108 @@ export function LorSection({
                 type="button"
                 onClick={handleDownloadPng}
                 disabled={downloadingPng || downloadingPdf}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B2351] hover:bg-[#14336E] text-white text-sm font-semibold shadow-sm transition-colors disabled:opacity-60 cursor-pointer"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#DCE7F2] bg-[#F8FAFC] hover:bg-[#EAF4FC] text-[#0B1F44] text-sm font-semibold shadow-2xs transition-colors disabled:opacity-60 cursor-pointer"
               >
                 {downloadingPng ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <FileImage className="w-4 h-4" />
+                  <FileImage className="w-4 h-4 text-[#0F4C81]" />
                 )}
-                Download Image (PNG)
+                PNG
               </button>
             </div>
           )}
         </div>
 
-        {/* Verified Credential Strip */}
-        {isUnlocked && effectiveLor && (
-          <div className="mt-5 pt-4 border-t border-[#F1ECF3] grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-            <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-                LOR Reference ID
-              </div>
-              <div className="mt-0.5 font-mono font-bold text-[#0D1326] truncate">
-                {effectiveLor.lorCode}
-              </div>
+        {/* Dynamic Recommendation Letter Summary Grid */}
+        <div className="pt-4 border-t border-[#E5DCE6] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+              Student Name
             </div>
-            <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-                Intern ID
-              </div>
-              <div className="mt-0.5 font-mono font-bold text-[#0D1326] truncate">
-                {effectiveLor.studentCode}
-              </div>
+            <div className="mt-0.5 font-bold text-[#0B1F44] truncate">
+              {effectiveLor?.studentName || student.fullName}
             </div>
-            <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
-                Linked Certificate
-              </div>
-              <div className="mt-0.5 font-mono font-bold text-[#0F4C81] truncate">
-                {effectiveLor.certificateId || student.completionCertId || 'Verified'}
-              </div>
+          </div>
+          <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+              Internship Domain
             </div>
-            <div className="rounded-xl bg-emerald-50/70 border border-emerald-200 px-3.5 py-2.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-                Verification Status
-              </div>
-              <div className="mt-0.5 font-semibold text-emerald-800 inline-flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Issued {effectiveLor.issuedDate}
-              </div>
+            <div className="mt-0.5 font-bold text-[#0B1F44] truncate">
+              {effectiveLor?.internshipDomain || student.internshipDomain}
             </div>
+          </div>
+          <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+              Internship Duration
+            </div>
+            <div className="mt-0.5 font-semibold text-[#0B1F44]">
+              {period.durationLabel} ({period.startDisplay} – {period.endDisplay})
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+              Tasks Completed
+            </div>
+            <div className="mt-0.5 font-bold text-[#0B1F44]">
+              {approvedTasksCount} of {totalTasksCount} Approved Milestones
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+              Recommendation Letter ID
+            </div>
+            <div className="mt-0.5 font-mono font-bold text-[#9A144A] truncate">
+              {isUnlocked && effectiveLor
+                ? effectiveLor.lorCode
+                : student.lorCode || 'Issued Upon Approval'}
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#FDF8EC] border border-[#E2D3AA] px-3.5 py-2.5">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#9B7421]">
+              Issue Date
+            </div>
+            <div className="mt-0.5 font-semibold text-[#0B1F44] inline-flex items-center gap-1.5">
+              {isUnlocked && effectiveLor ? (
+                <>
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
+                  <span>{effectiveLor.issuedDate}</span>
+                </>
+              ) : (
+                <span>Pending Issuance</span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Performance Evaluation & Verified Task List */}
+        {(resolvedDoc?.mentorEvaluation ||
+          effectiveLor?.performanceSummary ||
+          approvedTaskTitles.length > 0) && (
+          <div className="rounded-xl border border-[#E5DCE6] bg-[#FAF9FC] p-4 space-y-2.5">
+            <div className="text-[11px] font-mono uppercase tracking-[0.14em] font-bold text-[#9A144A]">
+              Performance Evaluation &amp; Completed Modules
+            </div>
+            <p className="text-xs sm:text-sm text-[#334155] leading-relaxed">
+              {resolvedDoc?.mentorEvaluation ||
+                effectiveLor?.performanceSummary ||
+                (approvedTasksCount > 0
+                  ? `${student.fullName} has completed ${approvedTasksCount} of ${totalTasksCount} verified project milestones in ${student.internshipDomain}.`
+                  : `Performance evaluation will be compiled once internship project modules are reviewed and approved.`)}
+            </p>
+            {approvedTaskTitles.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {approvedTaskTitles.map((title, idx) => (
+                  <span
+                    key={`${title}-${idx}`}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#DCE7F2] text-[11px] font-medium text-[#0B1F44]"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#D4A024]" />
+                    {title}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -244,11 +375,13 @@ export function LorSection({
       {/* Unlocked A4 Portrait Live Preview */}
       {isUnlocked && effectiveLor ? (
         <div className="space-y-4">
-          <LorPreview
-            lor={effectiveLor}
-            settings={settings}
-            tasks={tasks}
-          />
+          <div className="codex-print-target">
+            <LorPreview
+              lor={effectiveLor}
+              settings={settings}
+              tasks={tasks}
+            />
+          </div>
 
           <div className="bg-white border border-[#DCE7F2] rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 text-sm text-[#334155]">

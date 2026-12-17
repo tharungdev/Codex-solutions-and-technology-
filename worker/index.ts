@@ -1552,8 +1552,6 @@ async function handleStudentProfile(
   corsHeaders: Record<string, string>
 ): Promise<Response> {
   try {
-    const fullName =
-      typeof body.fullName === 'string' ? body.fullName.trim().slice(0, 120) : '';
     const college =
       typeof body.college === 'string' ? body.college.trim().slice(0, 160) : '';
     const degree =
@@ -1567,9 +1565,9 @@ async function handleStudentProfile(
     const githubUrl =
       typeof body.githubUrl === 'string' ? body.githubUrl.trim().slice(0, 250) : '';
 
-    if (fullName.length < 2 || college.length < 2) {
+    if (college.length < 2) {
       return jsonResponse(
-        { error: 'Full name and college name are required.' },
+        { error: 'College or institution name is required.' },
         400,
         corsHeaders
       );
@@ -1586,7 +1584,6 @@ async function handleStudentProfile(
         update: {
           name: `${runtime.docPrefix}/internshipStudents/${studentId}`,
           fields: encodeFsFields({
-            fullName,
             college,
             degree,
             registrationDetails,
@@ -1596,7 +1593,6 @@ async function handleStudentProfile(
         },
         updateMask: {
           fieldPaths: [
-            'fullName',
             'college',
             'degree',
             'registrationDetails',
@@ -2049,6 +2045,158 @@ async function handleStudentSupport(
       runtime,
       err,
       'Failed to submit support ticket.',
+      corsHeaders
+    );
+  }
+}
+
+async function handleStudentNameCorrectionCreate(
+  studentId: string,
+  body: Record<string, unknown>,
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  try {
+    const requestedName =
+      typeof body.requestedName === 'string'
+        ? body.requestedName.replace(/\s+/g, ' ').trim().slice(0, 120)
+        : '';
+    const reason =
+      typeof body.reason === 'string' ? body.reason.trim().slice(0, 600) : '';
+
+    if (requestedName.length < 2) {
+      return jsonResponse(
+        { error: 'Enter a valid corrected name (at least 2 characters).' },
+        400,
+        corsHeaders
+      );
+    }
+    if (reason.length < 5) {
+      return jsonResponse(
+        { error: 'Enter a clear reason for this name correction (at least 5 characters).' },
+        400,
+        corsHeaders
+      );
+    }
+
+    const bundle = await loadStudentBundle(runtime, studentId);
+    if (!bundle) {
+      return jsonResponse({ error: 'Student profile not found.' }, 404, corsHeaders);
+    }
+    const studentData = bundle.student;
+    if (studentData.accountStatus === 'inactive') {
+      return jsonResponse(
+        { error: 'Your student account is currently inactive.' },
+        403,
+        corsHeaders
+      );
+    }
+
+    const hasPending =
+      (typeof studentData.activeNameCorrectionId === 'string' &&
+        studentData.activeNameCorrectionId.trim().length > 0) ||
+      bundle.nameCorrections.some((r) => r.status === 'pending');
+    if (hasPending) {
+      return jsonResponse(
+        {
+          error:
+            'You already have a certificate name correction request pending administrator review.',
+        },
+        409,
+        corsHeaders
+      );
+    }
+
+    const previousName = String(
+      bundle.certificate?.studentName || studentData.fullName || ''
+    )
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 120);
+
+    if (!previousName) {
+      return jsonResponse(
+        { error: 'Current certificate name could not be determined.' },
+        400,
+        corsHeaders
+      );
+    }
+    if (requestedName === previousName) {
+      return jsonResponse(
+        {
+          error:
+            'The corrected name must be different from your current certificate name.',
+        },
+        400,
+        corsHeaders
+      );
+    }
+
+    const certificateId =
+      studentData.certificateStatus === 'Issued'
+        ? String(
+            bundle.certificate?.certificateId ||
+              studentData.completionCertId ||
+              studentData.certificateId ||
+              ''
+          ).trim()
+        : '';
+
+    const requestId = `ncr_${randomHex(8)}`;
+    const existingIds = Array.isArray(studentData.nameCorrectionIds)
+      ? studentData.nameCorrectionIds.map(String)
+      : [];
+    const nextIds = [...existingIds, requestId].slice(-20);
+
+    await fsRestCommit(runtime, [
+      {
+        update: {
+          name: `${runtime.docPrefix}/certificateNameCorrections/${requestId}`,
+          fields: encodeFsFields({
+            requestId,
+            studentId,
+            studentCode: String(studentData.studentCode || 'COD-INTERN').slice(0, 32),
+            studentName: previousName,
+            studentEmail: String(studentData.email || '').slice(0, 160),
+            internshipDomain: String(studentData.internshipDomain || '').slice(0, 100),
+            certificateId,
+            previousName,
+            requestedName,
+            reason,
+            status: 'pending',
+            adminNote: '',
+            reviewedBy: '',
+            reviewedAt: null,
+          }),
+        },
+        currentDocument: { exists: false },
+        updateTransforms: [
+          { fieldPath: 'submittedAt', setToServerValue: 'REQUEST_TIME' },
+          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+      {
+        update: {
+          name: `${runtime.docPrefix}/internshipStudents/${studentId}`,
+          fields: encodeFsFields({
+            nameCorrectionIds: nextIds,
+            activeNameCorrectionId: requestId,
+          }),
+        },
+        updateMask: { fieldPaths: ['nameCorrectionIds', 'activeNameCorrectionId'] },
+        updateTransforms: [
+          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+    ]);
+
+    const updatedBundle = await loadStudentBundle(runtime, studentId);
+    return jsonResponse(updatedBundle, 201, corsHeaders);
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Failed to submit certificate name correction request.',
       corsHeaders
     );
   }
@@ -2998,6 +3146,28 @@ export default {
 
       if (
         method === 'GET' &&
+        cleanPath === '/api/student/certificate-name-corrections'
+      ) {
+        const authCheck = await requireStudentAuth(
+          request,
+          null,
+          env,
+          corsHeaders
+        );
+        if (!authCheck.ok) return authCheck.response;
+        const bundle = await loadStudentBundle(runtime, authCheck.auth.studentId);
+        if (!bundle) {
+          return jsonResponse({ error: 'Student not found.' }, 404, corsHeaders);
+        }
+        return jsonResponse(
+          { requests: bundle.nameCorrections },
+          200,
+          corsHeaders
+        );
+      }
+
+      if (
+        method === 'GET' &&
         (cleanPath === '/api/payments/status' ||
           cleanPath === '/api/payment/status')
       ) {
@@ -3141,6 +3311,22 @@ export default {
           );
           if (!authCheck.ok) return authCheck.response;
           return handleStudentSupport(
+            authCheck.auth.studentId,
+            body,
+            runtime,
+            corsHeaders
+          );
+        }
+
+        if (cleanPath === '/api/student/certificate-name-corrections') {
+          const authCheck = await requireStudentAuth(
+            request,
+            body,
+            env,
+            corsHeaders
+          );
+          if (!authCheck.ok) return authCheck.response;
+          return handleStudentNameCorrectionCreate(
             authCheck.auth.studentId,
             body,
             runtime,

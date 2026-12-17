@@ -157,6 +157,8 @@ export type CertificatePreference = 'undecided' | 'free_only' | 'requested';
 export type PaymentStatus = 'locked' | 'unlocked' | 'paid' | 'failed';
 export type CertificatePaymentStatus = 'pending' | 'paid' | 'failed';
 export type CertificateStatus = 'Locked' | 'Unlocked' | 'Issued';
+export type CredentialBadgeStatus = 'Locked' | 'Unlocked' | 'Processing' | 'Issued';
+export type NameCorrectionStatus = 'pending' | 'approved' | 'rejected';
 export type TaskStatus = 'not_submitted' | 'submitted' | 'approved' | 'rejected';
 export type ApprovalMode = 'pending' | 'automatic_submission' | 'admin_review';
 export type CertificateKind = 'COMPLETION' | 'INTERNSHIP';
@@ -210,6 +212,8 @@ export interface InternshipStudent {
   countryCode?: string;
   nationalMobile?: string;
   ticketIds?: string[];
+  nameCorrectionIds?: string[];
+  activeNameCorrectionId?: string;
   college: string;
   degree: string;
   internshipDomain: InternshipDomain;
@@ -282,6 +286,33 @@ export interface PaymentRecord {
   updatedAt?: FirestoreTimestampLike | string | null;
 }
 
+export interface CertificateNameHistoryEntry {
+  previousName: string;
+  updatedName: string;
+  correctedAt: string;
+  correctedBy: string;
+  requestId: string;
+}
+
+export interface CertificateNameCorrectionRequest {
+  requestId: string;
+  studentId: string;
+  studentCode: string;
+  studentName: string;
+  studentEmail: string;
+  internshipDomain: string;
+  certificateId: string;
+  previousName: string;
+  requestedName: string;
+  reason: string;
+  status: NameCorrectionStatus;
+  adminNote: string;
+  reviewedBy: string;
+  reviewedAt?: FirestoreTimestampLike | string | null;
+  submittedAt?: FirestoreTimestampLike | string | null;
+  updatedAt?: FirestoreTimestampLike | string | null;
+}
+
 export interface CertificateRecord {
   certificateId: string;
   studentId: string;
@@ -297,8 +328,10 @@ export interface CertificateRecord {
   status: CertificateRecordStatus;
   downloadCount: number;
   reissueCount: number;
+  nameHistory?: CertificateNameHistoryEntry[];
   lastDownloadedAt?: FirestoreTimestampLike | string | null;
   issuedAt?: FirestoreTimestampLike | string | null;
+  updatedAt?: FirestoreTimestampLike | string | null;
 }
 
 export interface WebsiteSettings {
@@ -352,6 +385,7 @@ export interface StudentSessionData {
   certificate: CertificateRecord | null;
   lor?: RecommendationLetter | null;
   tickets?: SupportTicket[];
+  nameCorrections?: CertificateNameCorrectionRequest[];
 }
 
 export interface RegistrationPayload {

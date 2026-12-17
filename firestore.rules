@@ -65,6 +65,7 @@ service cloud.firestore {
       && data.keys().hasOnly([
         'studentId', 'studentCode', 'fullName', 'email', 'mobile',
         'countryCode', 'nationalMobile', 'ticketIds',
+        'nameCorrectionIds', 'activeNameCorrectionId',
         'college', 'degree', 'internshipDomain', 'registrationDetails',
         'internshipStartDate', 'internshipEndDate', 'accountStatus', 'internshipStatus',
         'certificatePreference', 'paymentStatus', 'certificateStatus', 'completionCertId',
@@ -81,6 +82,8 @@ service cloud.firestore {
       && (!('countryCode' in data) || (data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 6 && data.countryCode.matches('^\\+[0-9]{1,4}$')))
       && (!('nationalMobile' in data) || (data.nationalMobile is string && data.nationalMobile.size() >= 6 && data.nationalMobile.size() <= 15 && data.nationalMobile.matches('^[0-9]{6,15}$')))
       && (!('ticketIds' in data) || (data.ticketIds is list && data.ticketIds.size() <= 30 && (data.ticketIds.size() == 0 || data.ticketIds[0] is string)))
+      && (!('nameCorrectionIds' in data) || (data.nameCorrectionIds is list && data.nameCorrectionIds.size() <= 20 && (data.nameCorrectionIds.size() == 0 || data.nameCorrectionIds[0] is string)))
+      && (!('activeNameCorrectionId' in data) || (data.activeNameCorrectionId is string && data.activeNameCorrectionId.size() <= 128))
       && data.college is string && data.college.size() >= 2 && data.college.size() <= 160
       && data.degree is string && data.degree.size() <= 120
       && data.internshipDomain is string && data.internshipDomain.size() >= 2 && data.internshipDomain.size() <= 100
@@ -166,7 +169,7 @@ service cloud.firestore {
         'certificateId', 'studentId', 'studentCode', 'studentName',
         'college', 'internshipDomain', 'startDate', 'endDate',
         'issueDate', 'paymentId', 'kind', 'status', 'downloadCount', 'reissueCount',
-        'lastDownloadedAt', 'issuedAt'
+        'nameHistory', 'lastDownloadedAt', 'issuedAt', 'updatedAt'
       ])
       && isValidId(data.certificateId)
       && isValidId(data.studentId)
@@ -182,7 +185,9 @@ service cloud.firestore {
       && data.status in ['VERIFIED', 'REVOKED']
       && data.downloadCount is int && data.downloadCount >= 0
       && data.reissueCount is int && data.reissueCount >= 0
-      && data.issuedAt is timestamp;
+      && (!('nameHistory' in data) || (data.nameHistory is list && data.nameHistory.size() <= 20 && (data.nameHistory.size() == 0 || data.nameHistory[0] is map)))
+      && data.issuedAt is timestamp
+      && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
     function isValidSettings(data) {
@@ -473,6 +478,37 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidCertificateNameCorrection(data) {
+      return data.keys().hasAll([
+        'requestId', 'studentId', 'studentCode', 'studentName', 'studentEmail',
+        'internshipDomain', 'certificateId', 'previousName', 'requestedName',
+        'reason', 'status', 'adminNote', 'reviewedBy', 'submittedAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'requestId', 'studentId', 'studentCode', 'studentName', 'studentEmail',
+        'internshipDomain', 'certificateId', 'previousName', 'requestedName',
+        'reason', 'status', 'adminNote', 'reviewedBy', 'reviewedAt',
+        'submittedAt', 'updatedAt'
+      ])
+      && isValidId(data.requestId)
+      && isValidId(data.studentId)
+      && isValidReferralCode(data.studentCode)
+      && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+      && data.studentEmail is string && data.studentEmail.size() >= 5 && data.studentEmail.size() <= 160 && data.studentEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+      && data.internshipDomain is string && data.internshipDomain.size() >= 2 && data.internshipDomain.size() <= 100
+      && data.certificateId is string && data.certificateId.size() <= 64
+      && data.previousName is string && data.previousName.size() >= 2 && data.previousName.size() <= 120
+      && data.requestedName is string && data.requestedName.size() >= 2 && data.requestedName.size() <= 120
+      && data.requestedName != data.previousName
+      && data.reason is string && data.reason.size() >= 5 && data.reason.size() <= 600
+      && data.status in ['pending', 'approved', 'rejected']
+      && data.adminNote is string && data.adminNote.size() <= 600
+      && data.reviewedBy is string && data.reviewedBy.size() <= 160
+      && (!('reviewedAt' in data) || data.reviewedAt == null || data.reviewedAt is timestamp)
+      && data.submittedAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
     function isValidAdminLog(data) {
       return data.keys().hasAll([
         'logId', 'adminEmail', 'action', 'targetType', 'targetId', 'details', 'createdAt'
@@ -551,10 +587,10 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-            'accountStatus', 'internshipStatus', 'certificatePreference',
+            'fullName', 'accountStatus', 'internshipStatus', 'certificatePreference',
             'certificateStatus', 'completionCertId', 'certificateId',
             'certificateUnlocked', 'lorUnlocked', 'lorStatus', 'lorCode',
-            'lorIssuedDate', 'updatedAt'
+            'lorIssuedDate', 'activeNameCorrectionId', 'nameCorrectionIds', 'updatedAt'
           ])) ||
           (existing().accountStatus == 'active'
             && incoming().accountStatus == existing().accountStatus
@@ -562,8 +598,9 @@ service cloud.firestore {
             && incoming().paymentStatus == existing().paymentStatus
             && incoming().certificateStatus == existing().certificateStatus
             && incoming().completionCertId == existing().completionCertId
+            && incoming().fullName == existing().fullName
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'fullName', 'college', 'degree', 'registrationDetails', 'linkedinUrl', 'githubUrl', 'updatedAt'
+              'college', 'degree', 'registrationDetails', 'linkedinUrl', 'githubUrl', 'updatedAt'
             ])) ||
           (existing().accountStatus == 'active'
             && incoming().accountStatus == existing().accountStatus
@@ -612,6 +649,19 @@ service cloud.firestore {
             && incoming().completionCertId == existing().completionCertId
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'ticketIds', 'updatedAt'
+            ])) ||
+          (existing().accountStatus == 'active'
+            && incoming().accountStatus == existing().accountStatus
+            && incoming().internshipStatus == existing().internshipStatus
+            && incoming().paymentStatus == existing().paymentStatus
+            && incoming().certificateStatus == existing().certificateStatus
+            && incoming().completionCertId == existing().completionCertId
+            && incoming().fullName == existing().fullName
+            && (!('activeNameCorrectionId' in existing()) || existing().activeNameCorrectionId == '')
+            && isValidId(incoming().activeNameCorrectionId)
+            && existsAfter(/databases/$(database)/documents/certificateNameCorrections/$(request.resource.data.activeNameCorrectionId))
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'nameCorrectionIds', 'activeNameCorrectionId', 'updatedAt'
             ]))
         );
       allow delete: if false;
@@ -693,7 +743,7 @@ service cloud.firestore {
         && incoming().studentId == existing().studentId
         && (
           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
-            'status', 'reissueCount', 'issueDate'
+            'status', 'reissueCount', 'issueDate', 'studentName', 'nameHistory', 'updatedAt'
           ])) ||
           (incoming().status == existing().status
             && incoming().downloadCount == existing().downloadCount + 1
@@ -958,7 +1008,7 @@ service cloud.firestore {
         && (
           (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
             'status', 'lorCode', 'adminRemarks', 'performanceSummary',
-            'issuedDate', 'reviewedBy', 'certificateId', 'paymentId',
+            'issuedDate', 'reviewedBy', 'studentName', 'certificateId', 'paymentId',
             'approvedTasksCount', 'approvedTaskTitles', 'autoUnlocked', 'updatedAt'
           ])) ||
           (
@@ -988,6 +1038,51 @@ service cloud.firestore {
             ])
           )
         );
+      allow delete: if false;
+    }
+
+    match /certificateNameCorrections/{requestId} {
+      allow get: if isAdmin() || isValidId(requestId);
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId)
+        && isValidCertificateNameCorrection(incoming())
+        && incoming().requestId == requestId
+        && incoming().submittedAt == request.time
+        && incoming().updatedAt == request.time
+        && incoming().status == 'pending'
+        && incoming().adminNote == ''
+        && incoming().reviewedBy == ''
+        && (!('reviewedAt' in incoming()) || incoming().reviewedAt == null)
+        && isActiveStudent(incoming().studentId)
+        && (
+          (incoming().certificateId == ''
+            && get(/databases/$(database)/documents/internshipStudents/$(request.resource.data.studentId)).data.certificateStatus != 'Issued')
+          || (
+            isValidId(incoming().certificateId)
+            && exists(/databases/$(database)/documents/certificates/$(request.resource.data.certificateId))
+            && get(/databases/$(database)/documents/certificates/$(request.resource.data.certificateId)).data.studentId == incoming().studentId
+          )
+        )
+        && (!('activeNameCorrectionId' in get(/databases/$(database)/documents/internshipStudents/$(request.resource.data.studentId)).data)
+            || get(/databases/$(database)/documents/internshipStudents/$(request.resource.data.studentId)).data.activeNameCorrectionId == '')
+        && getAfter(/databases/$(database)/documents/internshipStudents/$(request.resource.data.studentId)).data.activeNameCorrectionId == requestId;
+      allow update: if isAdmin()
+        && isValidId(requestId)
+        && isValidCertificateNameCorrection(incoming())
+        && incoming().requestId == existing().requestId
+        && incoming().studentId == existing().studentId
+        && incoming().certificateId == existing().certificateId
+        && incoming().previousName == existing().previousName
+        && incoming().requestedName == existing().requestedName
+        && incoming().submittedAt == existing().submittedAt
+        && incoming().updatedAt == request.time
+        && existing().status == 'pending'
+        && incoming().status in ['approved', 'rejected']
+        && incoming().reviewedBy == request.auth.token.email
+        && incoming().reviewedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNote', 'reviewedBy', 'reviewedAt', 'updatedAt'
+        ]);
       allow delete: if false;
     }
 

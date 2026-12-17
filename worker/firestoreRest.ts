@@ -630,6 +630,7 @@ export async function loadStudentBundle(
   certificate: Record<string, unknown> | null;
   lor: Record<string, unknown> | null;
   tickets: Array<Record<string, unknown>>;
+  nameCorrections: Array<Record<string, unknown>>;
 } | null> {
   const student = await fsRestGetDoc(
     runtime,
@@ -766,7 +767,40 @@ export async function loadStudentBundle(
     studentId
   ).catch(() => null);
 
-  return { student, tasks, payments, certificate, lor, tickets };
+  let nameCorrections: Array<Record<string, unknown>> = [];
+  if (runtime.hasServiceAccount) {
+    try {
+      const qCorrections = await fsRestRunQuery(
+        runtime,
+        'certificateNameCorrections',
+        [{ field: 'studentId', value: studentId }],
+        20
+      );
+      nameCorrections = qCorrections.map((s) => s.data);
+      nameCorrections.sort((a, b) => {
+        const sa = Number((a.submittedAt as { seconds?: number } | undefined)?.seconds || 0);
+        const sb = Number((b.submittedAt as { seconds?: number } | undefined)?.seconds || 0);
+        return sb - sa;
+      });
+    } catch {
+      nameCorrections = [];
+    }
+  }
+  if (nameCorrections.length === 0) {
+    const reqIds = Array.isArray(student.nameCorrectionIds)
+      ? student.nameCorrectionIds.map(String)
+      : [];
+    const reqResults = await Promise.all(
+      reqIds.map((rid) =>
+        fsRestGetDoc(runtime, 'certificateNameCorrections', rid).catch(() => null)
+      )
+    );
+    nameCorrections = reqResults
+      .filter((r): r is Record<string, unknown> => r !== null)
+      .reverse();
+  }
+
+  return { student, tasks, payments, certificate, lor, tickets, nameCorrections };
 }
 
 export async function generateNextCertificateId(

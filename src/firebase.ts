@@ -41,10 +41,13 @@ import {
   mergeDefaultProfessionDomains,
   type AccountStatus,
   type AdminActivityLog,
+  type CertificateNameCorrectionRequest,
+  type CertificateNameHistoryEntry,
   type CertificatePreference,
   type CertificateRecord,
   type InternshipStatus,
   type InternshipStudent,
+  type NameCorrectionStatus,
   type PaymentRecord,
   type RegistrationPayload,
   type StudentSessionData,
@@ -779,6 +782,26 @@ export async function loadStudentSessionById(
     lor = null;
   }
 
+  const nameCorrectionIds = Array.isArray(student.nameCorrectionIds)
+    ? student.nameCorrectionIds
+    : [];
+  const nameCorrectionResults = await Promise.all(
+    nameCorrectionIds.map(async (rid) => {
+      if (!rid || typeof rid !== 'string') return null;
+      try {
+        const snap = await getDoc(doc(db, 'certificateNameCorrections', rid));
+        return snap.exists()
+          ? (snap.data() as CertificateNameCorrectionRequest)
+          : null;
+      } catch {
+        return null;
+      }
+    })
+  );
+  const nameCorrections = nameCorrectionResults
+    .filter((r): r is CertificateNameCorrectionRequest => r !== null)
+    .reverse();
+
   return {
     student,
     tasks,
@@ -786,6 +809,7 @@ export async function loadStudentSessionById(
     certificate,
     lor,
     tickets,
+    nameCorrections,
   };
 }
 
@@ -1237,7 +1261,7 @@ export async function apiFetchStudentSession(
 export async function apiUpdateStudentProfile(
   token: string,
   payload: {
-    fullName: string;
+    fullName?: string;
     college: string;
     degree: string;
     registrationDetails: string;
@@ -1246,15 +1270,15 @@ export async function apiUpdateStudentProfile(
   }
 ): Promise<Omit<StudentSessionData, 'token'>> {
   const studentId = parseStudentIdFromToken(token);
-  const fullName = payload.fullName.trim().slice(0, 120);
   const college = payload.college.trim().slice(0, 160);
-  if (fullName.length < 2 || college.length < 2) {
-    throw new Error('Full name and college name are required.');
+  if (college.length < 2) {
+    throw new Error('College or institution name is required.');
   }
 
   try {
+    // Verified certificate & student fullName cannot be changed directly via profile edits;
+    // official name changes go exclusively through Admin-approved Certificate Name Corrections.
     await updateDoc(doc(db, 'internshipStudents', studentId), {
-      fullName,
       college,
       degree: payload.degree.trim().slice(0, 120),
       registrationDetails: payload.registrationDetails.trim().slice(0, 500),
@@ -1557,6 +1581,117 @@ export async function apiCreateStudentTicket(
     await batch.commit();
   } catch (err) {
     throw formatStudentFirestoreError(err, 'Unable to submit your support ticket.');
+  }
+
+  return loadStudentSessionById(studentId);
+}
+
+export async function apiSubmitCertificateNameCorrection(
+  token: string,
+  payload: { requestedName: string; reason: string }
+): Promise<Omit<StudentSessionData, 'token'>> {
+  const studentId = parseStudentIdFromToken(token);
+  const requestedName = payload.requestedName.replace(/\s+/g, ' ').trim().slice(0, 120);
+  const reason = payload.reason.trim().slice(0, 600);
+
+  if (requestedName.length < 2) {
+    throw new Error('Enter a valid corrected name (at least 2 characters).');
+  }
+  if (reason.length < 5) {
+    throw new Error('Enter a clear reason for this name correction (at least 5 characters).');
+  }
+
+  const currentSession = await loadStudentSessionById(studentId);
+  const existingRequests = currentSession.nameCorrections || [];
+  const hasPending =
+    Boolean(currentSession.student.activeNameCorrectionId) ||
+    existingRequests.some((req) => req.status === 'pending');
+
+  if (hasPending) {
+    throw new Error(
+      'You already have a certificate name correction request pending administrator review.'
+    );
+  }
+
+  const previousName = (
+    currentSession.certificate?.studentName ||
+    currentSession.student.fullName ||
+    ''
+  )
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+
+  if (!previousName) {
+    throw new Error('Current student certificate name could not be determined.');
+  }
+  if (requestedName === previousName) {
+    throw new Error(
+      'The corrected name must be different from your current certificate name.'
+    );
+  }
+
+  const certificateId =
+    currentSession.student.certificateStatus === 'Issued'
+      ? (
+          currentSession.certificate?.certificateId ||
+          currentSession.student.completionCertId ||
+          currentSession.student.certificateId ||
+          ''
+        ).trim()
+      : '';
+
+  const requestId = `ncr_${randomHex(8)}`;
+  const nextIds = [
+    ...(Array.isArray(currentSession.student.nameCorrectionIds)
+      ? currentSession.student.nameCorrectionIds
+      : []),
+    requestId,
+  ].slice(-20);
+
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'certificateNameCorrections', requestId), {
+      requestId,
+      studentId,
+      studentCode: currentSession.student.studentCode,
+      studentName: previousName,
+      studentEmail: currentSession.student.email,
+      internshipDomain: currentSession.student.internshipDomain,
+      certificateId,
+      previousName,
+      requestedName,
+      reason,
+      status: 'pending' as NameCorrectionStatus,
+      adminNote: '',
+      reviewedBy: '',
+      reviewedAt: null,
+      submittedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'internshipStudents', studentId), {
+      nameCorrectionIds: nextIds,
+      activeNameCorrectionId: requestId,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (err) {
+    try {
+      const serverSession = await apiJson<Omit<StudentSessionData, 'token'>>(
+        '/api/student/certificate-name-corrections',
+        {
+          method: 'POST',
+          token,
+          body: JSON.stringify({ requestedName, reason }),
+        }
+      );
+      return serverSession;
+    } catch {
+      throw formatStudentFirestoreError(
+        err,
+        'Unable to submit your certificate name correction request.'
+      );
+    }
   }
 
   return loadStudentSessionById(studentId);
@@ -1973,6 +2108,33 @@ export async function adminFetchAllTickets(): Promise<SupportTicket[]> {
   }
 }
 
+export async function adminFetchNameCorrectionRequests(): Promise<
+  CertificateNameCorrectionRequest[]
+> {
+  await requireAdminSession();
+  const path = 'certificateNameCorrections';
+  try {
+    const q = query(
+      collection(db, 'certificateNameCorrections'),
+      orderBy('submittedAt', 'desc'),
+      limit(300)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as CertificateNameCorrectionRequest);
+  } catch (error) {
+    try {
+      const fallbackSnap = await getDocs(
+        query(collection(db, 'certificateNameCorrections'), limit(300))
+      );
+      return fallbackSnap.docs.map(
+        (d) => d.data() as CertificateNameCorrectionRequest
+      );
+    } catch {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  }
+}
+
 export async function adminFetchActivityLogs(): Promise<AdminActivityLog[]> {
   await requireAdminSession();
   const path = 'adminActivityLogs';
@@ -2253,6 +2415,130 @@ export async function adminReissueCertificate(
     );
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function adminReviewNameCorrectionRequest(params: {
+  requestId: string;
+  decision: 'approved' | 'rejected';
+  adminNote: string;
+}): Promise<void> {
+  const adminEmail = await requireAdminSession();
+  const cleanRequestId = params.requestId.trim();
+  const cleanNote = params.adminNote.trim().slice(0, 600);
+  if (!cleanRequestId) {
+    throw new Error('Name correction request ID is required.');
+  }
+  if (params.decision === 'rejected' && cleanNote.length < 3) {
+    throw new Error(
+      'Please enter a brief explanation note before rejecting a name correction request.'
+    );
+  }
+
+  const reqRef = doc(db, 'certificateNameCorrections', cleanRequestId);
+  try {
+    const reqSnap = await getDoc(reqRef);
+    if (!reqSnap.exists()) {
+      throw new Error('Certificate name correction request not found.');
+    }
+    const reqData = reqSnap.data() as CertificateNameCorrectionRequest;
+    if (reqData.status !== 'pending') {
+      throw new Error(`This request has already been marked as ${reqData.status}.`);
+    }
+
+    const studentRef = doc(db, 'internshipStudents', reqData.studentId);
+    const studentSnap = await getDoc(studentRef);
+    const studentData = studentSnap.exists()
+      ? (studentSnap.data() as InternshipStudent)
+      : null;
+
+    const batch = writeBatch(db);
+    batch.update(reqRef, {
+      status: params.decision,
+      adminNote:
+        cleanNote ||
+        (params.decision === 'approved'
+          ? 'Approved and applied to verified certificate record.'
+          : ''),
+      reviewedBy: adminEmail,
+      reviewedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    if (studentData) {
+      if (params.decision === 'approved') {
+        batch.update(studentRef, {
+          fullName: reqData.requestedName,
+          activeNameCorrectionId: '',
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        batch.update(studentRef, {
+          activeNameCorrectionId: '',
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+
+    if (params.decision === 'approved') {
+      const targetCertId =
+        reqData.certificateId ||
+        studentData?.completionCertId ||
+        studentData?.certificateId ||
+        '';
+      if (targetCertId) {
+        const certRef = await resolveAdminCertificateDocRef(targetCertId);
+        const certSnap = await getDoc(certRef);
+        if (certSnap.exists()) {
+          const certData = certSnap.data() as CertificateRecord;
+          const prevHistory = Array.isArray(certData.nameHistory)
+            ? certData.nameHistory
+            : [];
+          const nextEntry: CertificateNameHistoryEntry = {
+            previousName: reqData.previousName,
+            updatedName: reqData.requestedName,
+            correctedAt: new Date().toISOString(),
+            correctedBy: adminEmail,
+            requestId: cleanRequestId,
+          };
+          batch.update(certRef, {
+            studentName: reqData.requestedName,
+            reissueCount: Number(certData.reissueCount || 0) + 1,
+            nameHistory: [...prevHistory, nextEntry].slice(-20),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      }
+
+      const lorRef = doc(db, 'recommendationLetters', reqData.studentId);
+      const lorSnap = await getDoc(lorRef);
+      if (lorSnap.exists()) {
+        batch.update(lorRef, {
+          studentName: reqData.requestedName,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+
+    await batch.commit();
+
+    await recordAdminLog(
+      adminEmail,
+      params.decision === 'approved'
+        ? 'APPROVE_NAME_CORRECTION'
+        : 'REJECT_NAME_CORRECTION',
+      params.decision === 'approved' ? 'certificate' : 'name_correction',
+      reqData.certificateId || cleanRequestId,
+      params.decision === 'approved'
+        ? `Approved name change "${reqData.previousName}" -> "${reqData.requestedName}" (${cleanRequestId})`
+        : `Rejected name change "${reqData.previousName}" -> "${reqData.requestedName}" (${cleanNote})`
+    );
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.UPDATE,
+      `certificateNameCorrections/${cleanRequestId}`
+    );
   }
 }
 

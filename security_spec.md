@@ -8,6 +8,7 @@
 4. **Public Non-PII Certificate Verification (`certificates/{certificateId}`)**: Public `get` is permitted only by exact valid `certificateId` (without email or mobile PII). Public `list` is prohibited (`if isAdmin()`). Only trusted backend payment verification or `isAdmin()` issues/revokes certificates.
 5. **Admin Authorization (`gtharun525@gmail.com`)**: `isAdmin()` requires `request.auth != null && request.auth.token.email_verified == true` AND either verified email `'gtharun525@gmail.com'` or membership in `/admins/$(request.auth.uid)`.
 6. **Settings Integrity (`settings/public`)**: Public clients can read `settings/public` (`allow get`) to view active internship tracks, fee, and contact info. Only `isAdmin()` can update `settings/public`.
+7. **Certificate Name Correction Governance (`certificateNameCorrections/{requestId}`)**: Students cannot directly mutate `fullName` on `internshipStudents` or `studentName` on issued `certificates`. They may only create one pending `certificateNameCorrections` request at a time atomically linked via `activeNameCorrectionId`; only verified administrators (`isAdmin()`) can approve or reject corrections and regenerate certificate records.
 
 ## 2. The "Dirty Dozen" Attack Payloads
 

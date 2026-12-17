@@ -9,11 +9,13 @@ import {
   Briefcase,
   Check,
   CheckCircle2,
+  Clock,
   Compass,
   CreditCard,
   Download,
   ExternalLink,
   FileBadge2,
+  FileEdit,
   FileImage,
   FileText,
   Gift,
@@ -25,14 +27,17 @@ import {
   Lock,
   LogOut,
   Menu,
+  Printer,
   Search,
   Send,
   Share2,
   ShieldCheck,
+  Sparkles,
   User as UserIcon,
   Video,
   WifiOff,
   X,
+  XCircle,
 } from 'lucide-react';
 import {
   CODEX_ENTERPRISE,
@@ -47,6 +52,7 @@ import {
   apiReconcilePayment,
   apiRecordCertificateDownload,
   apiRecordPaymentFailure,
+  apiSubmitCertificateNameCorrection,
   apiSubmitStudentTask,
   apiUpdateStudentProfile,
   apiVerifyPayment,
@@ -54,7 +60,9 @@ import {
 } from '../firebase';
 import { apiReplyStudentTicket } from '../portalApi';
 import type {
+  CertificateNameCorrectionRequest,
   CertificateRecord,
+  CredentialBadgeStatus,
   InternshipStudent,
   PaymentRecord,
   PortalTab,
@@ -119,6 +127,7 @@ interface StudentPortalProps {
   certificate: CertificateRecord | null;
   lor?: RecommendationLetter | null;
   tickets: SupportTicket[];
+  nameCorrections?: CertificateNameCorrectionRequest[];
   settings: WebsiteSettings;
   razorpayKeyId: string;
   razorpayConfigured: boolean;
@@ -278,6 +287,63 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
+function CredentialStatusPill({ status }: { status: CredentialBadgeStatus }) {
+  if (status === 'Issued') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-bold whitespace-nowrap">
+        <CheckCircle2 className="w-3.5 h-3.5" />
+        Issued
+      </span>
+    );
+  }
+  if (status === 'Processing') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold whitespace-nowrap">
+        <Clock className="w-3.5 h-3.5" />
+        Processing
+      </span>
+    );
+  }
+  if (status === 'Unlocked') {
+    return (
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#D4A024] bg-[#FDF8EC] text-[#0B1F44] text-xs font-bold whitespace-nowrap">
+        <Sparkles className="w-3.5 h-3.5 text-[#B5831A]" />
+        Unlocked
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200 bg-slate-100 text-slate-700 text-xs font-semibold whitespace-nowrap">
+      <Lock className="w-3.5 h-3.5" />
+      Locked
+    </span>
+  );
+}
+
+function toTimestampMs(raw: unknown): number {
+  if (!raw) return 0;
+  if (typeof raw === 'object' && raw !== null && 'seconds' in raw && typeof (raw as { seconds: unknown }).seconds === 'number') {
+    return (raw as { seconds: number }).seconds * 1000;
+  }
+  if (typeof raw === 'string') {
+    const ms = Date.parse(raw);
+    return Number.isNaN(ms) ? 0 : ms;
+  }
+  return 0;
+}
+
+function formatCredentialTimestamp(raw: unknown): string {
+  const ms = toTimestampMs(raw);
+  if (!ms) return 'Recorded';
+  return new Date(ms).toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export function StudentPortal({
   token,
   student,
@@ -286,6 +352,7 @@ export function StudentPortal({
   certificate,
   lor = null,
   tickets,
+  nameCorrections = [],
   settings,
   razorpayKeyId,
   razorpayConfigured,
@@ -420,6 +487,10 @@ export function StudentPortal({
   const [replyingTicketId, setReplyingTicketId] = useState<string | null>(null);
   const [dashboardTourOpen, setDashboardTourOpen] = useState(false);
   const [dashboardTourStep, setDashboardTourStep] = useState(0);
+  const [requestedCertName, setRequestedCertName] = useState('');
+  const [correctionReason, setCorrectionReason] = useState('');
+  const [submittingCorrection, setSubmittingCorrection] = useState(false);
+  const [correctionConfirmation, setCorrectionConfirmation] = useState('');
 
   const approvedCount = tasks.filter((t) => t.status === 'approved').length;
   const totalCount = tasks.length || 5;
@@ -452,6 +523,42 @@ export function StudentPortal({
     (certificate
       ? `LOR-${certificate.certificateId.replace(/[^A-Z0-9]/gi, '').slice(-8).toUpperCase()}`
       : undefined);
+  const sortedNameCorrections = [...nameCorrections].sort(
+    (a, b) => toTimestampMs(b.submittedAt) - toTimestampMs(a.submittedAt)
+  );
+  const pendingNameCorrection =
+    sortedNameCorrections.find((req) => req.status === 'pending') || null;
+  const hasPendingNameCorrection = Boolean(
+    student.activeNameCorrectionId || pendingNameCorrection
+  );
+  const latestReviewedCorrection = sortedNameCorrections.find(
+    (req) => req.status === 'approved' || req.status === 'rejected'
+  );
+  const verifiedCertificateName = (
+    (paymentPaid && certificate?.studentName
+      ? certificate.studentName
+      : student.fullName || certificate?.studentName) || ''
+  ).trim();
+  const internshipProgramId = `CXS/INTERN/${(student.studentCode || student.studentId).replace(/^COD-/i, '')}`;
+
+  const certNavBadge: CredentialBadgeStatus = paying
+    ? 'Processing'
+    : paymentPaid && certificate
+    ? 'Issued'
+    : hasPendingNameCorrection && !certificate
+    ? 'Processing'
+    : internshipCompleted || student.certificateStatus === 'Unlocked'
+    ? 'Unlocked'
+    : 'Locked';
+
+  const lorNavBadge: CredentialBadgeStatus = lorUnlocked
+    ? 'Issued'
+    : paying || lor?.status === 'requested' || student.lorStatus === 'requested'
+    ? 'Processing'
+    : internshipCompleted
+    ? 'Unlocked'
+    : 'Locked';
+
   const hasFailedAttempt =
     Boolean(paymentBannerError) ||
     student.paymentStatus === 'failed' ||
@@ -547,6 +654,33 @@ export function StudentPortal({
       id: 'payment-retry',
       title: 'Payment Verification Incomplete',
       detail: 'Your previous payment attempt did not complete. Retry securely in the Certificate tab.',
+      tone: 'rose',
+      targetTab: 'certificates',
+    });
+  }
+  if (pendingNameCorrection) {
+    portalNotifications.push({
+      id: `ncr-pending-${pendingNameCorrection.requestId}`,
+      title: 'Certificate Name Correction Pending Review',
+      detail: `Requested "${pendingNameCorrection.requestedName}" — awaiting administrator approval.`,
+      tone: 'amber',
+      targetTab: 'certificates',
+    });
+  } else if (latestReviewedCorrection?.status === 'approved') {
+    portalNotifications.push({
+      id: `ncr-approved-${latestReviewedCorrection.requestId}`,
+      title: 'Certificate Name Correction Approved',
+      detail: `Your verified certificate name is now "${latestReviewedCorrection.requestedName}".`,
+      tone: 'emerald',
+      targetTab: 'certificates',
+    });
+  } else if (latestReviewedCorrection?.status === 'rejected') {
+    portalNotifications.push({
+      id: `ncr-rejected-${latestReviewedCorrection.requestId}`,
+      title: 'Certificate Name Correction Rejected',
+      detail:
+        latestReviewedCorrection.adminNote ||
+        'Administrator kept the original registered certificate name.',
       tone: 'rose',
       targetTab: 'certificates',
     });
@@ -1119,7 +1253,7 @@ export function StudentPortal({
 
   const handleDownloadCertificate = async () => {
     if (!certificate) return;
-    if (!student.fullName && !certificate.studentName) {
+    if (!verifiedCertificateName && !certificate.studentName) {
       onNotify('Student name missing. Cannot generate certificate.');
       return;
     }
@@ -1128,12 +1262,12 @@ export function StudentPortal({
       await downloadFromCertificateRecord(
         {
           ...certificate,
-          studentName: student.fullName || certificate.studentName,
+          studentName: certificate.studentName || verifiedCertificateName,
           studentCode: student.studentCode || certificate.studentCode,
           college: student.college || certificate.college,
           internshipDomain: student.internshipDomain || certificate.internshipDomain,
-          startDate: student.internshipStartDate || certificate.startDate,
-          endDate: student.internshipEndDate || certificate.endDate,
+          startDate: certificate.startDate || student.internshipStartDate,
+          endDate: certificate.endDate || student.internshipEndDate,
         },
         certBranding
       );
@@ -1154,7 +1288,7 @@ export function StudentPortal({
 
   const handleDownloadCertificatePng = async () => {
     if (!certificate) return;
-    if (!student.fullName && !certificate.studentName) {
+    if (!verifiedCertificateName && !certificate.studentName) {
       onNotify('Student name missing. Cannot generate certificate image.');
       return;
     }
@@ -1163,12 +1297,12 @@ export function StudentPortal({
       await downloadCertificatePngFromRecord(
         {
           ...certificate,
-          studentName: student.fullName || certificate.studentName,
+          studentName: certificate.studentName || verifiedCertificateName,
           studentCode: student.studentCode || certificate.studentCode,
           college: student.college || certificate.college,
           internshipDomain: student.internshipDomain || certificate.internshipDomain,
-          startDate: student.internshipStartDate || certificate.startDate,
-          endDate: student.internshipEndDate || certificate.endDate,
+          startDate: certificate.startDate || student.internshipStartDate,
+          endDate: certificate.endDate || student.internshipEndDate,
         },
         certBranding
       );
@@ -1184,6 +1318,77 @@ export function StudentPortal({
       onNotify('Official Completion Certificate PNG image downloaded.');
     } finally {
       setDownloadingPng(false);
+    }
+  };
+
+  const handlePrintCertificate = () => {
+    if (
+      !paymentPaid ||
+      !certificate ||
+      certificate.status === 'REVOKED' ||
+      typeof window === 'undefined'
+    ) {
+      return;
+    }
+    document.body.classList.add('codex-printing-doc');
+    const cleanup = () => {
+      document.body.classList.remove('codex-printing-doc');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    setTimeout(() => {
+      window.print();
+      setTimeout(cleanup, 1200);
+    }, 60);
+  };
+
+  const handleNameCorrectionSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isDemoMode) {
+      onNotify('Sign in to your student account to submit a verified name correction request.');
+      return;
+    }
+    if (hasPendingNameCorrection) {
+      onNotify('A certificate name correction request is already pending review.');
+      return;
+    }
+    const cleanName = requestedCertName.replace(/\s+/g, ' ').trim();
+    const cleanReason = correctionReason.trim();
+    if (cleanName.length < 2) {
+      onNotify('Please enter a valid corrected certificate name (at least 2 characters).');
+      return;
+    }
+    if (cleanName === verifiedCertificateName) {
+      onNotify('Requested name must differ from your current certificate name.');
+      return;
+    }
+    if (cleanReason.length < 5) {
+      onNotify('Please provide a clear reason for the correction (at least 5 characters).');
+      return;
+    }
+
+    setSubmittingCorrection(true);
+    setCorrectionConfirmation('');
+    try {
+      const updated = await apiSubmitCertificateNameCorrection(token, {
+        requestedName: cleanName,
+        reason: cleanReason,
+      });
+      onSessionUpdate(updated);
+      broadcastAuthSync('SESSION_SYNC', student.studentId);
+      setRequestedCertName('');
+      setCorrectionReason('');
+      const msg = `Name correction request submitted for "${cleanName}". Status: Pending Review.`;
+      setCorrectionConfirmation(msg);
+      onNotify(msg);
+    } catch (err) {
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : 'Unable to submit certificate name correction request.'
+      );
+    } finally {
+      setSubmittingCorrection(false);
     }
   };
 
@@ -1301,7 +1506,7 @@ export function StudentPortal({
     label: string;
     icon: typeof LayoutDashboard;
   }> = [
-    { id: 'lor', label: 'Letter of Recommendation', icon: FileBadge2 },
+    { id: 'lor', label: 'Recommendation Letter', icon: FileBadge2 },
     { id: 'rewards', label: 'Career Rewards', icon: Gift },
     { id: 'workshops', label: 'Workshop & Live Class', icon: Video },
     { id: 'certificates', label: 'Certificate', icon: Award },
@@ -1312,19 +1517,36 @@ export function StudentPortal({
   ];
 
   const allNavItems = [...coreNavItems, ...featureNavItems];
-  const activeTitle = allNavItems.find((n) => n.id === tab)?.label || 'Dashboard';
+  const activeTitle =
+    tab === 'certificates'
+      ? 'Your Credentials'
+      : allNavItems.find((n) => n.id === tab)?.label || 'Dashboard';
 
   const pillNavItems: Array<{ id: PortalTab; label: string }> = [
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'tasks', label: 'Tasks' },
     { id: 'offer', label: 'Offer Letter' },
-    { id: 'lor', label: 'LOR' },
+    { id: 'lor', label: 'Recommendation Letter' },
     { id: 'certificates', label: 'Certificate' },
     { id: 'placement', label: 'Placement' },
     { id: 'support', label: 'Support' },
     { id: 'profile', label: 'Profile' },
     { id: 'refer', label: 'Refer' },
   ];
+
+  const renderBadgeClass = (status: CredentialBadgeStatus, active: boolean) => {
+    if (active) return 'bg-white/20 text-white';
+    if (status === 'Issued') {
+      return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+    }
+    if (status === 'Processing') {
+      return 'bg-amber-100 text-amber-900 border border-amber-200';
+    }
+    if (status === 'Unlocked') {
+      return 'bg-[#FDF8EC] text-[#0B1F44] border border-[#D4A024]/70';
+    }
+    return 'bg-slate-100 text-slate-600';
+  };
 
   // Upgraded Codex Solutions Sidebar Navigation + Graduation Tracker
   const renderNavButton = (item: {
@@ -1336,8 +1558,12 @@ export function StudentPortal({
     const active = tab === item.id;
     const isCertItem = item.id === 'certificates';
     const isLorItem = item.id === 'lor';
-    const isUnlockedHighlight =
-      (isCertItem && paymentPaid) || (isLorItem && lorUnlocked);
+    const badgeStatus: CredentialBadgeStatus | null = isCertItem
+      ? certNavBadge
+      : isLorItem
+      ? lorNavBadge
+      : null;
+    const isUnlockedHighlight = badgeStatus === 'Issued';
 
     return (
       <button
@@ -1347,17 +1573,19 @@ export function StudentPortal({
           setTab(item.id);
           setMobileSidebarOpen(false);
         }}
-        className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all text-left cursor-pointer ${
+        className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-[12.5px] font-semibold transition-all text-left cursor-pointer ${
           active
             ? 'bg-[#0F4C81] text-white shadow-sm'
             : isUnlockedHighlight
             ? 'bg-emerald-50/90 border border-emerald-200 text-emerald-800 hover:bg-emerald-100/70'
-            : isCertItem && paymentUnlocked
+            : badgeStatus === 'Unlocked'
             ? 'bg-[#FDF8EC] border border-[#E2D3AA] text-[#0B1F44] hover:bg-[#FAF1D7]'
+            : badgeStatus === 'Processing'
+            ? 'bg-amber-50/80 border border-amber-200 text-amber-900 hover:bg-amber-100/70'
             : 'text-[#475569] hover:bg-[#EAF4FC] hover:text-[#0F4C81]'
         }`}
       >
-        <span className="flex items-center gap-3 min-w-0">
+        <span className="flex items-center gap-2.5 min-w-0">
           <Icon className="w-4 h-4 shrink-0" />
           <span className="truncate">{item.label}</span>
         </span>
@@ -1372,36 +1600,14 @@ export function StudentPortal({
             {pendingCount}
           </span>
         )}
-        {isCertItem && (
+        {badgeStatus && (
           <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
+            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${renderBadgeClass(
+              badgeStatus,
               active
-                ? 'bg-white/20 text-white'
-                : paymentPaid
-                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                : paymentUnlocked
-                ? 'bg-amber-100 text-amber-900'
-                : 'bg-slate-100 text-slate-600'
-            }`}
+            )}`}
           >
-            {paymentPaid
-              ? 'Unlocked'
-              : paymentUnlocked
-              ? 'Ready'
-              : `${approvedCount}/${totalCount}`}
-          </span>
-        )}
-        {isLorItem && (
-          <span
-            className={`px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 ${
-              active
-                ? 'bg-white/20 text-white'
-                : lorUnlocked
-                ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                : 'bg-slate-100 text-slate-600'
-            }`}
-          >
-            {lorUnlocked ? 'Unlocked' : 'Locked'}
+            {badgeStatus}
           </span>
         )}
       </button>
@@ -1523,13 +1729,13 @@ export function StudentPortal({
 
   return (
     <div className="min-h-screen bg-[#F7F8FC] flex">
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
+      <aside className="hidden lg:block w-72 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
       {mobileSidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-64 h-full shadow-2xl">{sidebarContent}</div>
+          <div className="w-72 h-full shadow-2xl">{sidebarContent}</div>
           <div
             className="flex-1 bg-black/50"
             onClick={() => setMobileSidebarOpen(false)}
@@ -1669,9 +1875,13 @@ export function StudentPortal({
           <div className="flex items-center gap-2 min-w-max">
             {pillNavItems.map((item) => {
               const active = tab === item.id;
-              const unlockedDot =
-                (item.id === 'certificates' && paymentPaid) ||
-                (item.id === 'lor' && lorUnlocked);
+              const pillBadge: CredentialBadgeStatus | null =
+                item.id === 'certificates'
+                  ? certNavBadge
+                  : item.id === 'lor'
+                  ? lorNavBadge
+                  : null;
+              const unlockedDot = pillBadge === 'Issued';
               return (
                 <button
                   key={item.id}
@@ -1682,6 +1892,8 @@ export function StudentPortal({
                       ? 'bg-[#0F4C81] border-[#0F4C81] text-white shadow-xs'
                       : unlockedDot
                       ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100/70'
+                      : pillBadge === 'Unlocked'
+                      ? 'bg-[#FDF8EC] border-[#D4A024]/70 text-[#0B1F44]'
                       : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#334155] hover:border-[#1D6FA5]/40 hover:text-[#0F4C81]'
                   }`}
                 >
@@ -1693,6 +1905,23 @@ export function StudentPortal({
                     />
                   )}
                   <span>{item.label}</span>
+                  {pillBadge && (
+                    <span
+                      className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold uppercase ${
+                        active
+                          ? 'bg-white/20 text-white'
+                          : pillBadge === 'Issued'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : pillBadge === 'Processing'
+                          ? 'bg-amber-100 text-amber-900'
+                          : pillBadge === 'Unlocked'
+                          ? 'bg-[#F5E6BF] text-[#0B1F44]'
+                          : 'bg-slate-200/80 text-slate-600'
+                      }`}
+                    >
+                      {pillBadge}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -2322,14 +2551,27 @@ export function StudentPortal({
 
           {tab === 'certificates' && (
             <div className="space-y-6">
-              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-5">
+              {/* Your Credentials Header & Dynamic Student/Certificate Metadata */}
+              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-5 shadow-xs">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <h2 className="font-display text-xl font-bold text-[#0D1326] mb-1">
-                      Completion Certificate &amp; Processing
-                    </h2>
+                  <div className="space-y-1">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.16em] font-bold text-[#9A144A]">
+                      Official Credentials · Codex Solutions &amp; Technologies
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h2 className="font-display text-2xl font-extrabold text-[#0B1F44]">
+                        Your Credentials
+                      </h2>
+                      <CredentialStatusPill status={certNavBadge} />
+                      {hasPendingNameCorrection && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold">
+                          <Clock className="w-3.5 h-3.5" />
+                          Name Correction Pending Review
+                        </span>
+                      )}
+                    </div>
                     <p className="text-sm text-[#475569]">
-                      Internship participation is 100% free. The ₹{settings.certificateFeeInr} verified processing fee unlocks both your official QR-verified Completion Certificate and signed Letter of Recommendation after completing all {totalCount} required tasks.
+                      Review your official internship documents below.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -2339,16 +2581,10 @@ export function StudentPortal({
                         PROCESSING PAYMENT
                       </span>
                     ) : paymentPaid ? (
-                      <>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-mono font-bold uppercase tracking-wider">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          PAYMENT VERIFIED – CERTIFICATE + LOR UNLOCKED
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#C9A23F] bg-[#FDF8EC] text-[#0B1F44] text-xs font-mono font-bold uppercase tracking-wider">
-                          <ShieldCheck className="w-3.5 h-3.5 text-[#B5831A]" />
-                          READY FOR DOWNLOAD
-                        </span>
-                      </>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#C9A23F] bg-[#FDF8EC] text-[#0B1F44] text-xs font-mono font-bold uppercase tracking-wider">
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#B5831A]" />
+                        VERIFIED CREDENTIAL READY
+                      </span>
                     ) : hasFailedAttempt && internshipCompleted ? (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-rose-300 bg-rose-50 text-rose-800 text-xs font-mono font-bold uppercase tracking-wider">
                         <AlertTriangle className="w-3.5 h-3.5" />
@@ -2357,9 +2593,81 @@ export function StudentPortal({
                     ) : (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#CBD5E1] bg-[#F8FAFC] text-[#0B1F44] text-xs font-mono font-bold uppercase tracking-wider">
                         <Lock className="w-3.5 h-3.5 text-[#0F4C81]" />
-                        LOCKED – PAYMENT REQUIRED
+                        {internshipCompleted ? 'UNLOCKED FOR PROCESSING' : 'LOCKED – TASKS PENDING'}
                       </span>
                     )}
+                  </div>
+                </div>
+
+                {/* Dynamic Verified Student & Certificate Metadata Grid */}
+                <div className="pt-4 border-t border-[#E5DCE6] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                  <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Student Full Name
+                    </div>
+                    <div className="mt-0.5 font-bold text-[#0B1F44] truncate">
+                      {verifiedCertificateName || student.fullName}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Student ID
+                    </div>
+                    <div className="mt-0.5 font-mono font-bold text-[#0B1F44] truncate">
+                      {student.studentCode}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Internship ID
+                    </div>
+                    <div className="mt-0.5 font-mono font-bold text-[#0B1F44] truncate">
+                      {internshipProgramId}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Internship Domain
+                    </div>
+                    <div className="mt-0.5 font-bold text-[#0B1F44] truncate">
+                      {(paymentPaid && certificate?.internshipDomain) || student.internshipDomain}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Internship Start Date
+                    </div>
+                    <div className="mt-0.5 font-semibold text-[#0B1F44]">
+                      {(paymentPaid && certificate?.startDate) || student.internshipStartDate}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Internship Completion Date
+                    </div>
+                    <div className="mt-0.5 font-semibold text-[#0B1F44]">
+                      {(paymentPaid && certificate?.endDate) || student.internshipEndDate}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#FAF8FB] border border-[#DCE7F2] px-3.5 py-2.5">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                      Certificate ID
+                    </div>
+                    <div className="mt-0.5 font-mono font-bold text-[#9A144A] truncate">
+                      {paymentPaid && certificate
+                        ? formatCertificateIdDisplay(certificate.certificateId)
+                        : 'Pending Issuance'}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#FDF8EC] border border-[#E2D3AA] px-3.5 py-2.5">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-[#9B7421]">
+                      Certificate Issue Date
+                    </div>
+                    <div className="mt-0.5 font-semibold text-[#0B1F44] truncate">
+                      {paymentPaid && certificate
+                        ? certificate.issueDate || 'Issued'
+                        : 'Pending Verification'}
+                    </div>
                   </div>
                 </div>
 
@@ -2389,7 +2697,7 @@ export function StudentPortal({
                         onClick={() => setTab('lor')}
                         className="inline-flex items-center gap-1 font-bold text-emerald-800 hover:underline cursor-pointer"
                       >
-                        Open LOR
+                        Open Recommendation Letter
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
                     )}
@@ -2442,6 +2750,16 @@ export function StudentPortal({
                         <div className="flex flex-wrap items-center gap-2.5">
                           <button
                             type="button"
+                            disabled={certificate.status === 'REVOKED'}
+                            onClick={handlePrintCertificate}
+                            className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-[#9A144A] hover:bg-[#7E103C] disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-md"
+                          >
+                            <Printer className="w-4 h-4" />
+                            Print / Save PDF
+                          </button>
+
+                          <button
+                            type="button"
                             disabled={downloadingPdf || certificate.status === 'REVOKED'}
                             onClick={handleDownloadCertificate}
                             className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#0F4C81] to-[#1D6FA5] hover:opacity-95 disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-md"
@@ -2458,14 +2776,14 @@ export function StudentPortal({
                             type="button"
                             disabled={downloadingPng || certificate.status === 'REVOKED'}
                             onClick={handleDownloadCertificatePng}
-                            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-md border border-[#C9A23F]/60"
+                            className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-md border border-[#C9A23F]/60"
                           >
                             {downloadingPng ? (
                               <Loader2 className="w-4 h-4 animate-spin text-[#E2BE5B]" />
                             ) : (
                               <FileImage className="w-4 h-4 text-[#E2BE5B]" />
                             )}
-                            Download Image (PNG)
+                            PNG
                           </button>
                         </div>
                       </div>
@@ -2476,7 +2794,7 @@ export function StudentPortal({
                             <FileBadge2 className="w-4 h-4 text-emerald-700 shrink-0" />
                             <span>
                               <strong>Bonus Unlocked:</strong> Your official signed{' '}
-                              <strong>Letter of Recommendation (LOR)</strong> is also unlocked and ready to preview or download.
+                              <strong>Recommendation Letter</strong> is also unlocked and ready to preview or download.
                             </span>
                           </div>
                           <button
@@ -2484,7 +2802,7 @@ export function StudentPortal({
                             onClick={() => setTab('lor')}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100/70 text-emerald-900 text-xs font-bold transition-colors cursor-pointer shrink-0"
                           >
-                            Open Letter of Recommendation
+                            Open Recommendation Letter
                             <ArrowRight className="w-3.5 h-3.5" />
                           </button>
                         </div>
@@ -2508,12 +2826,12 @@ export function StudentPortal({
                             Internship Completed Successfully!
                           </h3>
                           <div className="text-xs sm:text-sm text-[#334155] leading-relaxed rounded-xl border border-[#E2D3AA] bg-[#FDF8EC] px-4 py-3.5">
-                            Internship participation is 100% free. Your Completion Certificate and Letter of Recommendation are currently{' '}
+                            Internship participation is 100% free. Your Completion Certificate and Recommendation Letter are currently{' '}
                             <strong className="text-[#0B1F44] font-bold">LOCKED</strong>. Complete the{' '}
                             <strong className="text-[#0B1F44] font-extrabold tabular-nums">
                               ₹{settings.certificateFeeInr}
                             </strong>{' '}
-                            processing fee via Razorpay to automatically unlock both your official A4 Completion Certificate (with unique Certificate ID and QR verification) and signed Letter of Recommendation.
+                            processing fee via Razorpay to automatically unlock both your official A4 Completion Certificate (with unique Certificate ID and QR verification) and signed Recommendation Letter.
                           </div>
                         </div>
                       </div>
@@ -2539,14 +2857,14 @@ export function StudentPortal({
                   )}
                 </div>
 
-                {/* Responsive Certificate Preview Matching Uploaded Blank Certificate Template */}
+                {/* Responsive Certificate Preview */}
                 <div data-tour="tour-portal-cert-download" className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-mono uppercase tracking-wider font-bold text-[#0B1F44] inline-flex items-center gap-1.5">
                       {paymentPaid && certificate ? (
                         <>
                           <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                          Official Unlocked A4 Internship Certificate
+                          Official Unlocked Internship Certificate
                         </>
                       ) : (
                         <>
@@ -2572,18 +2890,29 @@ export function StudentPortal({
                     <div
                       className={
                         paymentPaid && certificate
-                          ? ''
+                          ? 'codex-print-target'
                           : 'blur-[5px] opacity-80 pointer-events-none select-none transition-all duration-300'
                       }
                     >
                       <CertificatePreview
-                        studentName={student.fullName || certificate?.studentName || ''}
+                        studentName={verifiedCertificateName}
                         studentCode={student.studentCode || certificate?.studentCode || ''}
                         internshipDomain={
-                          student.internshipDomain || certificate?.internshipDomain || ''
+                          (paymentPaid && certificate?.internshipDomain) ||
+                          student.internshipDomain ||
+                          certificate?.internshipDomain ||
+                          ''
                         }
-                        startDate={student.internshipStartDate || certificate?.startDate}
-                        endDate={student.internshipEndDate || certificate?.endDate}
+                        startDate={
+                          (paymentPaid && certificate?.startDate) ||
+                          student.internshipStartDate ||
+                          certificate?.startDate
+                        }
+                        endDate={
+                          (paymentPaid && certificate?.endDate) ||
+                          student.internshipEndDate ||
+                          certificate?.endDate
+                        }
                         issueDate={
                           paymentPaid && certificate ? certificate.issueDate || undefined : undefined
                         }
@@ -2639,6 +2968,186 @@ export function StudentPortal({
                       </div>
                     )}
                   </div>
+                </div>
+
+                {/* Highlighted Certificate Name Correction Section */}
+                <div className="rounded-2xl border-2 border-[#D4A024]/70 bg-gradient-to-br from-[#FDF8EC] via-white to-[#FAF6FA] p-5 sm:p-6 space-y-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.14em] font-bold text-[#9A144A]">
+                        <FileEdit className="w-3.5 h-3.5" />
+                        Certificate Name Verification
+                      </span>
+                      <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0B1F44]">
+                        Wrong name on certificate?
+                      </h3>
+                      <p className="text-xs sm:text-sm text-[#475569]">
+                        Issued certificates cannot be edited directly. Submit a verified name correction request for administrator review and certificate re-issuance.
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-[#E2D3AA] bg-white px-4 py-2.5 text-xs">
+                      <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                        Current certificate name
+                      </div>
+                      <div className="mt-0.5 text-sm font-extrabold text-[#0B1F44]">
+                        {verifiedCertificateName || student.fullName}
+                      </div>
+                    </div>
+                  </div>
+
+                  {correctionConfirmation && (
+                    <div
+                      role="status"
+                      className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs sm:text-sm text-emerald-900 flex items-center gap-2 font-medium"
+                    >
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>{correctionConfirmation}</span>
+                    </div>
+                  )}
+
+                  {hasPendingNameCorrection ? (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-4 space-y-1.5 text-xs text-amber-950">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[11px] text-amber-900">
+                          <Clock className="w-4 h-4" />
+                          Pending Review — Duplicate Requests Blocked
+                        </span>
+                        {pendingNameCorrection?.submittedAt && (
+                          <span className="font-mono text-[11px] text-amber-800">
+                            Submitted {formatCredentialTimestamp(pendingNameCorrection.submittedAt)}
+                          </span>
+                        )}
+                      </div>
+                      {pendingNameCorrection ? (
+                        <p className="leading-relaxed">
+                          Your request to update certificate name from{' '}
+                          <strong>{pendingNameCorrection.previousName}</strong> to{' '}
+                          <strong>{pendingNameCorrection.requestedName}</strong> is currently awaiting administrator review.
+                        </p>
+                      ) : (
+                        <p className="leading-relaxed">
+                          You already have a name correction request under administrator review. You can submit another request only after this one is resolved.
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <form onSubmit={handleNameCorrectionSubmit} className="space-y-3.5">
+                      <div className="grid sm:grid-cols-2 gap-3.5">
+                        <div>
+                          <label className="block text-xs font-bold text-[#0B1F44] mb-1">
+                            Correct name for certificate
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            minLength={2}
+                            maxLength={120}
+                            value={requestedCertName}
+                            onChange={(e) => setRequestedCertName(e.target.value)}
+                            placeholder="Enter exact full name as it should appear"
+                            className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0B1F44] focus:outline-none focus:border-[#9A144A]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-[#0B1F44] mb-1">
+                            Reason for correction
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            minLength={5}
+                            maxLength={600}
+                            value={correctionReason}
+                            onChange={(e) => setCorrectionReason(e.target.value)}
+                            placeholder="e.g. Spelling typo in surname during registration"
+                            className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0B1F44] focus:outline-none focus:border-[#9A144A]"
+                          />
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <span className="text-[11px] text-[#64748B]">
+                          All corrections require manual admin verification. Approved updates preserve your Certificate ID and verification history.
+                        </span>
+                        <button
+                          type="submit"
+                          disabled={submittingCorrection}
+                          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#7E103C] text-white text-xs sm:text-sm font-bold disabled:opacity-60 transition-colors cursor-pointer shadow-sm"
+                        >
+                          {submittingCorrection ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <FileEdit className="w-4 h-4" />
+                          )}
+                          Request Name Correction
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {sortedNameCorrections.length > 0 && (
+                    <div className="pt-3 border-t border-[#E5DCE6] space-y-2.5">
+                      <div className="text-[11px] font-mono uppercase tracking-wider font-bold text-[#0B1F44]">
+                        Name Correction Request History ({sortedNameCorrections.length})
+                      </div>
+                      <div className="space-y-2">
+                        {sortedNameCorrections.map((req) => (
+                          <div
+                            key={req.requestId}
+                            className="rounded-xl border border-[#DCE7F2] bg-white px-4 py-3 text-xs space-y-1.5"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="font-bold text-[#0B1F44]">
+                                {req.previousName}{' '}
+                                <span className="text-[#94A3B8] font-normal">→</span>{' '}
+                                <span className="text-[#9A144A]">{req.requestedName}</span>
+                              </div>
+                              <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                                  req.status === 'approved'
+                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                    : req.status === 'rejected'
+                                    ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                    : 'bg-amber-50 text-amber-900 border-amber-200'
+                                }`}
+                              >
+                                {req.status === 'approved' && <CheckCircle2 className="w-3 h-3" />}
+                                {req.status === 'rejected' && <XCircle className="w-3 h-3" />}
+                                {req.status === 'pending' && <Clock className="w-3 h-3" />}
+                                {req.status === 'pending'
+                                  ? 'Pending Review'
+                                  : req.status === 'approved'
+                                  ? 'Approved'
+                                  : 'Rejected'}
+                              </span>
+                            </div>
+                            <div className="text-[#475569]">
+                              <strong>Reason:</strong> {req.reason}
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
+                              <span>Submitted: {formatCredentialTimestamp(req.submittedAt)}</span>
+                              {req.reviewedBy && (
+                                <span>
+                                  Reviewed by {req.reviewedBy}
+                                  {req.reviewedAt ? ` · ${formatCredentialTimestamp(req.reviewedAt)}` : ''}
+                                </span>
+                              )}
+                            </div>
+                            {req.adminNote && (
+                              <div
+                                className={`rounded-lg px-3 py-2 text-[11px] border ${
+                                  req.status === 'rejected'
+                                    ? 'bg-rose-50/70 border-rose-200 text-rose-900'
+                                    : 'bg-emerald-50/60 border-emerald-200 text-emerald-900'
+                                }`}
+                              >
+                                <strong>Administrator Note:</strong> {req.adminNote}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {payments.length > 0 && (
@@ -2792,6 +3301,14 @@ export function StudentPortal({
                     <div className="text-sm font-bold text-[#0D1326] mt-1">
                       {student.fullName}
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setTab('certificates')}
+                      className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#9A144A] hover:underline cursor-pointer"
+                    >
+                      <FileEdit className="w-3 h-3" />
+                      Request Certificate Name Correction
+                    </button>
                   </div>
                   <div className="rounded-xl border border-[#DCE7F2] bg-[#FAF9FC] p-4">
                     <div className="flex items-center justify-between text-[11px] font-semibold text-[#64748B]">

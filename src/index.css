@@ -272,4 +272,33 @@
   font-variant-numeric: tabular-nums;
 }
 
+@media print {
+  @page {
+    size: auto;
+    margin: 8mm;
+  }
+
+  body.codex-printing-doc * {
+    visibility: hidden !important;
+  }
+
+  body.codex-printing-doc .codex-print-target,
+  body.codex-printing-doc .codex-print-target * {
+    visibility: visible !important;
+  }
+
+  body.codex-printing-doc .codex-print-target {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    z-index: 99999 !important;
+  }
+}
+
 

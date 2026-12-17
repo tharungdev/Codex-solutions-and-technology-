@@ -7,10 +7,12 @@ import {
   Award,
   Bell,
   CheckCircle2,
+  Clock,
   CreditCard,
   Download,
   ExternalLink,
   Eye,
+  FileEdit,
   HelpCircle,
   KeyRound,
   LayoutDashboard,
@@ -31,6 +33,7 @@ import {
   Trash2,
   Users,
   X,
+  XCircle,
 } from 'lucide-react';
 import {
   CODEX_ENTERPRISE,
@@ -44,10 +47,12 @@ import {
   adminFetchAllTasks,
   adminFetchAllTickets,
   adminFetchLiveNotificationSettings,
+  adminFetchNameCorrectionRequests,
   adminFetchRewardsPopupSettings,
   adminIssueCertificateForStudent,
   adminReissueCertificate,
   adminRespondToTicket,
+  adminReviewNameCorrectionRequest,
   adminSaveLiveNotificationSettings,
   adminSaveRewardsPopupSettings,
   adminSaveWebsiteSettings,
@@ -67,6 +72,7 @@ import {
 import {
   INTERNSHIP_DOMAINS,
   type AdminActivityLog,
+  type CertificateNameCorrectionRequest,
   type CertificateRecord,
   type FirestoreTimestampLike,
   type InternshipStudent,
@@ -92,6 +98,7 @@ type AdminTab =
   | 'students'
   | 'tasks'
   | 'certificates'
+  | 'nameCorrections'
   | 'payments'
   | 'settings'
   | 'logs';
@@ -152,6 +159,9 @@ export function AdminDashboard() {
   const [students, setStudents] = useState<InternshipStudent[]>([]);
   const [tasks, setTasks] = useState<TaskSubmission[]>([]);
   const [certificates, setCertificates] = useState<CertificateRecord[]>([]);
+  const [nameCorrectionRequests, setNameCorrectionRequests] = useState<
+    CertificateNameCorrectionRequest[]
+  >([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [logs, setLogs] = useState<AdminActivityLog[]>([]);
@@ -165,6 +175,13 @@ export function AdminDashboard() {
   >({});
   const [certQuery, setCertQuery] = useState('');
   const [certDomainFilter, setCertDomainFilter] = useState('');
+  const [nameCorrectionFilter, setNameCorrectionFilter] = useState<
+    'pending' | 'all' | 'approved' | 'rejected'
+  >('pending');
+  const [nameCorrectionQuery, setNameCorrectionQuery] = useState('');
+  const [nameCorrectionNoteDrafts, setNameCorrectionNoteDrafts] = useState<
+    Record<string, string>
+  >({});
   const [previewModalData, setPreviewModalData] = useState<{
     mode: 'draft' | 'issued';
     student?: InternshipStudent;
@@ -231,6 +248,7 @@ export function AdminDashboard() {
         st,
         tk,
         ct,
+        ncReqs,
         pm,
         tkt,
         actLogs,
@@ -241,6 +259,7 @@ export function AdminDashboard() {
         adminFetchAllStudents(),
         adminFetchAllTasks(),
         adminFetchAllCertificates(),
+        adminFetchNameCorrectionRequests().catch(() => []),
         adminFetchAllPayments(),
         adminFetchAllTickets(),
         adminFetchActivityLogs(),
@@ -251,6 +270,7 @@ export function AdminDashboard() {
       setStudents(st);
       setTasks(tk);
       setCertificates(ct);
+      setNameCorrectionRequests(ncReqs);
       setPayments(pm);
       setTickets(tkt);
       setLogs(actLogs);
@@ -354,6 +374,31 @@ export function AdminDashboard() {
     if (!paymentFilter) return payments;
     return payments.filter((p) => p.status === paymentFilter);
   }, [payments, paymentFilter]);
+
+  const pendingNameCorrectionsCount = useMemo(
+    () => nameCorrectionRequests.filter((r) => r.status === 'pending').length,
+    [nameCorrectionRequests]
+  );
+
+  const filteredNameCorrections = useMemo(() => {
+    const q = nameCorrectionQuery.trim().toLowerCase();
+    return nameCorrectionRequests.filter((r) => {
+      if (nameCorrectionFilter !== 'all' && r.status !== nameCorrectionFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return [
+        r.requestId,
+        r.studentName,
+        r.studentCode,
+        r.studentEmail,
+        r.previousName,
+        r.requestedName,
+        r.certificateId,
+        r.reason,
+      ].some((v) => String(v || '').toLowerCase().includes(q));
+    });
+  }, [nameCorrectionRequests, nameCorrectionFilter, nameCorrectionQuery]);
 
   // 8 Overview KPIs
   const kpis = useMemo(() => {
@@ -772,6 +817,12 @@ export function AdminDashboard() {
       badge: certificates.length,
     },
     {
+      id: 'nameCorrections',
+      label: 'Certificate Name Correction Requests',
+      icon: FileEdit,
+      badge: pendingNameCorrectionsCount,
+    },
+    {
       id: 'payments',
       label: 'Payment Management',
       icon: CreditCard,
@@ -1005,6 +1056,34 @@ export function AdminDashboard() {
                   </div>
                 </div>
               </div>
+
+              {pendingNameCorrectionsCount > 0 && (
+                <div className="rounded-2xl border-2 border-amber-300 bg-amber-50/90 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 flex items-center justify-center shrink-0">
+                      <FileEdit className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="font-bold text-sm text-[#0D1326]">
+                        {pendingNameCorrectionsCount} Pending Certificate Name Correction Request{pendingNameCorrectionsCount === 1 ? '' : 's'}
+                      </div>
+                      <div className="text-xs text-amber-900">
+                        Manual administrator approval is required before any student certificate name or verification record updates.
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNameCorrectionFilter('pending');
+                      setTab('nameCorrections');
+                    }}
+                    className="px-4 py-2 rounded-xl bg-[#9A144A] hover:bg-[#7E103C] text-white text-xs font-bold cursor-pointer shadow-xs"
+                  >
+                    Review Name Correction Requests →
+                  </button>
+                </div>
+              )}
 
               <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6">
                 <div className="flex items-center justify-between mb-4">
@@ -1596,6 +1675,24 @@ export function AdminDashboard() {
                 </div>
               </div>
 
+              {pendingNameCorrectionsCount > 0 && (
+                <div className="rounded-xl border border-amber-300 bg-amber-50/80 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-amber-950">
+                    {pendingNameCorrectionsCount} student certificate name correction request{pendingNameCorrectionsCount === 1 ? '' : 's'} awaiting review.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNameCorrectionFilter('pending');
+                      setTab('nameCorrections');
+                    }}
+                    className="font-bold text-[#9A144A] hover:underline cursor-pointer"
+                  >
+                    Open Name Correction Requests →
+                  </button>
+                </div>
+              )}
+
               {/* Eligible Completed Students Ready for Direct Issuance */}
               <div className="rounded-xl border border-[#D2E5F5] bg-[#F4F9FD] p-4 sm:p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1760,6 +1857,11 @@ export function AdminDashboard() {
                               <div className="text-xs text-[#64748B]">
                                 {c.internshipDomain} · {c.studentCode}
                               </div>
+                              {Array.isArray(c.nameHistory) && c.nameHistory.length > 0 && (
+                                <div className="text-[11px] font-mono text-[#9A144A] mt-0.5">
+                                  Updated from &ldquo;{c.nameHistory[c.nameHistory.length - 1].previousName}&rdquo; ({c.nameHistory.length} edit{c.nameHistory.length > 1 ? 's' : ''})
+                                </div>
+                              )}
                             </td>
                             <td className="py-3 pr-4 text-xs font-mono text-[#475569] tabular-nums">
                               <div>Issued: {c.issueDate}</div>
@@ -1880,6 +1982,238 @@ export function AdminDashboard() {
                       })}
                     </tbody>
                   </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 4B: CERTIFICATE NAME CORRECTION REQUESTS */}
+          {tab === 'nameCorrections' && (
+            <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-5">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-bold text-[#0D1326]">
+                    Certificate Name Correction Requests
+                  </h2>
+                  <p className="text-xs text-[#64748B] max-w-2xl mt-0.5">
+                    Review student requests to fix their certificate display name. Approving updates the verified certificate name (preserving Certificate ID and version history), Recommendation Letter, and student record; rejecting retains the original name and shares your note.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={nameCorrectionQuery}
+                      onChange={(e) => setNameCorrectionQuery(e.target.value)}
+                      placeholder="Search student, ID, old/new name"
+                      className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#0F4C81]"
+                    />
+                  </div>
+                  <select
+                    value={nameCorrectionFilter}
+                    onChange={(e) =>
+                      setNameCorrectionFilter(
+                        e.target.value as 'pending' | 'all' | 'approved' | 'rejected'
+                      )
+                    }
+                    className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white"
+                  >
+                    <option value="pending">
+                      Pending Review ({pendingNameCorrectionsCount})
+                    </option>
+                    <option value="all">
+                      All Requests ({nameCorrectionRequests.length})
+                    </option>
+                    <option value="approved">Approved</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+                </div>
+              </div>
+
+              {filteredNameCorrections.length === 0 ? (
+                <div className="rounded-xl border border-[#DCE7F2] bg-[#F8FAFC] p-6 text-center text-sm text-[#64748B]">
+                  No certificate name correction requests match this filter.
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {filteredNameCorrections.map((req) => {
+                    const matchedStudent = students.find(
+                      (s) => s.studentId === req.studentId
+                    );
+                    const matchedCert = certificates.find(
+                      (c) =>
+                        c.certificateId === req.certificateId ||
+                        c.studentId === req.studentId
+                    );
+                    const noteDraft = nameCorrectionNoteDrafts[req.requestId] ?? '';
+                    const isBusy = busyId === `ncr_${req.requestId}`;
+
+                    const handleDecision = async (decision: 'approved' | 'rejected') => {
+                      if (decision === 'rejected' && noteDraft.trim().length < 3) {
+                        notify(
+                          'Please enter an explanation note (at least 3 characters) before rejecting a request.'
+                        );
+                        return;
+                      }
+                      setBusyId(`ncr_${req.requestId}`);
+                      try {
+                        await adminReviewNameCorrectionRequest({
+                          requestId: req.requestId,
+                          decision,
+                          adminNote: noteDraft,
+                        });
+                        await loadAdminData();
+                        notify(
+                          decision === 'approved'
+                            ? `Approved name update to "${req.requestedName}" and synced verified credential records.`
+                            : `Rejected name correction request ${req.requestId}; original name retained.`
+                        );
+                      } catch (err) {
+                        notify(
+                          err instanceof Error
+                            ? err.message
+                            : 'Failed to process certificate name correction review.'
+                        );
+                      } finally {
+                        setBusyId(null);
+                      }
+                    };
+
+                    return (
+                      <div
+                        key={req.requestId}
+                        className={`rounded-xl border p-4 sm:p-5 space-y-3 ${
+                          req.status === 'pending'
+                            ? 'border-amber-300 bg-amber-50/30'
+                            : 'border-[#DCE7F2] bg-white'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-sm text-[#0D1326]">
+                                {matchedStudent?.fullName || req.studentName}
+                              </span>
+                              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#EAF4FC] text-[#0F4C81]">
+                                {req.studentCode}
+                              </span>
+                              <span className="font-mono text-[11px] text-[#64748B]">
+                                #{req.requestId}
+                              </span>
+                            </div>
+                            <div className="text-xs text-[#475569]">
+                              {req.studentEmail} · {req.internshipDomain}
+                              {req.certificateId
+                                ? ` · Cert ID: ${formatCertificateIdDisplay(req.certificateId)}`
+                                : matchedCert
+                                ? ` · Cert ID: ${formatCertificateIdDisplay(matchedCert.certificateId)}`
+                                : ' · Pre-issuance profile correction'}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border ${
+                                req.status === 'approved'
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : req.status === 'rejected'
+                                  ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                  : 'bg-amber-100 text-amber-900 border-amber-300'
+                              }`}
+                            >
+                              {req.status === 'approved' && <CheckCircle2 className="w-3.5 h-3.5" />}
+                              {req.status === 'rejected' && <XCircle className="w-3.5 h-3.5" />}
+                              {req.status === 'pending' && <Clock className="w-3.5 h-3.5" />}
+                              {req.status === 'pending'
+                                ? 'Pending Review'
+                                : req.status === 'approved'
+                                ? 'Approved'
+                                : 'Rejected'}
+                            </span>
+                            <span className="text-[11px] font-mono text-[#64748B]">
+                              Submitted: {formatTs(req.submittedAt)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                          <div className="rounded-lg border border-[#DCE7F2] bg-white px-3.5 py-2.5">
+                            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
+                              Original / Previous Certificate Name
+                            </div>
+                            <div className="mt-0.5 font-bold text-[#0D1326]">
+                              {req.previousName}
+                            </div>
+                          </div>
+                          <div className="rounded-lg border border-[#D4A024]/70 bg-[#FDF8EC] px-3.5 py-2.5">
+                            <div className="text-[10px] font-semibold uppercase tracking-wider text-[#9B7421]">
+                              Requested Corrected Name
+                            </div>
+                            <div className="mt-0.5 font-extrabold text-[#9A144A]">
+                              {req.requestedName}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="rounded-lg border border-[#DCE7F2] bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#334155]">
+                          <strong className="text-[#0D1326]">Student Reason:</strong>{' '}
+                          {req.reason}
+                        </div>
+
+                        {req.status === 'pending' ? (
+                          <div className="pt-1 flex flex-col md:flex-row gap-2.5">
+                            <input
+                              type="text"
+                              maxLength={600}
+                              value={noteDraft}
+                              onChange={(e) =>
+                                setNameCorrectionNoteDrafts((prev) => ({
+                                  ...prev,
+                                  [req.requestId]: e.target.value,
+                                }))
+                              }
+                              placeholder="Admin note (required for rejection explanation, optional for approval)..."
+                              className="flex-1 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#0F4C81]"
+                            />
+                            <div className="flex flex-wrap gap-2 shrink-0">
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleDecision('approved')}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                              >
+                                {isBusy ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                )}
+                                Approve &amp; Regenerate
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => handleDecision('rejected')}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+                              >
+                                <XCircle className="w-3.5 h-3.5" />
+                                Reject
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#475569]">
+                            <div>
+                              <strong>Admin Note:</strong> {req.adminNote || '—'}
+                            </div>
+                            <div className="font-mono text-[11px] text-[#64748B]">
+                              Reviewed by {req.reviewedBy || 'Admin'} · {formatTs(req.reviewedAt)}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>

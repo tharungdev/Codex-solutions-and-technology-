@@ -43,23 +43,24 @@ function toTitleCaseName(raw: string): string {
 
 function getDynamicNameFontSizePx(name: string): number {
   const len = name.length;
-  if (len <= 14) return 46;
-  if (len <= 20) return 40;
-  if (len <= 26) return 35;
-  if (len <= 33) return 31;
-  if (len <= 42) return 27;
-  if (len <= 52) return 23;
-  return 20;
+  if (len <= 14) return 45;
+  if (len <= 20) return 39;
+  if (len <= 26) return 34;
+  if (len <= 33) return 30;
+  if (len <= 42) return 26;
+  if (len <= 52) return 22;
+  return 19;
 }
 
-const NAME_BOX_MAX_TEXT_WIDTH = 636;
-const NAME_BOX_MAX_HEIGHT = 76;
+const NAME_BOX_MAX_TEXT_WIDTH = 640;
+const NAME_BOX_MAX_HEIGHT = 82;
 
 export function CertificatePreview({
   studentName,
   studentCode,
   internshipDomain,
   startDate,
+  endDate,
   issueDate,
   certificateId,
   isPreviewDraft = false,
@@ -73,7 +74,9 @@ export function CertificatePreview({
   const displayCertId = formatCertificateIdDisplay(certificateId);
   const period = computeInclusive30DayPeriod(startDate);
   const formattedStart = period.startDisplay;
-  const formattedEnd = period.endDisplay;
+  const formattedEnd = endDate
+    ? formatInternshipDateDisplay(endDate)
+    : period.endDisplay;
   const formattedIssue = formatInternshipDateDisplay(issueDate);
   const durationLabel = period.durationLabel;
   const domainDescription = getCertificateDomainWording(internshipDomain);
@@ -88,7 +91,7 @@ export function CertificatePreview({
     setNameFit({ fontSize: baseFontSize, wrap: false });
   }, [baseFontSize, displayName]);
 
-  // Measure rendered cursive glyphs in a single pass and scale/wrap cleanly inside the 660x82 dedicated name zone
+  // Measure rendered cursive glyphs in a single pass and scale/wrap cleanly inside the dedicated lower name zone
   useEffect(() => {
     let cancelled = false;
 
@@ -106,11 +109,11 @@ export function CertificatePreview({
 
       el.style.whiteSpace = 'nowrap';
       el.style.maxWidth = 'none';
-      el.style.lineHeight = '1.24';
+      el.style.lineHeight = '1.22';
       el.style.fontSize = `${chosenSize}px`;
 
-      while (chosenSize > 20 && el.scrollWidth > NAME_BOX_MAX_TEXT_WIDTH) {
-        chosenSize = Math.max(20, chosenSize - 1);
+      while (chosenSize > 21 && el.scrollWidth > NAME_BOX_MAX_TEXT_WIDTH) {
+        chosenSize = Math.max(21, chosenSize - 1);
         el.style.fontSize = `${chosenSize}px`;
       }
 
@@ -119,12 +122,12 @@ export function CertificatePreview({
           chosenWrap = true;
           el.style.whiteSpace = 'normal';
           el.style.maxWidth = `${NAME_BOX_MAX_TEXT_WIDTH}px`;
-          el.style.lineHeight = '1.16';
-          chosenSize = Math.min(24, chosenSize + 1);
+          el.style.lineHeight = '1.14';
+          chosenSize = Math.min(25, chosenSize + 1);
           el.style.fontSize = `${chosenSize}px`;
 
           while (
-            chosenSize > 15 &&
+            chosenSize > 14 &&
             (el.scrollHeight > NAME_BOX_MAX_HEIGHT ||
               el.scrollWidth > NAME_BOX_MAX_TEXT_WIDTH)
           ) {
@@ -268,18 +271,18 @@ export function CertificatePreview({
         </div>
 
         {/* Dedicated Non-Overlapping Zones for Title, Subtitle, Student Name, and Description */}
-        {/* Zone 1: Certificate Title & Subtitle (Y: 134px to 198px) */}
+        {/* Zone 1: Certificate Title & Subtitle (Y: 130px to 194px) */}
         <div
           className="absolute flex flex-col items-center text-center"
           style={{
             left: '132px',
-            top: '134px',
+            top: '130px',
             width: '720px',
           }}
         >
           <div
             className="font-serif font-bold tracking-[0.14em] text-[#0B2351] leading-none"
-            style={{ fontSize: '38px' }}
+            style={{ fontSize: '37px' }}
           >
             CERTIFICATE
           </div>
@@ -296,12 +299,12 @@ export function CertificatePreview({
           </div>
         </div>
 
-        {/* Zone 2: Presentation Line (Y: 218px to 242px — Clear 20px gap below title) */}
+        {/* Zone 2: Presentation Line (Y: 214px to 238px — Clear 20px gap below title) */}
         <div
           className="absolute flex items-center justify-center text-center text-[#475569] italic font-serif"
           style={{
             left: '132px',
-            top: '218px',
+            top: '214px',
             width: '720px',
             height: '24px',
             fontSize: '15.5px',
@@ -310,25 +313,25 @@ export function CertificatePreview({
           This certificate is proudly presented to
         </div>
 
-        {/* Zone 3: Dedicated Student Name Box (Y: 266px to 348px — Strictly Isolated Lower Zone) */}
+        {/* Zone 3: Dedicated Student Name Box (Y: 262px to 350px — Strictly Isolated Lower Zone) */}
         <div
-          className="absolute flex items-center justify-center text-center overflow-visible"
+          className="absolute flex items-center justify-center text-center overflow-hidden"
           style={{
-            left: '162px',
-            top: '266px',
-            width: '660px',
-            height: '82px',
+            left: '152px',
+            top: '262px',
+            width: '680px',
+            height: '88px',
           }}
         >
           <div
             ref={nameRef}
-            className={`px-4 py-2 text-center ${
+            className={`px-3 py-1 text-center ${
               nameFit.wrap ? 'whitespace-normal' : 'whitespace-nowrap'
             }`}
             style={{
               fontFamily: "'Great Vibes', 'Playfair Display', Georgia, serif",
               fontSize: `${nameFit.fontSize}px`,
-              lineHeight: nameFit.wrap ? 1.16 : 1.24,
+              lineHeight: nameFit.wrap ? 1.14 : 1.22,
               background:
                 'linear-gradient(180deg, #9A6B13 0%, #D9A528 45%, #8F5F0D 100%)',
               WebkitBackgroundClip: 'text',
@@ -341,12 +344,12 @@ export function CertificatePreview({
           </div>
         </div>
 
-        {/* Zone 4: Subtle Gold Flourish Underline (Y: 354px to 362px) */}
+        {/* Zone 4: Subtle Gold Flourish Underline (Y: 356px to 364px) */}
         <div
           className="absolute flex items-center justify-center gap-2"
           style={{
             left: '132px',
-            top: '354px',
+            top: '356px',
             width: '720px',
             height: '8px',
           }}
@@ -356,17 +359,17 @@ export function CertificatePreview({
           <span className="h-[1.5px] w-44 bg-gradient-to-l from-transparent via-[#D4A024] to-[#D4A024]" />
         </div>
 
-        {/* Zone 5: Internship Completion Description & Duration Pill (Y: 376px to 484px) */}
+        {/* Zone 5: Internship Completion Description & Duration Pill (Y: 378px to 492px) */}
         <div
           className="absolute flex flex-col items-center text-center"
           style={{
             left: '132px',
-            top: '376px',
+            top: '378px',
             width: '720px',
           }}
         >
           <p
-            className="text-[#1E293B] font-sans leading-[1.52] max-w-[655px]"
+            className="text-[#1E293B] font-sans leading-[1.5] max-w-[655px]"
             style={{ fontSize: '13.5px' }}
           >
             {domainDescription}
