@@ -535,3 +535,20 @@ export interface ReferralRecord {
   createdAt?: FirestoreTimestampLike | string | null;
   updatedAt?: FirestoreTimestampLike | string | null;
 }
+
+export type ConsultationStatus = 'NEW' | 'IN_PROGRESS' | 'COMPLETED';
+
+export interface ConsultationRequest {
+  requestId: string;
+  fullName: string;
+  email: string;
+  company: string;
+  details: string;
+  sourcePage: string;
+  status: ConsultationStatus;
+  adminNotes: string;
+  reviewedBy: string;
+  submittedAt?: FirestoreTimestampLike | string | null;
+  updatedAt?: FirestoreTimestampLike | string | null;
+}
+

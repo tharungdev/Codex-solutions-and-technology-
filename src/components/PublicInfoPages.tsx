@@ -16,6 +16,7 @@ import {
   Globe,
   HelpCircle,
   Layers,
+  Loader2,
   Mail,
   MapPin,
   PenTool,
@@ -37,6 +38,7 @@ import {
   getModulesForDomain,
   type ServiceDetailSpec,
 } from '../data/curriculum';
+import { submitConsultationRequest } from '../firebase';
 import { PUBLIC_FAQ_ITEMS } from '../seo';
 import type { InternshipDomain, WebsiteSettings } from '../types';
 import { WinterInternshipNote } from './WinterInternshipNote';
@@ -983,19 +985,55 @@ export function ContactPage({
     company: '',
     details: '',
   });
-  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedId, setSubmittedId] = useState('');
+  const [submitError, setSubmitError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.fullName.trim() || !form.email.trim()) {
-      onNotify('Enter your name and email address to request a consultation.');
+    if (submitting) return;
+    setSubmitError('');
+    setSubmittedId('');
+
+    const fullName = form.fullName.trim();
+    const email = form.email.trim();
+    if (fullName.length < 2) {
+      const msg = 'Please enter your full name (at least 2 characters).';
+      setSubmitError(msg);
+      onNotify(msg);
       return;
     }
-    setSubmitted(true);
-    onNotify(
-      `Inquiry noted for ${form.fullName.trim()}. You can also email us directly at ${settings.companyEmail}.`
-    );
-    setForm({ fullName: '', email: '', company: '', details: '' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      const msg = 'Please enter a valid email address.';
+      setSubmitError(msg);
+      onNotify(msg);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await submitConsultationRequest({
+        fullName,
+        email,
+        company: form.company,
+        details: form.details,
+        sourcePage: 'contact_page',
+      });
+      setSubmittedId(res.requestId);
+      onNotify(
+        `Inquiry ${res.requestId} saved. Our team will respond shortly.`
+      );
+      setForm({ fullName: '', email: '', company: '', details: '' });
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Unable to save consultation request. Please try again.';
+      setSubmitError(msg);
+      onNotify(msg);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -1132,11 +1170,39 @@ export function ContactPage({
                     className="w-full rounded-xl border border-[#CBD5E1] bg-white px-4 py-3 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
                   />
                 </div>
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-start gap-2"
+                  >
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
+                {submittedId && (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-900 space-y-0.5"
+                  >
+                    <div className="font-bold">Consultation Inquiry Saved ✓</div>
+                    <div>
+                      Reference ID:{' '}
+                      <span className="font-mono font-semibold">{submittedId}</span>{' '}
+                      · We have logged your request and will get in touch soon.
+                    </div>
+                  </div>
+                )}
                 <button
                   type="submit"
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] hover:opacity-95 text-white text-sm font-extrabold cursor-pointer"
+                  disabled={submitting}
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] hover:opacity-95 disabled:opacity-60 text-white text-sm font-extrabold cursor-pointer inline-flex items-center justify-center gap-2"
                 >
-                  {submitted ? 'Consultation Inquiry Logged ✓' : 'Send Inquiry'}
+                  {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {submitting
+                    ? 'Saving Inquiry...'
+                    : submittedId
+                    ? 'Consultation Inquiry Logged ✓'
+                    : 'Send Inquiry'}
                 </button>
               </form>
             </div>

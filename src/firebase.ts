@@ -13,6 +13,7 @@ import {
 } from 'firebase/auth';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocFromServer,
@@ -45,11 +46,14 @@ import {
   type CertificateNameHistoryEntry,
   type CertificatePreference,
   type CertificateRecord,
+  type ConsultationRequest,
+  type ConsultationStatus,
   type InternshipStatus,
   type InternshipStudent,
   type NameCorrectionStatus,
   type PaymentRecord,
   type RegistrationPayload,
+  type RecommendationLetter,
   type StudentSessionData,
   type SupportTicket,
   type TaskStatus,
@@ -483,17 +487,29 @@ export async function apiRestoreStudentSession(): Promise<SessionRestoreResult> 
       const student = data.student as InternshipStudent;
       let tasks = Array.isArray(data.tasks) ? (data.tasks as TaskSubmission[]) : [];
       let certificate = (data.certificate ?? null) as CertificateRecord | null;
+      let lor = (data.lor ?? null) as RecommendationLetter | null;
       let tickets = Array.isArray(data.tickets) ? (data.tickets as SupportTicket[]) : [];
+      let nameCorrections = Array.isArray(data.nameCorrections)
+        ? (data.nameCorrections as CertificateNameCorrectionRequest[])
+        : [];
       const payments = Array.isArray(data.payments)
         ? (data.payments as PaymentRecord[])
         : [];
 
-      if (tasks.length === 0 && student.studentId) {
+      if (
+        (tasks.length === 0 || (Array.isArray(student.nameCorrectionIds) && student.nameCorrectionIds.length > 0 && nameCorrections.length === 0)) &&
+        student.studentId
+      ) {
         try {
           const fallback = await loadStudentSessionById(student.studentId);
-          tasks = fallback.tasks;
+          if (tasks.length === 0) tasks = fallback.tasks;
           certificate = certificate ?? fallback.certificate;
+          lor = lor ?? fallback.lor ?? null;
           tickets = tickets.length > 0 ? tickets : fallback.tickets || [];
+          nameCorrections =
+            nameCorrections.length > 0
+              ? nameCorrections
+              : fallback.nameCorrections || [];
         } catch {
           // keep server response if direct Firestore read is blocked
         }
@@ -507,7 +523,9 @@ export async function apiRestoreStudentSession(): Promise<SessionRestoreResult> 
           tasks,
           payments,
           certificate,
+          lor,
           tickets,
+          nameCorrections,
         },
       };
     }
@@ -1603,9 +1621,13 @@ export async function apiSubmitCertificateNameCorrection(
 
   const currentSession = await loadStudentSessionById(studentId);
   const existingRequests = currentSession.nameCorrections || [];
+  const activeReqId = (currentSession.student.activeNameCorrectionId || '').trim();
+  const activeReq = activeReqId
+    ? existingRequests.find((req) => req.requestId === activeReqId)
+    : undefined;
   const hasPending =
-    Boolean(currentSession.student.activeNameCorrectionId) ||
-    existingRequests.some((req) => req.status === 'pending');
+    existingRequests.some((req) => req.status === 'pending') ||
+    (Boolean(activeReqId) && (!activeReq || activeReq.status === 'pending'));
 
   if (hasPending) {
     throw new Error(
@@ -1631,15 +1653,33 @@ export async function apiSubmitCertificateNameCorrection(
     );
   }
 
-  const certificateId =
-    currentSession.student.certificateStatus === 'Issued'
-      ? (
-          currentSession.certificate?.certificateId ||
-          currentSession.student.completionCertId ||
-          currentSession.student.certificateId ||
-          ''
-        ).trim()
-      : '';
+  let certificateId = '';
+  const rawCertId = (
+    currentSession.certificate?.certificateId ||
+    currentSession.student.completionCertId ||
+    currentSession.student.certificateId ||
+    ''
+  ).trim();
+  if (rawCertId) {
+    const candidates = Array.from(
+      new Set([
+        rawCertId,
+        rawCertId.toUpperCase().replace(/_/g, '-'),
+        rawCertId.toUpperCase().replace(/[\/\-]/g, '_'),
+      ])
+    ).filter((id) => /^[a-zA-Z0-9_\-]{1,64}$/.test(id));
+    for (const candidateId of candidates) {
+      try {
+        const snap = await getDoc(doc(db, 'certificates', candidateId));
+        if (snap.exists() && snap.data()?.studentId === studentId) {
+          certificateId = snap.id;
+          break;
+        }
+      } catch {
+        // continue checking next key format
+      }
+    }
+  }
 
   const requestId = `ncr_${randomHex(8)}`;
   const nextIds = [
@@ -1654,7 +1694,7 @@ export async function apiSubmitCertificateNameCorrection(
     batch.set(doc(db, 'certificateNameCorrections', requestId), {
       requestId,
       studentId,
-      studentCode: currentSession.student.studentCode,
+      studentCode: String(currentSession.student.studentCode || 'COD-INTERN').slice(0, 32),
       studentName: previousName,
       studentEmail: currentSession.student.email,
       internshipDomain: currentSession.student.internshipDomain,
@@ -1676,6 +1716,7 @@ export async function apiSubmitCertificateNameCorrection(
     });
     await batch.commit();
   } catch (err) {
+    console.error('Direct Firestore certificate name correction batch failed:', err);
     try {
       const serverSession = await apiJson<Omit<StudentSessionData, 'token'>>(
         '/api/student/certificate-name-corrections',
@@ -1686,10 +1727,13 @@ export async function apiSubmitCertificateNameCorrection(
         }
       );
       return serverSession;
-    } catch {
+    } catch (serverErr) {
+      console.error('Server fallback certificate name correction failed:', serverErr);
       throw formatStudentFirestoreError(
         err,
-        'Unable to submit your certificate name correction request.'
+        serverErr instanceof Error && serverErr.message
+          ? serverErr.message
+          : 'Unable to submit your certificate name correction request.'
       );
     }
   }
@@ -2108,6 +2152,20 @@ export async function adminFetchAllTickets(): Promise<SupportTicket[]> {
   }
 }
 
+function toEpochMs(val: unknown): number {
+  if (!val) return 0;
+  if (typeof val === 'string') {
+    const ms = Date.parse(val);
+    return Number.isNaN(ms) ? 0 : ms;
+  }
+  if (typeof val === 'object') {
+    const rec = val as { toMillis?: () => number; seconds?: number };
+    if (typeof rec.toMillis === 'function') return rec.toMillis();
+    if (typeof rec.seconds === 'number') return rec.seconds * 1000;
+  }
+  return 0;
+}
+
 export async function adminFetchNameCorrectionRequests(): Promise<
   CertificateNameCorrectionRequest[]
 > {
@@ -2126,9 +2184,9 @@ export async function adminFetchNameCorrectionRequests(): Promise<
       const fallbackSnap = await getDocs(
         query(collection(db, 'certificateNameCorrections'), limit(300))
       );
-      return fallbackSnap.docs.map(
-        (d) => d.data() as CertificateNameCorrectionRequest
-      );
+      return fallbackSnap.docs
+        .map((d) => d.data() as CertificateNameCorrectionRequest)
+        .sort((a, b) => toEpochMs(b.submittedAt) - toEpochMs(a.submittedAt));
     } catch {
       handleFirestoreError(error, OperationType.LIST, path);
     }
@@ -2844,4 +2902,192 @@ export async function adminSaveRewardsPopupSettings(
       typeof data.persistenceMode === 'string' ? data.persistenceMode : 'firestore',
   };
 }
+
+// ---------------------------------------------------------------------------
+// Public Consultation & Business Inquiries (Firestore-backed)
+// ---------------------------------------------------------------------------
+
+export async function submitConsultationRequest(payload: {
+  fullName: string;
+  email: string;
+  company?: string;
+  details?: string;
+  sourcePage?: string;
+}): Promise<{ requestId: string }> {
+  if (!hasValidFirebaseConfig()) {
+    throw new Error(
+      'Firebase configuration is missing or incomplete. Unable to save your consultation request.'
+    );
+  }
+
+  const fullName = payload.fullName.replace(/\s+/g, ' ').trim().slice(0, 120);
+  const email = normalizeEmail(payload.email).slice(0, 160);
+  const company = (payload.company || '').replace(/\s+/g, ' ').trim().slice(0, 160);
+  const details = (payload.details || '').trim().slice(0, 2000);
+  const sourcePage = (payload.sourcePage || 'landing_consultation')
+    .trim()
+    .slice(0, 80) || 'landing_consultation';
+
+  if (fullName.length < 2) {
+    throw new Error('Please enter your full name (at least 2 characters).');
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('Please enter a valid email address.');
+  }
+  if (details.length > 0 && details.length < 3) {
+    throw new Error('Please provide a brief summary of your project or inquiry details.');
+  }
+
+  const requestId = `CON-${Date.now()}-${randomHex(3).toUpperCase()}`;
+  const path = `consultation_requests/${requestId}`;
+
+  try {
+    await setDoc(doc(db, 'consultation_requests', requestId), {
+      requestId,
+      fullName,
+      email,
+      company,
+      details,
+      sourcePage,
+      status: 'NEW' as ConsultationStatus,
+      adminNotes: '',
+      reviewedBy: '',
+      submittedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return { requestId };
+  } catch (directErr) {
+    console.error('Direct Firestore consultation_requests create failed:', {
+      path,
+      error: directErr,
+    });
+    try {
+      const res = await fetch('/api/public/consultation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          requestId,
+          fullName,
+          email,
+          company,
+          details,
+          sourcePage,
+        }),
+      });
+      const text = await res.text();
+      let data: Record<string, unknown> = {};
+      try {
+        data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+      } catch {
+        data = {};
+      }
+      if (!res.ok || data.ok !== true) {
+        throw new Error(
+          typeof data.error === 'string' && data.error.trim()
+            ? data.error
+            : `Consultation submission failed (HTTP ${res.status}).`
+        );
+      }
+      return {
+        requestId:
+          typeof data.requestId === 'string' && data.requestId.trim()
+            ? data.requestId
+            : requestId,
+      };
+    } catch (apiErr) {
+      console.error('Consultation API submission failed:', apiErr);
+      throw formatStudentFirestoreError(
+        directErr,
+        apiErr instanceof Error && apiErr.message
+          ? apiErr.message
+          : 'Unable to save your consultation request right now. Please try again.'
+      );
+    }
+  }
+}
+
+export async function adminFetchConsultationRequests(): Promise<
+  ConsultationRequest[]
+> {
+  await requireAdminSession();
+  const path = 'consultation_requests';
+  try {
+    const q = query(
+      collection(db, 'consultation_requests'),
+      orderBy('submittedAt', 'desc'),
+      limit(300)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data() as ConsultationRequest);
+  } catch (error) {
+    try {
+      const fallbackSnap = await getDocs(
+        query(collection(db, 'consultation_requests'), limit(300))
+      );
+      return fallbackSnap.docs
+        .map((d) => d.data() as ConsultationRequest)
+        .sort((a, b) => toEpochMs(b.submittedAt) - toEpochMs(a.submittedAt));
+    } catch {
+      handleFirestoreError(error, OperationType.LIST, path);
+    }
+  }
+}
+
+export async function adminUpdateConsultationRequest(params: {
+  requestId: string;
+  status: ConsultationStatus;
+  adminNotes: string;
+}): Promise<void> {
+  const adminEmail = await requireAdminSession();
+  const cleanId = params.requestId.trim();
+  const cleanNotes = params.adminNotes.trim().slice(0, 1500);
+  if (!cleanId) {
+    throw new Error('Consultation request ID is required.');
+  }
+  if (!['NEW', 'IN_PROGRESS', 'COMPLETED'].includes(params.status)) {
+    throw new Error('Invalid consultation status.');
+  }
+  const path = `consultation_requests/${cleanId}`;
+  try {
+    await updateDoc(doc(db, 'consultation_requests', cleanId), {
+      status: params.status,
+      adminNotes: cleanNotes,
+      reviewedBy: adminEmail,
+      updatedAt: serverTimestamp(),
+    });
+    await recordAdminLog(
+      adminEmail,
+      'UPDATE_CONSULTATION',
+      'consultation',
+      cleanId,
+      `Set consultation status to ${params.status}${cleanNotes ? ` | Notes updated` : ''}`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function adminDeleteConsultationRequest(
+  requestId: string
+): Promise<void> {
+  const adminEmail = await requireAdminSession();
+  const cleanId = requestId.trim();
+  if (!cleanId) {
+    throw new Error('Consultation request ID is required.');
+  }
+  const path = `consultation_requests/${cleanId}`;
+  try {
+    await deleteDoc(doc(db, 'consultation_requests', cleanId));
+    await recordAdminLog(
+      adminEmail,
+      'DELETE_CONSULTATION',
+      'consultation',
+      cleanId,
+      `Deleted consultation inquiry ${cleanId}`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 

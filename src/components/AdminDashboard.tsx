@@ -22,6 +22,7 @@ import {
   LogOut,
   MailCheck,
   Menu,
+  MessageSquare,
   Plus,
   RefreshCw,
   RotateCcw,
@@ -40,12 +41,14 @@ import {
   formatCertificateIdDisplay,
 } from '../data/curriculum';
 import {
+  adminDeleteConsultationRequest,
   adminFetchActivityLogs,
   adminFetchAllCertificates,
   adminFetchAllPayments,
   adminFetchAllStudents,
   adminFetchAllTasks,
   adminFetchAllTickets,
+  adminFetchConsultationRequests,
   adminFetchLiveNotificationSettings,
   adminFetchNameCorrectionRequests,
   adminFetchRewardsPopupSettings,
@@ -62,6 +65,7 @@ import {
   adminSetStudentAccountStatus,
   adminSetStudentInternshipStatus,
   adminSignInWithEmail,
+  adminUpdateConsultationRequest,
   adminUpdateTaskReview,
   auth,
   checkIsAdminUser,
@@ -74,6 +78,8 @@ import {
   type AdminActivityLog,
   type CertificateNameCorrectionRequest,
   type CertificateRecord,
+  type ConsultationRequest,
+  type ConsultationStatus,
   type FirestoreTimestampLike,
   type InternshipStudent,
   type PaymentRecord,
@@ -99,6 +105,7 @@ type AdminTab =
   | 'tasks'
   | 'certificates'
   | 'nameCorrections'
+  | 'consultations'
   | 'payments'
   | 'settings'
   | 'logs';
@@ -162,6 +169,7 @@ export function AdminDashboard() {
   const [nameCorrectionRequests, setNameCorrectionRequests] = useState<
     CertificateNameCorrectionRequest[]
   >([]);
+  const [consultations, setConsultations] = useState<ConsultationRequest[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [logs, setLogs] = useState<AdminActivityLog[]>([]);
@@ -182,6 +190,15 @@ export function AdminDashboard() {
   const [nameCorrectionNoteDrafts, setNameCorrectionNoteDrafts] = useState<
     Record<string, string>
   >({});
+  const [consultationFilter, setConsultationFilter] = useState<
+    'ALL' | ConsultationStatus
+  >('ALL');
+  const [consultationQuery, setConsultationQuery] = useState('');
+  const [selectedConsultation, setSelectedConsultation] =
+    useState<ConsultationRequest | null>(null);
+  const [consultationNotesDraft, setConsultationNotesDraft] = useState('');
+  const [confirmDeleteConsultation, setConfirmDeleteConsultation] =
+    useState<ConsultationRequest | null>(null);
   const [previewModalData, setPreviewModalData] = useState<{
     mode: 'draft' | 'issued';
     student?: InternshipStudent;
@@ -244,11 +261,13 @@ export function AdminDashboard() {
     setLoading(true);
     setLoadError('');
     try {
+      const sectionErrors: string[] = [];
       const [
         st,
         tk,
         ct,
         ncReqs,
+        consultReqs,
         pm,
         tkt,
         actLogs,
@@ -259,7 +278,18 @@ export function AdminDashboard() {
         adminFetchAllStudents(),
         adminFetchAllTasks(),
         adminFetchAllCertificates(),
-        adminFetchNameCorrectionRequests().catch(() => []),
+        adminFetchNameCorrectionRequests().catch((err) => {
+          sectionErrors.push(
+            `Name Corrections: ${err instanceof Error ? err.message : 'Unable to load requests.'}`
+          );
+          return [] as CertificateNameCorrectionRequest[];
+        }),
+        adminFetchConsultationRequests().catch((err) => {
+          sectionErrors.push(
+            `Consultations: ${err instanceof Error ? err.message : 'Unable to load inquiries.'}`
+          );
+          return [] as ConsultationRequest[];
+        }),
         adminFetchAllPayments(),
         adminFetchAllTickets(),
         adminFetchActivityLogs(),
@@ -271,6 +301,7 @@ export function AdminDashboard() {
       setTasks(tk);
       setCertificates(ct);
       setNameCorrectionRequests(ncReqs);
+      setConsultations(consultReqs);
       setPayments(pm);
       setTickets(tkt);
       setLogs(actLogs);
@@ -285,6 +316,9 @@ export function AdminDashboard() {
       if (rewardsPopupRes) {
         setRewardsPopupForm(rewardsPopupRes.settings);
         setRewardsPopupPersistence(rewardsPopupRes.persistenceMode);
+      }
+      if (sectionErrors.length > 0) {
+        setLoadError(sectionErrors.join(' | '));
       }
     } catch (err) {
       setLoadError(
@@ -399,6 +433,37 @@ export function AdminDashboard() {
       ].some((v) => String(v || '').toLowerCase().includes(q));
     });
   }, [nameCorrectionRequests, nameCorrectionFilter, nameCorrectionQuery]);
+
+  const consultationStats = useMemo(() => {
+    const total = consultations.length;
+    const newCount = consultations.filter((c) => c.status === 'NEW').length;
+    const inProgressCount = consultations.filter(
+      (c) => c.status === 'IN_PROGRESS'
+    ).length;
+    const completedCount = consultations.filter(
+      (c) => c.status === 'COMPLETED'
+    ).length;
+    return { total, newCount, inProgressCount, completedCount };
+  }, [consultations]);
+
+  const filteredConsultations = useMemo(() => {
+    const q = consultationQuery.trim().toLowerCase();
+    return consultations.filter((c) => {
+      if (consultationFilter !== 'ALL' && c.status !== consultationFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return [
+        c.requestId,
+        c.fullName,
+        c.email,
+        c.company,
+        c.details,
+        c.adminNotes,
+        c.sourcePage,
+      ].some((v) => String(v || '').toLowerCase().includes(q));
+    });
+  }, [consultations, consultationFilter, consultationQuery]);
 
   // 8 Overview KPIs
   const kpis = useMemo(() => {
@@ -821,6 +886,12 @@ export function AdminDashboard() {
       label: 'Certificate Name Correction Requests',
       icon: FileEdit,
       badge: pendingNameCorrectionsCount,
+    },
+    {
+      id: 'consultations',
+      label: 'Consultation & Business Inquiries',
+      icon: MessageSquare,
+      badge: consultationStats.newCount || consultations.length,
     },
     {
       id: 'payments',
@@ -2219,6 +2290,258 @@ export function AdminDashboard() {
             </div>
           )}
 
+          {/* TAB 4C: CONSULTATION & BUSINESS INQUIRIES */}
+          {tab === 'consultations' && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                  <div className="text-xs font-mono text-[#64748B]">
+                    Total Inquiries
+                  </div>
+                  <div className="font-mono text-3xl font-bold text-[#0D1326] mt-1 tabular-nums">
+                    {consultationStats.total}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                  <div className="text-xs font-mono text-[#64748B]">
+                    New Inquiries
+                  </div>
+                  <div className="font-mono text-3xl font-bold text-[#0F4C81] mt-1 tabular-nums">
+                    {consultationStats.newCount}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                  <div className="text-xs font-mono text-[#64748B]">
+                    In-Progress Inquiries
+                  </div>
+                  <div className="font-mono text-3xl font-bold text-amber-700 mt-1 tabular-nums">
+                    {consultationStats.inProgressCount}
+                  </div>
+                </div>
+                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                  <div className="text-xs font-mono text-[#64748B]">
+                    Completed Inquiries
+                  </div>
+                  <div className="font-mono text-3xl font-bold text-emerald-700 mt-1 tabular-nums">
+                    {consultationStats.completedCount}
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-5">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <h2 className="text-lg font-bold text-[#0D1326]">
+                      Consultation &amp; Business Inquiries
+                    </h2>
+                    <p className="text-xs text-[#64748B] max-w-2xl mt-0.5">
+                      Live customer inquiries submitted via the homepage Schedule a Consultation form and Contact Us page, synced from Cloud Firestore (<code className="font-mono">consultation_requests</code>).
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={consultationQuery}
+                        onChange={(e) => setConsultationQuery(e.target.value)}
+                        placeholder="Search ID, name, email, company..."
+                        className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#0F4C81]"
+                      />
+                    </div>
+                    <select
+                      value={consultationFilter}
+                      onChange={(e) =>
+                        setConsultationFilter(
+                          e.target.value as 'ALL' | ConsultationStatus
+                        )
+                      }
+                      className="rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm bg-white"
+                    >
+                      <option value="ALL">
+                        All Statuses ({consultationStats.total})
+                      </option>
+                      <option value="NEW">
+                        New ({consultationStats.newCount})
+                      </option>
+                      <option value="IN_PROGRESS">
+                        In Progress ({consultationStats.inProgressCount})
+                      </option>
+                      <option value="COMPLETED">
+                        Completed ({consultationStats.completedCount})
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                {filteredConsultations.length === 0 ? (
+                  <div className="rounded-xl border border-[#DCE7F2] bg-[#F8FAFC] p-6 text-center text-sm text-[#64748B]">
+                    No consultation inquiries match the selected search or status filter.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm text-left">
+                      <thead className="text-xs font-mono uppercase text-[#64748B] border-b border-[#DCE7F2]">
+                        <tr>
+                          <th className="py-2.5 pr-4">Request ID</th>
+                          <th className="py-2.5 pr-4">Name</th>
+                          <th className="py-2.5 pr-4">Email</th>
+                          <th className="py-2.5 pr-4">Company</th>
+                          <th className="py-2.5 pr-4">Project Details</th>
+                          <th className="py-2.5 pr-4">Submitted At</th>
+                          <th className="py-2.5 pr-4">Status</th>
+                          <th className="py-2.5">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#DCE7F2]">
+                        {filteredConsultations.map((item) => {
+                          const isBusy = busyId === `con_${item.requestId}`;
+                          const statusLabel =
+                            item.status === 'IN_PROGRESS'
+                              ? 'In Progress'
+                              : item.status === 'COMPLETED'
+                              ? 'Completed'
+                              : 'New';
+                          const statusClass =
+                            item.status === 'COMPLETED'
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              : item.status === 'IN_PROGRESS'
+                              ? 'bg-amber-50 text-amber-800 border-amber-200'
+                              : 'bg-sky-50 text-[#0F4C81] border-sky-200';
+
+                          const handleQuickStatus = async (
+                            nextStatus: ConsultationStatus
+                          ) => {
+                            setBusyId(`con_${item.requestId}`);
+                            try {
+                              await adminUpdateConsultationRequest({
+                                requestId: item.requestId,
+                                status: nextStatus,
+                                adminNotes: item.adminNotes || '',
+                              });
+                              await loadAdminData();
+                              notify(
+                                `Updated inquiry ${item.requestId} to ${
+                                  nextStatus === 'IN_PROGRESS'
+                                    ? 'In Progress'
+                                    : nextStatus === 'COMPLETED'
+                                    ? 'Completed'
+                                    : 'New'
+                                }.`
+                              );
+                            } catch (err) {
+                              notify(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'Failed to update consultation status.'
+                              );
+                            } finally {
+                              setBusyId(null);
+                            }
+                          };
+
+                          return (
+                            <tr key={item.requestId} className="align-top">
+                              <td className="py-3 pr-4 font-mono text-xs font-semibold text-[#0F4C81] whitespace-nowrap">
+                                {item.requestId}
+                              </td>
+                              <td className="py-3 pr-4 font-semibold text-[#0D1326] whitespace-nowrap">
+                                {item.fullName}
+                              </td>
+                              <td className="py-3 pr-4 text-xs text-[#475569]">
+                                <a
+                                  href={`mailto:${item.email}`}
+                                  className="hover:text-[#0F4C81] underline decoration-dotted"
+                                >
+                                  {item.email}
+                                </a>
+                              </td>
+                              <td className="py-3 pr-4 text-xs text-[#475569]">
+                                {item.company || '—'}
+                              </td>
+                              <td className="py-3 pr-4 text-xs text-[#334155] max-w-[260px]">
+                                <div className="line-clamp-2">
+                                  {item.details || 'No project details supplied.'}
+                                </div>
+                                {item.adminNotes && (
+                                  <div className="mt-1 text-[11px] text-[#0F4C81] font-medium line-clamp-1">
+                                    Note: {item.adminNotes}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="py-3 pr-4 text-xs font-mono text-[#64748B] whitespace-nowrap">
+                                {formatTs(item.submittedAt)}
+                              </td>
+                              <td className="py-3 pr-4 whitespace-nowrap">
+                                <span
+                                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${statusClass}`}
+                                >
+                                  {statusLabel}
+                                </span>
+                              </td>
+                              <td className="py-3 whitespace-nowrap">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedConsultation(item);
+                                      setConsultationNotesDraft(
+                                        item.adminNotes || ''
+                                      );
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D2E5F5] bg-[#F4F9FD] text-[#0F4C81] text-xs font-semibold hover:bg-[#EAF4FC] cursor-pointer"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    View
+                                  </button>
+                                  {item.status !== 'IN_PROGRESS' && (
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() =>
+                                        handleQuickStatus('IN_PROGRESS')
+                                      }
+                                      className="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                                    >
+                                      Mark In Progress
+                                    </button>
+                                  )}
+                                  {item.status !== 'COMPLETED' && (
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() =>
+                                        handleQuickStatus('COMPLETED')
+                                      }
+                                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                                    >
+                                      Mark Completed
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      setConfirmDeleteConsultation(item)
+                                    }
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 disabled:opacity-50 text-xs font-semibold cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                    Delete
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* TAB 5: PAYMENT MANAGEMENT */}
           {tab === 'payments' && (
             <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-5">
@@ -3186,6 +3509,214 @@ export function AdminDashboard() {
                   </button>
                 </>
               ) : null}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {selectedConsultation && (
+        <div
+          className="fixed inset-0 z-50 bg-[#06101F]/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Consultation Inquiry Details"
+        >
+          <div className="bg-white rounded-2xl border border-[#DCE7F2] shadow-2xl max-w-2xl w-full p-6 space-y-5 my-auto">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="text-xs font-mono font-semibold text-[#0F4C81]">
+                  {selectedConsultation.requestId}
+                </div>
+                <h3 className="font-display text-lg font-bold text-[#0D1326] mt-0.5">
+                  {selectedConsultation.fullName}
+                </h3>
+                <p className="text-xs text-[#64748B]">
+                  {selectedConsultation.email}
+                  {selectedConsultation.company
+                    ? ` · ${selectedConsultation.company}`
+                    : ''}{' '}
+                  · Submitted {formatTs(selectedConsultation.submittedAt)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedConsultation(null)}
+                className="p-2 rounded-lg border border-[#DCE7F2] hover:bg-slate-50 text-[#475569] cursor-pointer"
+                aria-label="Close inquiry modal"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="rounded-xl border border-[#DCE7F2] bg-[#F8FAFC] p-4 space-y-1.5">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold">
+                Project Details / Customer Requirements ({selectedConsultation.sourcePage})
+              </div>
+              <p className="text-sm text-[#0D1326] whitespace-pre-wrap leading-relaxed">
+                {selectedConsultation.details || 'No project description provided.'}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <label
+                htmlFor="consultation-admin-notes"
+                className="block text-xs font-semibold text-[#0D1326]"
+              >
+                Internal Admin Notes
+              </label>
+              <textarea
+                id="consultation-admin-notes"
+                rows={3}
+                maxLength={1500}
+                value={consultationNotesDraft}
+                onChange={(e) => setConsultationNotesDraft(e.target.value)}
+                placeholder="Add internal follow-up notes, pricing discussions, or call summary..."
+                className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#DCE7F2]">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmDeleteConsultation(selectedConsultation);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Delete Inquiry
+              </button>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {(['NEW', 'IN_PROGRESS', 'COMPLETED'] as ConsultationStatus[]).map(
+                  (targetStatus) => (
+                    <button
+                      key={targetStatus}
+                      type="button"
+                      disabled={busyId === `con_modal_${selectedConsultation.requestId}`}
+                      onClick={async () => {
+                        setBusyId(`con_modal_${selectedConsultation.requestId}`);
+                        try {
+                          await adminUpdateConsultationRequest({
+                            requestId: selectedConsultation.requestId,
+                            status: targetStatus,
+                            adminNotes: consultationNotesDraft,
+                          });
+                          await loadAdminData();
+                          setSelectedConsultation((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  status: targetStatus,
+                                  adminNotes: consultationNotesDraft,
+                                }
+                              : null
+                          );
+                          notify(
+                            `Saved inquiry ${selectedConsultation.requestId} as ${
+                              targetStatus === 'IN_PROGRESS'
+                                ? 'In Progress'
+                                : targetStatus === 'COMPLETED'
+                                ? 'Completed'
+                                : 'New'
+                            }.`
+                          );
+                        } catch (err) {
+                          notify(
+                            err instanceof Error
+                              ? err.message
+                              : 'Could not update consultation inquiry.'
+                          );
+                        } finally {
+                          setBusyId(null);
+                        }
+                      }}
+                      className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer disabled:opacity-50 ${
+                        targetStatus === 'COMPLETED'
+                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                          : targetStatus === 'IN_PROGRESS'
+                          ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                          : 'border border-[#CBD5E1] bg-white hover:bg-slate-50 text-[#0D1326]'
+                      }`}
+                    >
+                      {targetStatus === 'IN_PROGRESS'
+                        ? 'Save & Mark In Progress'
+                        : targetStatus === 'COMPLETED'
+                        ? 'Save & Mark Completed'
+                        : 'Save Notes (New)'}
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmDeleteConsultation && (
+        <div
+          className="fixed inset-0 z-50 bg-[#06101F]/75 backdrop-blur-xs flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm Consultation Deletion"
+        >
+          <div className="bg-white rounded-2xl border border-[#DCE7F2] shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-display text-base font-bold text-[#0D1326]">
+                  Delete Consultation Inquiry?
+                </h3>
+                <p className="text-xs text-[#475569] mt-1 leading-relaxed">
+                  Are you sure you want to permanently delete{' '}
+                  <span className="font-mono font-semibold text-[#0D1326]">
+                    {confirmDeleteConsultation.requestId}
+                  </span>{' '}
+                  from <strong>{confirmDeleteConsultation.fullName}</strong>? This action cannot be undone and will be logged.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteConsultation(null)}
+                className="px-4 py-2 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#475569] hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busyId === `con_del_${confirmDeleteConsultation.requestId}`}
+                onClick={async () => {
+                  const target = confirmDeleteConsultation;
+                  setBusyId(`con_del_${target.requestId}`);
+                  try {
+                    await adminDeleteConsultationRequest(target.requestId);
+                    setConfirmDeleteConsultation(null);
+                    if (selectedConsultation?.requestId === target.requestId) {
+                      setSelectedConsultation(null);
+                    }
+                    await loadAdminData();
+                    notify(`Deleted consultation inquiry ${target.requestId}.`);
+                  } catch (err) {
+                    notify(
+                      err instanceof Error
+                        ? err.message
+                        : 'Could not delete consultation inquiry.'
+                    );
+                  } finally {
+                    setBusyId(null);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-bold cursor-pointer"
+              >
+                {busyId === `con_del_${confirmDeleteConsultation.requestId}` && (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                )}
+                Confirm Delete
+              </button>
             </div>
           </div>
         </div>

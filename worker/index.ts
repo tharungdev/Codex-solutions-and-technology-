@@ -2132,15 +2132,29 @@ async function handleStudentNameCorrectionCreate(
       );
     }
 
-    const certificateId =
-      studentData.certificateStatus === 'Issued'
-        ? String(
-            bundle.certificate?.certificateId ||
-              studentData.completionCertId ||
-              studentData.certificateId ||
-              ''
-          ).trim()
-        : '';
+    let certificateId = '';
+    const candidateCertId = String(
+      bundle.certificate?.certificateId ||
+        studentData.completionCertId ||
+        studentData.certificateId ||
+        ''
+    ).trim();
+    if (candidateCertId) {
+      const candidates = Array.from(
+        new Set([
+          candidateCertId,
+          candidateCertId.toUpperCase().replace(/_/g, '-'),
+          candidateCertId.toUpperCase().replace(/[\/\-]/g, '_'),
+        ])
+      ).filter((id) => /^[a-zA-Z0-9_\-]{1,64}$/.test(id));
+      for (const cid of candidates) {
+        const certDoc = await fsRestGetDoc(runtime, 'certificates', cid).catch(() => null);
+        if (certDoc && certDoc.studentId === studentId) {
+          certificateId = cid;
+          break;
+        }
+      }
+    }
 
     const requestId = `ncr_${randomHex(8)}`;
     const existingIds = Array.isArray(studentData.nameCorrectionIds)
@@ -2912,6 +2926,465 @@ async function handlePaymentFailed(
   }
 }
 
+async function handlePublicConsultationSubmit(
+  body: Record<string, unknown>,
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  try {
+    const fullName =
+      typeof body.fullName === 'string'
+        ? body.fullName.replace(/\s+/g, ' ').trim().slice(0, 120)
+        : '';
+    const email = normalizeEmail(body.email).slice(0, 160);
+    const company =
+      typeof body.company === 'string'
+        ? body.company.replace(/\s+/g, ' ').trim().slice(0, 160)
+        : '';
+    const details =
+      typeof body.details === 'string' ? body.details.trim().slice(0, 2000) : '';
+    const sourcePage =
+      typeof body.sourcePage === 'string' && body.sourcePage.trim()
+        ? body.sourcePage.trim().slice(0, 80)
+        : 'website_form';
+    const rawId =
+      typeof body.requestId === 'string' ? body.requestId.trim() : '';
+    const requestId =
+      rawId && /^[a-zA-Z0-9_\-]{6,128}$/.test(rawId)
+        ? rawId
+        : `CON-${Date.now()}-${randomHex(3).toUpperCase()}`;
+
+    if (fullName.length < 2) {
+      return jsonResponse(
+        { error: 'Please enter your full name (at least 2 characters).' },
+        400,
+        corsHeaders
+      );
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return jsonResponse(
+        { error: 'Please enter a valid email address.' },
+        400,
+        corsHeaders
+      );
+    }
+    if (details.length > 0 && details.length < 3) {
+      return jsonResponse(
+        { error: 'Please enter valid project or inquiry details.' },
+        400,
+        corsHeaders
+      );
+    }
+
+    await fsRestCommit(runtime, [
+      {
+        update: {
+          name: `${runtime.docPrefix}/consultation_requests/${requestId}`,
+          fields: encodeFsFields({
+            requestId,
+            fullName,
+            email,
+            company,
+            details,
+            sourcePage,
+            status: 'NEW',
+            adminNotes: '',
+            reviewedBy: '',
+          }),
+        },
+        currentDocument: { exists: false },
+        updateTransforms: [
+          { fieldPath: 'submittedAt', setToServerValue: 'REQUEST_TIME' },
+          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+    ]);
+
+    return jsonResponse({ ok: true, requestId, status: 'NEW' }, 201, corsHeaders);
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Unable to save consultation request to Firestore.',
+      corsHeaders
+    );
+  }
+}
+
+export async function handleAdminListConsultations(
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  try {
+    const rows = await fsRestRunQuery(
+      runtime,
+      'consultation_requests',
+      [],
+      300,
+      [{ field: 'submittedAt', direction: 'DESCENDING' }]
+    );
+    return jsonResponse(
+      { requests: rows.map((r) => r.data), persistenceMode: 'firestore' },
+      200,
+      corsHeaders
+    );
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Could not load consultation requests.',
+      corsHeaders
+    );
+  }
+}
+
+export async function handleAdminUpdateConsultation(
+  requestId: string,
+  adminEmail: string,
+  body: Record<string, unknown>,
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  try {
+    const cleanId = requestId.trim();
+    const status = body.status;
+    const adminNotes =
+      typeof body.adminNotes === 'string' ? body.adminNotes.trim().slice(0, 1500) : '';
+
+    if (!cleanId || !isValidId(cleanId)) {
+      return jsonResponse({ error: 'Valid request ID is required.' }, 400, corsHeaders);
+    }
+    if (status !== 'NEW' && status !== 'IN_PROGRESS' && status !== 'COMPLETED') {
+      return jsonResponse(
+        { error: 'Status must be NEW, IN_PROGRESS, or COMPLETED.' },
+        400,
+        corsHeaders
+      );
+    }
+
+    const existing = await fsRestGetDoc(runtime, 'consultation_requests', cleanId);
+    if (!existing) {
+      return jsonResponse(
+        { error: 'Consultation request not found.' },
+        404,
+        corsHeaders
+      );
+    }
+
+    const logId = `log_${Date.now()}_${randomHex(3)}`;
+    await fsRestCommit(runtime, [
+      {
+        update: {
+          name: `${runtime.docPrefix}/consultation_requests/${cleanId}`,
+          fields: encodeFsFields({
+            status,
+            adminNotes,
+            reviewedBy: adminEmail.toLowerCase(),
+          }),
+        },
+        updateMask: { fieldPaths: ['status', 'adminNotes', 'reviewedBy'] },
+        updateTransforms: [
+          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+      {
+        update: {
+          name: `${runtime.docPrefix}/adminActivityLogs/${logId}`,
+          fields: encodeFsFields({
+            logId,
+            adminEmail: adminEmail.toLowerCase(),
+            action: 'UPDATE_CONSULTATION',
+            targetType: 'consultation',
+            targetId: cleanId,
+            details: `Set consultation status to ${status}${adminNotes ? ' | Notes updated' : ''}`,
+          }),
+        },
+        currentDocument: { exists: false },
+        updateTransforms: [
+          { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+    ]);
+
+    return jsonResponse({ ok: true, status, persistenceMode: 'firestore' }, 200, corsHeaders);
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Could not update consultation request.',
+      corsHeaders
+    );
+  }
+}
+
+export async function handleAdminDeleteConsultation(
+  requestId: string,
+  adminEmail: string,
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  try {
+    const cleanId = requestId.trim();
+    if (!cleanId || !isValidId(cleanId)) {
+      return jsonResponse({ error: 'Valid request ID is required.' }, 400, corsHeaders);
+    }
+    const existing = await fsRestGetDoc(runtime, 'consultation_requests', cleanId);
+    if (!existing) {
+      return jsonResponse(
+        { error: 'Consultation request not found.' },
+        404,
+        corsHeaders
+      );
+    }
+
+    const logId = `log_${Date.now()}_${randomHex(3)}`;
+    await fsRestCommit(runtime, [
+      {
+        delete: `${runtime.docPrefix}/consultation_requests/${cleanId}`,
+      },
+      {
+        update: {
+          name: `${runtime.docPrefix}/adminActivityLogs/${logId}`,
+          fields: encodeFsFields({
+            logId,
+            adminEmail: adminEmail.toLowerCase(),
+            action: 'DELETE_CONSULTATION',
+            targetType: 'consultation',
+            targetId: cleanId,
+            details: `Deleted consultation inquiry ${cleanId}`,
+          }),
+        },
+        currentDocument: { exists: false },
+        updateTransforms: [
+          { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+    ]);
+
+    return jsonResponse({ ok: true, deletedId: cleanId, persistenceMode: 'firestore' }, 200, corsHeaders);
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Could not delete consultation request.',
+      corsHeaders
+    );
+  }
+}
+
+export async function handleAdminListNameCorrections(
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  try {
+    const rows = await fsRestRunQuery(
+      runtime,
+      'certificateNameCorrections',
+      [],
+      300,
+      [{ field: 'submittedAt', direction: 'DESCENDING' }]
+    );
+    return jsonResponse(
+      { requests: rows.map((r) => r.data), persistenceMode: 'firestore' },
+      200,
+      corsHeaders
+    );
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Could not load certificate name correction requests.',
+      corsHeaders
+    );
+  }
+}
+
+export async function handleAdminReviewNameCorrection(
+  requestId: string,
+  adminEmail: string,
+  body: Record<string, unknown>,
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  try {
+    const cleanId = requestId.trim();
+    const decision = body.decision;
+    const adminNote =
+      typeof body.adminNote === 'string' ? body.adminNote.trim().slice(0, 600) : '';
+
+    if (!cleanId || !isValidId(cleanId)) {
+      return jsonResponse({ error: 'Valid request ID is required.' }, 400, corsHeaders);
+    }
+    if (decision !== 'approved' && decision !== 'rejected') {
+      return jsonResponse(
+        { error: 'Decision must be "approved" or "rejected".' },
+        400,
+        corsHeaders
+      );
+    }
+    if (decision === 'rejected' && adminNote.length < 3) {
+      return jsonResponse(
+        {
+          error:
+            'Please provide an explanation note before rejecting this correction request.',
+        },
+        400,
+        corsHeaders
+      );
+    }
+
+    const reqData = await fsRestGetDoc(runtime, 'certificateNameCorrections', cleanId);
+    if (!reqData) {
+      return jsonResponse({ error: 'Correction request not found.' }, 404, corsHeaders);
+    }
+    if (reqData.status !== 'pending') {
+      return jsonResponse(
+        { error: `Request already marked as ${String(reqData.status)}.` },
+        409,
+        corsHeaders
+      );
+    }
+
+    const lowerAdminEmail = adminEmail.toLowerCase();
+    const studentId = String(reqData.studentId || '');
+    const requestedName = String(reqData.requestedName || '');
+    const previousName = String(reqData.previousName || '');
+    const targetCertId = String(reqData.certificateId || '').trim();
+    const resolvedNote =
+      adminNote ||
+      (decision === 'approved'
+        ? 'Approved and applied to verified certificate record.'
+        : '');
+
+    const writes: Array<Record<string, unknown>> = [
+      {
+        update: {
+          name: `${runtime.docPrefix}/certificateNameCorrections/${cleanId}`,
+          fields: encodeFsFields({
+            status: decision,
+            adminNote: resolvedNote,
+            reviewedBy: lowerAdminEmail,
+          }),
+        },
+        updateMask: { fieldPaths: ['status', 'adminNote', 'reviewedBy'] },
+        updateTransforms: [
+          { fieldPath: 'reviewedAt', setToServerValue: 'REQUEST_TIME' },
+          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+    ];
+
+    if (studentId) {
+      writes.push({
+        update: {
+          name: `${runtime.docPrefix}/internshipStudents/${studentId}`,
+          fields: encodeFsFields({
+            ...(decision === 'approved' ? { fullName: requestedName } : {}),
+            activeNameCorrectionId: '',
+          }),
+        },
+        updateMask: {
+          fieldPaths:
+            decision === 'approved'
+              ? ['fullName', 'activeNameCorrectionId']
+              : ['activeNameCorrectionId'],
+        },
+        updateTransforms: [
+          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      });
+    }
+
+    if (decision === 'approved') {
+      if (targetCertId) {
+        const certData = await fsRestGetDoc(runtime, 'certificates', targetCertId);
+        if (certData) {
+          const prevHistory = Array.isArray(certData.nameHistory)
+            ? certData.nameHistory
+            : [];
+          const nextHistory = [
+            ...prevHistory,
+            {
+              previousName,
+              updatedName: requestedName,
+              correctedAt: new Date().toISOString(),
+              correctedBy: lowerAdminEmail,
+              requestId: cleanId,
+            },
+          ].slice(-20);
+          writes.push({
+            update: {
+              name: `${runtime.docPrefix}/certificates/${targetCertId}`,
+              fields: encodeFsFields({
+                studentName: requestedName,
+                reissueCount: Number(certData.reissueCount || 0) + 1,
+                nameHistory: nextHistory,
+              }),
+            },
+            updateMask: {
+              fieldPaths: ['studentName', 'reissueCount', 'nameHistory'],
+            },
+            updateTransforms: [
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          });
+        }
+      }
+
+      if (studentId) {
+        const lorData = await fsRestGetDoc(runtime, 'recommendationLetters', studentId);
+        if (lorData) {
+          writes.push({
+            update: {
+              name: `${runtime.docPrefix}/recommendationLetters/${studentId}`,
+              fields: encodeFsFields({ studentName: requestedName }),
+            },
+            updateMask: { fieldPaths: ['studentName'] },
+            updateTransforms: [
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          });
+        }
+      }
+    }
+
+    const logId = `log_${Date.now()}_${randomHex(3)}`;
+    writes.push({
+      update: {
+        name: `${runtime.docPrefix}/adminActivityLogs/${logId}`,
+        fields: encodeFsFields({
+          logId,
+          adminEmail: lowerAdminEmail,
+          action:
+            decision === 'approved'
+              ? 'APPROVE_NAME_CORRECTION'
+              : 'REJECT_NAME_CORRECTION',
+          targetType: decision === 'approved' ? 'certificate' : 'name_correction',
+          targetId: targetCertId || cleanId,
+          details:
+            decision === 'approved'
+              ? `Approved name change "${previousName}" -> "${requestedName}" (${cleanId})`
+              : `Rejected name change "${previousName}" -> "${requestedName}" (${resolvedNote})`,
+        }),
+      },
+      currentDocument: { exists: false },
+      updateTransforms: [
+        { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+      ],
+    });
+
+    await fsRestCommit(runtime, writes);
+    return jsonResponse({ ok: true, status: decision, persistenceMode: 'firestore' }, 200, corsHeaders);
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Could not review certificate name correction request.',
+      corsHeaders
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Main Worker Fetch Dispatcher
 // ---------------------------------------------------------------------------
@@ -3124,6 +3597,26 @@ export default {
         );
         if (!adminCheck.ok) return adminCheck.response;
         return handleAdminGetRewardsPopupSettings(runtime, corsHeaders);
+      }
+
+      if (method === 'GET' && cleanPath === '/api/admin/consultations') {
+        const adminCheck = await requireFirebaseAdmin(
+          request,
+          runtime,
+          corsHeaders
+        );
+        if (!adminCheck.ok) return adminCheck.response;
+        return handleAdminListConsultations(runtime, corsHeaders);
+      }
+
+      if (method === 'GET' && cleanPath === '/api/admin/name-corrections') {
+        const adminCheck = await requireFirebaseAdmin(
+          request,
+          runtime,
+          corsHeaders
+        );
+        if (!adminCheck.ok) return adminCheck.response;
+        return handleAdminListNameCorrections(runtime, corsHeaders);
       }
 
       // -------------------------
@@ -3429,6 +3922,10 @@ export default {
           );
         }
 
+        if (cleanPath === '/api/public/consultation') {
+          return handlePublicConsultationSubmit(body, runtime, corsHeaders);
+        }
+
         if (cleanPath === '/api/admin/rewards-popup-settings') {
           const adminCheck = await requireFirebaseAdmin(
             request,
@@ -3443,6 +3940,71 @@ export default {
             corsHeaders
           );
         }
+
+        if (
+          cleanPath.startsWith('/api/admin/consultations/') &&
+          cleanPath.endsWith('/update')
+        ) {
+          const adminCheck = await requireFirebaseAdmin(
+            request,
+            runtime,
+            corsHeaders
+          );
+          if (!adminCheck.ok) return adminCheck.response;
+          const reqId = cleanPath
+            .slice('/api/admin/consultations/'.length, -'/update'.length)
+            .replace(/^\/+|\/+$/g, '');
+          return handleAdminUpdateConsultation(
+            reqId,
+            adminCheck.decoded.email,
+            body,
+            runtime,
+            corsHeaders
+          );
+        }
+
+        if (
+          cleanPath.startsWith('/api/admin/name-corrections/') &&
+          cleanPath.endsWith('/review')
+        ) {
+          const adminCheck = await requireFirebaseAdmin(
+            request,
+            runtime,
+            corsHeaders
+          );
+          if (!adminCheck.ok) return adminCheck.response;
+          const reqId = cleanPath
+            .slice('/api/admin/name-corrections/'.length, -'/review'.length)
+            .replace(/^\/+|\/+$/g, '');
+          return handleAdminReviewNameCorrection(
+            reqId,
+            adminCheck.decoded.email,
+            body,
+            runtime,
+            corsHeaders
+          );
+        }
+      }
+
+      if (
+        method === 'DELETE' &&
+        cleanPath.startsWith('/api/admin/consultations/')
+      ) {
+        const adminCheck = await requireFirebaseAdmin(
+          request,
+          runtime,
+          corsHeaders
+        );
+        if (!adminCheck.ok) return adminCheck.response;
+        const reqId = cleanPath
+          .slice('/api/admin/consultations/'.length)
+          .replace(/^\/+|\/+$/g, '');
+        return handleAdminDeleteConsultation(
+          reqId,
+          adminCheck.decoded.email,
+          runtime,
+          corsHeaders
+        );
       }
 
       // Strict JSON 404 catch-all for unhandled /api/* paths

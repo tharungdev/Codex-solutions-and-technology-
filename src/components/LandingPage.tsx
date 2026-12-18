@@ -13,6 +13,7 @@ import {
   FolderGit2,
   Globe,
   Layers,
+  Loader2,
   Mail,
   Megaphone,
   PenTool,
@@ -34,7 +35,10 @@ import {
   formatInternshipDateDisplay,
   getModulesForDomain,
 } from '../data/curriculum';
-import { verifyCertificateById } from '../firebase';
+import {
+  submitConsultationRequest,
+  verifyCertificateById,
+} from '../firebase';
 import {
   AcademicReachSection,
   TechnologiesMarqueeSection,
@@ -239,7 +243,9 @@ export function LandingPage({
     company: '',
     details: '',
   });
-  const [consultSubmitted, setConsultSubmitted] = useState(false);
+  const [consultSubmitting, setConsultSubmitting] = useState(false);
+  const [consultSubmittedId, setConsultSubmittedId] = useState('');
+  const [consultError, setConsultError] = useState('');
   const [specialtyIdx, setSpecialtyIdx] = useState(0);
 
   useEffect(() => {
@@ -287,7 +293,8 @@ export function LandingPage({
   }, [initialVerifyId]);
 
   const handleCampaignInquiry = (contextNote: string) => {
-    setConsultSubmitted(false);
+    setConsultSubmittedId('');
+    setConsultError('');
     setConsultForm((prev) => ({ ...prev, details: contextNote }));
     scrollToSection('contact');
   };
@@ -317,17 +324,51 @@ export function LandingPage({
     }
   };
 
-  const handleConsultSubmit = (e: React.FormEvent) => {
+  const handleConsultSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!consultForm.fullName.trim() || !consultForm.email.trim()) {
-      onNotify('Enter your name and email address to schedule a consultation.');
+    if (consultSubmitting) return;
+    setConsultError('');
+    setConsultSubmittedId('');
+
+    const fullName = consultForm.fullName.trim();
+    const email = consultForm.email.trim();
+    if (fullName.length < 2) {
+      const msg = 'Please enter your full name (at least 2 characters).';
+      setConsultError(msg);
+      onNotify(msg);
       return;
     }
-    setConsultSubmitted(true);
-    onNotify(
-      `Consultation request logged for ${consultForm.fullName.trim()}. Reach us directly at ${settings.companyEmail}.`
-    );
-    setConsultForm({ fullName: '', email: '', company: '', details: '' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      const msg = 'Please enter a valid email address.';
+      setConsultError(msg);
+      onNotify(msg);
+      return;
+    }
+
+    setConsultSubmitting(true);
+    try {
+      const res = await submitConsultationRequest({
+        fullName,
+        email,
+        company: consultForm.company,
+        details: consultForm.details,
+        sourcePage: 'landing_consultation',
+      });
+      setConsultSubmittedId(res.requestId);
+      onNotify(
+        `Consultation request ${res.requestId} saved. Our team will contact you soon.`
+      );
+      setConsultForm({ fullName: '', email: '', company: '', details: '' });
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Unable to save consultation request. Please try again.';
+      setConsultError(msg);
+      onNotify(msg);
+    } finally {
+      setConsultSubmitting(false);
+    }
   };
 
   const scrollToSection = (id: string) => {
@@ -1483,11 +1524,41 @@ export function LandingPage({
                   className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#38BDF8]"
                 />
               </div>
+              {consultError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-4 py-3 text-xs text-rose-100 flex items-start gap-2"
+                >
+                  <AlertCircle className="w-4 h-4 text-rose-300 shrink-0 mt-0.5" />
+                  <span>{consultError}</span>
+                </div>
+              )}
+              {consultSubmittedId && (
+                <div
+                  role="status"
+                  className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-3 text-xs text-emerald-100 space-y-0.5"
+                >
+                  <div className="font-bold text-white">
+                    Consultation Request Saved ✓
+                  </div>
+                  <div>
+                    Reference ID:{' '}
+                    <span className="font-mono font-semibold text-emerald-200">
+                      {consultSubmittedId}
+                    </span>{' '}
+                    · We will reach out shortly via {settings.companyEmail}.
+                  </div>
+                </div>
+              )}
               <button
                 type="submit"
-                className="codex-cta-sheen w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] hover:brightness-110 text-white text-sm font-extrabold transition-all cursor-pointer shadow-lg shadow-sky-950/40"
+                disabled={consultSubmitting}
+                className="codex-cta-sheen w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] hover:brightness-110 disabled:opacity-60 text-white text-sm font-extrabold transition-all cursor-pointer shadow-lg shadow-sky-950/40 inline-flex items-center justify-center gap-2"
               >
-                {consultSubmitted
+                {consultSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                {consultSubmitting
+                  ? 'Saving Consultation Request...'
+                  : consultSubmittedId
                   ? 'Consultation Requested ✓'
                   : 'Request Free Consultation'}
               </button>

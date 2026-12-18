@@ -2301,6 +2301,107 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
     }
   });
 
+  app.post('/api/public/consultation', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const fullName =
+        typeof body.fullName === 'string'
+          ? body.fullName.replace(/\s+/g, ' ').trim().slice(0, 120)
+          : '';
+      const email = normalizeEmail(body.email).slice(0, 160);
+      const company =
+        typeof body.company === 'string'
+          ? body.company.replace(/\s+/g, ' ').trim().slice(0, 160)
+          : '';
+      const details =
+        typeof body.details === 'string' ? body.details.trim().slice(0, 2000) : '';
+      const sourcePage =
+        typeof body.sourcePage === 'string' && body.sourcePage.trim()
+          ? body.sourcePage.trim().slice(0, 80)
+          : 'website_form';
+      const rawId =
+        typeof body.requestId === 'string' ? body.requestId.trim() : '';
+      const requestId =
+        rawId && /^[a-zA-Z0-9_\-]{6,128}$/.test(rawId)
+          ? rawId
+          : `CON-${Date.now()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+
+      if (fullName.length < 2) {
+        return res
+          .status(400)
+          .json({ error: 'Please enter your full name (at least 2 characters).' });
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res
+          .status(400)
+          .json({ error: 'Please enter a valid email address.' });
+      }
+      if (details.length > 0 && details.length < 3) {
+        return res.status(400).json({
+          error: 'Please enter valid project or inquiry details.',
+        });
+      }
+
+      const recordFields = {
+        requestId,
+        fullName,
+        email,
+        company,
+        details,
+        sourcePage,
+        status: 'NEW',
+        adminNotes: '',
+        reviewedBy: '',
+      };
+
+      let persisted = false;
+      if (canUseAdminFirestore()) {
+        try {
+          await adminDb
+            .collection('consultation_requests')
+            .doc(requestId)
+            .create({
+              ...recordFields,
+              submittedAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
+            });
+          persisted = true;
+        } catch (err) {
+          if (!isPermissionDeniedError(err)) throw err;
+          adminFirestoreDisabled = true;
+        }
+      }
+
+      if (!persisted) {
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/consultation_requests/${requestId}`,
+              fields: encodeFsFields(recordFields),
+            },
+            currentDocument: { exists: false },
+            updateTransforms: [
+              { fieldPath: 'submittedAt', setToServerValue: 'REQUEST_TIME' },
+              { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+            ],
+          },
+        ]);
+      }
+
+      return res.status(201).json({
+        ok: true,
+        requestId,
+        status: 'NEW',
+      });
+    } catch (err) {
+      return respondFirestoreError(
+        res,
+        err,
+        'Unable to save consultation request to Firestore. Please try again.'
+      );
+    }
+  });
+
   const handleCertificateVerification = async (req: Request, res: Response) => {
     try {
       const rawId = String(
@@ -3601,15 +3702,29 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
           });
         }
 
-        const certificateId =
-          studentData.certificateStatus === 'Issued'
-            ? String(
-                bundle.certificate?.certificateId ||
-                  studentData.completionCertId ||
-                  studentData.certificateId ||
-                  ''
-              ).trim()
-            : '';
+        let certificateId = '';
+        const candidateCertId = String(
+          bundle.certificate?.certificateId ||
+            studentData.completionCertId ||
+            studentData.certificateId ||
+            ''
+        ).trim();
+        if (candidateCertId) {
+          const candidates = Array.from(
+            new Set([
+              candidateCertId,
+              candidateCertId.toUpperCase().replace(/_/g, '-'),
+              candidateCertId.toUpperCase().replace(/[\/\-]/g, '_'),
+            ])
+          ).filter((id) => /^[a-zA-Z0-9_\-]{1,64}$/.test(id));
+          for (const cid of candidates) {
+            const docSnap = await fsRestGetDoc('certificates', cid).catch(() => null);
+            if (docSnap && docSnap.studentId === studentId) {
+              certificateId = cid;
+              break;
+            }
+          }
+        }
 
         const requestId = `ncr_${crypto.randomBytes(8).toString('hex')}`;
         const existingIds = Array.isArray(studentData.nameCorrectionIds)
@@ -3660,54 +3775,34 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         }
 
         if (!persisted) {
-          try {
-            await fsRestCommit([
-              {
-                update: {
-                  name: `${FIRESTORE_DOC_PREFIX}/certificateNameCorrections/${requestId}`,
-                  fields: encodeFsFields(requestRecord),
-                },
-                currentDocument: { exists: false },
-                updateTransforms: [
-                  { fieldPath: 'submittedAt', setToServerValue: 'REQUEST_TIME' },
-                  { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
-                ],
+          await fsRestCommit([
+            {
+              update: {
+                name: `${FIRESTORE_DOC_PREFIX}/certificateNameCorrections/${requestId}`,
+                fields: encodeFsFields(requestRecord),
               },
-              {
-                update: {
-                  name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
-                  fields: encodeFsFields({
-                    nameCorrectionIds: nextIds,
-                    activeNameCorrectionId: requestId,
-                  }),
-                },
-                updateMask: {
-                  fieldPaths: ['nameCorrectionIds', 'activeNameCorrectionId'],
-                },
-                updateTransforms: [
-                  { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
-                ],
+              currentDocument: { exists: false },
+              updateTransforms: [
+                { fieldPath: 'submittedAt', setToServerValue: 'REQUEST_TIME' },
+                { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+              ],
+            },
+            {
+              update: {
+                name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+                fields: encodeFsFields({
+                  nameCorrectionIds: nextIds,
+                  activeNameCorrectionId: requestId,
+                }),
               },
-            ]);
-            persisted = true;
-          } catch {
-            // Fall through to memory store for local dev environments without Firestore rules deployed
-          }
-        }
-
-        if (!persisted) {
-          const nowIso = new Date().toISOString();
-          nameCorrectionMemoryStore.set(requestId, {
-            ...requestRecord,
-            submittedAt: nowIso,
-            updatedAt: nowIso,
-          });
-          const memStudent = studentMemoryStore.get(studentId) || { ...studentData };
-          studentMemoryStore.set(studentId, {
-            ...memStudent,
-            nameCorrectionIds: nextIds,
-            activeNameCorrectionId: requestId,
-          });
+              updateMask: {
+                fieldPaths: ['nameCorrectionIds', 'activeNameCorrectionId'],
+              },
+              updateTransforms: [
+                { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+              ],
+            },
+          ]);
         }
 
         const updatedBundle = await loadStudentBundleWithFallback(studentId);
@@ -4869,6 +4964,155 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
           res,
           err,
           'Could not review certificate name correction request.'
+        );
+      }
+    }
+  );
+
+  app.get('/api/admin/consultations', requireFirebaseAdmin, async (_req, res) => {
+    try {
+      if (!canUseAdminFirestore()) {
+        return res.status(503).json({
+          code: 'FIRESTORE_IAM_REQUIRED',
+          error:
+            'Server-side consultation listing requires Firebase Admin SDK IAM credentials.',
+        });
+      }
+      const snap = await adminDb
+        .collection('consultation_requests')
+        .orderBy('submittedAt', 'desc')
+        .limit(300)
+        .get();
+      return res.json({
+        requests: snap.docs.map((d) => serializeDoc(d.data())),
+        persistenceMode: 'firestore',
+      });
+    } catch (err) {
+      return respondFirestoreError(
+        res,
+        err,
+        'Could not load consultation requests.'
+      );
+    }
+  });
+
+  app.post(
+    '/api/admin/consultations/:requestId/update',
+    requireFirebaseAdmin,
+    async (req, res) => {
+      try {
+        if (!canUseAdminFirestore()) {
+          return res.status(503).json({
+            code: 'FIRESTORE_IAM_REQUIRED',
+            error:
+              'Server-side consultation updates require Firebase Admin SDK IAM credentials.',
+          });
+        }
+        const token = (req.headers.authorization || '').slice(7).trim();
+        const decoded = await adminAuth.verifyIdToken(token);
+        const adminEmail = String(
+          decoded.email || CODEX_ENTERPRISE.adminEmail
+        ).toLowerCase();
+        const requestId = String(req.params.requestId || '').trim();
+        const status = req.body?.status;
+        const adminNotes =
+          typeof req.body?.adminNotes === 'string'
+            ? req.body.adminNotes.trim().slice(0, 1500)
+            : '';
+
+        if (!requestId) {
+          return res.status(400).json({ error: 'Request ID is required.' });
+        }
+        if (!['NEW', 'IN_PROGRESS', 'COMPLETED'].includes(status)) {
+          return res.status(400).json({
+            error: 'Status must be NEW, IN_PROGRESS, or COMPLETED.',
+          });
+        }
+
+        const docRef = adminDb.collection('consultation_requests').doc(requestId);
+        const snap = await docRef.get();
+        if (!snap.exists) {
+          return res.status(404).json({ error: 'Consultation request not found.' });
+        }
+
+        const logId = `log_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+        const batch = adminDb.batch();
+        batch.update(docRef, {
+          status,
+          adminNotes,
+          reviewedBy: adminEmail,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+        batch.set(adminDb.collection('adminActivityLogs').doc(logId), {
+          logId,
+          adminEmail,
+          action: 'UPDATE_CONSULTATION',
+          targetType: 'consultation',
+          targetId: requestId,
+          details: `Set consultation status to ${status}${adminNotes ? ' | Notes updated' : ''}`,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        await batch.commit();
+
+        return res.json({ ok: true, status, persistenceMode: 'firestore' });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          'Could not update consultation request.'
+        );
+      }
+    }
+  );
+
+  app.delete(
+    '/api/admin/consultations/:requestId',
+    requireFirebaseAdmin,
+    async (req, res) => {
+      try {
+        if (!canUseAdminFirestore()) {
+          return res.status(503).json({
+            code: 'FIRESTORE_IAM_REQUIRED',
+            error:
+              'Server-side consultation deletion requires Firebase Admin SDK IAM credentials.',
+          });
+        }
+        const token = (req.headers.authorization || '').slice(7).trim();
+        const decoded = await adminAuth.verifyIdToken(token);
+        const adminEmail = String(
+          decoded.email || CODEX_ENTERPRISE.adminEmail
+        ).toLowerCase();
+        const requestId = String(req.params.requestId || '').trim();
+        if (!requestId) {
+          return res.status(400).json({ error: 'Request ID is required.' });
+        }
+
+        const docRef = adminDb.collection('consultation_requests').doc(requestId);
+        const snap = await docRef.get();
+        if (!snap.exists) {
+          return res.status(404).json({ error: 'Consultation request not found.' });
+        }
+
+        const logId = `log_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+        const batch = adminDb.batch();
+        batch.delete(docRef);
+        batch.set(adminDb.collection('adminActivityLogs').doc(logId), {
+          logId,
+          adminEmail,
+          action: 'DELETE_CONSULTATION',
+          targetType: 'consultation',
+          targetId: requestId,
+          details: `Deleted consultation inquiry ${requestId}`,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        await batch.commit();
+
+        return res.json({ ok: true, deletedId: requestId, persistenceMode: 'firestore' });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          'Could not delete consultation request.'
         );
       }
     }

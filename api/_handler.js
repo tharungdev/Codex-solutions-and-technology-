@@ -273,6 +273,546 @@ var TRACK_MODULES = {
       title: "Week 4 \u2014 Analytics & Conversion Performance Report",
       description: "Configure campaign tracking and compile an executive KPI summary report, then submit the link."
     }
+  ],
+  "Frontend Development (React & TypeScript)": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 TypeScript Component Architecture",
+      description: "Build a reusable typed React UI library with semantic accessibility and responsive Tailwind layouts."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 State Management & Async Data Views",
+      description: "Implement complex client state, optimistic form validation, loading skeletons, and error recovery."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Interactive Dashboard & Filtering",
+      description: "Create a multi-view frontend dashboard featuring real-time search, sorting, and chart visualizations."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Production Optimization & Deployment",
+      description: "Audit bundle performance, Lighthouse scores, and deploy your live React TypeScript application."
+    }
+  ],
+  "Backend & API Engineering": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 RESTful API Design & Schema Modeling",
+      description: "Design normalized database models and clean REST endpoints with request validation and error codes."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Authentication & Role-Based Security",
+      description: "Implement signed JWT/session tokens, rate limiting, input sanitization, and access control middleware."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Database Indexing & Background Jobs",
+      description: "Optimize slow queries, build transactional writes, and add webhook or scheduled automation handlers."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 API Documentation & Cloud Rollout",
+      description: "Publish OpenAPI documentation, automated endpoint tests, and deploy your backend service cleanly."
+    }
+  ],
+  "Android & Mobile App Development": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Mobile UI Layouts & Navigation Flows",
+      description: "Build responsive touch-first screens with clean navigation stacks and adaptive mobile ergonomics."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Local Storage & Offline Persistence",
+      description: "Implement structured local storage, user preferences, and seamless state persistence across app restarts."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 REST API Integration & Authentication",
+      description: "Connect your mobile app to live cloud APIs with real-time loading states and secure session handling."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Release Packaging & Capstone Demo",
+      description: "Polish performance, test across screen sizes, prepare an APK/release build, and submit your repository."
+    }
+  ],
+  "C / C++ & Systems Programming": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Memory Management & Pointers",
+      description: "Implement clean modular C/C++ utilities demonstrating pointers, dynamic allocation, and leak-free safety."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Core Data Structures & Algorithms",
+      description: "Build custom linked lists, trees, hash tables, and benchmarked sorting/searching routines from scratch."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 File I/O, Multithreading & CLI Tools",
+      description: "Develop a high-speed command-line processor handling binary/CSV files and concurrent worker threads."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Systems Capstone & Performance Report",
+      description: "Deliver a documented C/C++ mini-engine or utility with compiler tests and complexity benchmarks."
+    }
+  ],
+  "Data Analytics & Business Intelligence": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Spreadsheet & SQL Data Cleaning",
+      description: "Clean, normalize, and join raw multi-table business datasets using SQL queries and structured formulas."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 KPI Modeling & Cohort Analysis",
+      description: "Define revenue, retention, and operational KPIs to uncover trends across customer segments."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Interactive BI Dashboard (Power BI / Tableau)",
+      description: "Design an executive interactive dashboard with drill-down filters and clear visual hierarchy."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Executive Insight Presentation",
+      description: "Translate analytical findings into actionable business recommendations and submit your dashboard link."
+    }
+  ],
+  "Cloud Computing & DevOps": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Linux Server & Container Fundamentals",
+      description: "Package a web service using Dockerfiles, environment variables, and reproducible multi-stage builds."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 CI/CD Automated Pipelines",
+      description: "Configure automated linting, test execution, and build workflows using GitHub Actions."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Cloud Deployment, DNS & IAM Hardening",
+      description: "Deploy services with HTTPS, least-privilege IAM policies, and secure secret management."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Monitoring, Logging & Architecture Brief",
+      description: "Document uptime monitoring, rollback runbooks, and submit your deployed cloud infrastructure repo."
+    }
+  ],
+  "Cybersecurity & Ethical Hacking": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Networking, Reconnaissance & Threat Modeling",
+      description: "Analyze network protocols, attack surfaces, and create a structured threat model for a web application."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 OWASP Top 10 Vulnerability Assessment",
+      description: "Identify and document SQL injection, XSS, CSRF, and broken access control flaws in lab scenarios."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Security Hardening & Defense Controls",
+      description: "Implement secure HTTP headers, input validation, password hashing, and audit logging best practices."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Penetration Audit & Remediation Report",
+      description: "Compile a professional executive vulnerability assessment and remediation plan for final submission."
+    }
+  ],
+  "Graphic Design & Brand Identity": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Brand Discovery, Typography & Color Systems",
+      description: "Craft a cohesive visual identity board including logo concepts, typography pairings, and color palettes."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Social Media & Marketing Campaign Creatives",
+      description: "Design a unified multi-format creative suite for Instagram, LinkedIn, banners, and promotional posters."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Print Collateral & Presentation Deck",
+      description: "Create print-ready brochures, corporate stationery, and a clean executive pitch deck template."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Complete Brand Guidelines Book",
+      description: "Assemble your final brand style guide and Behance/Drive portfolio showcase for review."
+    }
+  ],
+  "Video Editing & Motion Graphics": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Storyboarding, Pacing & Narrative Cuts",
+      description: "Structure raw footage into a tight narrative edit with rhythmic pacing and clean audio leveling."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Color Grading & Sound Design",
+      description: "Apply consistent LUT color grading, subtle background score ducking, and crisp sound transitions."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Kinetic Typography & Brand Lower Thirds",
+      description: "Animate clean title intros, motion callouts, and reusable lower-third templates for corporate video."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Promotional Brand Reel Capstone",
+      description: "Export a polished 60-second promotional showreel optimized for YouTube, LinkedIn, and Reels."
+    }
+  ],
+  "Content Writing & Copywriting": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Brand Voice & Audience Research",
+      description: "Build a brand tone-of-voice guide and outline high-intent topics tailored to target reader personas."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 SEO Long-Form Article Production",
+      description: "Write structured, search-optimized articles with compelling headlines, metadata, and clean readability."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Conversion Copywriting & Email Sequences",
+      description: "Draft landing page hero copy, value propositions, and a 4-email client onboarding nurture sequence."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Editorial Portfolio & Case Study",
+      description: "Publish a polished B2B case study and compile your writing portfolio link for final assessment."
+    }
+  ],
+  "Human Resources (HR) & Talent Acquisition": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Job Descriptions & Sourcing Blueprint",
+      description: "Draft structured role scorecards, inclusive job descriptions, and multi-channel candidate sourcing plans."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Resume Screening & Interview Rubrics",
+      description: "Create ATS screening checklists and standardized behavioral interview evaluation templates."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Employee Onboarding & Engagement Plan",
+      description: "Design a 30-60-90 day new-hire onboarding checklist and remote employee engagement framework."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 HR Policy Handbook & Recruitment Report",
+      description: "Compile a mini HR operations handbook and hiring funnel analytics report for capstone submission."
+    }
+  ],
+  "Finance, Accounting & Financial Analysis": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Financial Statements & Ratio Analysis",
+      description: "Analyze income statements, balance sheets, and cash flow statements to evaluate liquidity and solvency."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Budgeting, Forecasting & Variance Models",
+      description: "Build a dynamic 12-month operating budget and revenue forecast model in Excel or Google Sheets."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Tax Compliance, GST & Cost Control",
+      description: "Prepare structured invoicing workflows, expense categorization, and unit-economics margin breakdowns."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Corporate Valuation & Executive Brief",
+      description: "Submit a comprehensive company financial health report with clear investment or management takeaways."
+    }
+  ],
+  "Business Development & Sales Strategy": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Ideal Customer Profile & Market Mapping",
+      description: "Define target industries, decision-maker personas, and a qualified B2B prospect research sheet."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Outreach Playbook & Discovery Scripts",
+      description: "Craft personalized cold outreach sequences, follow-up cadences, and consultative discovery questions."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Proposal Deck & Objection Handling",
+      description: "Build a persuasive client pitch deck alongside structured responses to common commercial objections."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Sales Pipeline & Go-To-Market Plan",
+      description: "Design a CRM funnel tracker and submit a complete 90-day growth & partnership execution plan."
+    }
+  ],
+  "Project Management & Operations": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Project Charter & Work Breakdown Structure",
+      description: "Translate business goals into clear milestones, deliverables, stakeholder roles, and RACI matrices."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Agile Sprint Planning & Kanban Boards",
+      description: "Author user stories, acceptance criteria, sprint backlogs, and release schedules for a real product."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Risk Register & Process SOPs",
+      description: "Document operational Standard Operating Procedures (SOPs) and proactive risk mitigation matrices."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Executive Delivery Review Capstone",
+      description: "Compile a complete project status report, timeline Gantt chart, and retrospective presentation."
+    }
+  ],
+  "Embedded Systems & IoT": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Microcontroller & Sensor Interfacing",
+      description: "Design circuit schematics and firmware logic for GPIO, PWM, ADC, and environmental sensor acquisition."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Communication Protocols (UART, I2C, SPI)",
+      description: "Implement reliable serial peripheral communication and structured telemetry formatting in C/C++."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 IoT Cloud Connectivity (MQTT / HTTP)",
+      description: "Stream simulated or hardware sensor readings to a cloud dashboard with threshold alert triggers."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Smart IoT Prototype Documentation",
+      description: "Submit complete circuit diagrams, firmware source code, and a working simulation/hardware demo video."
+    }
+  ],
+  "VLSI & Electronics Design": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Digital Logic & RTL Design Foundations",
+      description: "Model combinational and sequential logic blocks cleanly in Verilog/SystemVerilog with testbenches."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Finite State Machines & Timing Analysis",
+      description: "Design and verify a multi-state FSM controller with waveform simulation and timing constraint checks."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Verification & Functional Coverage",
+      description: "Build structured test scenarios to validate edge cases, reset behavior, and bus protocol integrity."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Mini-Processor / Peripheral RTL Capstone",
+      description: "Deliver your complete RTL codebase, waveform plots, and synthesis summary report for evaluation."
+    }
+  ],
+  "AutoCAD & Mechanical Design": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Precision 2D Orthographic Drafting",
+      description: "Produce dimensioned multi-view engineering drawings adhering to standard tolerance and layer conventions."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 3D Part Modeling & Mechanical Assemblies",
+      description: "Construct parametric 3D mechanical components, mated assemblies, and exploded bill-of-materials views."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Material Selection & Design Optimization",
+      description: "Evaluate manufacturability, stress concentration points, and weight optimization for a mechanical part."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Production Drawing Package Capstone",
+      description: "Submit PDF engineering blueprints, CAD files, and rendered isometric documentation of your assembly."
+    }
+  ],
+  "Civil & Structural CAD Planning": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Architectural Floor Plan & Site Layout",
+      description: "Draft a scaled residential or commercial floor plan with zoning, circulation, and standard annotations."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Elevations, Sections & Structural Grid",
+      description: "Create front/side elevations, cross-sections, column grids, and foundation layout drawings."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Quantity Estimation & Material BOQ",
+      description: "Prepare an organized Bill of Quantities (BOQ) and material estimation sheet from your CAD drawings."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Complete Construction Drawing Set",
+      description: "Compile a clean PDF drawing package and estimation workbook for final engineering review."
+    }
+  ],
+  "Bioinformatics & Healthcare Analytics": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Biological Databases & Sequence Exploration",
+      description: "Navigate public genomic/clinical datasets (NCBI, UniProt) and document structured sequence queries."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Healthcare Data Cleaning & Exploratory Analysis",
+      description: "Process anonymized clinical or biomarker datasets using Python/R to identify statistical patterns."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Predictive Health Visualization & Reporting",
+      description: "Build clear visual plots of patient outcome trends, disease correlations, or expression clusters."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Research Summary & Reproducible Notebook",
+      description: "Submit your reproducible analysis notebook and structured scientific summary report."
+    }
+  ],
+  "Clinical Research & Medical Documentation": [
+    PREREQUISITE_MODULE,
+    {
+      order: 2,
+      kind: "Module 01",
+      title: "Week 1 \u2014 Clinical Trial Phases & GCP Standards",
+      description: "Summarize ICH-GCP guidelines, ethical review protocols, and clinical trial phase documentation."
+    },
+    {
+      order: 3,
+      kind: "Module 02",
+      title: "Week 2 \u2014 Protocol Design & Case Report Forms (CRF)",
+      description: "Draft a mock study eligibility checklist, informed consent outline, and structured CRF template."
+    },
+    {
+      order: 4,
+      kind: "Module 03",
+      title: "Week 3 \u2014 Pharmacovigilance & Adverse Event Logging",
+      description: "Document safety reporting workflows, data privacy compliance, and accurate medical coding practices."
+    },
+    {
+      order: 5,
+      kind: "Module 04",
+      title: "Week 4 \u2014 Clinical Study Dossier Capstone",
+      description: "Submit a polished clinical research literature review and mock trial documentation dossier."
+    }
   ]
 };
 function getModulesForDomain(domain) {
@@ -404,16 +944,87 @@ function computeInclusive30DayPeriod(startInput) {
 }
 
 // src/types.ts
-var INTERNSHIP_DOMAINS = [
-  "Full Stack Web Development",
-  "Web Development",
-  "Python Programming",
-  "Java Development",
-  "UI/UX Design",
-  "AI & Machine Learning",
-  "Data Science",
-  "Digital Marketing"
+var PROFESSION_DOMAIN_GROUPS = [
+  {
+    id: "software",
+    profession: "Software & Web Engineering",
+    shortLabel: "Software & IT",
+    summary: "CS, IT, MCA, BCA & full-stack application builders",
+    domains: [
+      "Full Stack Web Development",
+      "Web Development",
+      "Frontend Development (React & TypeScript)",
+      "Backend & API Engineering",
+      "Python Programming",
+      "Java Development",
+      "Android & Mobile App Development",
+      "C / C++ & Systems Programming"
+    ]
+  },
+  {
+    id: "data-ai",
+    profession: "AI, Data & Cloud Technology",
+    shortLabel: "AI, Data & Cloud",
+    summary: "Analytics, machine learning, cloud infrastructure & security",
+    domains: [
+      "AI & Machine Learning",
+      "Data Science",
+      "Data Analytics & Business Intelligence",
+      "Cloud Computing & DevOps",
+      "Cybersecurity & Ethical Hacking"
+    ]
+  },
+  {
+    id: "design-media",
+    profession: "Design, Media & Creative",
+    shortLabel: "Design & Media",
+    summary: "Visual design, UI/UX, motion graphics & content creation",
+    domains: [
+      "UI/UX Design",
+      "Graphic Design & Brand Identity",
+      "Video Editing & Motion Graphics",
+      "Content Writing & Copywriting"
+    ]
+  },
+  {
+    id: "business-finance",
+    profession: "Business, Finance & Management",
+    shortLabel: "Business & MBA",
+    summary: "MBA, BBA, B.Com, HR, finance, marketing & operations",
+    domains: [
+      "Digital Marketing",
+      "Human Resources (HR) & Talent Acquisition",
+      "Finance, Accounting & Financial Analysis",
+      "Business Development & Sales Strategy",
+      "Project Management & Operations"
+    ]
+  },
+  {
+    id: "core-engineering",
+    profession: "Core Engineering & Hardware",
+    shortLabel: "Core Engineering",
+    summary: "ECE, EEE, Mechanical, Civil & industrial engineering tracks",
+    domains: [
+      "Embedded Systems & IoT",
+      "VLSI & Electronics Design",
+      "AutoCAD & Mechanical Design",
+      "Civil & Structural CAD Planning"
+    ]
+  },
+  {
+    id: "healthcare-biotech",
+    profession: "Healthcare, Biotech & Life Sciences",
+    shortLabel: "Healthcare & Biotech",
+    summary: "Biotech, pharmacy, life sciences & healthcare data roles",
+    domains: [
+      "Bioinformatics & Healthcare Analytics",
+      "Clinical Research & Medical Documentation"
+    ]
+  }
 ];
+var INTERNSHIP_DOMAINS = PROFESSION_DOMAIN_GROUPS.flatMap(
+  (group) => group.domains
+);
 
 // src/utils/liveNotifications.ts
 var DEFAULT_LIVE_NOTIFICATION_SETTINGS = {
@@ -511,6 +1122,97 @@ function buildSanitizedRegistrationItem(params) {
     domain,
     registeredAt: new Date(tsMs).toISOString(),
     anonymous: !safeFirstName
+  };
+}
+
+// src/utils/rewardsPopup.ts
+var DEFAULT_REWARDS_POPUP_CARDS = [
+  {
+    key: "placement_kit",
+    title: "TOP COMPANY PLACEMENT KIT",
+    description: "Everything you need to prepare for your career opportunities."
+  },
+  {
+    key: "ats_resume",
+    title: "RESUME ATS TEMPLATES",
+    description: "Professional, ATS-friendly resume templates to help your profile stand out."
+  },
+  {
+    key: "interview_questions",
+    title: "TOP INTERVIEW QUESTIONS",
+    description: "Prepare with curated interview questions and helpful tips."
+  }
+];
+var DEFAULT_REWARDS_POPUP_SETTINGS = {
+  enabled: true,
+  eyebrow: "LEARN. COMPLETE. UNLOCK.",
+  heading: "UNLOCK YOUR REWARDS",
+  subheading: "Advance Your Career with Exclusive Rewards",
+  cards: [
+    { ...DEFAULT_REWARDS_POPUP_CARDS[0] },
+    { ...DEFAULT_REWARDS_POPUP_CARDS[1] },
+    { ...DEFAULT_REWARDS_POPUP_CARDS[2] }
+  ],
+  bottomBanner: "THE MORE YOU LEARN, THE MORE YOU UNLOCK!"
+};
+var CARD_KEYS = [
+  "placement_kit",
+  "ats_resume",
+  "interview_questions"
+];
+function sanitizePopupText(raw, fallback, maxLength) {
+  if (typeof raw !== "string") return fallback;
+  const cleaned = raw.replace(/[\u0000-\u001F\u007F]+/g, " ").replace(/\s+/g, " ").trim();
+  if (cleaned.length < 2) return fallback;
+  return cleaned.slice(0, maxLength);
+}
+function cloneDefaultRewardsPopupSettings() {
+  return {
+    enabled: DEFAULT_REWARDS_POPUP_SETTINGS.enabled,
+    eyebrow: DEFAULT_REWARDS_POPUP_SETTINGS.eyebrow,
+    heading: DEFAULT_REWARDS_POPUP_SETTINGS.heading,
+    subheading: DEFAULT_REWARDS_POPUP_SETTINGS.subheading,
+    cards: [
+      { ...DEFAULT_REWARDS_POPUP_CARDS[0] },
+      { ...DEFAULT_REWARDS_POPUP_CARDS[1] },
+      { ...DEFAULT_REWARDS_POPUP_CARDS[2] }
+    ],
+    bottomBanner: DEFAULT_REWARDS_POPUP_SETTINGS.bottomBanner
+  };
+}
+function normalizeRewardsPopupSettings(raw) {
+  const defaults = cloneDefaultRewardsPopupSettings();
+  if (!raw || typeof raw !== "object") {
+    return defaults;
+  }
+  const obj = raw;
+  const enabled = typeof obj.enabled === "boolean" ? obj.enabled : defaults.enabled;
+  const rawCards = Array.isArray(obj.cards) ? obj.cards : [];
+  const normalizedCards = CARD_KEYS.map((key, idx) => {
+    const defaultCard = DEFAULT_REWARDS_POPUP_CARDS[idx];
+    const candidate = rawCards[idx] && typeof rawCards[idx] === "object" ? rawCards[idx] : {};
+    return {
+      key,
+      title: sanitizePopupText(candidate.title, defaultCard.title, 80),
+      description: sanitizePopupText(
+        candidate.description,
+        defaultCard.description,
+        240
+      )
+    };
+  });
+  return {
+    enabled,
+    eyebrow: sanitizePopupText(obj.eyebrow, defaults.eyebrow, 80),
+    heading: sanitizePopupText(obj.heading, defaults.heading, 100),
+    subheading: sanitizePopupText(obj.subheading, defaults.subheading, 180),
+    cards: normalizedCards,
+    bottomBanner: sanitizePopupText(
+      obj.bottomBanner,
+      defaults.bottomBanner,
+      120
+    ),
+    ...typeof obj.updatedAt === "string" && obj.updatedAt.trim() ? { updatedAt: obj.updatedAt.trim() } : {}
   };
 }
 
@@ -855,6 +1557,7 @@ var studentTaskMemoryStore = /* @__PURE__ */ new Map();
 var studentMemoryStore = /* @__PURE__ */ new Map();
 var certificateMemoryStore = /* @__PURE__ */ new Map();
 var lorMemoryStore = /* @__PURE__ */ new Map();
+var nameCorrectionMemoryStore = /* @__PURE__ */ new Map();
 var paymentMemoryStore = /* @__PURE__ */ new Map();
 var studentPendingOrderStore = /* @__PURE__ */ new Map();
 async function generateUniqueRestCertificateId() {
@@ -916,13 +1619,22 @@ async function getStudentAndTasksWithFallback(studentId) {
   return { studentData, tasksList, adminAvailable };
 }
 async function loadStudentBundle(studentId) {
-  const [studentSnap, tasksSnap, paymentsSnap, certsSnap, lorSnap, ticketsSnap] = await Promise.all([
+  const [
+    studentSnap,
+    tasksSnap,
+    paymentsSnap,
+    certsSnap,
+    lorSnap,
+    ticketsSnap,
+    correctionsSnap
+  ] = await Promise.all([
     adminDb.collection("internshipStudents").doc(studentId).get(),
     adminDb.collection("taskSubmissions").where("studentId", "==", studentId).limit(20).get(),
     adminDb.collection("payments").where("studentId", "==", studentId).limit(20).get(),
     adminDb.collection("certificates").where("studentId", "==", studentId).limit(10).get(),
     adminDb.collection("recommendationLetters").doc(studentId).get(),
-    adminDb.collection("supportTickets").where("studentId", "==", studentId).limit(25).get()
+    adminDb.collection("supportTickets").where("studentId", "==", studentId).limit(25).get(),
+    adminDb.collection("certificateNameCorrections").where("studentId", "==", studentId).limit(20).get()
   ]);
   if (!studentSnap.exists) return null;
   const student = serializeDoc(studentSnap.data());
@@ -940,7 +1652,12 @@ async function loadStudentBundle(studentId) {
     const sb = Number(b.createdAt?.seconds || 0);
     return sb - sa;
   });
-  return { student, tasks, payments, certificate, lor, tickets };
+  const nameCorrections = correctionsSnap.docs.map((d) => serializeDoc(d.data())).sort((a, b) => {
+    const sa = Number(a.submittedAt?.seconds || 0);
+    const sb = Number(b.submittedAt?.seconds || 0);
+    return sb - sa;
+  });
+  return { student, tasks, payments, certificate, lor, tickets, nameCorrections };
 }
 async function loadStudentBundleWithFallback(studentId) {
   let bundle = null;
@@ -997,7 +1714,25 @@ async function loadStudentBundleWithFallback(studentId) {
       () => null
     );
     const lor = restLor || lorMemoryStore.get(studentId) || null;
-    bundle = { student, tasks, payments, certificate, lor, tickets };
+    const correctionIds = Array.isArray(student.nameCorrectionIds) ? student.nameCorrectionIds.map(String) : [];
+    const restCorrections = await Promise.all(
+      correctionIds.map(
+        (rid) => fsRestGetDoc("certificateNameCorrections", rid).catch(() => null)
+      )
+    );
+    const correctionMap = /* @__PURE__ */ new Map();
+    for (const item of restCorrections) {
+      if (item && typeof item.requestId === "string") {
+        correctionMap.set(item.requestId, item);
+      }
+    }
+    for (const [, memItem] of nameCorrectionMemoryStore.entries()) {
+      if (memItem.studentId === studentId && typeof memItem.requestId === "string") {
+        correctionMap.set(memItem.requestId, memItem);
+      }
+    }
+    const nameCorrections = Array.from(correctionMap.values()).reverse();
+    bundle = { student, tasks, payments, certificate, lor, tickets, nameCorrections };
   }
   return bundle;
 }
@@ -1314,6 +2049,40 @@ async function getLiveNotificationSettings() {
     ...DEFAULT_LIVE_NOTIFICATION_SETTINGS,
     allowedDomains: [...DEFAULT_LIVE_NOTIFICATION_SETTINGS.allowedDomains]
   };
+}
+var rewardsPopupCache = null;
+var devRewardsPopupMemory = null;
+function clearRewardsPopupCache() {
+  rewardsPopupCache = null;
+}
+async function getRewardsPopupSettings() {
+  const now = Date.now();
+  if (rewardsPopupCache && now < rewardsPopupCache.expiresAt) {
+    return rewardsPopupCache.settings;
+  }
+  if (canUseAdminFirestore()) {
+    try {
+      const snap = await adminDb.collection("settings").doc("rewards_popup").get();
+      if (snap.exists) {
+        const normalized = normalizeRewardsPopupSettings(
+          serializeDoc(snap.data() || {})
+        );
+        rewardsPopupCache = {
+          expiresAt: now + LIVE_FEED_CACHE_TTL_MS,
+          settings: normalized
+        };
+        return normalized;
+      }
+    } catch (err) {
+      if (isPermissionDeniedError(err)) {
+        adminFirestoreDisabled = true;
+      }
+    }
+  }
+  if (devRewardsPopupMemory) {
+    return devRewardsPopupMemory;
+  }
+  return cloneDefaultRewardsPopupSettings();
 }
 async function getPublicLiveRegistrations() {
   const now = Date.now();
@@ -2094,6 +2863,88 @@ function createApiApp(options = {}) {
       });
     }
   });
+  app.get("/api/public/rewards-popup", async (_req, res) => {
+    try {
+      const settings = await getRewardsPopupSettings();
+      return res.json({ settings });
+    } catch {
+      return res.json({ settings: cloneDefaultRewardsPopupSettings() });
+    }
+  });
+  app.post("/api/public/consultation", async (req, res) => {
+    try {
+      const body = req.body || {};
+      const fullName = typeof body.fullName === "string" ? body.fullName.replace(/\s+/g, " ").trim().slice(0, 120) : "";
+      const email = normalizeEmail(body.email).slice(0, 160);
+      const company = typeof body.company === "string" ? body.company.replace(/\s+/g, " ").trim().slice(0, 160) : "";
+      const details = typeof body.details === "string" ? body.details.trim().slice(0, 2e3) : "";
+      const sourcePage = typeof body.sourcePage === "string" && body.sourcePage.trim() ? body.sourcePage.trim().slice(0, 80) : "website_form";
+      const rawId = typeof body.requestId === "string" ? body.requestId.trim() : "";
+      const requestId = rawId && /^[a-zA-Z0-9_\-]{6,128}$/.test(rawId) ? rawId : `CON-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+      if (fullName.length < 2) {
+        return res.status(400).json({ error: "Please enter your full name (at least 2 characters)." });
+      }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ error: "Please enter a valid email address." });
+      }
+      if (details.length > 0 && details.length < 3) {
+        return res.status(400).json({
+          error: "Please enter valid project or inquiry details."
+        });
+      }
+      const recordFields = {
+        requestId,
+        fullName,
+        email,
+        company,
+        details,
+        sourcePage,
+        status: "NEW",
+        adminNotes: "",
+        reviewedBy: ""
+      };
+      let persisted = false;
+      if (canUseAdminFirestore()) {
+        try {
+          await adminDb.collection("consultation_requests").doc(requestId).create({
+            ...recordFields,
+            submittedAt: FieldValue.serverTimestamp(),
+            updatedAt: FieldValue.serverTimestamp()
+          });
+          persisted = true;
+        } catch (err) {
+          if (!isPermissionDeniedError(err)) throw err;
+          adminFirestoreDisabled = true;
+        }
+      }
+      if (!persisted) {
+        await fsRestCommit([
+          {
+            update: {
+              name: `${FIRESTORE_DOC_PREFIX}/consultation_requests/${requestId}`,
+              fields: encodeFsFields(recordFields)
+            },
+            currentDocument: { exists: false },
+            updateTransforms: [
+              { fieldPath: "submittedAt", setToServerValue: "REQUEST_TIME" },
+              { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }
+            ]
+          }
+        ]);
+      }
+      return res.status(201).json({
+        ok: true,
+        requestId,
+        status: "NEW"
+      });
+    } catch (err) {
+      return respondFirestoreError(
+        res,
+        err,
+        "Unable to save consultation request to Firestore. Please try again."
+      );
+    }
+  });
   const handleCertificateVerification = async (req, res) => {
     try {
       const rawId = String(
@@ -2638,14 +3489,13 @@ function createApiApp(options = {}) {
       try {
         const studentId = req.studentAuth.studentId;
         const body = req.body || {};
-        const fullName = typeof body.fullName === "string" ? body.fullName.trim().slice(0, 120) : "";
         const college = typeof body.college === "string" ? body.college.trim().slice(0, 160) : "";
         const degree = typeof body.degree === "string" ? body.degree.trim().slice(0, 120) : "";
         const registrationDetails = typeof body.registrationDetails === "string" ? body.registrationDetails.trim().slice(0, 500) : "";
         const linkedinUrl = typeof body.linkedinUrl === "string" ? body.linkedinUrl.trim().slice(0, 250) : "";
         const githubUrl = typeof body.githubUrl === "string" ? body.githubUrl.trim().slice(0, 250) : "";
-        if (fullName.length < 2 || college.length < 2) {
-          return res.status(400).json({ error: "Full name and college name are required." });
+        if (college.length < 2) {
+          return res.status(400).json({ error: "College or institution name is required." });
         }
         if (linkedinUrl && !isSafeLink(linkedinUrl)) {
           return res.status(400).json({ error: "Invalid LinkedIn link." });
@@ -2655,7 +3505,6 @@ function createApiApp(options = {}) {
         }
         try {
           await adminDb.collection("internshipStudents").doc(studentId).update({
-            fullName,
             college,
             degree,
             registrationDetails,
@@ -2670,7 +3519,6 @@ function createApiApp(options = {}) {
               update: {
                 name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
                 fields: encodeFsFields({
-                  fullName,
                   college,
                   degree,
                   registrationDetails,
@@ -2680,7 +3528,6 @@ function createApiApp(options = {}) {
               },
               updateMask: {
                 fieldPaths: [
-                  "fullName",
                   "college",
                   "degree",
                   "registrationDetails",
@@ -2693,6 +3540,17 @@ function createApiApp(options = {}) {
               ]
             }
           ]);
+        }
+        const memStudent = studentMemoryStore.get(studentId);
+        if (memStudent) {
+          studentMemoryStore.set(studentId, {
+            ...memStudent,
+            college,
+            degree,
+            registrationDetails,
+            linkedinUrl,
+            githubUrl
+          });
         }
         const bundle = await loadStudentBundleWithFallback(studentId);
         return res.json(bundle);
@@ -3111,6 +3969,172 @@ function createApiApp(options = {}) {
         return res.status(201).json(bundle);
       } catch (err) {
         return respondFirestoreError(res, err, "Failed to submit support ticket.");
+      }
+    }
+  );
+  app.get(
+    "/api/student/certificate-name-corrections",
+    requireStudentAuth,
+    async (req, res) => {
+      try {
+        const studentId = req.studentAuth.studentId;
+        const bundle = await loadStudentBundleWithFallback(studentId);
+        if (!bundle) {
+          return res.status(404).json({ error: "Student profile not found." });
+        }
+        return res.json({ requests: bundle.nameCorrections });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          "Unable to load certificate name correction requests."
+        );
+      }
+    }
+  );
+  app.post(
+    "/api/student/certificate-name-corrections",
+    requireStudentAuth,
+    async (req, res) => {
+      try {
+        const studentId = req.studentAuth.studentId;
+        const body = req.body || {};
+        const requestedName = typeof body.requestedName === "string" ? body.requestedName.replace(/\s+/g, " ").trim().slice(0, 120) : "";
+        const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 600) : "";
+        if (requestedName.length < 2) {
+          return res.status(400).json({ error: "Enter a valid corrected name (at least 2 characters)." });
+        }
+        if (reason.length < 5) {
+          return res.status(400).json({
+            error: "Enter a clear reason for this name correction (at least 5 characters)."
+          });
+        }
+        const bundle = await loadStudentBundleWithFallback(studentId);
+        if (!bundle) {
+          return res.status(404).json({ error: "Student profile not found." });
+        }
+        const studentData = bundle.student;
+        if (studentData.accountStatus === "inactive") {
+          return res.status(403).json({ error: "Your student account is currently inactive." });
+        }
+        const hasPending = typeof studentData.activeNameCorrectionId === "string" && studentData.activeNameCorrectionId.trim().length > 0 || bundle.nameCorrections.some((r) => r.status === "pending");
+        if (hasPending) {
+          return res.status(409).json({
+            error: "You already have a certificate name correction request pending administrator review."
+          });
+        }
+        const previousName = String(
+          bundle.certificate?.studentName || studentData.fullName || ""
+        ).replace(/\s+/g, " ").trim().slice(0, 120);
+        if (!previousName) {
+          return res.status(400).json({ error: "Current certificate name could not be determined." });
+        }
+        if (requestedName === previousName) {
+          return res.status(400).json({
+            error: "The corrected name must be different from your current certificate name."
+          });
+        }
+        let certificateId = "";
+        const candidateCertId = String(
+          bundle.certificate?.certificateId || studentData.completionCertId || studentData.certificateId || ""
+        ).trim();
+        if (candidateCertId) {
+          const candidates = Array.from(
+            /* @__PURE__ */ new Set([
+              candidateCertId,
+              candidateCertId.toUpperCase().replace(/_/g, "-"),
+              candidateCertId.toUpperCase().replace(/[\/\-]/g, "_")
+            ])
+          ).filter((id) => /^[a-zA-Z0-9_\-]{1,64}$/.test(id));
+          for (const cid of candidates) {
+            const docSnap = await fsRestGetDoc("certificates", cid).catch(() => null);
+            if (docSnap && docSnap.studentId === studentId) {
+              certificateId = cid;
+              break;
+            }
+          }
+        }
+        const requestId = `ncr_${crypto.randomBytes(8).toString("hex")}`;
+        const existingIds = Array.isArray(studentData.nameCorrectionIds) ? studentData.nameCorrectionIds.map(String) : [];
+        const nextIds = [...existingIds, requestId].slice(-20);
+        const requestRecord = {
+          requestId,
+          studentId,
+          studentCode: String(studentData.studentCode || "COD-INTERN").slice(0, 32),
+          studentName: previousName,
+          studentEmail: String(studentData.email || "").slice(0, 160),
+          internshipDomain: String(studentData.internshipDomain || "").slice(0, 100),
+          certificateId,
+          previousName,
+          requestedName,
+          reason,
+          status: "pending",
+          adminNote: "",
+          reviewedBy: "",
+          reviewedAt: null
+        };
+        let persisted = false;
+        if (canUseAdminFirestore()) {
+          try {
+            const batch = adminDb.batch();
+            batch.set(
+              adminDb.collection("certificateNameCorrections").doc(requestId),
+              {
+                ...requestRecord,
+                submittedAt: FieldValue.serverTimestamp(),
+                updatedAt: FieldValue.serverTimestamp()
+              }
+            );
+            batch.update(adminDb.collection("internshipStudents").doc(studentId), {
+              nameCorrectionIds: nextIds,
+              activeNameCorrectionId: requestId,
+              updatedAt: FieldValue.serverTimestamp()
+            });
+            await batch.commit();
+            persisted = true;
+          } catch (err) {
+            if (!isPermissionDeniedError(err)) throw err;
+            adminFirestoreDisabled = true;
+          }
+        }
+        if (!persisted) {
+          await fsRestCommit([
+            {
+              update: {
+                name: `${FIRESTORE_DOC_PREFIX}/certificateNameCorrections/${requestId}`,
+                fields: encodeFsFields(requestRecord)
+              },
+              currentDocument: { exists: false },
+              updateTransforms: [
+                { fieldPath: "submittedAt", setToServerValue: "REQUEST_TIME" },
+                { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }
+              ]
+            },
+            {
+              update: {
+                name: `${FIRESTORE_DOC_PREFIX}/internshipStudents/${studentId}`,
+                fields: encodeFsFields({
+                  nameCorrectionIds: nextIds,
+                  activeNameCorrectionId: requestId
+                })
+              },
+              updateMask: {
+                fieldPaths: ["nameCorrectionIds", "activeNameCorrectionId"]
+              },
+              updateTransforms: [
+                { fieldPath: "updatedAt", setToServerValue: "REQUEST_TIME" }
+              ]
+            }
+          ]);
+        }
+        const updatedBundle = await loadStudentBundleWithFallback(studentId);
+        return res.status(201).json(updatedBundle);
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          "Failed to submit certificate name correction request."
+        );
       }
     }
   );
@@ -3786,6 +4810,384 @@ function createApiApp(options = {}) {
           res,
           err,
           "Could not save live notification settings."
+        );
+      }
+    }
+  );
+  app.get(
+    "/api/admin/rewards-popup-settings",
+    requireFirebaseAdmin,
+    async (_req, res) => {
+      try {
+        const settings = await getRewardsPopupSettings();
+        return res.json({
+          settings,
+          persistenceMode: canUseAdminFirestore() ? "firestore" : "local_memory"
+        });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          "Could not load rewards popup settings."
+        );
+      }
+    }
+  );
+  app.post(
+    "/api/admin/rewards-popup-settings",
+    requireFirebaseAdmin,
+    async (req, res) => {
+      try {
+        const token = (req.headers.authorization || "").slice(7).trim();
+        const decoded = await adminAuth.verifyIdToken(token);
+        const adminEmail = String(
+          decoded.email || CODEX_ENTERPRISE.adminEmail
+        ).toLowerCase();
+        const normalized = normalizeRewardsPopupSettings(req.body);
+        clearRewardsPopupCache();
+        if (canUseAdminFirestore()) {
+          try {
+            const logId = `log_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+            const batch = adminDb.batch();
+            batch.set(adminDb.collection("settings").doc("rewards_popup"), {
+              enabled: normalized.enabled,
+              eyebrow: normalized.eyebrow,
+              heading: normalized.heading,
+              subheading: normalized.subheading,
+              cards: normalized.cards,
+              bottomBanner: normalized.bottomBanner,
+              updatedAt: FieldValue.serverTimestamp()
+            });
+            batch.set(adminDb.collection("adminActivityLogs").doc(logId), {
+              logId,
+              adminEmail,
+              action: "UPDATE_REWARDS_POPUP",
+              targetType: "settings",
+              targetId: "rewards_popup",
+              details: `${normalized.enabled ? "Enabled" : "Disabled"} automatic rewards popup | Heading: ${normalized.heading}`,
+              createdAt: FieldValue.serverTimestamp()
+            });
+            await batch.commit();
+            const saved = await getRewardsPopupSettings();
+            return res.json({
+              ok: true,
+              settings: saved,
+              persistenceMode: "firestore"
+            });
+          } catch (err) {
+            if (!isPermissionDeniedError(err)) throw err;
+            adminFirestoreDisabled = true;
+          }
+        }
+        devRewardsPopupMemory = {
+          ...normalized,
+          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+        };
+        return res.json({
+          ok: true,
+          settings: devRewardsPopupMemory,
+          persistenceMode: "local_memory"
+        });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          "Could not save rewards popup settings."
+        );
+      }
+    }
+  );
+  app.get("/api/admin/name-corrections", requireFirebaseAdmin, async (_req, res) => {
+    try {
+      if (canUseAdminFirestore()) {
+        try {
+          const snap = await adminDb.collection("certificateNameCorrections").orderBy("submittedAt", "desc").limit(300).get();
+          return res.json({
+            requests: snap.docs.map((d) => serializeDoc(d.data())),
+            persistenceMode: "firestore"
+          });
+        } catch (err) {
+          if (!isPermissionDeniedError(err)) throw err;
+          adminFirestoreDisabled = true;
+        }
+      }
+      return res.json({
+        requests: Array.from(nameCorrectionMemoryStore.values()).reverse(),
+        persistenceMode: "local_memory"
+      });
+    } catch (err) {
+      return respondFirestoreError(
+        res,
+        err,
+        "Could not load certificate name correction requests."
+      );
+    }
+  });
+  app.post(
+    "/api/admin/name-corrections/:requestId/review",
+    requireFirebaseAdmin,
+    async (req, res) => {
+      try {
+        const token = (req.headers.authorization || "").slice(7).trim();
+        const decoded = await adminAuth.verifyIdToken(token);
+        const adminEmail = String(
+          decoded.email || CODEX_ENTERPRISE.adminEmail
+        ).toLowerCase();
+        const requestId = String(req.params.requestId || "").trim();
+        const decision = req.body?.decision;
+        const adminNote = typeof req.body?.adminNote === "string" ? req.body.adminNote.trim().slice(0, 600) : "";
+        if (!requestId) {
+          return res.status(400).json({ error: "Request ID is required." });
+        }
+        if (decision !== "approved" && decision !== "rejected") {
+          return res.status(400).json({ error: 'Decision must be "approved" or "rejected".' });
+        }
+        if (decision === "rejected" && adminNote.length < 3) {
+          return res.status(400).json({
+            error: "Please provide an explanation note before rejecting this correction request."
+          });
+        }
+        if (canUseAdminFirestore()) {
+          try {
+            const reqRef = adminDb.collection("certificateNameCorrections").doc(requestId);
+            const reqSnap = await reqRef.get();
+            if (!reqSnap.exists) {
+              return res.status(404).json({ error: "Correction request not found." });
+            }
+            const reqData = reqSnap.data();
+            if (reqData.status !== "pending") {
+              return res.status(409).json({
+                error: `Request already marked as ${String(reqData.status)}.`
+              });
+            }
+            const studentId = String(reqData.studentId || "");
+            const requestedName = String(reqData.requestedName || "");
+            const previousName = String(reqData.previousName || "");
+            const targetCertId = String(reqData.certificateId || "").trim();
+            const batch = adminDb.batch();
+            batch.update(reqRef, {
+              status: decision,
+              adminNote: adminNote || (decision === "approved" ? "Approved and applied to verified certificate record." : ""),
+              reviewedBy: adminEmail,
+              reviewedAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp()
+            });
+            if (studentId) {
+              batch.update(adminDb.collection("internshipStudents").doc(studentId), {
+                ...decision === "approved" ? { fullName: requestedName } : {},
+                activeNameCorrectionId: "",
+                updatedAt: FieldValue.serverTimestamp()
+              });
+            }
+            if (decision === "approved") {
+              if (targetCertId) {
+                const certRef = adminDb.collection("certificates").doc(targetCertId);
+                const certSnap = await certRef.get();
+                if (certSnap.exists) {
+                  const certData = certSnap.data();
+                  const prevHistory = Array.isArray(certData.nameHistory) ? certData.nameHistory : [];
+                  batch.update(certRef, {
+                    studentName: requestedName,
+                    reissueCount: Number(certData.reissueCount || 0) + 1,
+                    nameHistory: [
+                      ...prevHistory,
+                      {
+                        previousName,
+                        updatedName: requestedName,
+                        correctedAt: (/* @__PURE__ */ new Date()).toISOString(),
+                        correctedBy: adminEmail,
+                        requestId
+                      }
+                    ].slice(-20),
+                    updatedAt: FieldValue.serverTimestamp()
+                  });
+                }
+              }
+              if (studentId) {
+                const lorRef = adminDb.collection("recommendationLetters").doc(studentId);
+                const lorSnap = await lorRef.get();
+                if (lorSnap.exists) {
+                  batch.update(lorRef, {
+                    studentName: requestedName,
+                    updatedAt: FieldValue.serverTimestamp()
+                  });
+                }
+              }
+            }
+            const logId = `log_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+            batch.set(adminDb.collection("adminActivityLogs").doc(logId), {
+              logId,
+              adminEmail,
+              action: decision === "approved" ? "APPROVE_NAME_CORRECTION" : "REJECT_NAME_CORRECTION",
+              targetType: decision === "approved" ? "certificate" : "name_correction",
+              targetId: targetCertId || requestId,
+              details: decision === "approved" ? `Approved name change "${previousName}" -> "${requestedName}" (${requestId})` : `Rejected name change "${previousName}" -> "${requestedName}" (${adminNote})`,
+              createdAt: FieldValue.serverTimestamp()
+            });
+            await batch.commit();
+            return res.json({ ok: true, status: decision, persistenceMode: "firestore" });
+          } catch (err) {
+            if (!isPermissionDeniedError(err)) throw err;
+            adminFirestoreDisabled = true;
+          }
+        }
+        const memReq = nameCorrectionMemoryStore.get(requestId);
+        if (!memReq) {
+          return res.status(404).json({ error: "Correction request not found." });
+        }
+        const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+        nameCorrectionMemoryStore.set(requestId, {
+          ...memReq,
+          status: decision,
+          adminNote,
+          reviewedBy: adminEmail,
+          reviewedAt: nowIso,
+          updatedAt: nowIso
+        });
+        const sid = String(memReq.studentId || "");
+        const memStudent = studentMemoryStore.get(sid);
+        if (memStudent) {
+          studentMemoryStore.set(sid, {
+            ...memStudent,
+            ...decision === "approved" ? { fullName: memReq.requestedName } : {},
+            activeNameCorrectionId: ""
+          });
+        }
+        return res.json({ ok: true, status: decision, persistenceMode: "local_memory" });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          "Could not review certificate name correction request."
+        );
+      }
+    }
+  );
+  app.get("/api/admin/consultations", requireFirebaseAdmin, async (_req, res) => {
+    try {
+      if (!canUseAdminFirestore()) {
+        return res.status(503).json({
+          code: "FIRESTORE_IAM_REQUIRED",
+          error: "Server-side consultation listing requires Firebase Admin SDK IAM credentials."
+        });
+      }
+      const snap = await adminDb.collection("consultation_requests").orderBy("submittedAt", "desc").limit(300).get();
+      return res.json({
+        requests: snap.docs.map((d) => serializeDoc(d.data())),
+        persistenceMode: "firestore"
+      });
+    } catch (err) {
+      return respondFirestoreError(
+        res,
+        err,
+        "Could not load consultation requests."
+      );
+    }
+  });
+  app.post(
+    "/api/admin/consultations/:requestId/update",
+    requireFirebaseAdmin,
+    async (req, res) => {
+      try {
+        if (!canUseAdminFirestore()) {
+          return res.status(503).json({
+            code: "FIRESTORE_IAM_REQUIRED",
+            error: "Server-side consultation updates require Firebase Admin SDK IAM credentials."
+          });
+        }
+        const token = (req.headers.authorization || "").slice(7).trim();
+        const decoded = await adminAuth.verifyIdToken(token);
+        const adminEmail = String(
+          decoded.email || CODEX_ENTERPRISE.adminEmail
+        ).toLowerCase();
+        const requestId = String(req.params.requestId || "").trim();
+        const status = req.body?.status;
+        const adminNotes = typeof req.body?.adminNotes === "string" ? req.body.adminNotes.trim().slice(0, 1500) : "";
+        if (!requestId) {
+          return res.status(400).json({ error: "Request ID is required." });
+        }
+        if (!["NEW", "IN_PROGRESS", "COMPLETED"].includes(status)) {
+          return res.status(400).json({
+            error: "Status must be NEW, IN_PROGRESS, or COMPLETED."
+          });
+        }
+        const docRef = adminDb.collection("consultation_requests").doc(requestId);
+        const snap = await docRef.get();
+        if (!snap.exists) {
+          return res.status(404).json({ error: "Consultation request not found." });
+        }
+        const logId = `log_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+        const batch = adminDb.batch();
+        batch.update(docRef, {
+          status,
+          adminNotes,
+          reviewedBy: adminEmail,
+          updatedAt: FieldValue.serverTimestamp()
+        });
+        batch.set(adminDb.collection("adminActivityLogs").doc(logId), {
+          logId,
+          adminEmail,
+          action: "UPDATE_CONSULTATION",
+          targetType: "consultation",
+          targetId: requestId,
+          details: `Set consultation status to ${status}${adminNotes ? " | Notes updated" : ""}`,
+          createdAt: FieldValue.serverTimestamp()
+        });
+        await batch.commit();
+        return res.json({ ok: true, status, persistenceMode: "firestore" });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          "Could not update consultation request."
+        );
+      }
+    }
+  );
+  app.delete(
+    "/api/admin/consultations/:requestId",
+    requireFirebaseAdmin,
+    async (req, res) => {
+      try {
+        if (!canUseAdminFirestore()) {
+          return res.status(503).json({
+            code: "FIRESTORE_IAM_REQUIRED",
+            error: "Server-side consultation deletion requires Firebase Admin SDK IAM credentials."
+          });
+        }
+        const token = (req.headers.authorization || "").slice(7).trim();
+        const decoded = await adminAuth.verifyIdToken(token);
+        const adminEmail = String(
+          decoded.email || CODEX_ENTERPRISE.adminEmail
+        ).toLowerCase();
+        const requestId = String(req.params.requestId || "").trim();
+        if (!requestId) {
+          return res.status(400).json({ error: "Request ID is required." });
+        }
+        const docRef = adminDb.collection("consultation_requests").doc(requestId);
+        const snap = await docRef.get();
+        if (!snap.exists) {
+          return res.status(404).json({ error: "Consultation request not found." });
+        }
+        const logId = `log_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+        const batch = adminDb.batch();
+        batch.delete(docRef);
+        batch.set(adminDb.collection("adminActivityLogs").doc(logId), {
+          logId,
+          adminEmail,
+          action: "DELETE_CONSULTATION",
+          targetType: "consultation",
+          targetId: requestId,
+          details: `Deleted consultation inquiry ${requestId}`,
+          createdAt: FieldValue.serverTimestamp()
+        });
+        await batch.commit();
+        return res.json({ ok: true, deletedId: requestId, persistenceMode: "firestore" });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          "Could not delete consultation request."
         );
       }
     }

@@ -1065,6 +1065,65 @@
         "internshipDomain", "certificateId", "previousName", "requestedName",
         "reason", "status", "adminNote", "reviewedBy", "submittedAt", "updatedAt"
       ]
+    },
+    "ConsultationRequest": {
+      "title": "ConsultationRequest",
+      "description": "Public consultation and business inquiry request submitted via website forms.",
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "company": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "sourcePage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["NEW", "IN_PROGRESS", "COMPLETED"]
+        },
+        "adminNotes": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "requestId", "fullName", "email", "company", "details", "sourcePage",
+        "status", "adminNotes", "reviewedBy", "submittedAt", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1131,6 +1190,10 @@
     "/certificateNameCorrections/{requestId}": {
       "schema": "CertificateNameCorrectionRequest",
       "description": "Student certificate name correction requests reviewed by administrators."
+    },
+    "/consultation_requests/{requestId}": {
+      "schema": "ConsultationRequest",
+      "description": "Public consultation & business inquiries, readable/modifiable only by verified administrators."
     },
     "/referralSettings/{settingId}": {
       "schema": "ReferralSettings",
