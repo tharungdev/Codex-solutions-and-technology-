@@ -184,6 +184,23 @@ function isPortalPathname(pathname: string): boolean {
   );
 }
 
+function isPrivateNoIndexPathname(pathname: string): boolean {
+  if (isPortalPathname(pathname)) return true;
+  const clean = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  return (
+    clean === '/login' ||
+    clean === '/register' ||
+    clean === '/account' ||
+    clean.startsWith('/account/') ||
+    clean === '/payment' ||
+    clean.startsWith('/payment/') ||
+    clean === '/payments' ||
+    clean.startsWith('/payments/') ||
+    clean === '/checkout' ||
+    clean.startsWith('/checkout/')
+  );
+}
+
 function buildCorsHeaders(request: Request, env: Env): Record<string, string> {
   const origin = request.headers.get('Origin');
   const headers: Record<string, string> = {
@@ -3399,6 +3416,20 @@ export default {
     const { pathname } = url;
     const reqMethod = request.method.toUpperCase();
 
+    // Canonical HTTPS + non-www redirect strictly on the production domain
+    const hostname = url.hostname.toLowerCase();
+    const protoHeader = (request.headers.get('x-forwarded-proto') || '').toLowerCase();
+    const isHttp = url.protocol === 'http:' || protoHeader === 'http';
+    if (
+      hostname === 'www.codexskillsandtechnologies.in' ||
+      (hostname === 'codexskillsandtechnologies.in' && isHttp)
+    ) {
+      const canonical = new URL(request.url);
+      canonical.protocol = 'https:';
+      canonical.hostname = 'codexskillsandtechnologies.in';
+      return Response.redirect(canonical.toString(), 301);
+    }
+
     // Machine-readable SEO & AI discovery endpoints (handled before any SPA fallback)
     if (reqMethod === 'GET' || reqMethod === 'HEAD') {
       if (pathname === '/sitemap.xml') {
@@ -3456,7 +3487,7 @@ export default {
       }
 
       if (reqMethod === 'GET' || reqMethod === 'HEAD') {
-        if (isPortalPathname(pathname)) {
+        if (isPrivateNoIndexPathname(pathname)) {
           const assetRes = await env.ASSETS.fetch(
             new Request(new URL('/index.html', request.url), { method: 'GET' })
           );

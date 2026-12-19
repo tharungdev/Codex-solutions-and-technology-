@@ -38,15 +38,18 @@ var CODEX_ENTERPRISE = {
   website: "codexskillsandtechnologies.in",
   officialUrl: "https://codexskillsandtechnologies.in",
   linkedinUrl: "https://www.linkedin.com/in/codex-skills-16052a455",
-  email: "codexskills.official@gmail.com",
+  email: "info@codexskillsandtechnologies.in",
   address: "No. 65, Gandhi Street, Kanchipuram, Tamil Nadu \u2013 600096, India.",
   adminEmail: "gtharun525@gmail.com",
   defaultCertificateFeeInr: 100
 };
-var LEGACY_COMPANY_EMAIL = "info@codexsolutions.tech";
+var LEGACY_COMPANY_EMAILS = /* @__PURE__ */ new Set([
+  "info@codexsolutions.tech",
+  "codexskills.official@gmail.com"
+]);
 function normalizeCompanyEmail(value) {
   const cleaned = typeof value === "string" ? value.trim() : "";
-  if (!cleaned || cleaned.toLowerCase() === LEGACY_COMPANY_EMAIL) {
+  if (!cleaned || LEGACY_COMPANY_EMAILS.has(cleaned.toLowerCase())) {
     return CODEX_ENTERPRISE.email;
   }
   return cleaned;

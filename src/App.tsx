@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle2, Loader2, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react';
 import {
   apiFetchPublicConfig,
@@ -21,10 +21,21 @@ import type {
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Navbar, type AppView } from './components/Navbar';
 import { LandingPage } from './components/LandingPage';
-import { AuthModal, type AuthModalTab } from './components/AuthModal';
+import type { AuthModalTab } from './components/AuthModal';
 import { CertificateNoticeModal } from './components/CertificateNoticeModal';
-import { StudentPortal, type PortalTab } from './components/StudentPortal';
-import { CertificateVerificationPage } from './components/CertificateVerificationPage';
+import type { PortalTab } from './components/StudentPortal';
+
+const AuthModal = lazy(() =>
+  import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
+);
+const StudentPortal = lazy(() =>
+  import('./components/StudentPortal').then((m) => ({ default: m.StudentPortal }))
+);
+const CertificateVerificationPage = lazy(() =>
+  import('./components/CertificateVerificationPage').then((m) => ({
+    default: m.CertificateVerificationPage,
+  }))
+);
 import {
   AboutPage,
   CompanyProfilePage,
@@ -769,44 +780,62 @@ function AppShell() {
           )}
         </div>
       ) : view === 'verify' ? (
-        <CertificateVerificationPage
-          initialId={initialVerifyId}
-          onNavigateHome={() => navigateToPath('/')}
-          onOpenPortal={handleOpenLogin}
-        />
-      ) : showPortalWorkspace ? (
-        <StudentPortal
-          token={studentSession?.token || 'demo-tour-token'}
-          student={studentSession?.student || DEMO_TOUR_STUDENT}
-          tasks={studentSession?.tasks || DEMO_TOUR_TASKS}
-          payments={studentSession?.payments || []}
-          certificate={studentSession ? studentSession.certificate : DEMO_TOUR_CERTIFICATE}
-          lor={studentSession?.lor ?? null}
-          tickets={studentSession?.tickets || []}
-          nameCorrections={studentSession?.nameCorrections || []}
-          settings={settings}
-          razorpayKeyId={razorpayKeyId}
-          razorpayConfigured={razorpayConfigured}
-          onSessionUpdate={studentSession ? handleSessionUpdate : () => {}}
-          onSignOut={studentSession ? handleSignOut : handleTourSkip}
-          onBackToSite={() => {
-            if (tourActive) {
-              handleTourSkip();
-            } else {
-              navigateToPath('/');
-            }
-          }}
-          onNotify={notify}
-          controlledTab={
-            tourActive && currentStep?.portalTab
-              ? currentStep.portalTab
-              : portalTabOverride
+        <Suspense
+          fallback={
+            <div className="min-h-[60vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
+              <Loader2 className="w-5 h-5 animate-spin text-[#0F4C81]" />
+              <span>Loading Certificate Verification Registry...</span>
+            </div>
           }
-          onControlledTabChange={setPortalTabOverride}
-          initialTaskOrder={portalTaskOrderOverride}
-          onPortalRouteChange={handlePortalRouteChange}
-          onStartTour={handleStartTour}
-        />
+        >
+          <CertificateVerificationPage
+            initialId={initialVerifyId}
+            onNavigateHome={() => navigateToPath('/')}
+            onOpenPortal={handleOpenLogin}
+          />
+        </Suspense>
+      ) : showPortalWorkspace ? (
+        <Suspense
+          fallback={
+            <div className="min-h-[70vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
+              <Loader2 className="w-5 h-5 animate-spin text-[#0F4C81]" />
+              <span>Loading Student Workspace...</span>
+            </div>
+          }
+        >
+          <StudentPortal
+            token={studentSession?.token || 'demo-tour-token'}
+            student={studentSession?.student || DEMO_TOUR_STUDENT}
+            tasks={studentSession?.tasks || DEMO_TOUR_TASKS}
+            payments={studentSession?.payments || []}
+            certificate={studentSession ? studentSession.certificate : DEMO_TOUR_CERTIFICATE}
+            lor={studentSession?.lor ?? null}
+            tickets={studentSession?.tickets || []}
+            nameCorrections={studentSession?.nameCorrections || []}
+            settings={settings}
+            razorpayKeyId={razorpayKeyId}
+            razorpayConfigured={razorpayConfigured}
+            onSessionUpdate={studentSession ? handleSessionUpdate : () => {}}
+            onSignOut={studentSession ? handleSignOut : handleTourSkip}
+            onBackToSite={() => {
+              if (tourActive) {
+                handleTourSkip();
+              } else {
+                navigateToPath('/');
+              }
+            }}
+            onNotify={notify}
+            controlledTab={
+              tourActive && currentStep?.portalTab
+                ? currentStep.portalTab
+                : portalTabOverride
+            }
+            onControlledTabChange={setPortalTabOverride}
+            initialTaskOrder={portalTaskOrderOverride}
+            onPortalRouteChange={handlePortalRouteChange}
+            onStartTour={handleStartTour}
+          />
+        </Suspense>
       ) : view === 'portal' && restoreNetworkError ? (
         <div className="min-h-[65vh] flex items-center justify-center px-4 py-12">
           <div className="max-w-md w-full bg-white border border-[#DCE7F2] rounded-2xl p-6 text-center shadow-sm space-y-4">
@@ -925,16 +954,20 @@ function AppShell() {
         onExploreInternship={handleExploreInternship}
       />
 
-      <AuthModal
-        open={authModalOpen}
-        initialTab={authInitialTab}
-        initialDomain={authInitialDomain}
-        certificatePreference={authCertPreference}
-        certificateFeeInr={settings.certificateFeeInr}
-        domains={settings.domains}
-        onClose={() => setAuthModalOpen(false)}
-        onAuthenticated={handleAuthenticated}
-      />
+      {authModalOpen && (
+        <Suspense fallback={null}>
+          <AuthModal
+            open={authModalOpen}
+            initialTab={authInitialTab}
+            initialDomain={authInitialDomain}
+            certificatePreference={authCertPreference}
+            certificateFeeInr={settings.certificateFeeInr}
+            domains={settings.domains}
+            onClose={() => setAuthModalOpen(false)}
+            onAuthenticated={handleAuthenticated}
+          />
+        </Suspense>
+      )}
 
       {/* 1. Welcome Popup for Guided Tour */}
       <TourWelcomeModal

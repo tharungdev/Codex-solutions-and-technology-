@@ -18,6 +18,10 @@ Disallow: /dashboard
 Disallow: /student-portal
 Disallow: /login
 Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
 
 User-agent: Bingbot
 Allow: /
@@ -29,6 +33,10 @@ Disallow: /dashboard
 Disallow: /student-portal
 Disallow: /login
 Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
 
 User-agent: OAI-SearchBot
 Allow: /
@@ -40,6 +48,10 @@ Disallow: /dashboard
 Disallow: /student-portal
 Disallow: /login
 Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
 
 User-agent: PerplexityBot
 Allow: /
@@ -51,6 +63,10 @@ Disallow: /dashboard
 Disallow: /student-portal
 Disallow: /login
 Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
 
 User-agent: Claude-SearchBot
 Allow: /
@@ -62,6 +78,10 @@ Disallow: /dashboard
 Disallow: /student-portal
 Disallow: /login
 Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
 
 # Bulk AI model training crawlers (kept separate from AI search discovery bots above)
 User-agent: GPTBot
@@ -89,5 +109,9 @@ Disallow: /dashboard
 Disallow: /student-portal
 Disallow: /login
 Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
 
 Sitemap: https://codexskillsandtechnologies.in/sitemap.xml

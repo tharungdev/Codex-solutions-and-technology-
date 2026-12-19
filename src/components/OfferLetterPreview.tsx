@@ -305,6 +305,8 @@ export function OfferLetterPreview({
               <img
                 src={BRAND_ASSETS.msmeOfficial}
                 alt="MSME — Micro, Small & Medium Enterprises Government of India"
+                loading="lazy"
+                decoding="async"
                 className="h-16 sm:h-[70px] w-auto object-contain"
               />
               <div className="text-[8.5px] font-mono font-semibold text-[#475569] mt-0.5 tracking-tight">
@@ -319,6 +321,8 @@ export function OfferLetterPreview({
               <img
                 src={BRAND_ASSETS.startupTn}
                 alt="StartupTN — Government of Tamil Nadu"
+                loading="lazy"
+                decoding="async"
                 className="h-9 sm:h-10 w-auto max-w-[148px] object-contain"
               />
               <div className="text-[7.5px] font-mono font-semibold uppercase tracking-wider text-[#475569] mt-1.5">

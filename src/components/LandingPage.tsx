@@ -46,14 +46,12 @@ import {
 import { LinkedInIcon } from './LinkedInIcon';
 import { PUBLIC_FAQ_ITEMS } from '../seo';
 import { PublicFooter } from './PublicInfoPages';
-import { WinterInternshipNote } from './WinterInternshipNote';
 import { RealisticSnowfall } from './RealisticSnowfall';
 import { AnimatedCounter, ScrollReveal } from './ScrollReveal';
 import { FlagshipShowcaseSection } from './FlagshipShowcaseSection';
 import { SpotlightCard } from './SpotlightCard';
 import { CompanyProfileVideo } from './CompanyProfileVideo';
 import { GlobalDeliveryMap } from './GlobalDeliveryMap';
-import { WinterSpecialCampaign } from './WinterSpecialCampaign';
 import type {
   CertificateRecord,
   InternshipDomain,
@@ -242,10 +240,12 @@ export function LandingPage({
     email: '',
     company: '',
     details: '',
+    website: '',
   });
   const [consultSubmitting, setConsultSubmitting] = useState(false);
   const [consultSubmittedId, setConsultSubmittedId] = useState('');
   const [consultError, setConsultError] = useState('');
+  const [lastSubmitAt, setLastSubmitAt] = useState(0);
   const [specialtyIdx, setSpecialtyIdx] = useState(0);
 
   useEffect(() => {
@@ -292,21 +292,13 @@ export function LandingPage({
     };
   }, [initialVerifyId]);
 
-  const handleCampaignInquiry = (contextNote: string) => {
-    setConsultSubmittedId('');
-    setConsultError('');
-    setConsultForm((prev) => ({ ...prev, details: contextNote }));
-    scrollToSection('contact');
-  };
-
   const rollingMessages = [
-    '❄️ WINTER SPECIAL OFFER · Exclusive Seasonal Discounts on Website & Mobile App Development — Contact Us for Exclusive Offers',
-    `SPECIAL NOTE · Winter Internship 2026 Opened — Christmas Certificate Offer: ₹249 Now Just ₹${settings.certificateFeeInr}`,
-    `CODEX SOLUTIONS AND TECHNOLOGIES · Virtual Internship Admissions Open Across ${domains.length} Tech Tracks`,
-    '100% Free Internship Registration — Complete All Assigned Tasks & Earn Your Official Completion Certificate',
+    `${CODEX_ENTERPRISE.brand} · IT Services, Software Development & Practical Internships in India`,
+    `Virtual Internship Admissions Open Across ${domains.length} Technology Tracks (30-Day Program)`,
+    '100% Free Internship Registration — Complete All 5 Assigned Modules for Eligibility',
     'Passwordless Student Portal Login via Registered Email & Mobile Number',
-    `Govt. MSME Registered Enterprise (${CODEX_ENTERPRISE.legalName}) · ${CODEX_ENTERPRISE.udyamNumber}`,
-    `QR-Verifiable A4 Landscape Completion Certificates (Christmas Offer ₹${settings.certificateFeeInr}, Regular ₹249 via Razorpay)`,
+    `Registered Enterprise: ${CODEX_ENTERPRISE.legalName} · MSME ${CODEX_ENTERPRISE.udyamNumber}`,
+    `Optional QR-Verifiable A4 Completion Certificate Processing Fee: ₹${settings.certificateFeeInr} via Razorpay`,
   ];
 
   const handleVerifySubmit = async (e: React.FormEvent) => {
@@ -327,6 +319,16 @@ export function LandingPage({
   const handleConsultSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (consultSubmitting) return;
+    // Silent honeypot spam check (bots commonly fill hidden "website" fields)
+    if (consultForm.website.trim().length > 0) {
+      return;
+    }
+    const now = Date.now();
+    if (now - lastSubmitAt < 4000) {
+      const msg = 'Please wait a moment before submitting another request.';
+      setConsultError(msg);
+      return;
+    }
     setConsultError('');
     setConsultSubmittedId('');
 
@@ -354,11 +356,12 @@ export function LandingPage({
         details: consultForm.details,
         sourcePage: 'landing_consultation',
       });
+      setLastSubmitAt(Date.now());
       setConsultSubmittedId(res.requestId);
       onNotify(
         `Consultation request ${res.requestId} saved. Our team will contact you soon.`
       );
-      setConsultForm({ fullName: '', email: '', company: '', details: '' });
+      setConsultForm({ fullName: '', email: '', company: '', details: '', website: '' });
     } catch (err) {
       const msg =
         err instanceof Error
@@ -409,14 +412,14 @@ export function LandingPage({
               <span className="text-white">{CODEX_ENTERPRISE.tagline}</span>
             </div>
 
-            <h1 className="font-display text-4xl sm:text-5xl lg:text-[52px] font-extrabold tracking-tight leading-[1.08] text-white mb-4">
-              Build Job-Ready Tech Skills –{' '}
-              <span className="text-[#38BDF8]">Virtual Internship 2026</span>
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-[50px] font-extrabold tracking-tight leading-[1.08] text-white mb-4">
+              Build Skills. Gain Experience.{' '}
+              <span className="text-[#38BDF8]">Shape Your Future.</span>
             </h1>
 
             <div className="mb-5 flex flex-wrap items-center gap-2 text-sm text-sky-100/90">
               <span className="text-slate-300 font-medium">
-                Delivering excellence in
+                Focused on
               </span>
               <span
                 key={specialtyIdx}
@@ -426,20 +429,15 @@ export function LandingPage({
               </span>
             </div>
 
-            <p className="text-base text-slate-200 leading-relaxed max-w-xl mb-7">
-              <strong className="text-white">{CODEX_ENTERPRISE.brand}</strong>{' '}
-              (Certificate Enterprise:{' '}
-              <span className="text-[#BAE6FD] font-semibold">
-                {CODEX_ENTERPRISE.legalName}
-              </span>
-              ) delivers Technology Services, IT Training &amp; Internships, and Digital Solutions. Enroll in our 30-day (1-Month) virtual program with instant Offer Letters, 1–2 minute task link review, and official QR-verifiable A4 completion certificates.
+            <p className="text-base sm:text-[17px] text-slate-200 leading-relaxed max-w-xl mb-7">
+              Practical internships, industry-focused training and innovative technology solutions for students and businesses.
             </p>
 
             <div data-tour="tour-free-internship" className="grid sm:grid-cols-2 gap-x-6 gap-y-3 mb-8 text-sm text-slate-100">
               {[
                 '100% Free Internship Registration',
-                'Email & Mobile Student Login (No Passwords)',
-                'Task Link Review Within 1–2 Minutes',
+                '30-Day Project-Based Learning Tracks',
+                'Instant Offer Letter & Portal Access',
                 'QR-Verified A4 Completion Certificate',
               ].map((item) => (
                 <div key={item} className="flex items-center gap-2.5">
@@ -452,30 +450,75 @@ export function LandingPage({
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
+              <a
+                href="/internships"
+                data-tour="tour-certificate-info"
+                onClick={(e) => {
+                  if (onNavigatePath) {
+                    e.preventDefault();
+                    onNavigatePath('/internships');
+                  }
+                }}
+                className="codex-cta-sheen inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] hover:brightness-110 text-white text-sm font-extrabold transition-all shadow-lg shadow-[#0F4C81]/45 border border-sky-300/25"
+              >
+                Explore Internships
+                <ArrowRight className="w-4 h-4" />
+              </a>
+              <a
+                href="/services"
+                onClick={(e) => {
+                  if (onNavigatePath) {
+                    e.preventDefault();
+                    onNavigatePath('/services');
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-[#BAE6FD]/40 bg-[#0F4C81]/40 hover:bg-[#0F4C81]/65 text-white text-sm font-semibold transition-all hover:-translate-y-0.5"
+              >
+                Explore IT Services
+              </a>
+              <a
+                href="/verify-certificate"
+                onClick={(e) => {
+                  if (onNavigatePath) {
+                    e.preventDefault();
+                    onNavigatePath('/verify-certificate');
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl border border-white/25 bg-white/5 hover:bg-white/12 text-white text-sm font-semibold transition-all hover:-translate-y-0.5"
+              >
+                <Award className="w-4 h-4 text-[#BAE6FD]" />
+                Verify Certificate
+              </a>
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  if (onNavigatePath) {
+                    e.preventDefault();
+                    onNavigatePath('/contact');
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl border border-white/20 hover:border-white/40 bg-transparent text-slate-100 hover:text-white text-sm font-semibold transition-all"
+              >
+                Contact Us
+              </a>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
               <button
                 type="button"
                 data-tour="tour-register-cta"
                 onClick={() => onStartRegistration(selectedTrack)}
-                className="codex-cta-sheen inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] hover:brightness-110 text-white text-sm font-extrabold transition-all cursor-pointer shadow-lg shadow-[#0F4C81]/45 border border-sky-300/25"
+                className="font-semibold text-[#BAE6FD] hover:text-white underline underline-offset-4 cursor-pointer"
               >
-                Register Free
-                <ArrowRight className="w-4 h-4" />
+                Register Free for 30-Day Internship
               </button>
-              <button
-                type="button"
-                data-tour="tour-certificate-info"
-                onClick={() => scrollToSection('academy')}
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-[#BAE6FD]/40 bg-[#0F4C81]/40 hover:bg-[#0F4C81]/65 text-white text-sm font-semibold transition-all hover:-translate-y-0.5 cursor-pointer"
-              >
-                <Award className="w-4 h-4 text-[#BAE6FD]" />
-                Explore Internship
-              </button>
+              <span className="text-white/30" aria-hidden="true">·</span>
               <button
                 type="button"
                 onClick={onOpenLogin}
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-white/25 bg-white/5 hover:bg-white/12 text-white text-sm font-semibold transition-all hover:-translate-y-0.5 cursor-pointer"
+                className="font-semibold text-slate-200 hover:text-white underline underline-offset-4 cursor-pointer"
               >
-                Student Login
+                Student Portal Login
               </button>
             </div>
 
@@ -574,40 +617,147 @@ export function LandingPage({
         </div>
       </div>
 
-      {/* Special Seasonal Dispatch: Winter Internship 2026 Opened + Christmas Offer */}
-      <WinterInternshipNote
-        domainCount={domains.length}
-        selectedTrack={selectedTrack}
-        certificateFeeInr={settings.certificateFeeInr}
-        onApply={() => onStartRegistration(selectedTrack)}
-        onExploreTracks={() => scrollToSection('academy')}
-      />
+      {/* Verified Company Transparency Band */}
+      <section
+        id="transparency"
+        aria-labelledby="company-transparency-heading"
+        className="bg-white pt-12 pb-6"
+      >
+        <div className="max-w-7xl mx-auto px-5 sm:px-8">
+          <div className="rounded-2xl border border-[#DCE7F2] bg-[#F4F9FD] p-6 sm:p-8">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#D2E5F5]">
+              <div className="max-w-3xl">
+                <p className="text-xs font-mono uppercase tracking-[0.16em] text-[#0F4C81] font-semibold mb-1.5">
+                  Company Transparency &amp; Registered Identity
+                </p>
+                <h2
+                  id="company-transparency-heading"
+                  className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0D1326]"
+                >
+                  Verified Enterprise Details
+                </h2>
+                <p className="mt-2 text-sm text-[#475569] leading-relaxed">
+                  <strong className="text-[#0D1326]">{CODEX_ENTERPRISE.brand}</strong> is the public-facing brand and IT services / internship platform operated under the registered MSME enterprise{' '}
+                  <strong className="text-[#0D1326]">{CODEX_ENTERPRISE.legalName}</strong>.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3 shrink-0">
+                <a
+                  href="/company-profile"
+                  onClick={(e) => {
+                    if (onNavigatePath) {
+                      e.preventDefault();
+                      onNavigatePath('/company-profile');
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#DCE7F2] hover:border-[#0F4C81] text-xs sm:text-sm font-semibold text-[#0D1326]"
+                >
+                  Company Profile
+                  <ArrowRight className="w-4 h-4 text-[#0F4C81]" />
+                </a>
+                <a
+                  href="/verify-certificate"
+                  onClick={(e) => {
+                    if (onNavigatePath) {
+                      e.preventDefault();
+                      onNavigatePath('/verify-certificate');
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-xs sm:text-sm font-semibold text-white"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  Verify Certificate
+                </a>
+              </div>
+            </div>
 
-      {/* Animated Client Capabilities & Delivery Proof Bar */}
-      <section className="bg-white pt-6 pb-2" aria-label="Codex engineering capabilities">
+            <dl className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-6 text-sm">
+              <div>
+                <dt className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold">
+                  Brand &amp; Registered Enterprise
+                </dt>
+                <dd className="mt-1 font-bold text-[#0D1326]">
+                  {CODEX_ENTERPRISE.brand}
+                </dd>
+                <dd className="text-xs text-[#475569] mt-0.5">
+                  Registered as {CODEX_ENTERPRISE.legalName}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold">
+                  Founder &amp; MSME / Udyam
+                </dt>
+                <dd className="mt-1 font-bold text-[#0D1326]">
+                  Founder &amp; CEO: {CODEX_ENTERPRISE.signatory}
+                </dd>
+                <dd className="text-xs font-mono text-[#0F4C81] font-semibold mt-0.5">
+                  {CODEX_ENTERPRISE.udyamNumber}{' '}
+                  <a
+                    href="https://udyamregistration.gov.in/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-sans font-medium underline hover:text-[#1D6FA5]"
+                  >
+                    (Udyam Portal)
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold">
+                  Official Contact
+                </dt>
+                <dd className="mt-1">
+                  <a
+                    href={`mailto:${settings.companyEmail}`}
+                    className="font-semibold text-[#0F4C81] hover:underline break-all"
+                  >
+                    {settings.companyEmail}
+                  </a>
+                </dd>
+                <dd className="text-xs text-[#475569] mt-0.5">
+                  <a href={`tel:${settings.companyPhone.replace(/\s+/g, '')}`} className="hover:text-[#0F4C81]">
+                    {settings.companyPhone}
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold">
+                  Location
+                </dt>
+                <dd className="mt-1 text-xs sm:text-sm text-[#0D1326] leading-snug">
+                  {settings.companyAddress}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      {/* Verified Program & Service Summary Bar (Factual Metrics Only) */}
+      <section className="bg-white pt-4 pb-2" aria-label="Program and service overview">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <ScrollReveal direction="up">
             <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#DCE7F2] rounded-2xl bg-[#F4F9FD] divide-y lg:divide-y-0 lg:divide-x divide-[#DCE7F2] overflow-hidden">
               <div className="p-5 sm:p-6">
                 <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F4C81]">
-                  <AnimatedCounter target={8} suffix="+" />
+                  <AnimatedCounter target={8} suffix=" Services" />
                 </div>
                 <div className="mt-1 text-xs sm:text-sm font-semibold text-[#0D1326]">
-                  Enterprise Tech Services
+                  IT &amp; Software Offerings
                 </div>
                 <div className="text-[11px] text-[#64748B] mt-0.5">
-                  Web, Mobile, AI &amp; Cloud Builds
+                  Web, Mobile, Software &amp; AI
                 </div>
               </div>
               <div className="p-5 sm:p-6 border-l lg:border-l-0 border-[#DCE7F2]">
                 <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F4C81]">
-                  <AnimatedCounter target={9} suffix="+" />
+                  <AnimatedCounter target={30} suffix=" Days" />
                 </div>
                 <div className="mt-1 text-xs sm:text-sm font-semibold text-[#0D1326]">
-                  Global Delivery Markets
+                  Virtual Internship Duration
                 </div>
                 <div className="text-[11px] text-[#64748B] mt-0.5">
-                  Serving India, US, UK, EU &amp; APAC
+                  1 Onboarding + 4 Weekly Tasks
                 </div>
               </div>
               <div className="p-5 sm:p-6">
@@ -618,18 +768,18 @@ export function LandingPage({
                   Guided Career Internships
                 </div>
                 <div className="text-[11px] text-[#64748B] mt-0.5">
-                  Instant Offer Letter &amp; QR Certs
+                  Offer Letter &amp; QR Verification
                 </div>
               </div>
               <div className="p-5 sm:p-6 border-l lg:border-l-0 border-[#DCE7F2]">
                 <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F4C81]">
-                  <AnimatedCounter target={100} suffix="%" />
+                  <AnimatedCounter target={100} suffix="% Free" />
                 </div>
                 <div className="mt-1 text-xs sm:text-sm font-semibold text-[#0D1326]">
-                  Custom Production Code
+                  Internship Registration
                 </div>
                 <div className="text-[11px] text-[#64748B] mt-0.5">
-                  MSME Registered · Fast Turnaround
+                  Optional ₹{settings.certificateFeeInr} Certificate Fee
                 </div>
               </div>
             </div>
@@ -763,9 +913,6 @@ export function LandingPage({
           </div>
         </div>
       </section>
-
-      {/* Premium Winter Special Discount Campaign — Website & Mobile App Development */}
-      <WinterSpecialCampaign onSelectInquiry={handleCampaignInquiry} />
 
       {/* Flagship Interactive Engineering & Delivery Showcase */}
       <FlagshipShowcaseSection
@@ -1466,6 +1613,20 @@ export function LandingPage({
               <h3 className="font-display text-2xl font-bold text-white mb-2">
                 Schedule a Consultation
               </h3>
+              {/* Honeypot spam protection field — hidden from real users */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="consult-website">Website</label>
+                <input
+                  id="consult-website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={consultForm.website}
+                  onChange={(e) =>
+                    setConsultForm((p) => ({ ...p, website: e.target.value }))
+                  }
+                />
+              </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-200 mb-1.5">
                   Full Name

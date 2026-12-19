@@ -324,7 +324,7 @@ function AcademyCredentialStage() {
 
       <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
         <span>30-Day Virtual Cohort · Self-Paced</span>
-        <span className="text-[#F5C451] font-semibold">Christmas Offer Active</span>
+        <span className="text-[#F5C451] font-semibold">Free Registration · Self-Paced</span>
       </div>
     </div>
   );

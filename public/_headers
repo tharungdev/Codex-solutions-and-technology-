@@ -15,3 +15,36 @@
 
 /admin.html
   X-Robots-Tag: noindex, nofollow
+
+/portal
+  X-Robots-Tag: noindex, nofollow
+
+/portal/*
+  X-Robots-Tag: noindex, nofollow
+
+/dashboard
+  X-Robots-Tag: noindex, nofollow
+
+/dashboard/*
+  X-Robots-Tag: noindex, nofollow
+
+/student-portal
+  X-Robots-Tag: noindex, nofollow
+
+/student-portal/*
+  X-Robots-Tag: noindex, nofollow
+
+/login
+  X-Robots-Tag: noindex, nofollow
+
+/register
+  X-Robots-Tag: noindex, nofollow
+
+/payment
+  X-Robots-Tag: noindex, nofollow
+
+/payments/*
+  X-Robots-Tag: noindex, nofollow
+
+/checkout
+  X-Robots-Tag: noindex, nofollow

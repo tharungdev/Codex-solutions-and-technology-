@@ -15,17 +15,20 @@ export const CODEX_ENTERPRISE = {
   website: 'codexskillsandtechnologies.in',
   officialUrl: 'https://codexskillsandtechnologies.in',
   linkedinUrl: 'https://www.linkedin.com/in/codex-skills-16052a455',
-  email: 'codexskills.official@gmail.com',
+  email: 'info@codexskillsandtechnologies.in',
   address: 'No. 65, Gandhi Street, Kanchipuram, Tamil Nadu – 600096, India.',
   adminEmail: 'gtharun525@gmail.com',
   defaultCertificateFeeInr: 100,
 } as const;
 
-const LEGACY_COMPANY_EMAIL = 'info@codexsolutions.tech';
+const LEGACY_COMPANY_EMAILS = new Set([
+  'info@codexsolutions.tech',
+  'codexskills.official@gmail.com',
+]);
 
 export function normalizeCompanyEmail(value: unknown): string {
   const cleaned = typeof value === 'string' ? value.trim() : '';
-  if (!cleaned || cleaned.toLowerCase() === LEGACY_COMPANY_EMAIL) {
+  if (!cleaned || LEGACY_COMPANY_EMAILS.has(cleaned.toLowerCase())) {
     return CODEX_ENTERPRISE.email;
   }
   return cleaned;

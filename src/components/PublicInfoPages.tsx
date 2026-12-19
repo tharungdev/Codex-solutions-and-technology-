@@ -40,11 +40,11 @@ import {
 } from '../data/curriculum';
 import { submitConsultationRequest } from '../firebase';
 import { PUBLIC_FAQ_ITEMS } from '../seo';
-import type { InternshipDomain, WebsiteSettings } from '../types';
-import { WinterInternshipNote } from './WinterInternshipNote';
+import type { InternshipDomain, InternshipStudent, WebsiteSettings } from '../types';
 import { RealisticSnowfall } from './RealisticSnowfall';
 import { CompanyProfileVideo } from './CompanyProfileVideo';
-import { WinterSpecialCampaign } from './WinterSpecialCampaign';
+import { CertificatePreview } from './CertificatePreview';
+import { OfferLetterPreview } from './OfferLetterPreview';
 
 export interface PublicPageNavProps {
   settings: WebsiteSettings;
@@ -363,10 +363,6 @@ export function ServicesPage({
           </div>
         </section>
 
-        <WinterSpecialCampaign
-          onSelectInquiry={() => onNavigatePath('/contact')}
-        />
-
         <section className="py-16 sm:py-20 bg-white">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
             <div className="max-w-2xl mb-12">
@@ -519,13 +515,6 @@ export function InternshipsPage({
           </div>
         </section>
 
-        <WinterInternshipNote
-          domainCount={domains.length}
-          selectedTrack={selectedTrack}
-          certificateFeeInr={settings.certificateFeeInr}
-          onApply={() => onStartRegistration(selectedTrack)}
-        />
-
         <section className="py-12 sm:py-16 bg-white">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">
             <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-3">
@@ -629,6 +618,168 @@ export function InternshipsPage({
             </div>
           </div>
         </section>
+
+        {/* Transparent Program Details, Eligibility, Stipend & Refund Policy */}
+        <section className="py-16 bg-white border-b border-[#DCE7F2]">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8">
+            <div className="max-w-3xl mb-10">
+              <p className="text-xs font-mono uppercase tracking-[0.16em] text-[#0F4C81] font-semibold mb-2">
+                Program Transparency &amp; Policies
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-2">
+                Eligibility, Outcomes, Pricing &amp; Refund Policy
+              </h2>
+              <p className="text-sm sm:text-base text-[#475569]">
+                Complete factual details about the 30-day virtual internship before you register.
+              </p>
+            </div>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 text-sm">
+              {[
+                {
+                  title: 'Duration & Format',
+                  body: '30 days (1 month), fully online and self-paced via the Student Portal. Suitable alongside college schedules.',
+                },
+                {
+                  title: 'Eligibility',
+                  body: 'Open to engineering, computer applications, arts & science college students, and recent graduates seeking practical project experience.',
+                },
+                {
+                  title: 'Available Domains',
+                  body: domains.join(', ') + '.',
+                },
+                {
+                  title: 'Weekly Tasks & Outcomes',
+                  body: '1 onboarding prerequisite plus 4 weekly project tasks building real deliverables you can publish on GitHub or live demos to strengthen your portfolio.',
+                },
+                {
+                  title: 'Application & Offer Letter Process',
+                  body: 'Submit the free registration form, sign in with your registered email and mobile number, and download your official Offer Letter PDF immediately.',
+                },
+                {
+                  title: 'Certificate Eligibility',
+                  body: 'Submit and receive approval for all 5 required modules (onboarding + 4 weekly tasks) inside the Student Portal.',
+                },
+                {
+                  title: 'Optional Certificate Processing Fee',
+                  body: `Registration, curriculum, and task submissions are 100% free. After approval, an optional ₹${settings.certificateFeeInr} processing fee via Razorpay unlocks the QR-verified A4 completion certificate.`,
+                },
+                {
+                  title: 'Stipend Information',
+                  body: 'This is an unpaid, skill-focused educational virtual internship unless a separate paid role is explicitly announced.',
+                },
+                {
+                  title: 'Refund & Cancellation Policy',
+                  body: `Free registration carries zero cancellation charge. Optional certificate fees are generally non-refundable once the digital credential is issued; verified duplicate or failed Razorpay transactions are reconciled or refunded via ${settings.companyEmail}.`,
+                },
+              ].map((item) => (
+                <article
+                  key={item.title}
+                  className="rounded-2xl border border-[#DCE7F2] bg-[#FDFCFE] p-6"
+                >
+                  <h3 className="font-display text-base font-bold text-[#0D1326] mb-2">
+                    {item.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                    {item.body}
+                  </p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Watermarked SAMPLE Offer Letter & Certificate Previews (Fictional Data) */}
+        <section className="py-16 bg-[#F4F9FD]">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
+            <div className="max-w-3xl">
+              <p className="text-xs font-mono uppercase tracking-[0.16em] text-[#0F4C81] font-semibold mb-2">
+                Illustrative Credential Previews
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-2">
+                Sample Offer Letter &amp; Completion Certificate
+              </h2>
+              <p className="text-sm text-[#475569] leading-relaxed">
+                Preview the official document formats issued through the Student Portal. Both previews below display fictional sample data (<strong className="text-[#0D1326]">Aarav Sharma</strong>) with a <strong className="text-[#0D1326]">SAMPLE</strong> watermark and cannot be verified in the live registry.
+              </p>
+            </div>
+
+            <div className="grid xl:grid-cols-2 gap-8 items-start">
+              {/* Sample Offer Letter */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#0D1326]">
+                  <span>Sample Internship Offer Letter (A4 Portrait Format)</span>
+                  <span className="font-mono text-[#0F4C81]">NOT VALID · SAMPLE</span>
+                </div>
+                <div className="relative overflow-hidden rounded-xl border border-[#DCE7F2] bg-white shadow-sm">
+                  <div className="max-h-[520px] overflow-hidden pointer-events-none select-none">
+                    <OfferLetterPreview
+                      student={
+                        {
+                          studentId: 'sample-preview',
+                          studentCode: 'COD-SAMPLE-000',
+                          fullName: 'Aarav Sharma',
+                          email: 'sample@example.com',
+                          mobile: '0000000000',
+                          college: 'Sample Institute of Technology',
+                          degree: 'B.E. Computer Science',
+                          internshipDomain: selectedTrack,
+                          internshipStartDate: '2026-12-01',
+                          status: 'ACTIVE',
+                          certificateEligible: false,
+                          certificateIssued: false,
+                          certificateId: null,
+                          paymentStatus: 'UNPAID',
+                          createdAt: '2026-12-01T00:00:00.000Z',
+                          updatedAt: '2026-12-01T00:00:00.000Z',
+                        } as unknown as InternshipStudent
+                      }
+                      settings={settings}
+                    />
+                  </div>
+                  <div
+                    className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-white/10"
+                    aria-hidden="true"
+                  >
+                    <span className="rotate-[-28deg] border-4 border-rose-700/70 bg-white/75 px-8 py-2 text-3xl sm:text-5xl font-black tracking-[0.28em] text-rose-700/80 uppercase shadow-sm">
+                      SAMPLE
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Sample Completion Certificate */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#0D1326]">
+                  <span>Sample Completion Certificate (A4 Landscape Format)</span>
+                  <span className="font-mono text-[#0F4C81]">NOT VALID · SAMPLE</span>
+                </div>
+                <div className="relative overflow-hidden rounded-xl border border-[#DCE7F2] bg-white shadow-sm">
+                  <div className="pointer-events-none select-none">
+                    <CertificatePreview
+                      studentName="Aarav Sharma"
+                      studentCode="COD-SAMPLE-000"
+                      internshipDomain={selectedTrack}
+                      startDate="2026-12-01"
+                      endDate="2026-12-30"
+                      issueDate="2026-12-30"
+                      certificateId="CODEX-SAMPLE-00000"
+                      isPreviewDraft
+                    />
+                  </div>
+                  <div
+                    className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-white/5"
+                    aria-hidden="true"
+                  >
+                    <span className="rotate-[-24deg] border-4 border-rose-700/70 bg-white/75 px-8 py-2 text-3xl sm:text-5xl font-black tracking-[0.28em] text-rose-700/80 uppercase shadow-sm">
+                      SAMPLE
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
       </main>
       <PublicFooter settings={settings} onNavigatePath={onNavigatePath} />
     </div>
@@ -688,8 +839,24 @@ export function AboutPage({
                     <dd className="font-semibold text-[#0D1326]">Tharun G</dd>
                   </div>
                   <div>
+                    <dt className="text-xs font-mono uppercase text-[#64748B]">Brand vs. Registered Enterprise</dt>
+                    <dd className="text-xs text-[#475569] mt-0.5 leading-relaxed">
+                      <strong>{CODEX_ENTERPRISE.brand}</strong> is the public-facing brand operated under the MSME-registered enterprise <strong>{CODEX_ENTERPRISE.legalName}</strong>.
+                    </dd>
+                  </div>
+                  <div>
                     <dt className="text-xs font-mono uppercase text-[#64748B]">MSME / Udyam Registration</dt>
-                    <dd className="font-mono font-semibold text-[#0F4C81]">{CODEX_ENTERPRISE.udyamNumber}</dd>
+                    <dd className="font-mono font-semibold text-[#0F4C81]">
+                      {CODEX_ENTERPRISE.udyamNumber}{' '}
+                      <a
+                        href="https://udyamregistration.gov.in/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-sans text-xs font-medium underline hover:text-[#1D6FA5]"
+                      >
+                        (Verify on Udyam Portal)
+                      </a>
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-xs font-mono uppercase text-[#64748B]">Official Website</dt>
@@ -984,14 +1151,24 @@ export function ContactPage({
     email: '',
     company: '',
     details: '',
+    website: '',
   });
   const [submitting, setSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState('');
   const [submitError, setSubmitError] = useState('');
+  const [lastSubmitAt, setLastSubmitAt] = useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
+    // Silent honeypot spam check
+    if (form.website.trim().length > 0) {
+      return;
+    }
+    if (Date.now() - lastSubmitAt < 4000) {
+      setSubmitError('Please wait a moment before submitting another inquiry.');
+      return;
+    }
     setSubmitError('');
     setSubmittedId('');
 
@@ -1019,11 +1196,12 @@ export function ContactPage({
         details: form.details,
         sourcePage: 'contact_page',
       });
+      setLastSubmitAt(Date.now());
       setSubmittedId(res.requestId);
       onNotify(
         `Inquiry ${res.requestId} saved. Our team will respond shortly.`
       );
-      setForm({ fullName: '', email: '', company: '', details: '' });
+      setForm({ fullName: '', email: '', company: '', details: '', website: '' });
     } catch (err) {
       const msg =
         err instanceof Error
@@ -1116,6 +1294,18 @@ export function ContactPage({
                 <h2 className="font-display text-2xl font-bold text-[#0D1326]">
                   Schedule a Consultation
                 </h2>
+                {/* Honeypot spam protection field — hidden from real users */}
+                <div className="hidden" aria-hidden="true">
+                  <label htmlFor="contact-website">Website</label>
+                  <input
+                    id="contact-website"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={form.website}
+                    onChange={(e) => setForm((p) => ({ ...p, website: e.target.value }))}
+                  />
+                </div>
                 <div>
                   <label htmlFor="contact-name" className="block text-xs font-semibold text-[#0D1326] mb-1.5">
                     Full Name
@@ -1770,7 +1960,20 @@ export function TermsPage({
 
             <div>
               <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
-                4. Intellectual Property &amp; Acceptable Use
+                4. Refund &amp; Cancellation Policy
+              </h2>
+              <p>
+                Internship registration is free with no cancellation penalty. Where an eligible student chooses to pay the optional ₹{settings.certificateFeeInr} certificate processing fee via Razorpay, payments are generally non-refundable once the verified digital certificate is issued. Verified duplicate charges or failed debits where no certificate was unlocked are reconciled or refunded upon emailing{' '}
+                <a href={`mailto:${settings.companyEmail}`} className="text-[#0F4C81] font-semibold hover:underline">
+                  {settings.companyEmail}
+                </a>{' '}
+                with the Razorpay payment reference ID.
+              </p>
+            </div>
+
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
+                5. Intellectual Property &amp; Acceptable Use
               </h2>
               <p>
                 Website trademarks, curriculum structures, PDF templates, and official verification seals belong to {CODEX_ENTERPRISE.brand}. Automated scraping, unauthorized credential falsification, or attempts to bypass API/Firestore security controls are strictly prohibited.
@@ -1779,7 +1982,7 @@ export function TermsPage({
 
             <div>
               <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
-                5. Governing Jurisdiction &amp; Contact
+                6. Governing Jurisdiction &amp; Contact
               </h2>
               <p>
                 These terms are governed by applicable Indian law with business headquarters in Kanchipuram, Tamil Nadu, India. Questions may be directed to{' '}
@@ -1918,7 +2121,17 @@ export function CompanyProfilePage({
                 </div>
                 <div>
                   <dt className="text-xs font-mono uppercase text-[#64748B]">MSME / Udyam Number</dt>
-                  <dd className="font-mono font-semibold text-[#0D1326]">{CODEX_ENTERPRISE.udyamNumber}</dd>
+                  <dd className="font-mono font-semibold text-[#0D1326]">
+                    {CODEX_ENTERPRISE.udyamNumber}{' '}
+                    <a
+                      href="https://udyamregistration.gov.in/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-sans text-xs font-medium text-[#0F4C81] underline hover:text-[#1D6FA5]"
+                    >
+                      (Verify on Udyam Portal)
+                    </a>
+                  </dd>
                 </div>
                 <div>
                   <dt className="text-xs font-mono uppercase text-[#64748B]">Official Website</dt>
@@ -1926,6 +2139,12 @@ export function CompanyProfilePage({
                     <a href={CODEX_ENTERPRISE.officialUrl} className="text-[#0F4C81] font-semibold hover:underline">
                       {CODEX_ENTERPRISE.website}
                     </a>
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs font-mono uppercase text-[#64748B]">Brand &amp; Registered Enterprise Relationship</dt>
+                  <dd className="text-[#475569]">
+                    <strong>{CODEX_ENTERPRISE.brand}</strong> is the public-facing brand and IT services / internship platform operated under the registered MSME enterprise <strong>{CODEX_ENTERPRISE.legalName}</strong>.
                   </dd>
                 </div>
                 <div className="sm:col-span-2">

@@ -8,7 +8,7 @@ import {
 export const SITE_ORIGIN = CODEX_ENTERPRISE.officialUrl;
 export const LOGO_URL = `${SITE_ORIGIN}/codex-logo.svg`;
 export const OG_IMAGE_URL = `${SITE_ORIGIN}/og-image.jpg`;
-export const LAST_MOD_DATE = '2026-12-08';
+export const LAST_MOD_DATE = '2026-12-19';
 
 export const VERIFIED_SOCIAL_LINKS: readonly string[] = [
   CODEX_ENTERPRISE.linkedinUrl,
@@ -98,7 +98,7 @@ export const PUBLIC_FAQ_ITEMS: FaqItem[] = [
     category: 'Services',
     question: 'How can businesses or students contact Codex Solutions and Technologies?',
     answer:
-      'You can reach Codex Solutions and Technologies by email at codexskills.official@gmail.com, by phone at +91 97900 32690, via the Contact page at https://codexskillsandtechnologies.in/contact, or through our official LinkedIn profile.',
+      'You can reach Codex Solutions and Technologies by email at info@codexskillsandtechnologies.in, by phone at +91 97900 32690, via the Contact page at https://codexskillsandtechnologies.in/contact, or through our official LinkedIn profile.',
   },
 ];
 
@@ -118,9 +118,9 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     key: 'home',
     path: '/',
     canonicalUrl: `${SITE_ORIGIN}/`,
-    title: 'Codex Solutions and Technologies — Web Development, IT Training & Internships',
+    title: 'Codex Solutions and Technologies | IT Services & Internships',
     description:
-      'Official website of Codex Solutions and Technologies (Codex Skills & Technologies), founded by Tharun G. Technology services, IT training, virtual internships, and QR certificate verification.',
+      'Explore Codex Solutions and Technologies for IT services, virtual internships, software development, practical training and industry-focused student projects in India.',
     robots: 'index, follow',
     ogType: 'website',
     breadcrumbName: 'Home',
@@ -140,9 +140,9 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     key: 'services',
     path: '/services',
     canonicalUrl: `${SITE_ORIGIN}/services`,
-    title: 'Technology Services & Digital Solutions — Codex Solutions and Technologies',
+    title: 'Software Development & IT Services | Codex Solutions and Technologies',
     description:
-      'Explore Web Development, Mobile App Development, Software Development, UI/UX Design, AI Integration, Automation, Digital Solutions, and Technical Consulting.',
+      'Software development services, web development company solutions, mobile apps, UI/UX, AI integration, and technical consulting for startups and businesses in India.',
     robots: 'index, follow',
     ogType: 'website',
     breadcrumbName: 'Services',
@@ -195,9 +195,9 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     key: 'internships',
     path: '/internships',
     canonicalUrl: `${SITE_ORIGIN}/internships`,
-    title: 'Virtual Internship Programs (30 Days) — Codex Solutions and Technologies',
+    title: 'Online Virtual Internships in India | Codex Solutions and Technologies',
     description:
-      'Register free for 30-day online virtual internships in Full Stack Web Development, Web Development, Python, Java, UI/UX, AI/ML, Data Science, and Digital Marketing.',
+      'Join 30-day online internships for students in India and Tamil Nadu across Full Stack Web Development, Python, Java, UI/UX, AI/ML, Data Science, and Digital Marketing.',
     robots: 'index, follow',
     ogType: 'website',
     breadcrumbName: 'Internships',
@@ -206,9 +206,9 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     key: 'training',
     path: '/training',
     canonicalUrl: `${SITE_ORIGIN}/training`,
-    title: 'IT Training & Practical Skill Development — Codex Solutions and Technologies',
+    title: 'Practical IT Training & Student Projects | Codex Solutions and Technologies',
     description:
-      'Hands-on IT training and project-based skill development across web engineering, Python, Java, UI/UX design, AI/ML, data science, and digital systems.',
+      'Hands-on IT training and final year engineering project guidance in web development, Python, Java, UI/UX design, AI/ML, and data science across Tamil Nadu and India.',
     robots: 'index, follow',
     ogType: 'website',
     breadcrumbName: 'Training',
@@ -261,9 +261,9 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     key: 'contact',
     path: '/contact',
     canonicalUrl: `${SITE_ORIGIN}/contact`,
-    title: 'Contact Codex Solutions and Technologies — Kanchipuram, India',
+    title: 'Contact Codex Solutions and Technologies | Tamil Nadu, India',
     description:
-      'Contact Codex Solutions and Technologies for web development, custom software, AI integration, IT training, or internship inquiries via codexskills.official@gmail.com or +91 97900 32690.',
+      'Contact Codex Solutions and Technologies for web development, custom software, AI integration, IT training, or internship inquiries via info@codexskillsandtechnologies.in or +91 97900 32690.',
     robots: 'index, follow',
     ogType: 'website',
     breadcrumbName: 'Contact',
@@ -395,6 +395,10 @@ export function buildOrganizationSchema(): Record<string, unknown> {
       postalCode: '600096',
       addressCountry: 'IN',
     },
+    areaServed: [
+      { '@type': 'AdministrativeArea', name: 'Tamil Nadu' },
+      { '@type': 'Country', name: 'India' },
+    ],
     sameAs: [...VERIFIED_SOCIAL_LINKS],
     contactPoint: [
       {

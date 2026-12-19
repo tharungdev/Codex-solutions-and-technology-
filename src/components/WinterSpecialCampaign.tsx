@@ -424,11 +424,11 @@ export function WinterSpecialCampaign({
                     <ExternalLink className="w-3.5 h-3.5 opacity-75 shrink-0" />
                   </a>
                   <a
-                    href="mailto:codexskills.official@gmail.com"
+                    href="mailto:info@codexskillsandtechnologies.in"
                     className="inline-flex items-center gap-1.5 text-[#BAE6FD] hover:text-white transition-colors"
                   >
                     <Mail className="w-4 h-4 text-[#F5C451] shrink-0" />
-                    <span>codexskills.official@gmail.com</span>
+                    <span>info@codexskillsandtechnologies.in</span>
                   </a>
                 </div>
               </div>

@@ -64,6 +64,10 @@ const PRIVATE_DISALLOW_LINES = [
   'Disallow: /student-portal',
   'Disallow: /login',
   'Disallow: /register',
+  'Disallow: /payment',
+  'Disallow: /payments',
+  'Disallow: /checkout',
+  'Disallow: /account',
 ].join('\n');
 
 export function buildRobotsTxt(): string {
