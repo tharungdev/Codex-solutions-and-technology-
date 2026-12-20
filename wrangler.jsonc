@@ -1,5 +1,5 @@
 {
-  "name": "codex-solutions-and-technologies",
+  "name": "codex-solutions-and-technology",
   "main": "worker/index.ts",
   "compatibility_date": "2026-01-01",
   "assets": {
@@ -19,10 +19,8 @@
       "/about",
       "/about/",
       "/services",
-      "/services/",
       "/services/*",
       "/internships",
-      "/internships/",
       "/internships/*",
       "/academy",
       "/academy/",
@@ -36,7 +34,6 @@
       "/verify/",
       "/verify.html",
       "/verify-certificate",
-      "/verify-certificate/",
       "/verify-certificate/*",
       "/faq",
       "/faq/",
