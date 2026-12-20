@@ -2,8 +2,12 @@ import {
   CODEX_ENTERPRISE,
   SERVICE_DETAIL_PAGES,
   SERVICE_OFFERINGS,
-  TRACK_MODULES,
 } from './data/curriculum';
+import {
+  getInternshipTrackBySlug,
+  getInternshipTrackFaqs,
+  INTERNSHIP_TRACKS,
+} from './data/internshipTracks';
 
 export const SITE_ORIGIN = CODEX_ENTERPRISE.officialUrl;
 export const LOGO_URL = `${SITE_ORIGIN}/codex-logo.svg`;
@@ -23,6 +27,7 @@ export type PublicPageKey =
   | 'service-mobile'
   | 'service-ai-automation'
   | 'internships'
+  | 'internship-detail'
   | 'training'
   | 'projects'
   | 'about'
@@ -197,10 +202,21 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     canonicalUrl: `${SITE_ORIGIN}/internships`,
     title: 'Online Virtual Internships in India | Codex Solutions and Technologies',
     description:
-      'Join 30-day online internships for students in India and Tamil Nadu across Full Stack Web Development, Python, Java, UI/UX, AI/ML, Data Science, and Digital Marketing.',
+      'Explore 28 free-to-register 30-day online virtual internships in Python, Java, Web Development, Data Science, AI/ML, Cybersecurity, UI/UX, and core engineering tracks.',
     robots: 'index, follow',
     ogType: 'website',
     breadcrumbName: 'Internships',
+  },
+  'internship-detail': {
+    key: 'internship-detail',
+    path: '/internships',
+    canonicalUrl: `${SITE_ORIGIN}/internships`,
+    title: 'Virtual Internship Track | Codex Solutions and Technologies',
+    description:
+      'Explore our structured 30-day online virtual internship tracks with 5 guided modules, Offer Letter PDF, and optional QR-verifiable completion certificate.',
+    robots: 'index, follow',
+    ogType: 'website',
+    breadcrumbName: 'Internship Track',
   },
   training: {
     key: 'training',
@@ -311,10 +327,33 @@ export function normalizePathname(pathname: string): string {
   return clean;
 }
 
+export function getPageSeoMeta(
+  pageKey: PublicPageKey,
+  trackSlug?: string
+): PageSeoMeta {
+  if (pageKey === 'internship-detail') {
+    const track = getInternshipTrackBySlug(trackSlug);
+    if (track) {
+      return {
+        key: 'internship-detail',
+        path: track.path,
+        canonicalUrl: `${SITE_ORIGIN}${track.path}`,
+        title: track.seoTitle,
+        description: track.metaDescription,
+        robots: 'index, follow',
+        ogType: 'website',
+        breadcrumbName: track.shortName,
+      };
+    }
+    return PUBLIC_PAGE_META.internships;
+  }
+  return PUBLIC_PAGE_META[pageKey];
+}
+
 export function resolvePublicRoute(
   pathname: string,
   search = ''
-): { key: PublicPageKey; verifyId?: string } {
+): { key: PublicPageKey; verifyId?: string; trackSlug?: string } {
   const clean = normalizePathname(pathname);
   const params = new URLSearchParams(search);
   const queryVerifyId = (params.get('verify') || params.get('id') || '').trim();
@@ -332,6 +371,14 @@ export function resolvePublicRoute(
   if (clean === '/services/mobile-app-development') return { key: 'service-mobile' };
   if (clean === '/services/ai-automation') return { key: 'service-ai-automation' };
   if (clean === '/internships' || clean === '/academy') return { key: 'internships' };
+  if (clean.startsWith('/internships/')) {
+    const rawSlug = decodeURIComponent(clean.slice('/internships/'.length)).trim().toLowerCase();
+    const matchedTrack = getInternshipTrackBySlug(rawSlug);
+    if (matchedTrack) {
+      return { key: 'internship-detail', trackSlug: matchedTrack.slug };
+    }
+    return { key: 'not-found' };
+  }
   if (clean === '/training') return { key: 'training' };
   if (clean === '/projects' || clean === '/portfolio') return { key: 'projects' };
   if (clean === '/about') return { key: 'about' };
@@ -437,13 +484,13 @@ export function buildServiceSchemas(): Array<Record<string, unknown>> {
 }
 
 export function buildInternshipCourseSchemas(): Array<Record<string, unknown>> {
-  return Object.entries(TRACK_MODULES).map(([domain, modules], idx) => ({
+  return INTERNSHIP_TRACKS.map((track) => ({
     '@type': 'Course',
-    '@id': `${SITE_ORIGIN}/internships#course-${idx + 1}`,
-    name: `${domain} — 30-Day Virtual Internship`,
-    description: `Structured 30-day (1-Month) online project-based virtual internship in ${domain} with ${modules.length} guided modules and practical deliverables.`,
+    '@id': `${SITE_ORIGIN}${track.path}#course`,
+    name: `${track.domain} — 30-Day Virtual Internship`,
+    description: track.metaDescription,
     provider: { '@id': `${SITE_ORIGIN}/#organization` },
-    url: `${SITE_ORIGIN}/internships`,
+    url: `${SITE_ORIGIN}${track.path}`,
     inLanguage: 'en',
     isAccessibleForFree: true,
     hasCourseInstance: {
@@ -457,7 +504,7 @@ export function buildInternshipCourseSchemas(): Array<Record<string, unknown>> {
       priceCurrency: 'INR',
       category: 'Free Internship Registration',
       availability: 'https://schema.org/InStock',
-      url: `${SITE_ORIGIN}/internships`,
+      url: `${SITE_ORIGIN}${track.path}`,
     },
   }));
 }
@@ -477,8 +524,13 @@ export function buildFaqPageSchema(): Record<string, unknown> {
   };
 }
 
-export function buildStructuredDataGraph(pageKey: PublicPageKey): Record<string, unknown> {
-  const meta = PUBLIC_PAGE_META[pageKey];
+export function buildStructuredDataGraph(
+  pageKey: PublicPageKey,
+  trackSlug?: string
+): Record<string, unknown> {
+  const meta = getPageSeoMeta(pageKey, trackSlug);
+  const matchedTrack =
+    pageKey === 'internship-detail' ? getInternshipTrackBySlug(trackSlug) : undefined;
   const graph: Array<Record<string, unknown>> = [
     buildOrganizationSchema(),
     buildFounderPersonSchema(),
@@ -532,6 +584,21 @@ export function buildStructuredDataGraph(pageKey: PublicPageKey): Record<string,
           item: meta.canonicalUrl,
         }
       );
+    } else if (pageKey === 'internship-detail' && matchedTrack) {
+      breadcrumbItems.push(
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Internships',
+          item: `${SITE_ORIGIN}/internships`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: matchedTrack.shortName,
+          item: meta.canonicalUrl,
+        }
+      );
     } else if (pageKey !== 'home') {
       breadcrumbItems.push({
         '@type': 'ListItem',
@@ -557,6 +624,44 @@ export function buildStructuredDataGraph(pageKey: PublicPageKey): Record<string,
       description: matchedServiceDetail.summary,
       provider: { '@id': `${SITE_ORIGIN}/#organization` },
       url: meta.canonicalUrl,
+    });
+  } else if (pageKey === 'internship-detail' && matchedTrack) {
+    const trackFaqs = getInternshipTrackFaqs(matchedTrack);
+    graph.push({
+      '@type': 'Course',
+      '@id': `${meta.canonicalUrl}#course`,
+      name: `${matchedTrack.domain} — 30-Day Virtual Internship`,
+      description: matchedTrack.overview,
+      provider: { '@id': `${SITE_ORIGIN}/#organization` },
+      url: meta.canonicalUrl,
+      inLanguage: 'en',
+      isAccessibleForFree: true,
+      teaches: matchedTrack.skills,
+      hasCourseInstance: {
+        '@type': 'CourseInstance',
+        courseMode: 'online',
+        courseWorkload: 'P30D',
+      },
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'INR',
+        category: 'Free Internship Registration',
+        availability: 'https://schema.org/InStock',
+        url: meta.canonicalUrl,
+      },
+    });
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${meta.canonicalUrl}#faqpage`,
+      mainEntity: trackFaqs.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.answer,
+        },
+      })),
     });
   } else if (pageKey === 'home' || pageKey === 'company-profile') {
     graph.push(...buildServiceSchemas());
@@ -606,7 +711,11 @@ function upsertCanonical(href: string): void {
   el.setAttribute('href', href);
 }
 
-export function applyClientSeo(pageKey: PublicPageKey, isPrivatePortal = false): void {
+export function applyClientSeo(
+  pageKey: PublicPageKey,
+  isPrivatePortal = false,
+  trackSlug?: string
+): void {
   if (typeof document === 'undefined') return;
 
   if (isPrivatePortal) {
@@ -621,7 +730,7 @@ export function applyClientSeo(pageKey: PublicPageKey, isPrivatePortal = false):
     return;
   }
 
-  const meta = PUBLIC_PAGE_META[pageKey];
+  const meta = getPageSeoMeta(pageKey, trackSlug);
   document.title = meta.title;
   upsertMeta('name', 'description', meta.description);
   upsertMeta('name', 'robots', meta.robots);
@@ -657,5 +766,5 @@ export function applyClientSeo(pageKey: PublicPageKey, isPrivatePortal = false):
     scriptEl.type = 'application/ld+json';
     document.head.appendChild(scriptEl);
   }
-  scriptEl.textContent = serializeJsonLdSafe(buildStructuredDataGraph(pageKey));
+  scriptEl.textContent = serializeJsonLdSafe(buildStructuredDataGraph(pageKey, trackSlug));
 }

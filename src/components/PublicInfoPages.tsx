@@ -38,6 +38,11 @@ import {
   getModulesForDomain,
   type ServiceDetailSpec,
 } from '../data/curriculum';
+import {
+  INTERNSHIP_TRACK_BY_DOMAIN,
+  INTERNSHIP_TRACK_CATEGORIES,
+  INTERNSHIP_TRACKS,
+} from '../data/internshipTracks';
 import { submitConsultationRequest } from '../firebase';
 import { PUBLIC_FAQ_ITEMS } from '../seo';
 import type { InternshipDomain, InternshipStudent, WebsiteSettings } from '../types';
@@ -52,6 +57,7 @@ export interface PublicPageNavProps {
   onStartRegistration: (domain?: string) => void;
   onOpenLogin: () => void;
   onNotify: (msg: string) => void;
+  onOpenRewards?: () => void;
 }
 
 const FULL_SERVICE_LIST: Array<{
@@ -461,6 +467,7 @@ export function InternshipsPage({
   onNavigatePath,
   onStartRegistration,
   onOpenLogin,
+  onOpenRewards,
 }: PublicPageNavProps) {
   const domains =
     settings.domains.length > 0
@@ -468,6 +475,7 @@ export function InternshipsPage({
       : ['Full Stack Web Development'];
   const [selectedTrack, setSelectedTrack] = useState<InternshipDomain>(domains[0]);
   const trackModules = getModulesForDomain(selectedTrack);
+  const selectedTrackSpec = INTERNSHIP_TRACK_BY_DOMAIN[selectedTrack];
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -511,6 +519,16 @@ export function InternshipsPage({
                 <Award className="w-4 h-4 text-[#BAE6FD]" />
                 Verify Certificate
               </a>
+              {onOpenRewards && (
+                <button
+                  type="button"
+                  onClick={onOpenRewards}
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-amber-300/45 bg-amber-400/15 hover:bg-amber-400/25 text-amber-100 text-sm font-semibold cursor-pointer"
+                >
+                  <Sparkles className="w-4 h-4 text-amber-300" />
+                  View Student Rewards
+                </button>
+              )}
             </div>
           </div>
         </section>
@@ -615,6 +633,89 @@ export function InternshipsPage({
                   <p className="text-sm text-[#475569] leading-relaxed">{mod.description}</p>
                 </article>
               ))}
+            </div>
+
+            {selectedTrackSpec && (
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white border border-[#D2E5F5] px-5 py-4">
+                <p className="text-sm text-[#334155]">
+                  Want full syllabus, skills covered, eligibility, and FAQs for{' '}
+                  <strong className="text-[#0D1326]">{selectedTrackSpec.domain}</strong>?
+                </p>
+                <a
+                  href={selectedTrackSpec.path}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigatePath(selectedTrackSpec.path);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#EAF4FC] hover:bg-[#D2E5F5] text-[#0F4C81] text-sm font-semibold transition-colors"
+                >
+                  Open {selectedTrackSpec.shortName} Page
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Categorized Directory of All 28 Individual Internship Landing Pages */}
+        <section className="py-16 bg-white border-b border-[#DCE7F2]">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8">
+            <div className="max-w-3xl mb-10">
+              <p className="text-xs font-mono uppercase tracking-[0.16em] text-[#0F4C81] font-semibold mb-2">
+                Complete Track Directory
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0D1326] mb-2">
+                All {INTERNSHIP_TRACKS.length} Dedicated Internship Track Pages
+              </h2>
+              <p className="text-sm sm:text-base text-[#475569]">
+                Browse every domain by category for complete weekly assignments, tools practiced, eligibility criteria, and direct track registration.
+              </p>
+            </div>
+
+            <div className="space-y-10">
+              {INTERNSHIP_TRACK_CATEGORIES.map((category) => {
+                const tracksInCategory = INTERNSHIP_TRACKS.filter(
+                  (t) => t.category === category
+                );
+                if (tracksInCategory.length === 0) return null;
+                return (
+                  <div key={category}>
+                    <h3 className="font-display text-lg font-bold text-[#0D1326] mb-4 flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-[#0F4C81]" />
+                      {category}
+                      <span className="text-xs font-mono font-semibold text-[#64748B]">
+                        ({tracksInCategory.length})
+                      </span>
+                    </h3>
+                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {tracksInCategory.map((track) => (
+                        <a
+                          key={track.slug}
+                          href={track.path}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onNavigatePath(track.path);
+                          }}
+                          className="group rounded-xl border border-[#DCE7F2] hover:border-[#0F4C81]/50 bg-[#FDFCFE] p-5 transition-all hover:shadow-sm flex flex-col justify-between gap-3"
+                        >
+                          <div>
+                            <h4 className="font-display text-sm sm:text-base font-bold text-[#0D1326] group-hover:text-[#0F4C81] mb-1.5">
+                              {track.domain}
+                            </h4>
+                            <p className="text-xs text-[#475569] leading-relaxed line-clamp-2">
+                              {track.overview}
+                            </p>
+                          </div>
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F4C81]">
+                            Explore syllabus &amp; apply
+                            <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                          </span>
+                        </a>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>

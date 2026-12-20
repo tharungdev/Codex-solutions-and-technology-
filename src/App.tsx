@@ -36,6 +36,12 @@ const CertificateVerificationPage = lazy(() =>
     default: m.CertificateVerificationPage,
   }))
 );
+const InternshipTrackPage = lazy(() =>
+  import('./components/InternshipTrackPage').then((m) => ({
+    default: m.InternshipTrackPage,
+  }))
+);
+import { getInternshipTrackBySlug } from './data/internshipTracks';
 import {
   AboutPage,
   CompanyProfilePage,
@@ -59,7 +65,6 @@ import { RealisticSnowfall } from './components/RealisticSnowfall';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import {
   cloneDefaultRewardsPopupSettings,
-  hasSeenRewardsPopupInSession,
   markRewardsPopupSeenInSession,
   type RewardsPopupSettings,
 } from './utils/rewardsPopup';
@@ -138,6 +143,9 @@ function AppShell() {
   const [initialVerifyId, setInitialVerifyId] = useState(
     initialRoute.verifyId || ''
   );
+  const [activeTrackSlug, setActiveTrackSlug] = useState<string | undefined>(
+    initialRoute.trackSlug
+  );
   const [toastMsg, setToastMsg] = useState('');
 
   // Interactive Guided Tour State
@@ -155,12 +163,10 @@ function AppShell() {
     initialPortalIntent.isPortal
   );
 
-  // Automatic Promotional Rewards Popup (once per browser session, admin-configurable)
+  // Rewards Popup (NEVER auto-opens on public pages; opens after successful registration or via dedicated Rewards button)
   const [rewardsPopupSettings, setRewardsPopupSettings] =
     useState<RewardsPopupSettings>(() => cloneDefaultRewardsPopupSettings());
-  const [rewardsPopupConfigLoaded, setRewardsPopupConfigLoaded] = useState(false);
   const [rewardsPopupOpen, setRewardsPopupOpen] = useState(false);
-  const hasScheduledRewardsPopupRef = useRef(false);
 
   const viewRef = useRef<AppView>(view);
   viewRef.current = view;
@@ -198,6 +204,7 @@ function AppShell() {
       if (resolved.verifyId) {
         setInitialVerifyId(resolved.verifyId);
       }
+      setActiveTrackSlug(resolved.trackSlug);
       setView(pageKeyToView(resolved.key));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -224,6 +231,7 @@ function AppShell() {
       if (resolved.verifyId) {
         setInitialVerifyId(resolved.verifyId);
       }
+      setActiveTrackSlug(resolved.trackSlug);
       setView(pageKeyToView(resolved.key));
     };
     window.addEventListener('popstate', onPopState);
@@ -233,13 +241,12 @@ function AppShell() {
   // Keep document title, meta description, canonical URL, Open Graph, Twitter Card & JSON-LD synced
   useEffect(() => {
     const isPrivatePortal = view === 'portal';
-    applyClientSeo(viewToPageKey(view), isPrivatePortal);
-  }, [view]);
+    applyClientSeo(viewToPageKey(view), isPrivatePortal, activeTrackSlug);
+  }, [view, activeTrackSlug]);
 
-  // Startup: initialize Firebase local persistence, wait for Auth init, fetch public config & restore student session cookie
+  // Startup: fetch public config, rewards metadata, and restore student session without blocking public first paint
   useEffect(() => {
     let mounted = true;
-    let resolvedRewardsEnabled = true;
     Promise.all([
       waitForFirebaseAuthReady(),
       testConnection(),
@@ -253,8 +260,6 @@ function AppShell() {
         setRazorpayKeyId(cfg.razorpayKeyId);
         setRazorpayConfigured(cfg.razorpayConfigured);
         setRewardsPopupSettings(rewardsCfg);
-        setRewardsPopupConfigLoaded(true);
-        resolvedRewardsEnabled = rewardsCfg.enabled;
 
         if (restoreResult.status === 'restored') {
           setStudentSession(restoreResult.session);
@@ -287,28 +292,7 @@ function AppShell() {
       })
       .finally(() => {
         if (!mounted) return;
-        setRewardsPopupConfigLoaded(true);
         setInitializing(false);
-        // Check for first-time visitor tour only on the main home landing page
-        // Skip auto-opening tour modal when the automatic rewards popup will show in this session so modals never collide
-        const willShowRewardsPopup =
-          resolvedRewardsEnabled && !hasSeenRewardsPopupInSession();
-        if (
-          !initialPortalIntent.isPortal &&
-          initialRoute.key === 'home' &&
-          !willShowRewardsPopup
-        ) {
-          try {
-            const hasSeen = localStorage.getItem(TOUR_STORAGE_KEY);
-            if (!hasSeen) {
-              setTimeout(() => {
-                setTourWelcomeOpen(true);
-              }, 500);
-            }
-          } catch {
-            // LocalStorage might be restricted
-          }
-        }
       });
 
     return () => {
@@ -317,56 +301,9 @@ function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Automatically open promotional rewards popup once per browser session after initial render
-  useEffect(() => {
-    if (initializing || !rewardsPopupConfigLoaded) return;
-    if (!rewardsPopupSettings.enabled) return;
-    if (view === 'portal' || view === 'verify') return;
-    if (
-      authModalOpen ||
-      noticeModalOpen ||
-      tourActive ||
-      tourWelcomeOpen ||
-      tourCompletionOpen
-    ) {
-      return;
-    }
-    if (hasScheduledRewardsPopupRef.current || hasSeenRewardsPopupInSession()) {
-      return;
-    }
-
-    hasScheduledRewardsPopupRef.current = true;
-    let fired = false;
-    const timerId = window.setTimeout(() => {
-      fired = true;
-      if (
-        viewRef.current === 'portal' ||
-        viewRef.current === 'verify' ||
-        hasSeenRewardsPopupInSession()
-      ) {
-        return;
-      }
-      markRewardsPopupSeenInSession();
-      setRewardsPopupOpen(true);
-    }, 650);
-
-    return () => {
-      window.clearTimeout(timerId);
-      if (!fired) {
-        hasScheduledRewardsPopupRef.current = false;
-      }
-    };
-  }, [
-    initializing,
-    rewardsPopupConfigLoaded,
-    rewardsPopupSettings.enabled,
-    view,
-    authModalOpen,
-    noticeModalOpen,
-    tourActive,
-    tourWelcomeOpen,
-    tourCompletionOpen,
-  ]);
+  const handleOpenRewards = useCallback(() => {
+    setRewardsPopupOpen(true);
+  }, []);
 
   const handleCloseRewardsPopup = useCallback(() => {
     markRewardsPopupSeenInSession();
@@ -620,6 +557,9 @@ function AppShell() {
     setView('portal');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     broadcastAuthSync('LOGIN', session.student.studentId);
+    if (isNewRegistration && rewardsPopupSettings.enabled) {
+      setRewardsPopupOpen(true);
+    }
     notify(
       isNewRegistration
         ? `Welcome ${session.student.fullName}! Your Offer Letter is ready in your Student Dashboard.`
@@ -739,12 +679,15 @@ function AppShell() {
   };
 
   const currentStep = tourActive ? TOUR_STEPS[tourStepIndex] : null;
+  const activeTrack =
+    view === 'internship-detail' ? getInternshipTrackBySlug(activeTrackSlug) : undefined;
   const publicPageProps = {
     settings,
     onNavigatePath: navigateToPath,
     onStartRegistration: handleStartRegistration,
     onOpenLogin: handleOpenLogin,
     onNotify: notify,
+    onOpenRewards: handleOpenRewards,
   };
 
   const showPortalWorkspace =
@@ -765,19 +708,15 @@ function AppShell() {
         />
       )}
 
-      {initializing ? (
+      {initializing && view === 'portal' ? (
         <div className="min-h-[65vh] flex flex-col items-center justify-center gap-3 text-sm text-[#475569] px-4 text-center">
           <Loader2 className="w-6 h-6 animate-spin text-[#0F4C81]" />
           <div className="font-medium text-[#0D1326]">
-            {view === 'portal'
-              ? 'Restoring your Student Workspace session...'
-              : 'Loading CODEX SOLUTIONS AND TECHNOLOGIES...'}
+            Restoring your Student Workspace session...
           </div>
-          {view === 'portal' && (
-            <p className="text-xs text-[#64748B] max-w-sm">
-              Verifying your internship workspace, tasks, and progress securely.
-            </p>
-          )}
+          <p className="text-xs text-[#64748B] max-w-sm">
+            Verifying your internship workspace, tasks, and progress securely.
+          </p>
         </div>
       ) : view === 'verify' ? (
         <Suspense
@@ -834,6 +773,7 @@ function AppShell() {
             initialTaskOrder={portalTaskOrderOverride}
             onPortalRouteChange={handlePortalRouteChange}
             onStartTour={handleStartTour}
+            onOpenRewards={handleOpenRewards}
           />
         </Suspense>
       ) : view === 'portal' && restoreNetworkError ? (
@@ -919,6 +859,24 @@ function AppShell() {
         <ServiceDetailPage {...publicPageProps} serviceKey={view} />
       ) : view === 'internships' ? (
         <InternshipsPage {...publicPageProps} />
+      ) : view === 'internship-detail' && activeTrack ? (
+        <Suspense
+          fallback={
+            <div className="min-h-[60vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
+              <Loader2 className="w-5 h-5 animate-spin text-[#0F4C81]" />
+              <span>Loading {activeTrack.shortName} Internship Track...</span>
+            </div>
+          }
+        >
+          <InternshipTrackPage
+            track={activeTrack}
+            settings={settings}
+            onNavigatePath={navigateToPath}
+            onStartRegistration={handleStartRegistration}
+            onOpenLogin={handleOpenLogin}
+            onOpenRewards={handleOpenRewards}
+          />
+        </Suspense>
       ) : view === 'training' ? (
         <TrainingPage {...publicPageProps} />
       ) : view === 'projects' ? (

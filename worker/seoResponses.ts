@@ -5,17 +5,23 @@ import {
   SERVICE_OFFERINGS,
 } from '../src/data/curriculum';
 import {
+  getInternshipTrackBySlug,
+  getInternshipTrackFaqs,
+  getInternshipTrackModules,
+  INTERNSHIP_TRACKS,
+} from '../src/data/internshipTracks';
+import {
   buildStructuredDataGraph,
+  getPageSeoMeta,
   LAST_MOD_DATE,
   OG_IMAGE_URL,
   PUBLIC_FAQ_ITEMS,
-  PUBLIC_PAGE_META,
   serializeJsonLdSafe,
   SITE_ORIGIN,
   type PublicPageKey,
 } from '../src/seo';
 
-const SITEMAP_PATHS: Array<{
+const BASE_SITEMAP_PATHS: Array<{
   path: string;
   changefreq: string;
   priority: string;
@@ -36,6 +42,15 @@ const SITEMAP_PATHS: Array<{
   { path: '/contact', changefreq: 'monthly', priority: '0.7' },
   { path: '/privacy-policy', changefreq: 'yearly', priority: '0.4' },
   { path: '/terms', changefreq: 'yearly', priority: '0.4' },
+];
+
+const SITEMAP_PATHS = [
+  ...BASE_SITEMAP_PATHS,
+  ...INTERNSHIP_TRACKS.map((track) => ({
+    path: track.path,
+    changefreq: 'weekly',
+    priority: '0.8',
+  })),
 ];
 
 export function buildSitemapXml(): string {
@@ -159,7 +174,7 @@ export function buildLlmsTxt(): string {
 - [Custom Software Development](${SITE_ORIGIN}/services/software-development): Custom operational platforms, CRM systems, role-based portals, and PDF/QR verification engines.
 - [Mobile Application Development](${SITE_ORIGIN}/services/mobile-app-development): Mobile-first web and cross-platform application engineering with cloud API sync.
 - [AI Integration & Automation](${SITE_ORIGIN}/services/ai-automation): Server-proxied generative AI integrations and end-to-end digital workflow automation.
-- [Virtual Internships](${SITE_ORIGIN}/internships): Free-to-register 30-day online project-based virtual internships across 8 tracks (optional INR 100 Razorpay certificate processing after 5 approved modules).
+- [Virtual Internships](${SITE_ORIGIN}/internships): Free-to-register 30-day online project-based virtual internships across ${INTERNSHIP_TRACKS.length} tracks (optional INR 100 Razorpay certificate processing after 5 approved modules).
 - [IT Training](${SITE_ORIGIN}/training): Practical project-based learning curriculum and hands-on technical skill tracks.
 - [Projects Showcase](${SITE_ORIGIN}/projects): Verifiable production engineering systems built by Codex Solutions and Technologies.
 - [Verify Certificate](${SITE_ORIGIN}/verify-certificate): Public registry to verify Codex internship certificates by Certificate ID or QR code.
@@ -167,6 +182,10 @@ export function buildLlmsTxt(): string {
 - [Contact](${SITE_ORIGIN}/contact): Official email, phone, address, verified LinkedIn profile, and project consultation form.
 - [Privacy Policy](${SITE_ORIGIN}/privacy-policy): Factual policy on student registration data, Firestore rules, and Razorpay verification records.
 - [Terms & Conditions](${SITE_ORIGIN}/terms): Service, internship participation, and credential verification terms.
+
+## ${INTERNSHIP_TRACKS.length} Virtual Internship Tracks
+
+${INTERNSHIP_TRACKS.map((t) => `- [${t.domain}](${SITE_ORIGIN}${t.path}): ${t.metaDescription}`).join('\n')}
 
 ## Discovery Resources
 
@@ -193,8 +212,11 @@ function escapeHtmlAttr(value: string): string {
  * React 19 `createRoot(...).render(<App />)` cleanly replaces these initial
  * DOM children without hydration conflicts.
  */
-export function buildCrawlerHtmlSnapshot(pageKey: PublicPageKey): string {
-  const meta = PUBLIC_PAGE_META[pageKey];
+export function buildCrawlerHtmlSnapshot(
+  pageKey: PublicPageKey,
+  trackSlug?: string
+): string {
+  const meta = getPageSeoMeta(pageKey, trackSlug);
   const navLinks = [
     { href: '/', label: 'Home' },
     { href: '/company-profile', label: 'Company Profile' },
@@ -212,8 +234,39 @@ export function buildCrawlerHtmlSnapshot(pageKey: PublicPageKey): string {
 
   let specificSection = '';
   const matchedService = SERVICE_DETAIL_PAGES.find((s) => s.key === pageKey);
+  const matchedTrack =
+    pageKey === 'internship-detail' ? getInternshipTrackBySlug(trackSlug) : undefined;
 
-  if (matchedService) {
+  if (matchedTrack) {
+    const modules = getInternshipTrackModules(matchedTrack);
+    const faqs = getInternshipTrackFaqs(matchedTrack);
+    const related = matchedTrack.relatedSlugs
+      .map((slug) => getInternshipTrackBySlug(slug))
+      .filter((t): t is NonNullable<typeof t> => Boolean(t));
+    specificSection = `
+      <section>
+        <h2>Programme Overview</h2>
+        <p>${escapeHtmlText(matchedTrack.overview)}</p>
+        <p><strong>Duration:</strong> 30 Days (1 Month) · <strong>Mode:</strong> Online, Self-Paced · <strong>Registration:</strong> Free · <strong>Optional Certificate Fee:</strong> ₹${CODEX_ENTERPRISE.defaultCertificateFeeInr} via Razorpay after all 5 modules are approved · <strong>Stipend:</strong> Unpaid educational internship.</p>
+        <h2>Eligibility</h2>
+        <ul>${matchedTrack.eligibility.map((e) => `<li>${escapeHtmlText(e)}</li>`).join('')}</ul>
+        <h2>Skills Covered</h2>
+        <ul>${matchedTrack.skills.map((s) => `<li>${escapeHtmlText(s)}</li>`).join('')}</ul>
+        <h2>Learning Outcomes</h2>
+        <ul>${matchedTrack.outcomes.map((o) => `<li>${escapeHtmlText(o)}</li>`).join('')}</ul>
+        <h2>5 Weekly Assignments &amp; Modules</h2>
+        <ol>${modules.map((m) => `<li><strong>${escapeHtmlText(m.title)}</strong>: ${escapeHtmlText(m.description)}</li>`).join('')}</ol>
+        <h2>Frequently Asked Questions</h2>
+        ${faqs.map((f) => `<h3>${escapeHtmlText(f.question)}</h3><p>${escapeHtmlText(f.answer)}</p>`).join('')}
+        <p>Related Tracks: ${related.map((r) => `<a href="${r.path}">${escapeHtmlText(r.shortName)}</a>`).join(' · ')} · <a href="/internships">All ${INTERNSHIP_TRACKS.length} Internship Tracks</a></p>
+      </section>`;
+  } else if (pageKey === 'internships') {
+    specificSection = `
+      <section>
+        <h2>All ${INTERNSHIP_TRACKS.length} Virtual Internship Tracks (Free Registration)</h2>
+        <ul>${INTERNSHIP_TRACKS.map((t) => `<li><a href="${t.path}"><strong>${escapeHtmlText(t.domain)}</strong></a> (${escapeHtmlText(t.category)}): ${escapeHtmlText(t.metaDescription)}</li>`).join('')}</ul>
+      </section>`;
+  } else if (matchedService) {
     specificSection = `
       <section>
         <h2>${escapeHtmlText(matchedService.headline)}</h2>
@@ -253,19 +306,19 @@ export function buildCrawlerHtmlSnapshot(pageKey: PublicPageKey): string {
       <section>
         <h2>Three Core Business Divisions</h2>
         <ul>${BUSINESS_DIVISIONS.map((d) => `<li><strong>${escapeHtmlText(d.name)}</strong>: ${escapeHtmlText(d.summary)}</li>`).join('')}</ul>
-        <p>Explore <a href="/company-profile">Company Profile</a>, <a href="/services">Technology Services</a>, <a href="/internships">Virtual Internships</a>, <a href="/training">IT Training</a>, and <a href="/projects">Real Systems Built</a>.</p>
+        <p>Popular Internship Tracks: <a href="/internships/python">Python</a> · <a href="/internships/java">Java</a> · <a href="/internships/web-development">Web Development</a> · <a href="/internships/data-science">Data Science</a> · <a href="/internships/artificial-intelligence">AI &amp; Machine Learning</a> · <a href="/internships/cyber-security">Cybersecurity</a> · <a href="/internships/ui-ux-design">UI/UX Design</a> · <a href="/internships">All ${INTERNSHIP_TRACKS.length} Tracks</a></p>
       </section>`;
   }
 
   return `<main style="max-width:860px;margin:32px auto;padding:0 20px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#0D1326;">
   <header>
-    <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#9A144A;font-weight:700;">${escapeHtmlText(CODEX_ENTERPRISE.brand)} · ${escapeHtmlText(CODEX_ENTERPRISE.tagline)}</p>
+    <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#0F4C81;font-weight:700;">${escapeHtmlText(CODEX_ENTERPRISE.brand)} · ${escapeHtmlText(CODEX_ENTERPRISE.tagline)}</p>
     <nav aria-label="Primary navigation">${navLinks}</nav>
   </header>
   <h1>${escapeHtmlText(meta.title)}</h1>
   <p>${escapeHtmlText(meta.description)}</p>
   ${specificSection}
-  <footer style="margin-top:32px;padding-top:16px;border-top:1px solid #ECE8F0;font-size:13px;color:#475569;">
+  <footer style="margin-top:32px;padding-top:16px;border-top:1px solid #DCE7F2;font-size:13px;color:#475569;">
     <p>Founder &amp; CEO: Tharun G · Email: ${escapeHtmlText(CODEX_ENTERPRISE.email)} · Phone: ${escapeHtmlText(CODEX_ENTERPRISE.phone)} · LinkedIn: <a href="${escapeHtmlAttr(CODEX_ENTERPRISE.linkedinUrl)}">${escapeHtmlText(CODEX_ENTERPRISE.linkedinUrl)}</a></p>
     <p><a href="/privacy-policy">Privacy Policy</a> · <a href="/terms">Terms &amp; Conditions</a></p>
   </footer>
@@ -274,16 +327,17 @@ export function buildCrawlerHtmlSnapshot(pageKey: PublicPageKey): string {
 
 export function injectPageSeoIntoHtml(
   html: string,
-  pageKey: PublicPageKey
+  pageKey: PublicPageKey,
+  trackSlug?: string
 ): string {
-  const meta = PUBLIC_PAGE_META[pageKey];
+  const meta = getPageSeoMeta(pageKey, trackSlug);
   const safeTitle = escapeHtmlAttr(meta.title);
   const safeDesc = escapeHtmlAttr(meta.description);
   const safeCanonical = escapeHtmlAttr(meta.canonicalUrl);
   const safeRobots = escapeHtmlAttr(meta.robots);
   const safeOgImage = escapeHtmlAttr(OG_IMAGE_URL);
-  const jsonLd = serializeJsonLdSafe(buildStructuredDataGraph(pageKey));
-  const crawlerSnapshot = buildCrawlerHtmlSnapshot(pageKey);
+  const jsonLd = serializeJsonLdSafe(buildStructuredDataGraph(pageKey, trackSlug));
+  const crawlerSnapshot = buildCrawlerHtmlSnapshot(pageKey, trackSlug);
 
   let out = html;
   out = out.replace(/<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`);

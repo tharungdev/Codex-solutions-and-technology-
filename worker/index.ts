@@ -3513,12 +3513,12 @@ export default {
           return assetRes;
         }
         const rawHtml = await assetRes.text();
-        const enhancedHtml = injectPageSeoIntoHtml(rawHtml, resolved.key);
+        const enhancedHtml = injectPageSeoIntoHtml(rawHtml, resolved.key, resolved.trackSlug);
         const status = resolved.key === 'not-found' ? 404 : 200;
         const headers = new Headers({
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control':
-            status === 404 ? 'no-store' : 'public, max-age=300, stale-while-revalidate=600',
+            status === 404 ? 'no-store' : 'public, max-age=0, must-revalidate',
         });
         if (status === 404) {
           headers.set('X-Robots-Tag', 'noindex, follow');

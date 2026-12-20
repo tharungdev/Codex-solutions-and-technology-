@@ -134,6 +134,15 @@ export function RealisticSnowfall({
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isLowEndDevice =
+      typeof navigator !== 'undefined' &&
+      ((typeof navigator.hardwareConcurrency === 'number' &&
+        navigator.hardwareConcurrency <= 2) ||
+        Boolean(
+          (navigator as Navigator & { connection?: { saveData?: boolean } })
+            .connection?.saveData
+        ));
+    const shouldAnimate = !prefersReducedMotion && !isLowEndDevice;
 
     let width = 0;
     let height = 0;
@@ -143,7 +152,14 @@ export function RealisticSnowfall({
     let elapsed = 0;
 
     const computeCount = (w: number, h: number) => {
+      if (isLowEndDevice) {
+        return 14;
+      }
+      const isMobile = w < 640;
       const area = (w * h) / 10000;
+      if (isMobile) {
+        return Math.max(18, Math.min(34, Math.round(area * 0.9)));
+      }
       if (density === 'abundant') {
         return Math.max(70, Math.min(210, Math.round(area * 2.45)));
       }
@@ -262,12 +278,12 @@ export function RealisticSnowfall({
       typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
             resize();
-            if (prefersReducedMotion) drawFrame(0);
+            if (!shouldAnimate) drawFrame(0);
           })
         : null;
     observer?.observe(canvas);
 
-    if (prefersReducedMotion) {
+    if (!shouldAnimate) {
       return () => {
         observer?.disconnect();
       };

@@ -140,6 +140,7 @@ interface StudentPortalProps {
   initialTaskOrder?: number;
   onPortalRouteChange?: (tab: PortalTab, taskOrder?: number) => void;
   onStartTour?: () => void;
+  onOpenRewards?: () => void;
 }
 
 const WORKSPACE_MARQUEE = [
@@ -365,6 +366,7 @@ export function StudentPortal({
   initialTaskOrder,
   onPortalRouteChange,
   onStartTour,
+  onOpenRewards,
 }: StudentPortalProps) {
   const isDemoSession = token === 'demo-tour-token';
   const [internalTab, setInternalTab] = useState<PortalTab>(() => {
@@ -1769,6 +1771,17 @@ export function StudentPortal({
               <Compass className="w-3.5 h-3.5 text-[#38BDF8]" />
               <span>Dashboard Tour</span>
             </button>
+            {onOpenRewards && (
+              <button
+                type="button"
+                onClick={onOpenRewards}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-300/60 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold cursor-pointer transition-colors shadow-2xs"
+                title="View included student career rewards"
+              >
+                <Gift className="w-3.5 h-3.5 text-amber-600" />
+                <span className="hidden sm:inline">Rewards</span>
+              </button>
+            )}
             {onStartTour && (
               <button
                 type="button"

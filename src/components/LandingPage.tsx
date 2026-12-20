@@ -12,8 +12,10 @@ import {
   ExternalLink,
   FolderGit2,
   Globe,
+  GraduationCap,
   Layers,
   Loader2,
+  LogIn,
   Mail,
   Megaphone,
   PenTool,
@@ -503,22 +505,23 @@ export function LandingPage({
               </a>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-300">
+            <div className="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
               <button
                 type="button"
                 data-tour="tour-register-cta"
                 onClick={() => onStartRegistration(selectedTrack)}
-                className="font-semibold text-[#BAE6FD] hover:text-white underline underline-offset-4 cursor-pointer"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#06B6D4] text-white text-sm font-bold tracking-wide border border-cyan-200/35 shadow-[0_10px_28px_-6px_rgba(14,165,233,0.55)] hover:shadow-[0_14px_34px_-4px_rgba(56,189,248,0.68)] hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A1D37]"
               >
-                Register Free for 30-Day Internship
+                <GraduationCap className="w-4.5 h-4.5 shrink-0 text-white transition-transform duration-200 group-hover:scale-110" />
+                <span>Register Free for 30-Day Internship</span>
               </button>
-              <span className="text-white/30" aria-hidden="true">·</span>
               <button
                 type="button"
                 onClick={onOpenLogin}
-                className="font-semibold text-slate-200 hover:text-white underline underline-offset-4 cursor-pointer"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] backdrop-blur-md text-white text-sm font-semibold tracking-wide border border-sky-200/35 hover:border-sky-200/65 shadow-[0_8px_24px_-8px_rgba(6,16,31,0.55)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#BAE6FD] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A1D37]"
               >
-                Student Portal Login
+                <LogIn className="w-4 h-4 shrink-0 text-[#BAE6FD] transition-transform duration-200 group-hover:translate-x-0.5" />
+                <span>Student Portal Login</span>
               </button>
             </div>
 

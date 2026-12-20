@@ -96,6 +96,7 @@ async function startServer() {
         urlPath === '/services/mobile-app-development' ||
         urlPath === '/services/ai-automation' ||
         urlPath === '/internships' ||
+        urlPath.startsWith('/internships/') ||
         urlPath === '/academy' ||
         urlPath === '/training' ||
         urlPath === '/projects' ||
@@ -128,7 +129,18 @@ async function startServer() {
       res.sendFile(path.join(distDir, 'admin.html'));
     });
 
-    app.use(express.static(distDir, { index: false }));
+    app.use(
+      express.static(distDir, {
+        index: false,
+        setHeaders(res, filePath) {
+          if (/\.(?:js|css|woff2)$/i.test(filePath) && filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else if (/\.html$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+          }
+        },
+      })
+    );
 
     app.get('*', (req, res) => {
       const reqPath = req.path || '/';
@@ -142,7 +154,7 @@ async function startServer() {
       const search = queryIdx !== -1 ? req.originalUrl.slice(queryIdx) : '';
       const resolved = resolvePublicRoute(reqPath, search);
       const html = rawIndexHtml
-        ? injectPageSeoIntoHtml(rawIndexHtml, resolved.key)
+        ? injectPageSeoIntoHtml(rawIndexHtml, resolved.key, resolved.trackSlug)
         : '';
       if (resolved.key === 'not-found') {
         res.setHeader('X-Robots-Tag', 'noindex, follow');
@@ -150,7 +162,7 @@ async function startServer() {
         res.status(404).type('html').send(html);
         return;
       }
-      res.setHeader('Cache-Control', 'public, max-age=300, stale-while-revalidate=600');
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
       res.status(200).type('html').send(html);
     });
   }

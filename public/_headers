@@ -1,3 +1,73 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/services
+  Cache-Control: public, max-age=0, must-revalidate
+
+/services/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/internships
+  Cache-Control: public, max-age=0, must-revalidate
+
+/internships/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/company-profile
+  Cache-Control: public, max-age=0, must-revalidate
+
+/about
+  Cache-Control: public, max-age=0, must-revalidate
+
+/training
+  Cache-Control: public, max-age=0, must-revalidate
+
+/projects
+  Cache-Control: public, max-age=0, must-revalidate
+
+/verify-certificate
+  Cache-Control: public, max-age=0, must-revalidate
+
+/faq
+  Cache-Control: public, max-age=0, must-revalidate
+
+/contact
+  Cache-Control: public, max-age=0, must-revalidate
+
+/privacy-policy
+  Cache-Control: public, max-age=0, must-revalidate
+
+/terms
+  Cache-Control: public, max-age=0, must-revalidate
+
+/assets/*.js
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*.css
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*.woff2
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*.png
+  Cache-Control: public, max-age=86400, must-revalidate
+
+/assets/*.jpg
+  Cache-Control: public, max-age=86400, must-revalidate
+
+/assets/*.jpeg
+  Cache-Control: public, max-age=86400, must-revalidate
+
+/assets/*.svg
+  Cache-Control: public, max-age=86400, must-revalidate
+
 /sitemap.xml
   Content-Type: application/xml; charset=utf-8
   Cache-Control: public, max-age=3600
@@ -11,40 +81,53 @@
   Cache-Control: public, max-age=3600
 
 /admin
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /admin.html
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /portal
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /portal/*
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /dashboard
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /dashboard/*
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /student-portal
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /student-portal/*
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /login
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /register
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /payment
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /payments/*
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
 
 /checkout
+  Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow

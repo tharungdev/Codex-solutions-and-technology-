@@ -11,6 +11,7 @@ export type AppView =
   | 'service-mobile'
   | 'service-ai-automation'
   | 'internships'
+  | 'internship-detail'
   | 'training'
   | 'projects'
   | 'about'
@@ -97,6 +98,7 @@ export function Navbar({
             const isActive =
               currentView === link.view ||
               (link.view === 'services' && currentView.startsWith('service-')) ||
+              (link.view === 'internships' && currentView === 'internship-detail') ||
               (link.view === 'about' && currentView === 'company-profile');
             return (
               <a
@@ -197,6 +199,7 @@ export function Navbar({
               const isActive =
                 currentView === link.view ||
                 (link.view === 'services' && currentView.startsWith('service-')) ||
+                (link.view === 'internships' && currentView === 'internship-detail') ||
                 (link.view === 'about' && currentView === 'company-profile');
               return (
                 <a
