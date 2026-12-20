@@ -2,6 +2,9 @@
   "name": "codex-solutions-and-technology",
   "main": "worker/index.ts",
   "compatibility_date": "2026-01-01",
+  "vars": {
+    "VITE_TURNSTILE_SITE_KEY": "0x4AAAAAAG5X4oeGUVtYR4Al"
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
