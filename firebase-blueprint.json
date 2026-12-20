@@ -570,6 +570,40 @@
         "updatedAt"
       ]
     },
+    "AccessControlSettings": {
+      "title": "AccessControlSettings",
+      "description": "Administrator-only allowlist of authorized student emails and mobile numbers plus CAPTCHA verification flags.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "requireCaptchaOnAuth": {
+          "type": "boolean"
+        },
+        "requireCaptchaOnVerify": {
+          "type": "boolean"
+        },
+        "authorizedEmails": {
+          "type": "array"
+        },
+        "authorizedPhones": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "enabled",
+        "requireCaptchaOnAuth",
+        "requireCaptchaOnVerify",
+        "authorizedEmails",
+        "authorizedPhones",
+        "updatedAt"
+      ]
+    },
     "SupportTicket": {
       "title": "SupportTicket",
       "description": "Student support inquiry and admin resolution thread.",
@@ -1158,6 +1192,10 @@
     "/settings/rewards_popup": {
       "schema": "RewardsPopupSettings",
       "description": "Publicly readable, admin-configurable automatic promotional rewards popup configuration."
+    },
+    "/settings/access_control": {
+      "schema": "AccessControlSettings",
+      "description": "Administrator-only authorized email/phone allowlist and CAPTCHA enforcement configuration."
     },
     "/supportTickets/{ticketId}": {
       "schema": "SupportTicket",

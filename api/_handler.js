@@ -1219,6 +1219,415 @@ function normalizeRewardsPopupSettings(raw) {
   };
 }
 
+// src/utils/accessControl.ts
+var MAX_AUTHORIZED_ENTRIES = 500;
+var DEFAULT_ACCESS_CONTROL_SETTINGS = {
+  enabled: true,
+  requireCaptchaOnAuth: true,
+  requireCaptchaOnVerify: true,
+  authorizedEmails: [],
+  authorizedPhones: []
+};
+function normalizeAuthorizedEmail(raw) {
+  if (typeof raw !== "string") return "";
+  const cleaned = raw.trim().toLowerCase();
+  if (!cleaned || cleaned.length > 160) return "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) return "";
+  return cleaned;
+}
+function extractPhoneTail10(raw) {
+  if (typeof raw !== "string") return "";
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length < 8) return "";
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+}
+function normalizeAuthorizedPhone(raw) {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  let digits = trimmed.replace(/\D/g, "");
+  if (!digits || digits.length < 8 || digits.length > 15) return "";
+  if (digits.length === 11 && digits.startsWith("0")) {
+    digits = digits.slice(1);
+  }
+  if (digits.length === 10) {
+    return `+91${digits}`;
+  }
+  while (digits.startsWith("91") && digits.length > 12) {
+    digits = digits.slice(2);
+  }
+  if (digits.length === 12 && digits.startsWith("91")) {
+    return `+${digits}`;
+  }
+  return `+${digits}`;
+}
+function parseBulkAuthorizedEmails(raw) {
+  const parts = raw.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
+  const validSet = /* @__PURE__ */ new Set();
+  const invalid = [];
+  for (const part of parts) {
+    const norm = normalizeAuthorizedEmail(part);
+    if (norm) {
+      validSet.add(norm);
+    } else {
+      invalid.push(part);
+    }
+  }
+  return {
+    valid: Array.from(validSet).slice(0, MAX_AUTHORIZED_ENTRIES),
+    invalid
+  };
+}
+function parseBulkAuthorizedPhones(raw) {
+  const parts = raw.split(/[,;\r\n]+/).map((s) => s.trim()).filter(Boolean);
+  const validSet = /* @__PURE__ */ new Set();
+  const invalid = [];
+  for (const part of parts) {
+    const norm = normalizeAuthorizedPhone(part);
+    if (norm) {
+      validSet.add(norm);
+    } else {
+      invalid.push(part);
+    }
+  }
+  return {
+    valid: Array.from(validSet).slice(0, MAX_AUTHORIZED_ENTRIES),
+    invalid
+  };
+}
+function normalizeAccessControlSettings(raw) {
+  const obj = raw && typeof raw === "object" ? raw : {};
+  const enabled = typeof obj.enabled === "boolean" ? obj.enabled : DEFAULT_ACCESS_CONTROL_SETTINGS.enabled;
+  const requireCaptchaOnAuth = typeof obj.requireCaptchaOnAuth === "boolean" ? obj.requireCaptchaOnAuth : DEFAULT_ACCESS_CONTROL_SETTINGS.requireCaptchaOnAuth;
+  const requireCaptchaOnVerify = typeof obj.requireCaptchaOnVerify === "boolean" ? obj.requireCaptchaOnVerify : DEFAULT_ACCESS_CONTROL_SETTINGS.requireCaptchaOnVerify;
+  const rawEmails = Array.isArray(obj.authorizedEmails) ? obj.authorizedEmails : [];
+  const emailSet = /* @__PURE__ */ new Set();
+  for (const item of rawEmails) {
+    const norm = normalizeAuthorizedEmail(item);
+    if (norm) {
+      emailSet.add(norm);
+      if (emailSet.size >= MAX_AUTHORIZED_ENTRIES) break;
+    }
+  }
+  const rawPhones = Array.isArray(obj.authorizedPhones) ? obj.authorizedPhones : [];
+  const phoneSet = /* @__PURE__ */ new Set();
+  for (const item of rawPhones) {
+    const norm = normalizeAuthorizedPhone(item);
+    if (norm) {
+      phoneSet.add(norm);
+      if (phoneSet.size >= MAX_AUTHORIZED_ENTRIES) break;
+    }
+  }
+  const updatedAt = typeof obj.updatedAt === "string" ? obj.updatedAt : void 0;
+  return {
+    enabled,
+    requireCaptchaOnAuth,
+    requireCaptchaOnVerify,
+    authorizedEmails: Array.from(emailSet),
+    authorizedPhones: Array.from(phoneSet),
+    ...updatedAt ? { updatedAt } : {}
+  };
+}
+function toPublicAccessPolicy(settings, envEmailsRaw, envPhonesRaw, publicTurnstileSiteKey) {
+  const hasEnvAllowlist = parseEnvAllowlist(envEmailsRaw, "email").length > 0 || parseEnvAllowlist(envPhonesRaw, "phone").length > 0;
+  const siteKey = typeof publicTurnstileSiteKey === "string" ? publicTurnstileSiteKey.trim() : "";
+  return {
+    restrictToAuthorized: settings.enabled || hasEnvAllowlist,
+    requireCaptchaOnAuth: settings.requireCaptchaOnAuth,
+    requireCaptchaOnVerify: settings.requireCaptchaOnVerify,
+    ...siteKey ? { turnstileSiteKey: siteKey } : {}
+  };
+}
+function parseEnvAllowlist(raw, kind) {
+  if (!raw || typeof raw !== "string") return [];
+  const res = kind === "email" ? parseBulkAuthorizedEmails(raw) : parseBulkAuthorizedPhones(raw);
+  return res.valid;
+}
+function checkAuthorizedAccess(settings, emailInput, mobileInput, envEmailsRaw, envPhonesRaw) {
+  const envEmails = parseEnvAllowlist(envEmailsRaw, "email");
+  const envPhones = parseEnvAllowlist(envPhonesRaw, "phone");
+  const combinedEmails = Array.from(
+    /* @__PURE__ */ new Set([...settings.authorizedEmails, ...envEmails])
+  );
+  const combinedPhones = Array.from(
+    /* @__PURE__ */ new Set([...settings.authorizedPhones, ...envPhones])
+  );
+  const restrictionActive = settings.enabled || envEmails.length > 0 || envPhones.length > 0;
+  if (!restrictionActive) {
+    return { allowed: true };
+  }
+  if (combinedEmails.length === 0 && combinedPhones.length === 0) {
+    return {
+      allowed: false,
+      code: "ALLOWLIST_EMPTY",
+      error: "Access is restricted to authorized email addresses and mobile numbers. No authorized entries have been configured yet by the administrator."
+    };
+  }
+  const normalizedEmail = normalizeAuthorizedEmail(emailInput);
+  const normalizedPhone = normalizeAuthorizedPhone(mobileInput);
+  const inputTail10 = extractPhoneTail10(normalizedPhone);
+  const emailAllowed = combinedEmails.length === 0 || Boolean(normalizedEmail) && combinedEmails.includes(normalizedEmail);
+  const phoneAllowed = combinedPhones.length === 0 || Boolean(normalizedPhone) && combinedPhones.some((allowed) => {
+    if (allowed === normalizedPhone) return true;
+    const allowedTail = extractPhoneTail10(allowed);
+    return Boolean(allowedTail && inputTail10 && allowedTail === inputTail10);
+  });
+  if (!emailAllowed && !phoneAllowed) {
+    return {
+      allowed: false,
+      code: "UNAUTHORIZED_BOTH",
+      error: "Both the email address and mobile number entered are not authorized to access the student portal."
+    };
+  }
+  if (!emailAllowed) {
+    return {
+      allowed: false,
+      code: "UNAUTHORIZED_EMAIL",
+      error: "This email address is not authorized to access the student portal. Please contact the Codex administrator."
+    };
+  }
+  if (!phoneAllowed) {
+    return {
+      allowed: false,
+      code: "UNAUTHORIZED_PHONE",
+      error: "This mobile number is not authorized to access the student portal. Please contact the Codex administrator."
+    };
+  }
+  return { allowed: true };
+}
+
+// worker/turnstile.ts
+var TURNSTILE_SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+var TURNSTILE_DEFAULT_HOSTNAMES = [
+  "codexskillsandtechnologies.in"
+];
+var TURNSTILE_ACTIONS = {
+  register: "student_register",
+  login: "student_login",
+  verify: "certificate_verify"
+};
+var MAX_TOKEN_LENGTH = 2048;
+var MAX_TOKEN_AGE_MS = 5 * 60 * 1e3;
+var REPLAY_CACHE_TTL_MS = 10 * 60 * 1e3;
+var MAX_REPLAY_CACHE_SIZE = 5e3;
+var MAX_RATE_LIMIT_KEYS = 5e3;
+var SITEVERIFY_TIMEOUT_MS = 8e3;
+var usedTokenHashes = /* @__PURE__ */ new Map();
+var rateLimitBuckets = /* @__PURE__ */ new Map();
+function pruneReplayCache(now) {
+  for (const [hash, exp] of usedTokenHashes.entries()) {
+    if (exp <= now) {
+      usedTokenHashes.delete(hash);
+    }
+  }
+  while (usedTokenHashes.size > MAX_REPLAY_CACHE_SIZE) {
+    const oldest = usedTokenHashes.keys().next().value;
+    if (!oldest) break;
+    usedTokenHashes.delete(oldest);
+  }
+}
+async function hashToken(token) {
+  const bytes = new TextEncoder().encode(token);
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function resolveAllowedTurnstileHostnames(envCsv) {
+  if (!envCsv || typeof envCsv !== "string" || !envCsv.trim()) {
+    return [...TURNSTILE_DEFAULT_HOSTNAMES];
+  }
+  const parsed = envCsv.split(",").map((h) => h.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "")).filter((h) => /^[a-z0-9.-]+$/.test(h));
+  return parsed.length > 0 ? Array.from(new Set(parsed)) : [...TURNSTILE_DEFAULT_HOSTNAMES];
+}
+function checkRateLimit(bucketKey, maxRequests, windowMs) {
+  const now = Date.now();
+  const cutoff = now - windowMs;
+  if (rateLimitBuckets.size > MAX_RATE_LIMIT_KEYS) {
+    for (const [key, timestamps] of rateLimitBuckets.entries()) {
+      const kept = timestamps.filter((t) => t > cutoff);
+      if (kept.length === 0) {
+        rateLimitBuckets.delete(key);
+      } else {
+        rateLimitBuckets.set(key, kept);
+      }
+    }
+    while (rateLimitBuckets.size > MAX_RATE_LIMIT_KEYS) {
+      const oldest = rateLimitBuckets.keys().next().value;
+      if (!oldest) break;
+      rateLimitBuckets.delete(oldest);
+    }
+  }
+  const existing = (rateLimitBuckets.get(bucketKey) || []).filter((t) => t > cutoff);
+  if (existing.length >= maxRequests) {
+    const oldestInWindow = existing[0] || now;
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((oldestInWindow + windowMs - now) / 1e3)
+    );
+    rateLimitBuckets.set(bucketKey, existing);
+    return { allowed: false, retryAfterSeconds };
+  }
+  existing.push(now);
+  rateLimitBuckets.set(bucketKey, existing);
+  return { allowed: true };
+}
+function extractTurnstileTokenFromBody(body) {
+  if (!body || typeof body !== "object") return "";
+  const candidate = body.turnstileToken ?? body["cf-turnstile-response"] ?? body.captchaToken;
+  return typeof candidate === "string" ? candidate.trim() : "";
+}
+async function verifyTurnstileToken(params) {
+  const secretKey = typeof params.secretKey === "string" ? params.secretKey.trim() : "";
+  if (!secretKey) {
+    return {
+      valid: false,
+      status: 503,
+      code: "TURNSTILE_NOT_CONFIGURED",
+      error: "Cloudflare Turnstile verification is not configured on the server. Please contact the administrator."
+    };
+  }
+  const token = typeof params.token === "string" ? params.token.trim() : "";
+  if (!token) {
+    return {
+      valid: false,
+      status: 400,
+      code: "TURNSTILE_MISSING",
+      error: "Please complete the Cloudflare Turnstile security verification before submitting."
+    };
+  }
+  if (token.length < 10 || token.length > MAX_TOKEN_LENGTH) {
+    return {
+      valid: false,
+      status: 400,
+      code: "TURNSTILE_INVALID",
+      error: "Invalid security verification token. Please complete the verification again."
+    };
+  }
+  const now = Date.now();
+  pruneReplayCache(now);
+  const tokenHash = await hashToken(token);
+  if (usedTokenHashes.has(tokenHash)) {
+    return {
+      valid: false,
+      status: 400,
+      code: "TURNSTILE_REUSED",
+      error: "This security verification token has already been used. Please complete a fresh check."
+    };
+  }
+  const allowedHostnames = params.allowedHostnames && params.allowedHostnames.length > 0 ? params.allowedHostnames.map((h) => h.trim().toLowerCase()) : [...TURNSTILE_DEFAULT_HOSTNAMES];
+  const form = new URLSearchParams();
+  form.set("secret", secretKey);
+  form.set("response", token);
+  if (params.remoteIp && params.remoteIp.trim()) {
+    form.set("remoteip", params.remoteIp.trim().slice(0, 64));
+  }
+  const fetchFn = params.fetchImpl || fetch;
+  const controller = new AbortController();
+  const timeoutHandle = setTimeout(() => controller.abort(), SITEVERIFY_TIMEOUT_MS);
+  let verifyRes;
+  try {
+    verifyRes = await fetchFn(TURNSTILE_SITEVERIFY_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded"
+      },
+      body: form.toString(),
+      signal: controller.signal
+    });
+  } catch {
+    return {
+      valid: false,
+      status: 503,
+      code: "TURNSTILE_UNAVAILABLE",
+      error: "Unable to verify Cloudflare Turnstile right now. Please try again in a moment."
+    };
+  } finally {
+    clearTimeout(timeoutHandle);
+  }
+  if (!verifyRes.ok) {
+    return {
+      valid: false,
+      status: 503,
+      code: "TURNSTILE_UNAVAILABLE",
+      error: "Security verification service returned an unexpected error. Please try again."
+    };
+  }
+  let data;
+  try {
+    data = await verifyRes.json();
+  } catch {
+    return {
+      valid: false,
+      status: 503,
+      code: "TURNSTILE_UNAVAILABLE",
+      error: "Unable to parse security verification response. Please try again."
+    };
+  }
+  if (!data || data.success !== true) {
+    const codes = Array.isArray(data?.["error-codes"]) ? data["error-codes"] : [];
+    if (codes.includes("missing-input-secret") || codes.includes("invalid-input-secret")) {
+      return {
+        valid: false,
+        status: 503,
+        code: "TURNSTILE_NOT_CONFIGURED",
+        error: "Cloudflare Turnstile server credentials are invalid. Please contact the administrator."
+      };
+    }
+    if (codes.includes("timeout-or-duplicate")) {
+      usedTokenHashes.set(tokenHash, now + REPLAY_CACHE_TTL_MS);
+      return {
+        valid: false,
+        status: 400,
+        code: "TURNSTILE_EXPIRED",
+        error: "Security verification expired or was already used. Please complete the check again."
+      };
+    }
+    return {
+      valid: false,
+      status: 400,
+      code: "TURNSTILE_INVALID",
+      error: "Security verification failed. Please complete the Cloudflare Turnstile check again."
+    };
+  }
+  usedTokenHashes.set(tokenHash, now + REPLAY_CACHE_TTL_MS);
+  const challengeTs = typeof data.challenge_ts === "string" ? data.challenge_ts : "";
+  if (challengeTs) {
+    const parsedMs = Date.parse(challengeTs);
+    if (!Number.isFinite(parsedMs) || now - parsedMs > MAX_TOKEN_AGE_MS) {
+      return {
+        valid: false,
+        status: 400,
+        code: "TURNSTILE_EXPIRED",
+        error: "Security verification has expired. Please complete the Cloudflare Turnstile check again."
+      };
+    }
+  }
+  const verifiedHostname = typeof data.hostname === "string" ? data.hostname.trim().toLowerCase() : "";
+  if (!verifiedHostname || !allowedHostnames.includes(verifiedHostname)) {
+    return {
+      valid: false,
+      status: 400,
+      code: "TURNSTILE_HOSTNAME_MISMATCH",
+      error: "Security verification hostname mismatch. Please submit from codexskillsandtechnologies.in."
+    };
+  }
+  const verifiedAction = typeof data.action === "string" ? data.action.trim() : "";
+  const expectedAction = typeof params.expectedAction === "string" ? params.expectedAction.trim() : "";
+  if (expectedAction && verifiedAction !== expectedAction) {
+    return {
+      valid: false,
+      status: 400,
+      code: "TURNSTILE_ACTION_MISMATCH",
+      error: "Security verification action mismatch. Please refresh the page and try again."
+    };
+  }
+  return {
+    valid: true,
+    hostname: verifiedHostname,
+    action: verifiedAction,
+    challengeTs
+  };
+}
+
 // server/apiApp.ts
 function loadLocalDotEnv() {
   try {
@@ -2874,6 +3283,57 @@ function createApiApp(options = {}) {
       return res.json({ settings: cloneDefaultRewardsPopupSettings() });
     }
   });
+  const ACCESS_CONTROL_CACHE_TTL_MS = 15e3;
+  let accessControlCache = null;
+  let devAccessControlMemory = null;
+  async function getAccessControlSettings() {
+    const now = Date.now();
+    if (accessControlCache && now < accessControlCache.expiresAt) {
+      return accessControlCache.settings;
+    }
+    let settings = devAccessControlMemory ? { ...devAccessControlMemory } : {
+      ...DEFAULT_ACCESS_CONTROL_SETTINGS,
+      authorizedEmails: [],
+      authorizedPhones: []
+    };
+    if (canUseAdminFirestore()) {
+      try {
+        const snap = await adminDb.collection("settings").doc("access_control").get();
+        if (snap.exists) {
+          settings = normalizeAccessControlSettings(snap.data());
+        }
+      } catch (err) {
+        if (isPermissionDeniedError(err)) {
+          adminFirestoreDisabled = true;
+        }
+      }
+    } else {
+      try {
+        const doc = await fsRestGetDoc("settings", "access_control");
+        if (doc) {
+          settings = normalizeAccessControlSettings(doc);
+        }
+      } catch {
+      }
+    }
+    accessControlCache = {
+      expiresAt: now + ACCESS_CONTROL_CACHE_TTL_MS,
+      settings
+    };
+    return settings;
+  }
+  app.get("/api/public/access-policy", async (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    const settings = await getAccessControlSettings();
+    return res.json(
+      toPublicAccessPolicy(
+        settings,
+        process.env.AUTHORIZED_EMAILS,
+        process.env.AUTHORIZED_PHONES,
+        process.env.TURNSTILE_SITE_KEY || process.env.VITE_TURNSTILE_SITE_KEY
+      )
+    );
+  });
   app.post("/api/public/consultation", async (req, res) => {
     try {
       const body = req.body || {};
@@ -2950,6 +3410,36 @@ function createApiApp(options = {}) {
   });
   const handleCertificateVerification = async (req, res) => {
     try {
+      const clientIp = String(req.headers["cf-connecting-ip"] || "") || String(req.headers["x-forwarded-for"] || "").split(",")[0]?.trim() || req.ip || "unknown";
+      const rl = checkRateLimit(`verify:${clientIp}`, 30, 5 * 60 * 1e3);
+      if (!rl.allowed) {
+        res.setHeader("Retry-After", String(rl.retryAfterSeconds));
+        return res.status(429).json({
+          error: "Too many verification requests. Please wait a moment and try again.",
+          code: "RATE_LIMITED"
+        });
+      }
+      const accessSettings = await getAccessControlSettings();
+      if (accessSettings.requireCaptchaOnVerify) {
+        const turnstileToken = String(
+          req.query.turnstileToken || req.query["cf-turnstile-response"] || req.query.captchaToken || req.headers["x-turnstile-token"] || req.headers["x-captcha-token"] || ""
+        );
+        const verifyRes = await verifyTurnstileToken({
+          secretKey: process.env.TURNSTILE_SECRET_KEY,
+          token: turnstileToken,
+          remoteIp: clientIp === "unknown" ? void 0 : clientIp,
+          expectedAction: TURNSTILE_ACTIONS.verify,
+          allowedHostnames: resolveAllowedTurnstileHostnames(
+            process.env.TURNSTILE_ALLOWED_HOSTNAMES
+          )
+        });
+        if (!verifyRes.valid) {
+          return res.status(verifyRes.status).json({
+            error: verifyRes.error,
+            code: verifyRes.code
+          });
+        }
+      }
       const rawId = String(
         req.params["0"] || req.params.certificateId || req.query.id || ""
       ).trim().replace(/\s+/g, "");
@@ -3082,6 +3572,47 @@ function createApiApp(options = {}) {
       }
       if (internshipDomain.length < 2) {
         return res.status(400).json({ error: "Select a valid internship domain." });
+      }
+      const clientIp = String(req.headers["cf-connecting-ip"] || "") || String(req.headers["x-forwarded-for"] || "").split(",")[0]?.trim() || req.ip || "unknown";
+      const rl = checkRateLimit(`register:${clientIp}`, 10, 10 * 60 * 1e3);
+      if (!rl.allowed) {
+        res.setHeader("Retry-After", String(rl.retryAfterSeconds));
+        return res.status(429).json({
+          error: "Too many registration attempts. Please wait a few minutes and try again.",
+          code: "RATE_LIMITED"
+        });
+      }
+      const accessSettings = await getAccessControlSettings();
+      if (accessSettings.requireCaptchaOnAuth) {
+        const turnstileToken = extractTurnstileTokenFromBody(body) || String(req.headers["x-turnstile-token"] || "");
+        const verifyRes = await verifyTurnstileToken({
+          secretKey: process.env.TURNSTILE_SECRET_KEY,
+          token: turnstileToken,
+          remoteIp: clientIp === "unknown" ? void 0 : clientIp,
+          expectedAction: TURNSTILE_ACTIONS.register,
+          allowedHostnames: resolveAllowedTurnstileHostnames(
+            process.env.TURNSTILE_ALLOWED_HOSTNAMES
+          )
+        });
+        if (!verifyRes.valid) {
+          return res.status(verifyRes.status).json({
+            error: verifyRes.error,
+            code: verifyRes.code
+          });
+        }
+      }
+      const allowCheck = checkAuthorizedAccess(
+        accessSettings,
+        email,
+        mobile,
+        process.env.AUTHORIZED_EMAILS,
+        process.env.AUTHORIZED_PHONES
+      );
+      if (!allowCheck.allowed) {
+        return res.status(403).json({
+          error: allowCheck.error,
+          code: allowCheck.code
+        });
       }
       let alreadyExists = false;
       try {
@@ -3287,6 +3818,47 @@ function createApiApp(options = {}) {
       }
       if (!/^\+?[0-9]{8,16}$/.test(mobile)) {
         return res.status(400).json({ error: "Enter your registered mobile number." });
+      }
+      const clientIp = String(req.headers["cf-connecting-ip"] || "") || String(req.headers["x-forwarded-for"] || "").split(",")[0]?.trim() || req.ip || "unknown";
+      const rl = checkRateLimit(`login:${clientIp}`, 20, 10 * 60 * 1e3);
+      if (!rl.allowed) {
+        res.setHeader("Retry-After", String(rl.retryAfterSeconds));
+        return res.status(429).json({
+          error: "Too many login attempts. Please wait a few minutes and try again.",
+          code: "RATE_LIMITED"
+        });
+      }
+      const accessSettings = await getAccessControlSettings();
+      if (accessSettings.requireCaptchaOnAuth) {
+        const turnstileToken = extractTurnstileTokenFromBody(body) || String(req.headers["x-turnstile-token"] || "");
+        const verifyRes = await verifyTurnstileToken({
+          secretKey: process.env.TURNSTILE_SECRET_KEY,
+          token: turnstileToken,
+          remoteIp: clientIp === "unknown" ? void 0 : clientIp,
+          expectedAction: TURNSTILE_ACTIONS.login,
+          allowedHostnames: resolveAllowedTurnstileHostnames(
+            process.env.TURNSTILE_ALLOWED_HOSTNAMES
+          )
+        });
+        if (!verifyRes.valid) {
+          return res.status(verifyRes.status).json({
+            error: verifyRes.error,
+            code: verifyRes.code
+          });
+        }
+      }
+      const allowCheck = checkAuthorizedAccess(
+        accessSettings,
+        email,
+        mobile,
+        process.env.AUTHORIZED_EMAILS,
+        process.env.AUTHORIZED_PHONES
+      );
+      if (!allowCheck.allowed) {
+        return res.status(403).json({
+          error: allowCheck.error,
+          code: allowCheck.code
+        });
       }
       let studentId = "";
       let studentData = null;
@@ -4832,6 +5404,99 @@ function createApiApp(options = {}) {
           res,
           err,
           "Could not load rewards popup settings."
+        );
+      }
+    }
+  );
+  app.get(
+    "/api/admin/access-control",
+    requireFirebaseAdmin,
+    async (_req, res) => {
+      try {
+        res.setHeader("Cache-Control", "no-store");
+        accessControlCache = null;
+        const settings = await getAccessControlSettings();
+        const envEmailsCount = (process.env.AUTHORIZED_EMAILS || "").split(/[\s,;]+/).filter(Boolean).length;
+        const envPhonesCount = (process.env.AUTHORIZED_PHONES || "").split(/[,;\r\n]+/).filter(Boolean).length;
+        return res.json({
+          settings,
+          envOverrides: {
+            emailsCount: envEmailsCount,
+            phonesCount: envPhonesCount
+          },
+          persistenceMode: canUseAdminFirestore() ? "firestore" : "local_memory"
+        });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          "Could not load access control settings."
+        );
+      }
+    }
+  );
+  app.post(
+    "/api/admin/access-control",
+    requireFirebaseAdmin,
+    async (req, res) => {
+      try {
+        res.setHeader("Cache-Control", "no-store");
+        const token = (req.headers.authorization || "").slice(7).trim();
+        const decoded = await adminAuth.verifyIdToken(token);
+        const adminEmail = String(
+          decoded.email || CODEX_ENTERPRISE.adminEmail
+        ).toLowerCase();
+        const normalized = normalizeAccessControlSettings(req.body);
+        accessControlCache = null;
+        if (canUseAdminFirestore()) {
+          try {
+            const logId = `log_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+            const batch = adminDb.batch();
+            batch.set(adminDb.collection("settings").doc("access_control"), {
+              enabled: normalized.enabled,
+              requireCaptchaOnAuth: normalized.requireCaptchaOnAuth,
+              requireCaptchaOnVerify: normalized.requireCaptchaOnVerify,
+              authorizedEmails: normalized.authorizedEmails,
+              authorizedPhones: normalized.authorizedPhones,
+              updatedAt: FieldValue.serverTimestamp()
+            });
+            batch.set(adminDb.collection("adminActivityLogs").doc(logId), {
+              logId,
+              adminEmail,
+              action: "UPDATE_ACCESS_CONTROL",
+              targetType: "settings",
+              targetId: "access_control",
+              details: `Restriction: ${normalized.enabled ? "ON" : "OFF"} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length} | CAPTCHA auth: ${normalized.requireCaptchaOnAuth ? "ON" : "OFF"} | verify: ${normalized.requireCaptchaOnVerify ? "ON" : "OFF"}`,
+              createdAt: FieldValue.serverTimestamp()
+            });
+            await batch.commit();
+            accessControlCache = null;
+            const saved = await getAccessControlSettings();
+            return res.json({
+              ok: true,
+              settings: saved,
+              persistenceMode: "firestore"
+            });
+          } catch (err) {
+            if (!isPermissionDeniedError(err)) throw err;
+            adminFirestoreDisabled = true;
+          }
+        }
+        devAccessControlMemory = {
+          ...normalized,
+          updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+        };
+        accessControlCache = null;
+        return res.json({
+          ok: true,
+          settings: devAccessControlMemory,
+          persistenceMode: "local_memory"
+        });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          "Could not save access control settings."
         );
       }
     }

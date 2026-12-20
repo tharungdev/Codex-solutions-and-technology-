@@ -78,6 +78,20 @@ import {
   normalizeRewardsPopupSettings,
   type RewardsPopupSettings,
 } from '../src/utils/rewardsPopup';
+import {
+  checkAuthorizedAccess,
+  DEFAULT_ACCESS_CONTROL_SETTINGS,
+  normalizeAccessControlSettings,
+  toPublicAccessPolicy,
+  type AccessControlSettings,
+} from '../src/utils/accessControl';
+import {
+  checkRateLimit,
+  extractTurnstileTokenFromBody,
+  resolveAllowedTurnstileHostnames,
+  TURNSTILE_ACTIONS,
+  verifyTurnstileToken,
+} from './turnstile';
 import type { Env, ExecutionContext, StudentTokenPayload } from './types';
 
 export type { AssetsBinding, Env, ExecutionContext } from './types';
@@ -739,6 +753,173 @@ async function handleAdminSaveRewardsPopupSettings(
   }
 }
 
+const WORKER_ACCESS_CONTROL_CACHE_TTL_MS = 15_000;
+let workerAccessControlCache: {
+  expiresAt: number;
+  settings: AccessControlSettings;
+} | null = null;
+
+async function getWorkerAccessControlSettings(
+  runtime: FirebaseRuntime
+): Promise<AccessControlSettings> {
+  const now = Date.now();
+  if (workerAccessControlCache && now < workerAccessControlCache.expiresAt) {
+    return workerAccessControlCache.settings;
+  }
+  let settings: AccessControlSettings = {
+    ...DEFAULT_ACCESS_CONTROL_SETTINGS,
+    authorizedEmails: [],
+    authorizedPhones: [],
+  };
+  if (runtime.hasServiceAccount) {
+    try {
+      const doc = await fsRestGetDoc(runtime, 'settings', 'access_control');
+      if (doc) {
+        settings = normalizeAccessControlSettings(doc);
+      }
+    } catch {
+      // Fail closed with DEFAULT_ACCESS_CONTROL_SETTINGS when unreadable
+    }
+  }
+  workerAccessControlCache = {
+    expiresAt: now + WORKER_ACCESS_CONTROL_CACHE_TTL_MS,
+    settings,
+  };
+  return settings;
+}
+
+async function handlePublicAccessPolicy(
+  env: Env,
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  const settings = await getWorkerAccessControlSettings(runtime);
+  return jsonResponse(
+    toPublicAccessPolicy(
+      settings,
+      env.AUTHORIZED_EMAILS,
+      env.AUTHORIZED_PHONES,
+      env.TURNSTILE_SITE_KEY
+    ),
+    200,
+    { ...corsHeaders, 'Cache-Control': 'no-store' }
+  );
+}
+
+async function handleAdminGetAccessControl(
+  env: Env,
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  try {
+    workerAccessControlCache = null;
+    const settings = await getWorkerAccessControlSettings(runtime);
+    const envEmailsCount = (env.AUTHORIZED_EMAILS || '')
+      .split(/[\s,;]+/)
+      .filter(Boolean).length;
+    const envPhonesCount = (env.AUTHORIZED_PHONES || '')
+      .split(/[,;\r\n]+/)
+      .filter(Boolean).length;
+    return jsonResponse(
+      {
+        settings,
+        envOverrides: {
+          emailsCount: envEmailsCount,
+          phonesCount: envPhonesCount,
+        },
+        persistenceMode: runtime.hasServiceAccount ? 'firestore' : 'unavailable',
+      },
+      200,
+      { ...corsHeaders, 'Cache-Control': 'no-store' }
+    );
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Could not load access control settings.',
+      corsHeaders
+    );
+  }
+}
+
+async function handleAdminSaveAccessControl(
+  adminEmail: string,
+  body: Record<string, unknown>,
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  if (!runtime.hasServiceAccount) {
+    return jsonResponse(
+      {
+        code: 'FIRESTORE_IAM_REQUIRED',
+        error:
+          'Server-side Firestore access requires FIREBASE_SERVICE_ACCOUNT_JSON to persist access control settings.',
+      },
+      503,
+      corsHeaders
+    );
+  }
+
+  try {
+    const normalized = normalizeAccessControlSettings(body);
+    workerAccessControlCache = null;
+
+    const logId = `log_${Date.now()}_${randomHex(3)}`;
+    await fsRestCommit(runtime, [
+      {
+        update: {
+          name: `${runtime.docPrefix}/settings/access_control`,
+          fields: encodeFsFields({
+            enabled: normalized.enabled,
+            requireCaptchaOnAuth: normalized.requireCaptchaOnAuth,
+            requireCaptchaOnVerify: normalized.requireCaptchaOnVerify,
+            authorizedEmails: normalized.authorizedEmails,
+            authorizedPhones: normalized.authorizedPhones,
+          }),
+        },
+        updateTransforms: [
+          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+      {
+        update: {
+          name: `${runtime.docPrefix}/adminActivityLogs/${logId}`,
+          fields: encodeFsFields({
+            logId,
+            adminEmail: adminEmail.toLowerCase(),
+            action: 'UPDATE_ACCESS_CONTROL',
+            targetType: 'settings',
+            targetId: 'access_control',
+            details: `Restriction: ${normalized.enabled ? 'ON' : 'OFF'} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length} | CAPTCHA auth: ${normalized.requireCaptchaOnAuth ? 'ON' : 'OFF'} | verify: ${normalized.requireCaptchaOnVerify ? 'ON' : 'OFF'}`,
+          }),
+        },
+        updateTransforms: [
+          { fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' },
+        ],
+      },
+    ]);
+
+    workerAccessControlCache = null;
+    const saved = await getWorkerAccessControlSettings(runtime);
+    return jsonResponse(
+      {
+        ok: true,
+        settings: saved,
+        persistenceMode: 'firestore',
+      },
+      200,
+      { ...corsHeaders, 'Cache-Control': 'no-store' }
+    );
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Could not save access control settings.',
+      corsHeaders
+    );
+  }
+}
+
 async function handlePublicLiveRegistrations(
   runtime: FirebaseRuntime,
   corsHeaders: Record<string, string>
@@ -941,12 +1122,58 @@ async function handleAdminSaveLiveNotificationSettings(
 }
 
 async function handleCertificateVerify(
+  request: Request,
   url: URL,
   pathSuffixId: string,
+  env: Env,
   runtime: FirebaseRuntime,
   corsHeaders: Record<string, string>
 ): Promise<Response> {
   try {
+    const clientIp =
+      request.headers.get('cf-connecting-ip') ||
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      'unknown';
+    const rl = checkRateLimit(`verify:${clientIp}`, 30, 5 * 60 * 1000);
+    if (!rl.allowed) {
+      return jsonResponse(
+        {
+          error: 'Too many verification requests. Please wait a moment and try again.',
+          code: 'RATE_LIMITED',
+        },
+        429,
+        corsHeaders,
+        { 'Retry-After': String(rl.retryAfterSeconds) }
+      );
+    }
+
+    const accessSettings = await getWorkerAccessControlSettings(runtime);
+    if (accessSettings.requireCaptchaOnVerify) {
+      const turnstileToken =
+        url.searchParams.get('turnstileToken') ||
+        url.searchParams.get('cf-turnstile-response') ||
+        url.searchParams.get('captchaToken') ||
+        request.headers.get('x-turnstile-token') ||
+        request.headers.get('x-captcha-token') ||
+        '';
+      const verifyRes = await verifyTurnstileToken({
+        secretKey: env.TURNSTILE_SECRET_KEY,
+        token: turnstileToken,
+        remoteIp: clientIp === 'unknown' ? undefined : clientIp,
+        expectedAction: TURNSTILE_ACTIONS.verify,
+        allowedHostnames: resolveAllowedTurnstileHostnames(
+          env.TURNSTILE_ALLOWED_HOSTNAMES
+        ),
+      });
+      if (!verifyRes.valid) {
+        return jsonResponse(
+          { error: verifyRes.error, code: verifyRes.code },
+          verifyRes.status,
+          corsHeaders
+        );
+      }
+    }
+
     let decodedSuffix = pathSuffixId;
     if (decodedSuffix) {
       try {
@@ -1099,6 +1326,62 @@ async function handleStudentRegister(
       return jsonResponse(
         { error: 'Select a valid internship domain.' },
         400,
+        corsHeaders
+      );
+    }
+
+    const clientIp =
+      request.headers.get('cf-connecting-ip') ||
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      'unknown';
+    const rl = checkRateLimit(`register:${clientIp}`, 10, 10 * 60 * 1000);
+    if (!rl.allowed) {
+      return jsonResponse(
+        {
+          error: 'Too many registration attempts. Please wait a few minutes and try again.',
+          code: 'RATE_LIMITED',
+        },
+        429,
+        corsHeaders,
+        { 'Retry-After': String(rl.retryAfterSeconds) }
+      );
+    }
+
+    const accessSettings = await getWorkerAccessControlSettings(runtime);
+    if (accessSettings.requireCaptchaOnAuth) {
+      const turnstileToken =
+        extractTurnstileTokenFromBody(body) ||
+        request.headers.get('x-turnstile-token') ||
+        '';
+      const verifyRes = await verifyTurnstileToken({
+        secretKey: env.TURNSTILE_SECRET_KEY,
+        token: turnstileToken,
+        remoteIp: clientIp === 'unknown' ? undefined : clientIp,
+        expectedAction: TURNSTILE_ACTIONS.register,
+        allowedHostnames: resolveAllowedTurnstileHostnames(
+          env.TURNSTILE_ALLOWED_HOSTNAMES
+        ),
+      });
+      if (!verifyRes.valid) {
+        return jsonResponse(
+          { error: verifyRes.error, code: verifyRes.code },
+          verifyRes.status,
+          corsHeaders
+        );
+      }
+    }
+
+    const allowCheck = checkAuthorizedAccess(
+      accessSettings,
+      email,
+      mobile,
+      env.AUTHORIZED_EMAILS,
+      env.AUTHORIZED_PHONES
+    );
+    if (!allowCheck.allowed) {
+      return jsonResponse(
+        { error: allowCheck.error, code: allowCheck.code },
+        403,
         corsHeaders
       );
     }
@@ -1272,6 +1555,62 @@ async function handleStudentLogin(
       return jsonResponse(
         { error: 'Enter your registered mobile number.' },
         400,
+        corsHeaders
+      );
+    }
+
+    const clientIp =
+      request.headers.get('cf-connecting-ip') ||
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      'unknown';
+    const rl = checkRateLimit(`login:${clientIp}`, 20, 10 * 60 * 1000);
+    if (!rl.allowed) {
+      return jsonResponse(
+        {
+          error: 'Too many login attempts. Please wait a few minutes and try again.',
+          code: 'RATE_LIMITED',
+        },
+        429,
+        corsHeaders,
+        { 'Retry-After': String(rl.retryAfterSeconds) }
+      );
+    }
+
+    const accessSettings = await getWorkerAccessControlSettings(runtime);
+    if (accessSettings.requireCaptchaOnAuth) {
+      const turnstileToken =
+        extractTurnstileTokenFromBody(body) ||
+        request.headers.get('x-turnstile-token') ||
+        '';
+      const verifyRes = await verifyTurnstileToken({
+        secretKey: env.TURNSTILE_SECRET_KEY,
+        token: turnstileToken,
+        remoteIp: clientIp === 'unknown' ? undefined : clientIp,
+        expectedAction: TURNSTILE_ACTIONS.login,
+        allowedHostnames: resolveAllowedTurnstileHostnames(
+          env.TURNSTILE_ALLOWED_HOSTNAMES
+        ),
+      });
+      if (!verifyRes.valid) {
+        return jsonResponse(
+          { error: verifyRes.error, code: verifyRes.code },
+          verifyRes.status,
+          corsHeaders
+        );
+      }
+    }
+
+    const allowCheck = checkAuthorizedAccess(
+      accessSettings,
+      email,
+      mobile,
+      env.AUTHORIZED_EMAILS,
+      env.AUTHORIZED_PHONES
+    );
+    if (!allowCheck.allowed) {
+      return jsonResponse(
+        { error: allowCheck.error, code: allowCheck.code },
+        403,
         corsHeaders
       );
     }
@@ -3575,6 +3914,10 @@ export default {
         return handlePublicRewardsPopup(runtime, corsHeaders);
       }
 
+      if (method === 'GET' && cleanPath === '/api/public/access-policy') {
+        return handlePublicAccessPolicy(env, runtime, corsHeaders);
+      }
+
       if (
         method === 'GET' &&
         (cleanPath === '/api/certificates/verify' ||
@@ -3588,7 +3931,7 @@ export default {
         } else if (cleanPath.startsWith('/api/certificate/verify/')) {
           suffixId = cleanPath.slice('/api/certificate/verify/'.length);
         }
-        return handleCertificateVerify(url, suffixId, runtime, corsHeaders);
+        return handleCertificateVerify(request, url, suffixId, env, runtime, corsHeaders);
       }
 
       // -------------------------
@@ -3634,6 +3977,16 @@ export default {
         );
         if (!adminCheck.ok) return adminCheck.response;
         return handleAdminGetRewardsPopupSettings(runtime, corsHeaders);
+      }
+
+      if (method === 'GET' && cleanPath === '/api/admin/access-control') {
+        const adminCheck = await requireFirebaseAdmin(
+          request,
+          runtime,
+          corsHeaders
+        );
+        if (!adminCheck.ok) return adminCheck.response;
+        return handleAdminGetAccessControl(env, runtime, corsHeaders);
       }
 
       if (method === 'GET' && cleanPath === '/api/admin/consultations') {
@@ -3971,6 +4324,21 @@ export default {
           );
           if (!adminCheck.ok) return adminCheck.response;
           return handleAdminSaveRewardsPopupSettings(
+            adminCheck.decoded.email,
+            body,
+            runtime,
+            corsHeaders
+          );
+        }
+
+        if (cleanPath === '/api/admin/access-control') {
+          const adminCheck = await requireFirebaseAdmin(
+            request,
+            runtime,
+            corsHeaders
+          );
+          if (!adminCheck.ok) return adminCheck.response;
+          return handleAdminSaveAccessControl(
             adminCheck.decoded.email,
             body,
             runtime,

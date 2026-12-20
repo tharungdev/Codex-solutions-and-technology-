@@ -247,6 +247,27 @@ service cloud.firestore {
       && data.updatedAt is timestamp;
     }
 
+    function isValidAccessControlSettings(data) {
+      return data.keys().hasAll([
+        'enabled', 'requireCaptchaOnAuth', 'requireCaptchaOnVerify',
+        'authorizedEmails', 'authorizedPhones', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'enabled', 'requireCaptchaOnAuth', 'requireCaptchaOnVerify',
+        'authorizedEmails', 'authorizedPhones', 'updatedAt'
+      ])
+      && data.enabled is bool
+      && data.requireCaptchaOnAuth is bool
+      && data.requireCaptchaOnVerify is bool
+      && data.authorizedEmails is list
+      && data.authorizedEmails.size() <= 500
+      && (data.authorizedEmails.size() == 0 || data.authorizedEmails[0] is string)
+      && data.authorizedPhones is list
+      && data.authorizedPhones.size() <= 500
+      && (data.authorizedPhones.size() == 0 || data.authorizedPhones[0] is string)
+      && data.updatedAt is timestamp;
+    }
+
     function isValidSupportTicket(data) {
       return data.keys().hasAll([
         'ticketId', 'studentId', 'studentName', 'studentEmail',
@@ -806,6 +827,7 @@ service cloud.firestore {
         && (
           (settingId == 'public' && isValidSettings(incoming()))
           || (settingId == 'rewards_popup' && isValidRewardsPopupSettings(incoming()))
+          || (settingId == 'access_control' && isValidAccessControlSettings(incoming()))
         );
       allow update: if isAdmin()
         && isValidId(settingId)
@@ -826,6 +848,14 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'enabled', 'eyebrow', 'heading', 'subheading',
               'cards', 'bottomBanner', 'updatedAt'
+            ])
+          )
+          || (
+            settingId == 'access_control'
+            && isValidAccessControlSettings(incoming())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'enabled', 'requireCaptchaOnAuth', 'requireCaptchaOnVerify',
+              'authorizedEmails', 'authorizedPhones', 'updatedAt'
             ])
           )
         );

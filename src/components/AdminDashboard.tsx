@@ -42,6 +42,7 @@ import {
 } from '../data/curriculum';
 import {
   adminDeleteConsultationRequest,
+  adminFetchAccessControlSettings,
   adminFetchActivityLogs,
   adminFetchAllCertificates,
   adminFetchAllPayments,
@@ -56,6 +57,7 @@ import {
   adminReissueCertificate,
   adminRespondToTicket,
   adminReviewNameCorrectionRequest,
+  adminSaveAccessControlSettings,
   adminSaveLiveNotificationSettings,
   adminSaveRewardsPopupSettings,
   adminSaveWebsiteSettings,
@@ -96,6 +98,14 @@ import {
   cloneDefaultRewardsPopupSettings,
   type RewardsPopupSettings,
 } from '../utils/rewardsPopup';
+import {
+  DEFAULT_ACCESS_CONTROL_SETTINGS,
+  normalizeAuthorizedEmail,
+  normalizeAuthorizedPhone,
+  parseBulkAuthorizedEmails,
+  parseBulkAuthorizedPhones,
+  type AccessControlSettings,
+} from '../utils/accessControl';
 import { CertificatePreview } from './CertificatePreview';
 import { downloadFromCertificateRecord } from '../utils/pdfGenerator';
 
@@ -231,6 +241,21 @@ export function AdminDashboard() {
     useState('firestore');
   const [savingRewardsPopup, setSavingRewardsPopup] = useState(false);
 
+  // Authorized Emails, Mobile Numbers & CAPTCHA Access Control settings
+  const [accessControlForm, setAccessControlForm] =
+    useState<AccessControlSettings>(DEFAULT_ACCESS_CONTROL_SETTINGS);
+  const [accessControlEnvCounts, setAccessControlEnvCounts] = useState({
+    emailsCount: 0,
+    phonesCount: 0,
+  });
+  const [accessControlPersistence, setAccessControlPersistence] =
+    useState('firestore');
+  const [savingAccessControl, setSavingAccessControl] = useState(false);
+  const [newAuthEmailInput, setNewAuthEmailInput] = useState('');
+  const [newAuthPhoneInput, setNewAuthPhoneInput] = useState('');
+  const [bulkAuthEmailsInput, setBulkAuthEmailsInput] = useState('');
+  const [bulkAuthPhonesInput, setBulkAuthPhonesInput] = useState('');
+
   const notify = useCallback((msg: string) => {
     setToastMsg(msg);
     setTimeout(() => {
@@ -274,6 +299,7 @@ export function AdminDashboard() {
         pubSettings,
         liveNotifRes,
         rewardsPopupRes,
+        accessControlRes,
       ] = await Promise.all([
         adminFetchAllStudents(),
         adminFetchAllTasks(),
@@ -296,6 +322,7 @@ export function AdminDashboard() {
         fetchPublicSettings(),
         adminFetchLiveNotificationSettings().catch(() => null),
         adminFetchRewardsPopupSettings().catch(() => null),
+        adminFetchAccessControlSettings().catch(() => null),
       ]);
       setStudents(st);
       setTasks(tk);
@@ -316,6 +343,11 @@ export function AdminDashboard() {
       if (rewardsPopupRes) {
         setRewardsPopupForm(rewardsPopupRes.settings);
         setRewardsPopupPersistence(rewardsPopupRes.persistenceMode);
+      }
+      if (accessControlRes) {
+        setAccessControlForm(accessControlRes.settings);
+        setAccessControlEnvCounts(accessControlRes.envOverrides);
+        setAccessControlPersistence(accessControlRes.persistenceMode);
       }
       if (sectionErrors.length > 0) {
         setLoadError(sectionErrors.join(' | '));
@@ -647,6 +679,102 @@ export function AdminDashboard() {
     } finally {
       setSavingRewardsPopup(false);
     }
+  };
+
+  const handleSaveAccessControlSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingAccessControl(true);
+    try {
+      const saved = await adminSaveAccessControlSettings({
+        enabled: accessControlForm.enabled,
+        requireCaptchaOnAuth: accessControlForm.requireCaptchaOnAuth,
+        requireCaptchaOnVerify: accessControlForm.requireCaptchaOnVerify,
+        authorizedEmails: accessControlForm.authorizedEmails,
+        authorizedPhones: accessControlForm.authorizedPhones,
+      });
+      setAccessControlForm(saved.settings);
+      setAccessControlPersistence(saved.persistenceMode);
+      await loadAdminData();
+      notify('Authorized access and Cloudflare Turnstile settings saved.');
+    } catch (err) {
+      notify(
+        err instanceof Error
+          ? err.message
+          : 'Could not save access control settings.'
+      );
+    } finally {
+      setSavingAccessControl(false);
+    }
+  };
+
+  const handleAddAuthorizedEmail = () => {
+    const clean = normalizeAuthorizedEmail(newAuthEmailInput);
+    if (!clean) {
+      notify('Enter a valid email address to authorize.');
+      return;
+    }
+    setAccessControlForm((prev) => ({
+      ...prev,
+      authorizedEmails: prev.authorizedEmails.includes(clean)
+        ? prev.authorizedEmails
+        : [...prev.authorizedEmails, clean].slice(0, 500),
+    }));
+    setNewAuthEmailInput('');
+  };
+
+  const handleAddBulkAuthorizedEmails = () => {
+    const parsed = parseBulkAuthorizedEmails(bulkAuthEmailsInput);
+    if (parsed.valid.length === 0) {
+      notify('No valid email addresses found in the pasted list.');
+      return;
+    }
+    setAccessControlForm((prev) => ({
+      ...prev,
+      authorizedEmails: Array.from(
+        new Set([...prev.authorizedEmails, ...parsed.valid])
+      ).slice(0, 500),
+    }));
+    setBulkAuthEmailsInput('');
+    notify(
+      `Added ${parsed.valid.length} email(s)${
+        parsed.invalid.length > 0 ? ` (${parsed.invalid.length} skipped)` : ''
+      }. Click Save to apply.`
+    );
+  };
+
+  const handleAddAuthorizedPhone = () => {
+    const clean = normalizeAuthorizedPhone(newAuthPhoneInput);
+    if (!clean) {
+      notify('Enter a valid 10-digit mobile number (or E.164 format).');
+      return;
+    }
+    setAccessControlForm((prev) => ({
+      ...prev,
+      authorizedPhones: prev.authorizedPhones.includes(clean)
+        ? prev.authorizedPhones
+        : [...prev.authorizedPhones, clean].slice(0, 500),
+    }));
+    setNewAuthPhoneInput('');
+  };
+
+  const handleAddBulkAuthorizedPhones = () => {
+    const parsed = parseBulkAuthorizedPhones(bulkAuthPhonesInput);
+    if (parsed.valid.length === 0) {
+      notify('No valid mobile numbers found in the pasted list.');
+      return;
+    }
+    setAccessControlForm((prev) => ({
+      ...prev,
+      authorizedPhones: Array.from(
+        new Set([...prev.authorizedPhones, ...parsed.valid])
+      ).slice(0, 500),
+    }));
+    setBulkAuthPhonesInput('');
+    notify(
+      `Added ${parsed.valid.length} number(s)${
+        parsed.invalid.length > 0 ? ` (${parsed.invalid.length} skipped)` : ''
+      }. Click Save to apply.`
+    );
   };
 
   if (!authReady) {
@@ -3321,6 +3449,282 @@ export function AdminDashboard() {
                     <RotateCcw className="w-4 h-4" />
                     Reset Defaults
                   </button>
+                </div>
+              </form>
+            </div>
+
+            {/* AUTHORIZED EMAILS, MOBILE NUMBERS & CLOUDFLARE TURNSTILE */}
+            <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 max-w-3xl mt-6">
+              <div className="flex items-start justify-between gap-4 mb-1">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-xl bg-[#0F4C81] text-white flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-[#0D1326]">
+                      Authorized Emails, Mobile Numbers &amp; Turnstile
+                    </h2>
+                    <p className="text-xs text-[#64748B]">
+                      Stored privately in{' '}
+                      <code className="font-mono">settings/access_control</code>{' '}
+                      (admin-only). Never exposed publicly. Admin sign-in ({CODEX_ENTERPRISE.adminEmail}) is always unaffected.
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+                    accessControlForm.enabled
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-slate-100 text-slate-600 border border-slate-200'
+                  }`}
+                >
+                  {accessControlForm.enabled ? 'RESTRICTED' : 'OPEN'}
+                </span>
+              </div>
+
+              <form onSubmit={handleSaveAccessControlSettings} className="space-y-5 mt-5">
+                <div className="grid sm:grid-cols-3 gap-3">
+                  <label className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={accessControlForm.enabled}
+                      onChange={(e) =>
+                        setAccessControlForm((p) => ({
+                          ...p,
+                          enabled: e.target.checked,
+                        }))
+                      }
+                      className="mt-0.5 h-4 w-4 accent-[#0F4C81]"
+                    />
+                    <div>
+                      <div className="text-xs font-bold text-[#0D1326]">
+                        Allow Authorized Only
+                      </div>
+                      <p className="text-[11px] text-[#64748B] mt-0.5">
+                        Only listed emails &amp; numbers can sign in or register.
+                      </p>
+                    </div>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={accessControlForm.requireCaptchaOnAuth}
+                      onChange={(e) =>
+                        setAccessControlForm((p) => ({
+                          ...p,
+                          requireCaptchaOnAuth: e.target.checked,
+                        }))
+                      }
+                      className="mt-0.5 h-4 w-4 accent-[#0F4C81]"
+                    />
+                    <div>
+                      <div className="text-xs font-bold text-[#0D1326]">
+                        Turnstile on Auth
+                      </div>
+                      <p className="text-[11px] text-[#64748B] mt-0.5">
+                        Require Cloudflare Turnstile for Student Login &amp; Registration.
+                      </p>
+                    </div>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={accessControlForm.requireCaptchaOnVerify}
+                      onChange={(e) =>
+                        setAccessControlForm((p) => ({
+                          ...p,
+                          requireCaptchaOnVerify: e.target.checked,
+                        }))
+                      }
+                      className="mt-0.5 h-4 w-4 accent-[#0F4C81]"
+                    />
+                    <div>
+                      <div className="text-xs font-bold text-[#0D1326]">
+                        Turnstile on Verify
+                      </div>
+                      <p className="text-[11px] text-[#64748B] mt-0.5">
+                        Require Cloudflare Turnstile for Certificate Verification lookups.
+                      </p>
+                    </div>
+                  </label>
+                </div>
+
+                {accessControlForm.enabled &&
+                  accessControlForm.authorizedEmails.length === 0 &&
+                  accessControlForm.authorizedPhones.length === 0 &&
+                  accessControlEnvCounts.emailsCount === 0 &&
+                  accessControlEnvCounts.phonesCount === 0 && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                      <span>
+                        Restricted mode is ON with no authorized emails or numbers configured yet. Student login and registration are currently blocked until you add entries below and save.
+                      </span>
+                    </div>
+                  )}
+
+                {/* Authorized Emails Manager */}
+                <div className="rounded-xl border border-[#DCE7F2] p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-[#0D1326]">
+                      Authorized Email Addresses ({accessControlForm.authorizedEmails.length})
+                    </h3>
+                    {accessControlEnvCounts.emailsCount > 0 && (
+                      <span className="text-[11px] font-mono text-[#0F4C81]">
+                        +{accessControlEnvCounts.emailsCount} via env
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="email"
+                      value={newAuthEmailInput}
+                      onChange={(e) => setNewAuthEmailInput(e.target.value)}
+                      placeholder="authorized@example.com"
+                      className="flex-1 rounded-xl border border-[#CBD5E1] px-3.5 py-2 text-sm text-[#0D1326]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddAuthorizedEmail}
+                      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#EAF4FC] border border-[#D2E5F5] text-xs font-bold text-[#0F4C81] cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Email
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto">
+                    {accessControlForm.authorizedEmails.map((em) => (
+                      <span
+                        key={em}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F4F9FD] border border-[#D2E5F5] text-xs font-mono text-[#0D1326]"
+                      >
+                        <span>{em}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAccessControlForm((p) => ({
+                              ...p,
+                              authorizedEmails: p.authorizedEmails.filter(
+                                (x) => x !== em
+                              ),
+                            }))
+                          }
+                          aria-label={`Remove ${em}`}
+                          className="text-rose-600 hover:text-rose-800 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="pt-1 flex flex-col sm:flex-row gap-2">
+                    <textarea
+                      rows={2}
+                      value={bulkAuthEmailsInput}
+                      onChange={(e) => setBulkAuthEmailsInput(e.target.value)}
+                      placeholder="Bulk paste emails separated by commas or new lines..."
+                      className="flex-1 rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs font-mono text-[#0D1326]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddBulkAuthorizedEmails}
+                      className="px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F4C81] shrink-0 cursor-pointer"
+                    >
+                      Add Bulk
+                    </button>
+                  </div>
+                </div>
+
+                {/* Authorized Mobile Numbers Manager */}
+                <div className="rounded-xl border border-[#DCE7F2] p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-[#0D1326]">
+                      Authorized Mobile Numbers ({accessControlForm.authorizedPhones.length})
+                    </h3>
+                    {accessControlEnvCounts.phonesCount > 0 && (
+                      <span className="text-[11px] font-mono text-[#0F4C81]">
+                        +{accessControlEnvCounts.phonesCount} via env
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <input
+                      type="tel"
+                      value={newAuthPhoneInput}
+                      onChange={(e) => setNewAuthPhoneInput(e.target.value)}
+                      placeholder="+91 98765 43210 or 9876543210"
+                      className="flex-1 rounded-xl border border-[#CBD5E1] px-3.5 py-2 text-sm font-mono text-[#0D1326]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddAuthorizedPhone}
+                      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#EAF4FC] border border-[#D2E5F5] text-xs font-bold text-[#0F4C81] cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Number
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto">
+                    {accessControlForm.authorizedPhones.map((ph) => (
+                      <span
+                        key={ph}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F4F9FD] border border-[#D2E5F5] text-xs font-mono text-[#0D1326]"
+                      >
+                        <span>{ph}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setAccessControlForm((p) => ({
+                              ...p,
+                              authorizedPhones: p.authorizedPhones.filter(
+                                (x) => x !== ph
+                              ),
+                            }))
+                          }
+                          aria-label={`Remove ${ph}`}
+                          className="text-rose-600 hover:text-rose-800 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  <div className="pt-1 flex flex-col sm:flex-row gap-2">
+                    <textarea
+                      rows={2}
+                      value={bulkAuthPhonesInput}
+                      onChange={(e) => setBulkAuthPhonesInput(e.target.value)}
+                      placeholder="Bulk paste phone numbers separated by commas or new lines..."
+                      className="flex-1 rounded-xl border border-[#CBD5E1] px-3 py-2 text-xs font-mono text-[#0D1326]"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddBulkAuthorizedPhones}
+                      className="px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F4C81] shrink-0 cursor-pointer"
+                    >
+                      Add Bulk
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="submit"
+                    disabled={savingAccessControl}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                  >
+                    {savingAccessControl && (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    )}
+                    Save Authorized Access &amp; Turnstile Settings
+                  </button>
+                  <span className="text-[11px] text-[#64748B] font-mono">
+                    Storage:{' '}
+                    {accessControlPersistence === 'firestore'
+                      ? 'settings/access_control'
+                      : 'Session memory'}
+                  </span>
                 </div>
               </form>
             </div>

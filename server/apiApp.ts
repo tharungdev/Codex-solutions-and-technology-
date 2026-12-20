@@ -33,6 +33,20 @@ import {
   normalizeRewardsPopupSettings,
   type RewardsPopupSettings,
 } from '../src/utils/rewardsPopup.ts';
+import {
+  checkAuthorizedAccess,
+  DEFAULT_ACCESS_CONTROL_SETTINGS,
+  normalizeAccessControlSettings,
+  toPublicAccessPolicy,
+  type AccessControlSettings,
+} from '../src/utils/accessControl.ts';
+import {
+  checkRateLimit,
+  extractTurnstileTokenFromBody,
+  resolveAllowedTurnstileHostnames,
+  TURNSTILE_ACTIONS,
+  verifyTurnstileToken,
+} from '../worker/turnstile.ts';
 
 function loadLocalDotEnv(): void {
   try {
@@ -2301,6 +2315,68 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
     }
   });
 
+  const ACCESS_CONTROL_CACHE_TTL_MS = 15_000;
+  let accessControlCache: {
+    expiresAt: number;
+    settings: AccessControlSettings;
+  } | null = null;
+  let devAccessControlMemory: AccessControlSettings | null = null;
+
+  async function getAccessControlSettings(): Promise<AccessControlSettings> {
+    const now = Date.now();
+    if (accessControlCache && now < accessControlCache.expiresAt) {
+      return accessControlCache.settings;
+    }
+    let settings: AccessControlSettings = devAccessControlMemory
+      ? { ...devAccessControlMemory }
+      : {
+          ...DEFAULT_ACCESS_CONTROL_SETTINGS,
+          authorizedEmails: [],
+          authorizedPhones: [],
+        };
+
+    if (canUseAdminFirestore()) {
+      try {
+        const snap = await adminDb.collection('settings').doc('access_control').get();
+        if (snap.exists) {
+          settings = normalizeAccessControlSettings(snap.data());
+        }
+      } catch (err) {
+        if (isPermissionDeniedError(err)) {
+          adminFirestoreDisabled = true;
+        }
+      }
+    } else {
+      try {
+        const doc = await fsRestGetDoc('settings', 'access_control');
+        if (doc) {
+          settings = normalizeAccessControlSettings(doc);
+        }
+      } catch {
+        // Keep fail-closed defaults or dev memory
+      }
+    }
+
+    accessControlCache = {
+      expiresAt: now + ACCESS_CONTROL_CACHE_TTL_MS,
+      settings,
+    };
+    return settings;
+  }
+
+  app.get('/api/public/access-policy', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const settings = await getAccessControlSettings();
+    return res.json(
+      toPublicAccessPolicy(
+        settings,
+        process.env.AUTHORIZED_EMAILS,
+        process.env.AUTHORIZED_PHONES,
+        process.env.TURNSTILE_SITE_KEY || process.env.VITE_TURNSTILE_SITE_KEY
+      )
+    );
+  });
+
   app.post('/api/public/consultation', async (req, res) => {
     try {
       const body = req.body || {};
@@ -2404,6 +2480,47 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
 
   const handleCertificateVerification = async (req: Request, res: Response) => {
     try {
+      const clientIp =
+        String(req.headers['cf-connecting-ip'] || '') ||
+        String(req.headers['x-forwarded-for'] || '').split(',')[0]?.trim() ||
+        req.ip ||
+        'unknown';
+      const rl = checkRateLimit(`verify:${clientIp}`, 30, 5 * 60 * 1000);
+      if (!rl.allowed) {
+        res.setHeader('Retry-After', String(rl.retryAfterSeconds));
+        return res.status(429).json({
+          error: 'Too many verification requests. Please wait a moment and try again.',
+          code: 'RATE_LIMITED',
+        });
+      }
+
+      const accessSettings = await getAccessControlSettings();
+      if (accessSettings.requireCaptchaOnVerify) {
+        const turnstileToken = String(
+          req.query.turnstileToken ||
+            req.query['cf-turnstile-response'] ||
+            req.query.captchaToken ||
+            req.headers['x-turnstile-token'] ||
+            req.headers['x-captcha-token'] ||
+            ''
+        );
+        const verifyRes = await verifyTurnstileToken({
+          secretKey: process.env.TURNSTILE_SECRET_KEY,
+          token: turnstileToken,
+          remoteIp: clientIp === 'unknown' ? undefined : clientIp,
+          expectedAction: TURNSTILE_ACTIONS.verify,
+          allowedHostnames: resolveAllowedTurnstileHostnames(
+            process.env.TURNSTILE_ALLOWED_HOSTNAMES
+          ),
+        });
+        if (!verifyRes.valid) {
+          return res.status(verifyRes.status).json({
+            error: verifyRes.error,
+            code: verifyRes.code,
+          });
+        }
+      }
+
       const rawId = String(
         (req.params as Record<string, string>)['0'] ||
           req.params.certificateId ||
@@ -2570,6 +2687,56 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
       }
       if (internshipDomain.length < 2) {
         return res.status(400).json({ error: 'Select a valid internship domain.' });
+      }
+
+      const clientIp =
+        String(req.headers['cf-connecting-ip'] || '') ||
+        String(req.headers['x-forwarded-for'] || '').split(',')[0]?.trim() ||
+        req.ip ||
+        'unknown';
+      const rl = checkRateLimit(`register:${clientIp}`, 10, 10 * 60 * 1000);
+      if (!rl.allowed) {
+        res.setHeader('Retry-After', String(rl.retryAfterSeconds));
+        return res.status(429).json({
+          error: 'Too many registration attempts. Please wait a few minutes and try again.',
+          code: 'RATE_LIMITED',
+        });
+      }
+
+      const accessSettings = await getAccessControlSettings();
+      if (accessSettings.requireCaptchaOnAuth) {
+        const turnstileToken =
+          extractTurnstileTokenFromBody(body) ||
+          String(req.headers['x-turnstile-token'] || '');
+        const verifyRes = await verifyTurnstileToken({
+          secretKey: process.env.TURNSTILE_SECRET_KEY,
+          token: turnstileToken,
+          remoteIp: clientIp === 'unknown' ? undefined : clientIp,
+          expectedAction: TURNSTILE_ACTIONS.register,
+          allowedHostnames: resolveAllowedTurnstileHostnames(
+            process.env.TURNSTILE_ALLOWED_HOSTNAMES
+          ),
+        });
+        if (!verifyRes.valid) {
+          return res.status(verifyRes.status).json({
+            error: verifyRes.error,
+            code: verifyRes.code,
+          });
+        }
+      }
+
+      const allowCheck = checkAuthorizedAccess(
+        accessSettings,
+        email,
+        mobile,
+        process.env.AUTHORIZED_EMAILS,
+        process.env.AUTHORIZED_PHONES
+      );
+      if (!allowCheck.allowed) {
+        return res.status(403).json({
+          error: allowCheck.error,
+          code: allowCheck.code,
+        });
       }
 
       let alreadyExists = false;
@@ -2797,6 +2964,56 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
       }
       if (!/^\+?[0-9]{8,16}$/.test(mobile)) {
         return res.status(400).json({ error: 'Enter your registered mobile number.' });
+      }
+
+      const clientIp =
+        String(req.headers['cf-connecting-ip'] || '') ||
+        String(req.headers['x-forwarded-for'] || '').split(',')[0]?.trim() ||
+        req.ip ||
+        'unknown';
+      const rl = checkRateLimit(`login:${clientIp}`, 20, 10 * 60 * 1000);
+      if (!rl.allowed) {
+        res.setHeader('Retry-After', String(rl.retryAfterSeconds));
+        return res.status(429).json({
+          error: 'Too many login attempts. Please wait a few minutes and try again.',
+          code: 'RATE_LIMITED',
+        });
+      }
+
+      const accessSettings = await getAccessControlSettings();
+      if (accessSettings.requireCaptchaOnAuth) {
+        const turnstileToken =
+          extractTurnstileTokenFromBody(body) ||
+          String(req.headers['x-turnstile-token'] || '');
+        const verifyRes = await verifyTurnstileToken({
+          secretKey: process.env.TURNSTILE_SECRET_KEY,
+          token: turnstileToken,
+          remoteIp: clientIp === 'unknown' ? undefined : clientIp,
+          expectedAction: TURNSTILE_ACTIONS.login,
+          allowedHostnames: resolveAllowedTurnstileHostnames(
+            process.env.TURNSTILE_ALLOWED_HOSTNAMES
+          ),
+        });
+        if (!verifyRes.valid) {
+          return res.status(verifyRes.status).json({
+            error: verifyRes.error,
+            code: verifyRes.code,
+          });
+        }
+      }
+
+      const allowCheck = checkAuthorizedAccess(
+        accessSettings,
+        email,
+        mobile,
+        process.env.AUTHORIZED_EMAILS,
+        process.env.AUTHORIZED_PHONES
+      );
+      if (!allowCheck.allowed) {
+        return res.status(403).json({
+          error: allowCheck.error,
+          code: allowCheck.code,
+        });
       }
 
       let studentId = '';
@@ -4692,6 +4909,108 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
           res,
           err,
           'Could not load rewards popup settings.'
+        );
+      }
+    }
+  );
+
+  app.get(
+    '/api/admin/access-control',
+    requireFirebaseAdmin,
+    async (_req, res) => {
+      try {
+        res.setHeader('Cache-Control', 'no-store');
+        accessControlCache = null;
+        const settings = await getAccessControlSettings();
+        const envEmailsCount = (process.env.AUTHORIZED_EMAILS || '')
+          .split(/[\s,;]+/)
+          .filter(Boolean).length;
+        const envPhonesCount = (process.env.AUTHORIZED_PHONES || '')
+          .split(/[,;\r\n]+/)
+          .filter(Boolean).length;
+        return res.json({
+          settings,
+          envOverrides: {
+            emailsCount: envEmailsCount,
+            phonesCount: envPhonesCount,
+          },
+          persistenceMode: canUseAdminFirestore() ? 'firestore' : 'local_memory',
+        });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          'Could not load access control settings.'
+        );
+      }
+    }
+  );
+
+  app.post(
+    '/api/admin/access-control',
+    requireFirebaseAdmin,
+    async (req, res) => {
+      try {
+        res.setHeader('Cache-Control', 'no-store');
+        const token = (req.headers.authorization || '').slice(7).trim();
+        const decoded = await adminAuth.verifyIdToken(token);
+        const adminEmail = String(
+          decoded.email || CODEX_ENTERPRISE.adminEmail
+        ).toLowerCase();
+
+        const normalized = normalizeAccessControlSettings(req.body);
+        accessControlCache = null;
+
+        if (canUseAdminFirestore()) {
+          try {
+            const logId = `log_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
+            const batch = adminDb.batch();
+            batch.set(adminDb.collection('settings').doc('access_control'), {
+              enabled: normalized.enabled,
+              requireCaptchaOnAuth: normalized.requireCaptchaOnAuth,
+              requireCaptchaOnVerify: normalized.requireCaptchaOnVerify,
+              authorizedEmails: normalized.authorizedEmails,
+              authorizedPhones: normalized.authorizedPhones,
+              updatedAt: FieldValue.serverTimestamp(),
+            });
+            batch.set(adminDb.collection('adminActivityLogs').doc(logId), {
+              logId,
+              adminEmail,
+              action: 'UPDATE_ACCESS_CONTROL',
+              targetType: 'settings',
+              targetId: 'access_control',
+              details: `Restriction: ${normalized.enabled ? 'ON' : 'OFF'} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length} | CAPTCHA auth: ${normalized.requireCaptchaOnAuth ? 'ON' : 'OFF'} | verify: ${normalized.requireCaptchaOnVerify ? 'ON' : 'OFF'}`,
+              createdAt: FieldValue.serverTimestamp(),
+            });
+            await batch.commit();
+            accessControlCache = null;
+            const saved = await getAccessControlSettings();
+            return res.json({
+              ok: true,
+              settings: saved,
+              persistenceMode: 'firestore',
+            });
+          } catch (err) {
+            if (!isPermissionDeniedError(err)) throw err;
+            adminFirestoreDisabled = true;
+          }
+        }
+
+        devAccessControlMemory = {
+          ...normalized,
+          updatedAt: new Date().toISOString(),
+        };
+        accessControlCache = null;
+        return res.json({
+          ok: true,
+          settings: devAccessControlMemory,
+          persistenceMode: 'local_memory',
+        });
+      } catch (err) {
+        return respondFirestoreError(
+          res,
+          err,
+          'Could not save access control settings.'
         );
       }
     }

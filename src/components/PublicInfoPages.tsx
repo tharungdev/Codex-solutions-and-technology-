@@ -291,7 +291,28 @@ export function PublicFooter({
           </div>
         </div>
 
-        <div className="pt-6 sm:pt-7 border-t border-white/10 text-center space-y-2 px-2">
+        <div className="pt-5 border-t border-white/10 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-slate-400">
+          <span className="font-mono uppercase tracking-[0.14em] text-[#BAE6FD]/80 font-semibold">
+            Service Guides:
+          </span>
+          <a href="/services/web-development" onClick={(e) => handleLink(e, '/services/web-development')} className="hover:text-[#BAE6FD] transition-colors">
+            Web Development
+          </a>
+          <span aria-hidden="true">·</span>
+          <a href="/services/software-development" onClick={(e) => handleLink(e, '/services/software-development')} className="hover:text-[#BAE6FD] transition-colors">
+            Software Development
+          </a>
+          <span aria-hidden="true">·</span>
+          <a href="/services/mobile-app-development" onClick={(e) => handleLink(e, '/services/mobile-app-development')} className="hover:text-[#BAE6FD] transition-colors">
+            Mobile App Development
+          </a>
+          <span aria-hidden="true">·</span>
+          <a href="/services/ai-automation" onClick={(e) => handleLink(e, '/services/ai-automation')} className="hover:text-[#BAE6FD] transition-colors">
+            AI &amp; Automation
+          </a>
+        </div>
+
+        <div className="pt-5 sm:pt-6 border-t border-white/10 text-center space-y-2 px-2">
           <p className="font-display text-[11px] sm:text-xs font-semibold tracking-[0.14em] text-slate-400">
             © 2026 CODEX SOLUTIONS AND TECHNOLOGIES. ALL RIGHTS RESERVED.
           </p>
@@ -1689,37 +1710,130 @@ export function TrainingPage({
             </div>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
-              {TRAINING_AREAS.map((area) => (
-                <article
-                  key={area.domain}
-                  className="rounded-2xl border border-[#DCE7F2] bg-white p-5 flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="text-[11px] font-mono uppercase tracking-wider text-[#0F4C81] font-semibold mb-1.5">
-                      {area.moduleCount} Structured Modules
-                    </div>
-                    <h3 className="font-display text-lg font-bold text-[#0D1326] mb-3">
-                      {area.domain}
-                    </h3>
-                    <ul className="space-y-2 text-xs text-[#475569] mb-5">
-                      {area.highlights.map((h) => (
-                        <li key={h} className="flex items-start gap-2">
-                          <Check className="w-3.5 h-3.5 text-[#1D6FA5] shrink-0 mt-0.5" />
-                          <span>{h}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onStartRegistration(area.domain)}
-                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F4C81] hover:text-[#1D6FA5] cursor-pointer self-start"
+              {TRAINING_AREAS.map((area) => {
+                const trackSpec = INTERNSHIP_TRACK_BY_DOMAIN[area.domain as InternshipDomain];
+                return (
+                  <article
+                    key={area.domain}
+                    className="rounded-2xl border border-[#DCE7F2] bg-white p-5 flex flex-col justify-between"
                   >
-                    Enroll in track
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </article>
-              ))}
+                    <div>
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-[#0F4C81] font-semibold mb-1.5">
+                        {area.moduleCount} Structured Modules
+                      </div>
+                      <h3 className="font-display text-lg font-bold text-[#0D1326] mb-3">
+                        {area.domain}
+                      </h3>
+                      <ul className="space-y-2 text-xs text-[#475569] mb-5">
+                        {area.highlights.map((h) => (
+                          <li key={h} className="flex items-start gap-2">
+                            <Check className="w-3.5 h-3.5 text-[#1D6FA5] shrink-0 mt-0.5" />
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#F1F5F9]">
+                      <button
+                        type="button"
+                        onClick={() => onStartRegistration(area.domain)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#0F4C81] hover:text-[#1D6FA5] cursor-pointer"
+                      >
+                        Enroll Free
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                      {trackSpec && (
+                        <a
+                          href={trackSpec.path}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            onNavigatePath(trackSpec.path);
+                          }}
+                          className="text-xs font-medium text-[#475569] hover:text-[#0F4C81] hover:underline"
+                        >
+                          View syllabus
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        <section className="py-14 bg-white border-b border-[#DCE7F2]">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 space-y-10">
+            <div className="grid md:grid-cols-2 gap-6">
+              <div className="rounded-2xl border border-[#DCE7F2] bg-[#FDFCFE] p-6 sm:p-7">
+                <h2 className="font-display text-xl font-extrabold text-[#0D1326] mb-3">
+                  Who This Practical Training Is Built For
+                </h2>
+                <ul className="space-y-2.5 text-sm text-[#475569]">
+                  {[
+                    'Engineering (B.E./B.Tech), BCA, MCA, B.Sc., and M.Sc. students seeking guided project execution',
+                    'Beginners transitioning from classroom theory to working GitHub repositories and deployed demos',
+                    'Self-paced learners balancing college classes with flexible 30-day online milestones',
+                    'Departments or student clubs looking for structured project-based skill modules',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Check className="w-4 h-4 text-[#1D6FA5] shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-2xl border border-[#DCE7F2] bg-[#F4F9FD] p-6 sm:p-7">
+                <h2 className="font-display text-xl font-extrabold text-[#0D1326] mb-3">
+                  Deliverables, Assessment &amp; Verification
+                </h2>
+                <ul className="space-y-2.5 text-sm text-[#475569]">
+                  {[
+                    'Module 1 onboarding prerequisite with downloadable official Offer Letter PDF',
+                    'Four progressive weekly tasks submitted via GitHub, Google Drive, or live preview links',
+                    'Admin review status tracking directly inside the Student Portal workspace',
+                    `Optional ₹${settings.certificateFeeInr} QR-verifiable A4 certificate via Razorpay only after all 5 modules are approved`,
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <ShieldCheck className="w-4 h-4 text-[#0F4C81] shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div>
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 className="font-display text-xl font-extrabold text-[#0D1326]">
+                  All {INTERNSHIP_TRACKS.length} Specialized Training &amp; Internship Tracks
+                </h2>
+                <a
+                  href="/internships"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigatePath('/internships');
+                  }}
+                  className="text-sm font-semibold text-[#0F4C81] hover:underline"
+                >
+                  Open full directory →
+                </a>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {INTERNSHIP_TRACKS.map((t) => (
+                  <a
+                    key={t.slug}
+                    href={t.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      onNavigatePath(t.path);
+                    }}
+                    className="px-3 py-1.5 rounded-lg border border-[#DCE7F2] bg-white hover:border-[#0F4C81]/50 hover:bg-[#F4F9FD] text-xs font-medium text-[#0D1326] transition-colors"
+                  >
+                    {t.shortName}
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
         </section>
@@ -1735,6 +1849,16 @@ export function TrainingPage({
               </p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
+              <a
+                href="/projects"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/projects');
+                }}
+                className="px-5 py-2.5 rounded-xl border border-[#DCE7F2] bg-white text-sm font-semibold text-[#0D1326] hover:bg-[#EAF4FC]"
+              >
+                See Live Systems
+              </a>
               <a
                 href="/internships"
                 onClick={(e) => {
@@ -1770,40 +1894,76 @@ const VERIFIED_PLATFORM_SYSTEMS = [
     title: 'Codex Student Internship Workspace & Admin Console',
     summary:
       'Production web application powering student enrollment, passwordless HMAC-SHA256 authenticated sessions, task link submission review, live workshop scheduling, support ticketing, and mentor administration.',
+    problem:
+      'Replaces scattered Google Forms and manual spreadsheets with a unified, role-isolated workspace where students and administrators track onboarding and approvals in real time.',
+    highlights: [
+      'SHA-256 email index lookup with signed HttpOnly session cookies',
+      '5-module submission tracking with admin review feedback and status badges',
+      'Integrated name correction request workflow with full audit history',
+    ],
     stack: ['React 19', 'TypeScript', 'Cloud Firestore', 'Firebase Auth'],
     icon: Layers,
     actionLabel: 'Explore Internship Portal',
     actionPath: '/internships',
+    relatedServiceLabel: 'Custom Software Development',
+    relatedServicePath: '/services/software-development',
   },
   {
     category: 'Document Automation & Registry',
     title: 'QR-Verifiable Certificate & A4 Offer Letter PDF Engine',
     summary:
       'Client-side high-resolution A4 landscape certificate generator and A4 portrait Offer Letter / LOR synthesizer paired with an atomic Firestore sequential counter and live public QR credential verification.',
+    problem:
+      'Eliminates manual PDF editing and credential forgery risks by issuing standardized, uniquely numbered documents that employers and colleges can verify instantaneously online.',
+    highlights: [
+      'Responsive A4 landscape layout with dynamic name sizing and clean visual zones',
+      'Embedded QR code pointing directly to /verify-certificate?id=... lookup',
+      'Public registry returns verification metadata without exposing private contacts',
+    ],
     stack: ['jsPDF', 'QRCode', 'Cloud Firestore', 'Public Verification API'],
     icon: Sparkles,
     actionLabel: 'Verify a Certificate Live',
     actionPath: '/verify-certificate',
+    relatedServiceLabel: 'AI & Automation Services',
+    relatedServicePath: '/services/ai-automation',
   },
   {
     category: 'Fintech & Security Engineering',
     title: 'Fail-Closed Razorpay Verification & Worker Backend',
     summary:
       'Server-side payment order creation, Web Crypto HMAC-SHA256 signature validation, and independent Razorpay API status confirmation on Cloudflare Workers ensuring zero unverified certificate unlocks.',
+    problem:
+      'Prevents client-side tampering or premature feature unlocks by validating every payment cryptographically and reconciling order states strictly on the server.',
+    highlights: [
+      'Web Crypto HMAC-SHA256 signature verification inside Cloudflare Workers',
+      'Independent Razorpay order status lookup before unlocking credentials',
+      'Strict CORS, payload limits, and zero secret exposure in frontend bundles',
+    ],
     stack: ['Cloudflare Workers', 'Web Crypto API', 'Razorpay Orders API', 'Idempotent Ledger'],
     icon: Cpu,
     actionLabel: 'Discuss Similar Architecture',
     actionPath: '/contact',
+    relatedServiceLabel: 'Mobile App Development',
+    relatedServicePath: '/services/mobile-app-development',
   },
   {
     category: 'Edge Web Architecture & SEO',
     title: 'Edge-Injected Semantic HTML, Sitemap & AI Discovery Routing',
     summary:
       'Hybrid static asset and edge Worker architecture serving per-route Schema.org JSON-LD graphs, dynamic XML sitemaps, llms.txt discovery profiles, and verified HTTP 404/noindex controls.',
+    problem:
+      'Solves common single-page application crawlability gaps by delivering unique page titles, canonical URLs, semantic HTML, and real HTTP status codes on the first request.',
+    highlights: [
+      'Single-hop 301 canonical redirects for trailing slashes and legacy aliases',
+      'Automated XML sitemap (44 canonical HTTPS URLs) and robots.txt generation',
+      'Compressed responsive media and lazy-loaded chunks for mobile performance',
+    ],
     stack: ['Cloudflare Edge Routing', 'Schema.org JSON-LD', 'Sitemap XML', 'Vite + Express'],
     icon: FolderGit2,
     actionLabel: 'Explore Engineering Services',
     actionPath: '/services',
+    relatedServiceLabel: 'Web Development Services',
+    relatedServicePath: '/services/web-development',
   },
 ];
 
@@ -1882,9 +2042,20 @@ export function ProjectsPage({
                       <h3 className="font-display text-xl font-bold text-[#0D1326] mb-3">
                         {proj.title}
                       </h3>
-                      <p className="text-sm text-[#475569] leading-relaxed mb-5">
+                      <p className="text-sm text-[#475569] leading-relaxed mb-4">
                         {proj.summary}
                       </p>
+                      <p className="text-xs text-[#334155] leading-relaxed bg-[#F4F9FD] border border-[#D2E5F5] rounded-xl px-4 py-3 mb-4">
+                        <strong className="text-[#0F4C81]">Operational Challenge Solved:</strong> {proj.problem}
+                      </p>
+                      <ul className="space-y-1.5 text-xs text-[#475569] mb-5">
+                        {proj.highlights.map((h) => (
+                          <li key={h} className="flex items-start gap-2">
+                            <Check className="w-3.5 h-3.5 text-[#1D6FA5] shrink-0 mt-0.5" />
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
                       <div className="flex flex-wrap gap-2 mb-6">
                         {proj.stack.map((tech) => (
                           <span
@@ -1896,20 +2067,77 @@ export function ProjectsPage({
                         ))}
                       </div>
                     </div>
-                    <a
-                      href={proj.actionPath}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onNavigatePath(proj.actionPath);
-                      }}
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F4C81] hover:text-[#1D6FA5]"
-                    >
-                      {proj.actionLabel}
-                      <ArrowRight className="w-4 h-4" />
-                    </a>
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#F1F5F9]">
+                      <a
+                        href={proj.actionPath}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigatePath(proj.actionPath);
+                        }}
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0F4C81] hover:text-[#1D6FA5]"
+                      >
+                        {proj.actionLabel}
+                        <ArrowRight className="w-4 h-4" />
+                      </a>
+                      <a
+                        href={proj.relatedServicePath}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          onNavigatePath(proj.relatedServicePath);
+                        }}
+                        className="text-xs font-medium text-[#475569] hover:text-[#0F4C81] hover:underline"
+                      >
+                        {proj.relatedServiceLabel}
+                      </a>
+                    </div>
                   </article>
                 );
               })}
+            </div>
+          </div>
+        </section>
+
+        <section className="py-14 bg-[#F4F9FD] border-t border-[#D2E5F5]">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-2">
+                Explore Services &amp; Student Engineering Tracks
+              </h2>
+              <p className="text-sm text-[#475569] max-w-2xl">
+                These exact production architectures guide both our client delivery engagements and our practical student training curriculum.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <a
+                href="/services"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/services');
+                }}
+                className="px-5 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-sm font-semibold"
+              >
+                All 8 Services
+              </a>
+              <a
+                href="/training"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/training');
+                }}
+                className="px-5 py-2.5 rounded-xl border border-[#DCE7F2] bg-white hover:bg-[#EAF4FC] text-[#0D1326] text-sm font-semibold"
+              >
+                IT Training
+              </a>
+              <a
+                href="/contact"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onNavigatePath('/contact');
+                }}
+                className="px-5 py-2.5 rounded-xl border border-[#DCE7F2] bg-white hover:bg-[#EAF4FC] text-[#0D1326] text-sm font-semibold"
+              >
+                Request Consultation
+              </a>
             </div>
           </div>
         </section>
@@ -1999,6 +2227,18 @@ export function PrivacyPolicyPage({
                 </a>{' '}
                 or call {settings.companyPhone}.
               </p>
+            </div>
+
+            <div className="pt-6 border-t border-[#DCE7F2] flex flex-wrap gap-3 text-xs font-semibold">
+              <a href="/terms" onClick={(e) => { e.preventDefault(); onNavigatePath('/terms'); }} className="px-4 py-2 rounded-lg border border-[#DCE7F2] bg-[#F4F9FD] text-[#0F4C81] hover:bg-[#EAF4FC]">
+                Terms &amp; Conditions
+              </a>
+              <a href="/verify-certificate" onClick={(e) => { e.preventDefault(); onNavigatePath('/verify-certificate'); }} className="px-4 py-2 rounded-lg border border-[#DCE7F2] bg-[#F4F9FD] text-[#0F4C81] hover:bg-[#EAF4FC]">
+                Verify Certificate
+              </a>
+              <a href="/contact" onClick={(e) => { e.preventDefault(); onNavigatePath('/contact'); }} className="px-4 py-2 rounded-lg border border-[#DCE7F2] bg-[#F4F9FD] text-[#0F4C81] hover:bg-[#EAF4FC]">
+                Contact Us
+              </a>
             </div>
           </div>
         </section>
@@ -2092,6 +2332,21 @@ export function TermsPage({
                 </a>
                 .
               </p>
+            </div>
+
+            <div className="pt-6 border-t border-[#DCE7F2] flex flex-wrap gap-3 text-xs font-semibold">
+              <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); onNavigatePath('/privacy-policy'); }} className="px-4 py-2 rounded-lg border border-[#DCE7F2] bg-[#F4F9FD] text-[#0F4C81] hover:bg-[#EAF4FC]">
+                Privacy Policy
+              </a>
+              <a href="/internships" onClick={(e) => { e.preventDefault(); onNavigatePath('/internships'); }} className="px-4 py-2 rounded-lg border border-[#DCE7F2] bg-[#F4F9FD] text-[#0F4C81] hover:bg-[#EAF4FC]">
+                Virtual Internships
+              </a>
+              <a href="/verify-certificate" onClick={(e) => { e.preventDefault(); onNavigatePath('/verify-certificate'); }} className="px-4 py-2 rounded-lg border border-[#DCE7F2] bg-[#F4F9FD] text-[#0F4C81] hover:bg-[#EAF4FC]">
+                Verify Certificate
+              </a>
+              <a href="/contact" onClick={(e) => { e.preventDefault(); onNavigatePath('/contact'); }} className="px-4 py-2 rounded-lg border border-[#DCE7F2] bg-[#F4F9FD] text-[#0F4C81] hover:bg-[#EAF4FC]">
+                Contact Us
+              </a>
             </div>
           </div>
         </section>
@@ -2565,49 +2820,136 @@ export function ServiceDetailPage({
         </section>
 
         <section className="py-16 bg-white border-b border-[#DCE7F2]">
-          <div className="max-w-6xl mx-auto px-5 sm:px-8 grid md:grid-cols-2 gap-8">
-            <div className="rounded-2xl border border-[#DCE7F2] p-7">
-              <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-4">
-                Engineering Scope
-              </h2>
-              <ul className="space-y-3 text-sm text-[#475569]">
-                {spec.scope.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#1D6FA5] shrink-0 mt-0.5" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="rounded-2xl border border-[#DCE7F2] bg-[#F4F9FD] p-7 flex flex-col justify-between">
-              <div>
+          <div className="max-w-6xl mx-auto px-5 sm:px-8 space-y-10">
+            <div className="grid md:grid-cols-2 gap-8">
+              <div className="rounded-2xl border border-[#DCE7F2] p-7">
                 <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-4">
-                  Core Deliverables
+                  Engineering Scope
                 </h2>
-                <ul className="space-y-3 text-sm text-[#0D1326] mb-6">
-                  {spec.deliverables.map((item) => (
+                <ul className="space-y-3 text-sm text-[#475569]">
+                  {spec.scope.map((item) => (
                     <li key={item} className="flex items-start gap-2.5">
-                      <ShieldCheck className="w-4 h-4 text-[#0F4C81] shrink-0 mt-0.5" />
+                      <Check className="w-4 h-4 text-[#1D6FA5] shrink-0 mt-0.5" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
-              <div>
-                <div className="text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-semibold mb-2">
-                  Primary Engineering Stack
+
+              <div className="rounded-2xl border border-[#DCE7F2] bg-[#F4F9FD] p-7 flex flex-col justify-between">
+                <div>
+                  <h2 className="font-display text-2xl font-extrabold text-[#0D1326] mb-4">
+                    Core Deliverables
+                  </h2>
+                  <ul className="space-y-3 text-sm text-[#0D1326] mb-6">
+                    {spec.deliverables.map((item) => (
+                      <li key={item} className="flex items-start gap-2.5">
+                        <ShieldCheck className="w-4 h-4 text-[#0F4C81] shrink-0 mt-0.5" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {spec.stack.map((tech) => (
-                    <span
-                      key={tech}
-                      className="px-3 py-1 rounded-lg bg-white border border-[#D2E5F5] text-xs font-mono text-[#0D1326]"
-                    >
-                      {tech}
-                    </span>
+                <div>
+                  <div className="text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-semibold mb-2">
+                    Primary Engineering Stack
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {spec.stack.map((tech) => (
+                      <span
+                        key={tech}
+                        className="px-3 py-1 rounded-lg bg-white border border-[#D2E5F5] text-xs font-mono text-[#0D1326]"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid md:grid-cols-2 gap-8">
+              <div className="rounded-2xl border border-[#DCE7F2] bg-[#FDFCFE] p-7">
+                <h2 className="font-display text-xl font-extrabold text-[#0D1326] mb-4">
+                  Key Business Benefits
+                </h2>
+                <ul className="space-y-2.5 text-sm text-[#475569]">
+                  {spec.benefits.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Sparkles className="w-4 h-4 text-[#0F4C81] shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-[#DCE7F2] bg-white p-7">
+                <h2 className="font-display text-xl font-extrabold text-[#0D1326] mb-4">
+                  Ideal Use Cases
+                </h2>
+                <ul className="space-y-2.5 text-sm text-[#475569]">
+                  {spec.useCases.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5">
+                      <Compass className="w-4 h-4 text-[#1D6FA5] shrink-0 mt-0.5" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div>
+              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#0D1326] mb-5">
+                How We Deliver
+              </h2>
+              <div className="grid md:grid-cols-3 gap-5">
+                {spec.process.map((phase) => (
+                  <article key={phase.step} className="rounded-2xl border border-[#DCE7F2] bg-[#F4F9FD] p-6">
+                    <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#0F4C81] text-white font-mono text-xs font-bold mb-3">
+                      {phase.step}
+                    </div>
+                    <h3 className="font-display text-base font-bold text-[#0D1326] mb-2">
+                      {phase.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                      {phase.detail}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#D2E5F5] bg-[#0A1D37] text-white p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div>
+                <h2 className="font-display text-xl font-extrabold mb-1.5">
+                  Ready to Scope Your {spec.title} Project?
+                </h2>
+                <p className="text-sm text-slate-300 max-w-xl">
+                  Share your goals for a clear architecture outline, or review our live systems built in-house first.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3 shrink-0">
+                <a
+                  href="/contact"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigatePath('/contact');
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] text-white text-sm font-bold"
+                >
+                  Schedule Consultation
+                  <ArrowRight className="w-4 h-4" />
+                </a>
+                <a
+                  href="/projects"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigatePath('/projects');
+                  }}
+                  className="px-5 py-2.5 rounded-xl border border-white/25 bg-white/5 hover:bg-white/10 text-white text-sm font-semibold"
+                >
+                  Inspect Projects
+                </a>
               </div>
             </div>
           </div>

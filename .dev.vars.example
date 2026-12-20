@@ -17,3 +17,12 @@ FIREBASE_SERVICE_ACCOUNT_JSON=
 
 # Optional comma-separated extra allowed CORS origins (same-origin requests work automatically)
 ALLOWED_ORIGINS=
+
+# Optional comma-separated authorized student allowlist (merged with Admin Dashboard settings/access_control)
+AUTHORIZED_EMAILS=
+AUTHORIZED_PHONES=
+
+# Cloudflare Turnstile (Managed mode) — set TURNSTILE_SECRET_KEY with `wrangler secret put TURNSTILE_SECRET_KEY`
+TURNSTILE_SITE_KEY=
+TURNSTILE_SECRET_KEY=
+TURNSTILE_ALLOWED_HOSTNAMES=codexskillsandtechnologies.in

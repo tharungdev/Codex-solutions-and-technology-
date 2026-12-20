@@ -18,6 +18,11 @@ export interface Env {
   FIREBASE_PRIVATE_KEY?: string;
   FIREBASE_SERVICE_ACCOUNT_JSON?: string;
   ALLOWED_ORIGINS?: string;
+  AUTHORIZED_EMAILS?: string;
+  AUTHORIZED_PHONES?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_ALLOWED_HOSTNAMES?: string;
 }
 
 export interface FirebaseConfigJson {

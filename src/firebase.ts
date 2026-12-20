@@ -72,6 +72,13 @@ import {
   normalizeRewardsPopupSettings,
   type RewardsPopupSettings,
 } from './utils/rewardsPopup';
+import {
+  DEFAULT_ACCESS_CONTROL_SETTINGS,
+  DEFAULT_PUBLIC_ACCESS_POLICY,
+  normalizeAccessControlSettings,
+  type AccessControlSettings,
+  type PublicAccessPolicy,
+} from './utils/accessControl';
 
 function hasValidFirebaseConfig(): boolean {
   return Boolean(
@@ -953,208 +960,66 @@ export async function apiRegisterStudent(
     payload.nationalMobile?.trim()
   );
 
-  const digits = phone.mobile.replace(/\D/g, '');
-  const tailDigits = digits.length >= 10 ? digits.slice(-10) : digits;
-
-  const [emailHash, mobileHash, mobileTailHash] = await Promise.all([
-    sha256Hex(email),
-    sha256Hex(phone.mobile),
-    sha256Hex(tailDigits),
-  ]);
-
+  // Authoritative server-side enforcement: CAPTCHA + authorized emails/numbers allowlist.
+  // Never bypass a 4xx rejection from the backend with a direct client Firestore write.
+  let serverResponse: Response | null = null;
   try {
-    const existingIndexSnap = await getDoc(doc(db, 'studentEmailIndex', emailHash));
-    if (existingIndexSnap.exists()) {
-      throw new Error(
-        'This email address is already registered. Please switch to Student Login using your registered email and mobile number.'
-      );
-    }
-  } catch (err) {
-    if (err instanceof Error && err.message.includes('already registered')) {
-      throw err;
-    }
-    throw formatStudentFirestoreError(
-      err,
-      'Unable to verify email registration status in Firebase Firestore.'
+    serverResponse = await fetch('/api/student/register', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...payload,
+        fullName,
+        email,
+        mobile: phone.mobile,
+        college,
+        degree,
+        internshipDomain,
+        registrationDetails,
+        certificatePreference,
+        turnstileToken: payload.turnstileToken || '',
+      }),
+    });
+  } catch {
+    throw new Error(
+      'Unable to reach the verification server to complete registration. Please check your connection and try again.'
     );
   }
 
-  const studentId = `stu_${randomHex(16)}`;
-  const studentCode = generateStudentCode();
-  const period = computeInclusive30DayPeriod(new Date());
+  if (serverResponse.ok) {
+    return (await serverResponse.json()) as StudentSessionData;
+  }
 
-  const studentRecord: Record<string, unknown> = {
-    studentId,
-    studentCode,
-    fullName,
-    email,
-    mobile: phone.mobile,
-    ticketIds: [],
-    college,
-    degree,
-    internshipDomain,
-    registrationDetails,
-    internshipStartDate: period.startIso,
-    internshipEndDate: period.endIso,
-    accountStatus: 'active',
-    internshipStatus: 'active',
-    certificatePreference,
-    paymentStatus: 'locked',
-    certificateStatus: 'Locked',
-    completionCertId: '',
-    linkedinUrl: '',
-    githubUrl: '',
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+  const errJson = (await serverResponse.json().catch(() => ({}))) as {
+    error?: string;
+    code?: string;
   };
-
-  if (phone.countryCode && /^\+[0-9]{1,4}$/.test(phone.countryCode)) {
-    studentRecord.countryCode = phone.countryCode;
-  }
-  if (phone.nationalMobile && /^[0-9]{6,15}$/.test(phone.nationalMobile)) {
-    studentRecord.nationalMobile = phone.nationalMobile;
-  }
-
-  const normalizedRefCode = (payload.referredByCode || '')
-    .trim()
-    .toUpperCase()
-    .replace(/\s+/g, '');
-  const validRefCode = /^COD-[A-Z0-9]{4,16}$/.test(normalizedRefCode)
-    ? normalizedRefCode
-    : '';
-  if (validRefCode && validRefCode !== studentCode) {
-    studentRecord.referredByCode = validRefCode;
-  }
-
-  let validReferrerIndex: {
-    referralCode: string;
-    referrerStudentId: string;
-    referralCount: number;
-    referralIds: string[];
-  } | null = null;
-
-  if (validRefCode && validRefCode !== studentCode) {
-    try {
-      const refIdxSnap = await getDoc(doc(db, 'referralCodeIndex', validRefCode));
-      if (refIdxSnap.exists()) {
-        const d = refIdxSnap.data() as {
-          referralCode?: string;
-          referrerStudentId?: string;
-          referralCount?: number;
-          referralIds?: string[];
-        };
-        if (d.referrerStudentId && d.referrerStudentId !== studentId) {
-          validReferrerIndex = {
-            referralCode: validRefCode,
-            referrerStudentId: d.referrerStudentId,
-            referralCount: Number(d.referralCount || 0),
-            referralIds: Array.isArray(d.referralIds) ? d.referralIds : [],
-          };
-        }
-      }
-    } catch {
-      // Non-blocking referral lookup
-    }
-  }
-
-  const batch = writeBatch(db);
-  batch.set(doc(db, 'internshipStudents', studentId), studentRecord);
-  batch.set(doc(db, 'studentEmailIndex', emailHash), {
-    emailHash,
-    studentId,
-    mobileHash,
-    mobileTailHash,
-    createdAt: serverTimestamp(),
-  });
-  batch.set(doc(db, 'referralCodeIndex', studentCode), {
-    referralCode: studentCode,
-    referrerStudentId: studentId,
-    referralCount: 0,
-    verifiedCount: 0,
-    referralIds: [],
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  });
-
-  if (validReferrerIndex && validReferrerIndex.referralIds.length < 60) {
-    const referralId = `ref_${studentId}`;
-    batch.set(doc(db, 'referrals', referralId), {
-      referralId,
-      referralCode: validReferrerIndex.referralCode,
-      referrerStudentId: validReferrerIndex.referrerStudentId,
-      referredStudentId: studentId,
-      referredStudentName: fullName,
-      referredDomain: internshipDomain,
-      status: 'registered',
-      adminNote: '',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-    batch.update(doc(db, 'referralCodeIndex', validReferrerIndex.referralCode), {
-      referralCount: validReferrerIndex.referralCount + 1,
-      referralIds: [...validReferrerIndex.referralIds, referralId],
-      updatedAt: serverTimestamp(),
-    });
-  }
-
-  const modules = getModulesForDomain(internshipDomain);
-  for (const mod of modules) {
-    const submissionId = `${studentId}_module_${mod.order}`;
-    batch.set(doc(db, 'taskSubmissions', submissionId), {
-      submissionId,
-      studentId,
-      studentName: fullName,
-      internshipDomain,
-      order: mod.order,
-      kind: mod.kind,
-      title: mod.title,
-      description: mod.description,
-      submittedLink: '',
-      repositoryUrl: '',
-      liveUrl: '',
-      notes: '',
-      status: 'not_submitted',
-      approvalMode: 'pending',
-      adminFeedback: '',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-  }
-
-  try {
-    await batch.commit();
-  } catch (err) {
-    console.error('Registration Firestore write error, attempting server fallback:', err);
-    try {
-      const serverRes = await fetch('/api/student/register', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (serverRes.ok) {
-        return (await serverRes.json()) as StudentSessionData;
-      }
-    } catch {
-      // keep original error
-    }
-    throw formatStudentFirestoreError(
-      err,
-      'Could not save your student registration in Firebase Firestore.'
+  if (
+    serverResponse.status === 400 ||
+    serverResponse.status === 401 ||
+    serverResponse.status === 403 ||
+    serverResponse.status === 409 ||
+    serverResponse.status === 429
+  ) {
+    throw new Error(
+      errJson?.error ||
+        'Registration was rejected by security verification. Please check your details and authorization.'
     );
   }
 
-  const signedToken = await exchangeForServerSessionToken(email, phone.mobile);
-  const session = await loadStudentSessionById(studentId);
-  return {
-    token: signedToken,
-    ...session,
-  };
+  throw new Error(
+    errJson?.error ||
+      'Registration could not be completed right now. Please try again shortly.'
+  );
 }
+
+
 
 export async function apiLoginStudent(
   email: string,
-  mobile: string
+  mobile: string,
+  turnstileToken?: string
 ): Promise<StudentSessionData> {
   if (!hasValidFirebaseConfig()) {
     throw new Error(
@@ -1171,102 +1036,38 @@ export async function apiLoginStudent(
     throw new Error('Please enter your registered mobile number.');
   }
 
-  const digits = cleanMobile.replace(/\D/g, '');
-  const tailDigits = digits.length >= 10 ? digits.slice(-10) : digits;
-
-  const [emailHash, mobileHash, mobileTailHash] = await Promise.all([
-    sha256Hex(normalizedEmail),
-    sha256Hex(cleanMobile),
-    sha256Hex(tailDigits),
-  ]);
-
-  let idxSnap;
+  // Authoritative server-side enforcement: CAPTCHA + authorized emails/numbers allowlist.
+  // Never fall back to direct client Firestore lookup after a server rejection.
+  let serverRes: Response;
   try {
-    idxSnap = await getDoc(doc(db, 'studentEmailIndex', emailHash));
-  } catch (err) {
-    try {
-      const serverRes = await fetch('/api/student/login', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: normalizedEmail, mobile: cleanMobile }),
-      });
-      if (serverRes.ok) {
-        return (await serverRes.json()) as StudentSessionData;
-      }
-      if (serverRes.status === 401 || serverRes.status === 403) {
-        const errJson = (await serverRes.json().catch(() => ({}))) as { error?: string };
-        if (errJson?.error) throw new Error(errJson.error);
-      }
-    } catch (fallbackErr) {
-      if (
-        fallbackErr instanceof Error &&
-        fallbackErr.message &&
-        !fallbackErr.message.includes('fetch')
-      ) {
-        throw fallbackErr;
-      }
-    }
-    throw formatStudentFirestoreError(
-      err,
-      'Unable to verify your registration in Firebase Firestore.'
-    );
-  }
-
-  if (!idxSnap.exists()) {
-    try {
-      const serverRes = await fetch('/api/student/login', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: normalizedEmail, mobile: cleanMobile }),
-      });
-      if (serverRes.ok) {
-        return (await serverRes.json()) as StudentSessionData;
-      }
-      if (serverRes.status === 401 || serverRes.status === 403) {
-        const errJson = (await serverRes.json().catch(() => ({}))) as { error?: string };
-        if (errJson?.error) throw new Error(errJson.error);
-      }
-    } catch (fallbackErr) {
-      if (
-        fallbackErr instanceof Error &&
-        fallbackErr.message &&
-        !fallbackErr.message.includes('fetch')
-      ) {
-        throw fallbackErr;
-      }
-    }
+    serverRes = await fetch('/api/student/login', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: normalizedEmail,
+        mobile: cleanMobile,
+        turnstileToken: turnstileToken || '',
+      }),
+    });
+  } catch {
     throw new Error(
-      'No registration found for this email address. Please register first or verify your email.'
+      'Unable to reach the verification server to sign in. Please check your connection and try again.'
     );
   }
 
-  const idxData = idxSnap.data() as {
-    studentId: string;
-    mobileHash: string;
-    mobileTailHash: string;
+  if (serverRes.ok) {
+    return (await serverRes.json()) as StudentSessionData;
+  }
+
+  const errJson = (await serverRes.json().catch(() => ({}))) as {
+    error?: string;
+    code?: string;
   };
-
-  const matched =
-    idxData.mobileHash === mobileHash ||
-    (digits.length >= 10 && idxData.mobileTailHash === mobileTailHash);
-
-  if (!matched) {
-    throw new Error(
-      'The mobile number entered does not match this registered email address.'
-    );
-  }
-
-  const signedToken = await exchangeForServerSessionToken(
-    normalizedEmail,
-    cleanMobile
+  throw new Error(
+    errJson?.error ||
+      'Unable to sign in. Please verify your security code, email address, and mobile number.'
   );
-  const session = await loadStudentSessionById(idxData.studentId);
-  return {
-    token: signedToken,
-    ...session,
-  };
 }
 
 export async function apiFetchStudentSession(
@@ -1920,56 +1721,49 @@ export async function fetchPublicSettings(): Promise<WebsiteSettings> {
 }
 
 export async function verifyCertificateById(
-  certificateId: string
+  certificateId: string,
+  turnstileToken?: string
 ): Promise<CertificateRecord | null> {
   const cleanId = certificateId.trim().replace(/\s+/g, '');
   if (!cleanId || !/^[a-zA-Z0-9_\-\/]{1,64}$/.test(cleanId)) {
     return null;
   }
 
-  const upperClean = cleanId.toUpperCase();
   const normalizedId = normalizeCertificateId(cleanId);
-  const hyphenKey = upperClean.replace(/_/g, '-');
-  const docKey = upperClean.replace(/[\/\-]/g, '_');
+  const params = new URLSearchParams();
+  params.set('id', normalizedId || cleanId);
+  if (turnstileToken) params.set('turnstileToken', turnstileToken);
 
-  // 1. Authoritative server API verification first (uses Admin SDK or Firestore REST)
+  let res: Response;
   try {
-    const res = await fetch(
-      `/api/certificates/verify?id=${encodeURIComponent(normalizedId || cleanId)}`
-    );
-    if (res.ok) {
-      const data = (await res.json()) as CertificateRecord;
-      if (data && data.certificateId && data.studentName) {
-        return data;
-      }
-    }
+    res = await fetch(`/api/certificates/verify?${params.toString()}`, {
+      cache: 'no-store',
+    });
   } catch {
-    // Non-fatal, fall back to direct Firestore lookup
+    throw new Error(
+      'Unable to reach the verification server right now. Please try again.'
+    );
   }
 
-  // 2. Direct Firebase Firestore getDoc lookup across canonical document key formats
-  const directKeys = Array.from(
-    new Set([normalizedId, hyphenKey, docKey, upperClean, cleanId])
-  ).filter((k) => /^[a-zA-Z0-9_\-]{1,64}$/.test(k));
-
-  for (const key of directKeys) {
-    try {
-      const snap = await getDoc(doc(db, 'certificates', key));
-      if (snap.exists()) {
-        const rec = snap.data() as CertificateRecord;
-        const period = computeInclusive30DayPeriod(rec.startDate);
-        return {
-          ...rec,
-          startDate: period.startIso,
-          endDate: period.endIso,
-        };
-      }
-    } catch {
-      // try next candidate key
+  if (res.ok) {
+    const data = (await res.json()) as CertificateRecord;
+    if (data && data.certificateId && data.studentName) {
+      return data;
     }
+    return null;
   }
 
-  return null;
+  if (res.status === 404) {
+    return null;
+  }
+
+  const errJson = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    code?: string;
+  };
+  throw new Error(
+    errJson?.error || 'Unable to verify this certificate right now. Please try again.'
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -2898,6 +2692,126 @@ export async function adminSaveRewardsPopupSettings(
   }
   return {
     settings: normalizeRewardsPopupSettings(data.settings),
+    persistenceMode:
+      typeof data.persistenceMode === 'string' ? data.persistenceMode : 'firestore',
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Cloudflare Turnstile & Authorized Emails / Mobile Numbers Access Control
+// ---------------------------------------------------------------------------
+
+export async function apiFetchPublicAccessPolicy(): Promise<PublicAccessPolicy> {
+  try {
+    const res = await fetch('/api/public/access-policy', {
+      cache: 'no-store',
+    });
+    if (!res.ok) {
+      return DEFAULT_PUBLIC_ACCESS_POLICY;
+    }
+    const data = (await res.json()) as Partial<PublicAccessPolicy>;
+    return {
+      restrictToAuthorized:
+        typeof data.restrictToAuthorized === 'boolean'
+          ? data.restrictToAuthorized
+          : DEFAULT_PUBLIC_ACCESS_POLICY.restrictToAuthorized,
+      requireCaptchaOnAuth:
+        typeof data.requireCaptchaOnAuth === 'boolean'
+          ? data.requireCaptchaOnAuth
+          : DEFAULT_PUBLIC_ACCESS_POLICY.requireCaptchaOnAuth,
+      requireCaptchaOnVerify:
+        typeof data.requireCaptchaOnVerify === 'boolean'
+          ? data.requireCaptchaOnVerify
+          : DEFAULT_PUBLIC_ACCESS_POLICY.requireCaptchaOnVerify,
+      turnstileSiteKey:
+        typeof data.turnstileSiteKey === 'string' && data.turnstileSiteKey.trim()
+          ? data.turnstileSiteKey.trim()
+          : undefined,
+    };
+  } catch {
+    return DEFAULT_PUBLIC_ACCESS_POLICY;
+  }
+}
+
+export async function adminFetchAccessControlSettings(): Promise<{
+  settings: AccessControlSettings;
+  envOverrides: { emailsCount: number; phonesCount: number };
+  persistenceMode: string;
+}> {
+  await requireAdminSession();
+  const idToken = await auth.currentUser?.getIdToken();
+  if (!idToken) {
+    throw new Error('Administrator Firebase ID token unavailable.');
+  }
+
+  const res = await fetch('/api/admin/access-control', {
+    cache: 'no-store',
+    headers: { Authorization: `Bearer ${idToken}` },
+  });
+  const text = await res.text();
+  let data: Record<string, unknown> = {};
+  try {
+    data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    data = {};
+  }
+  if (!res.ok) {
+    throw new Error(
+      typeof data.error === 'string'
+        ? data.error
+        : 'Could not load access control settings.'
+    );
+  }
+  const envObj =
+    data.envOverrides && typeof data.envOverrides === 'object'
+      ? (data.envOverrides as { emailsCount?: number; phonesCount?: number })
+      : {};
+  return {
+    settings: normalizeAccessControlSettings(
+      data.settings || DEFAULT_ACCESS_CONTROL_SETTINGS
+    ),
+    envOverrides: {
+      emailsCount: Number(envObj.emailsCount || 0),
+      phonesCount: Number(envObj.phonesCount || 0),
+    },
+    persistenceMode:
+      typeof data.persistenceMode === 'string' ? data.persistenceMode : 'firestore',
+  };
+}
+
+export async function adminSaveAccessControlSettings(
+  settings: Omit<AccessControlSettings, 'updatedAt'>
+): Promise<{ settings: AccessControlSettings; persistenceMode: string }> {
+  await requireAdminSession();
+  const idToken = await auth.currentUser?.getIdToken();
+  if (!idToken) {
+    throw new Error('Administrator Firebase ID token unavailable.');
+  }
+
+  const res = await fetch('/api/admin/access-control', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify(settings),
+  });
+  const text = await res.text();
+  let data: Record<string, unknown> = {};
+  try {
+    data = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    data = {};
+  }
+  if (!res.ok) {
+    throw new Error(
+      typeof data.error === 'string'
+        ? data.error
+        : 'Could not save access control settings.'
+    );
+  }
+  return {
+    settings: normalizeAccessControlSettings(data.settings),
     persistenceMode:
       typeof data.persistenceMode === 'string' ? data.persistenceMode : 'firestore',
   };

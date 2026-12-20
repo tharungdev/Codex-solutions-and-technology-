@@ -273,6 +273,7 @@ export function buildCrawlerHtmlSnapshot(
         <ul>${INTERNSHIP_TRACKS.map((t) => `<li><a href="${t.path}"><strong>${escapeHtmlText(t.domain)}</strong></a> (${escapeHtmlText(t.category)}): ${escapeHtmlText(t.metaDescription)}</li>`).join('')}</ul>
       </section>`;
   } else if (matchedService) {
+    const siblingServices = SERVICE_DETAIL_PAGES.filter((s) => s.key !== matchedService.key);
     specificSection = `
       <section>
         <h2>${escapeHtmlText(matchedService.headline)}</h2>
@@ -281,7 +282,16 @@ export function buildCrawlerHtmlSnapshot(
         <ul>${matchedService.scope.map((s) => `<li>${escapeHtmlText(s)}</li>`).join('')}</ul>
         <h3>Core Deliverables</h3>
         <ul>${matchedService.deliverables.map((d) => `<li>${escapeHtmlText(d)}</li>`).join('')}</ul>
-        <p><a href="/services">View All 8 Services</a> · <a href="/contact">Request Consultation</a></p>
+        <h3>Key Business Benefits</h3>
+        <ul>${matchedService.benefits.map((b) => `<li>${escapeHtmlText(b)}</li>`).join('')}</ul>
+        <h3>Ideal Use Cases</h3>
+        <ul>${matchedService.useCases.map((u) => `<li>${escapeHtmlText(u)}</li>`).join('')}</ul>
+        <h3>How We Deliver</h3>
+        <ol>${matchedService.process.map((p) => `<li><strong>${escapeHtmlText(p.title)}</strong>: ${escapeHtmlText(p.detail)}</li>`).join('')}</ol>
+        <h3>Primary Engineering Stack</h3>
+        <p>${matchedService.stack.map((t) => escapeHtmlText(t)).join(', ')}</p>
+        <h3>Related Services &amp; Resources</h3>
+        <p>${siblingServices.map((o) => `<a href="${o.path}">${escapeHtmlText(o.title)}</a>`).join(' · ')} · <a href="/services">All 8 Services</a> · <a href="/projects">Projects Showcase</a> · <a href="/contact">Schedule Consultation</a></p>
       </section>`;
   } else if (pageKey === 'company-profile' || pageKey === 'about') {
     specificSection = `
@@ -312,29 +322,41 @@ export function buildCrawlerHtmlSnapshot(
       <section>
         <h2>Practical IT Training &amp; Project-Based Learning</h2>
         <p>Structured, self-paced technical training designed for college students, fresh graduates, and engineering learners across India seeking hands-on project deliverables rather than passive theory.</p>
-        <h3>Training Tracks &amp; Skill Paths</h3>
+        <h3>How Practical Skill Development Works</h3>
+        <ol>
+          <li><strong>Phase 01 — Track Selection &amp; Onboarding</strong>: Choose a domain, review weekly technical specifications, and download an official onboarding letter through the Student Portal.</li>
+          <li><strong>Phase 02 — Weekly Guided Builds</strong>: Progress through four sequential hands-on implementation tasks building real UI screens, REST APIs, ML scripts, or marketing audits.</li>
+          <li><strong>Phase 03 — Repository &amp; Demo Review</strong>: Publish source code or live previews via GitHub, Google Drive, or hosted links and submit deliverables for milestone review.</li>
+          <li><strong>Phase 04 — Workshops &amp; Optional Credentials</strong>: Complete portfolio milestones and optionally unlock a QR-verified A4 certificate for ₹${CODEX_ENTERPRISE.defaultCertificateFeeInr} via Razorpay only after all 5 modules are approved.</li>
+        </ol>
+        <h3>Who This Training Is Built For</h3>
         <ul>
-          <li><a href="/internships/full-stack-web-development">Full Stack Web Development</a> — HTML, CSS, React, Node.js, Express, REST APIs</li>
-          <li><a href="/internships/python">Python Programming</a> — CLI utilities, OOP, exceptions, database CRUD</li>
-          <li><a href="/internships/java">Java Development</a> — OOP, Collections, JDBC, modular software design</li>
-          <li><a href="/internships/data-science">Data Science</a> &amp; <a href="/internships/artificial-intelligence">AI &amp; Machine Learning</a> — EDA, SQL, ML modeling</li>
-          <li><a href="/internships/ui-ux-design">UI/UX Design</a> — User research, wireframes, Figma prototyping</li>
-          <li><a href="/internships/cyber-security">Cybersecurity &amp; Ethical Hacking</a> — Threat modeling, OWASP Top 10 labs</li>
+          <li>Engineering (B.E./B.Tech), BCA, MCA, B.Sc., and M.Sc. students seeking guided project execution</li>
+          <li>Beginners transitioning from classroom theory to working GitHub repositories and deployed demos</li>
+          <li>Self-paced learners balancing college classes with flexible 30-day online milestones</li>
+          <li>Departments or student clubs looking for structured project-based skill modules</li>
         </ul>
-        <p><a href="/internships">Explore All ${INTERNSHIP_TRACKS.length} Tracks</a> · <a href="/contact">Inquire About Institutional Training</a></p>
+        <h3>All ${INTERNSHIP_TRACKS.length} Specialized Training &amp; Internship Tracks</h3>
+        <ul>${INTERNSHIP_TRACKS.map((t) => `<li><a href="${t.path}"><strong>${escapeHtmlText(t.domain)}</strong></a> (${escapeHtmlText(t.category)}) — ${escapeHtmlText(t.skills.slice(0, 4).join(', '))}</li>`).join('')}</ul>
+        <p><a href="/internships">Explore Virtual Internships</a> · <a href="/projects">See Live Systems</a> · <a href="/verify-certificate">Verify Certificate</a> · <a href="/contact">Inquire About Institutional Training</a></p>
       </section>`;
   } else if (pageKey === 'projects') {
     specificSection = `
       <section>
         <h2>Production Systems &amp; Digital Solutions Built</h2>
-        <p>Verifiable engineering systems architected and deployed by Codex Solutions and Technologies for real operational workflows:</p>
-        <ul>
-          <li><strong>Student Internship Portal</strong> — Passwordless session-authenticated workspace for registration, Offer Letter downloads, 5-module submissions, and progress tracking.</li>
-          <li><strong>QR-Verifiable Certificate Registry</strong> — Unique Certificate ID issuance with automated A4 landscape PDF generation and instant public online verification.</li>
-          <li><strong>Cloudflare Workers &amp; Firestore Architecture</strong> — Same-origin edge APIs, role-based access control, HMAC-SHA256 payment verification, and automated audit logging.</li>
-          <li><strong>Admin Operations &amp; Inquiry Management Dashboard</strong> — Review queues, consultation tracking, certificate name correction audits, and system configuration controls.</li>
-        </ul>
-        <p><a href="/services">Explore Our 8 Services</a> · <a href="/verify-certificate">Verify a Certificate</a> · <a href="/contact">Discuss Your Project</a></p>
+        <p>Verifiable software architecture and working digital capabilities engineered directly within the Codex Solutions and Technologies production ecosystem—without fictional client claims.</p>
+        <h3>1. Codex Student Internship Workspace &amp; Admin Console</h3>
+        <p>Production web application powering student enrollment, passwordless HMAC-SHA256 authenticated sessions, 5-module task submission review, support ticketing, name correction request audits, and mentor administration. Stack: React 19, TypeScript, Cloud Firestore, Firebase Auth.</p>
+        <p>Related service: <a href="/services/software-development">Custom Software Development</a> · <a href="/internships">Explore Internship Portal</a></p>
+        <h3>2. QR-Verifiable Certificate &amp; A4 Offer Letter PDF Engine</h3>
+        <p>Client-side high-resolution A4 landscape certificate generator and A4 portrait Offer Letter / LOR synthesizer paired with an atomic Firestore sequential counter and live public QR credential verification without exposing private contacts. Stack: jsPDF, QRCode, Cloud Firestore, Public Verification API.</p>
+        <p>Related service: <a href="/services/ai-automation">AI Integration &amp; Automation</a> · <a href="/verify-certificate">Verify a Certificate Live</a></p>
+        <h3>3. Fail-Closed Razorpay Verification &amp; Worker Backend</h3>
+        <p>Server-side payment order creation, Web Crypto HMAC-SHA256 signature validation, and independent Razorpay API status confirmation on Cloudflare Workers ensuring zero unverified certificate unlocks. Stack: Cloudflare Workers, Web Crypto API, Razorpay Orders API, Idempotent Ledger.</p>
+        <p>Related service: <a href="/services/mobile-app-development">Mobile App Development</a> · <a href="/contact">Discuss Similar Architecture</a></p>
+        <h3>4. Edge-Injected Semantic HTML, Sitemap &amp; AI Discovery Routing</h3>
+        <p>Hybrid static asset and edge Worker architecture serving per-route Schema.org JSON-LD graphs, single-hop 301 canonical redirects, dynamic XML sitemaps, llms.txt discovery profiles, and verified HTTP 404/noindex controls. Stack: Cloudflare Edge Routing, Schema.org JSON-LD, Sitemap XML, Vite + Express.</p>
+        <p>Related service: <a href="/services/web-development">Web Development Services</a> · <a href="/services">Explore All 8 Services</a> · <a href="/training">IT Training</a></p>
       </section>`;
   } else if (pageKey === 'verify') {
     specificSection = `
@@ -365,25 +387,38 @@ export function buildCrawlerHtmlSnapshot(
   } else if (pageKey === 'privacy-policy') {
     specificSection = `
       <section>
-        <h2>Privacy Policy Summary</h2>
-        <p>Codex Solutions and Technologies (${escapeHtmlText(CODEX_ENTERPRISE.legalName)}) collects only the information needed to deliver internship workspaces, process inquiries, verify Razorpay certificate payments, and operate public certificate verification.</p>
-        <ul>
-          <li>Student registration details, module links, and support tickets are protected by server-signed sessions and Firestore security rules.</li>
-          <li>Payment processing uses Razorpay; we never store raw card or UPI credentials.</li>
-          <li>Public certificate verification displays only credential verification metadata for issued Certificate IDs.</li>
-          <li>For data requests or corrections, email <a href="mailto:${escapeHtmlAttr(CODEX_ENTERPRISE.email)}">${escapeHtmlText(CODEX_ENTERPRISE.email)}</a>.</li>
-        </ul>
+        <h2>Effective Date: December 2026 — ${escapeHtmlText(CODEX_ENTERPRISE.brand)} (${escapeHtmlText(CODEX_ENTERPRISE.legalName)})</h2>
+        <h3>1. Information Collected</h3>
+        <p>When students register for an internship track on ${escapeHtmlText(CODEX_ENTERPRISE.officialUrl)}, we collect only the details submitted in the registration form: full name, email address, mobile number, college or institution name, academic degree, selected internship domain, optional LinkedIn/GitHub profile links, and project submission URLs.</p>
+        <h3>2. Authentication &amp; Data Storage</h3>
+        <p>Student login lookup uses SHA-256 cryptographic hashes in Cloud Firestore paired with server-signed HMAC-SHA256 session tokens. Student profiles, task submissions, workshop registrations, support tickets, and admin logs are stored under role-restricted Firestore security rules.</p>
+        <h3>3. Browser Storage Usage</h3>
+        <p>The public website stores only a local UI flag so returning visitors are not repeatedly prompted with the guided tour modal. No advertising trackers or third-party behavioral ad cookies are used.</p>
+        <h3>4. Payment Processing (Razorpay)</h3>
+        <p>Optional certificate processing payments (₹${CODEX_ENTERPRISE.defaultCertificateFeeInr} INR) are handled through Razorpay Checkout. We do not store card numbers, UPI credentials, or net-banking passwords—only order reference, payment reference ID, verification timestamp, and status.</p>
+        <h3>5. Public Certificate Verification</h3>
+        <p>Issued completion certificate records (student name, institution, internship domain, dates, and status) can be verified at <a href="/verify-certificate">/verify-certificate</a> by Certificate ID or QR scan without exposing private contact details.</p>
+        <h3>6. Contact for Privacy Requests</h3>
+        <p>For record updates or privacy questions, email <a href="mailto:${escapeHtmlAttr(CODEX_ENTERPRISE.email)}">${escapeHtmlText(CODEX_ENTERPRISE.email)}</a> or call ${escapeHtmlText(CODEX_ENTERPRISE.phone)}.</p>
+        <p><a href="/terms">Terms &amp; Conditions</a> · <a href="/verify-certificate">Verify Certificate</a> · <a href="/contact">Contact Us</a></p>
       </section>`;
   } else if (pageKey === 'terms') {
     specificSection = `
       <section>
-        <h2>Terms &amp; Conditions Summary</h2>
-        <ul>
-          <li><strong>Free Internship Participation</strong>: Registration, Offer Letter PDF, module access, and submissions are free of charge.</li>
-          <li><strong>Optional Certificate Fee</strong>: Upon approval of all 5 modules, students may optionally pay the ₹${CODEX_ENTERPRISE.defaultCertificateFeeInr} processing fee via Razorpay for the QR-verifiable A4 Completion Certificate.</li>
-          <li><strong>Refund &amp; Cancellation Policy</strong>: Duplicate payments or technical issuance failures are reviewed and resolved promptly via <a href="mailto:${escapeHtmlAttr(CODEX_ENTERPRISE.email)}">${escapeHtmlText(CODEX_ENTERPRISE.email)}</a>.</li>
-          <li><strong>Credential Integrity</strong>: Certificates may only be issued after genuine module approval; tampering or misrepresentation invalidates verification.</li>
-        </ul>
+        <h2>Effective Date: December 2026 — ${escapeHtmlText(CODEX_ENTERPRISE.brand)} (${escapeHtmlText(CODEX_ENTERPRISE.legalName)})</h2>
+        <h3>1. Technology Services &amp; Consultations</h3>
+        <p>Project scopes, timelines, deliverables, and commercial terms for web development, mobile applications, custom software, UI/UX design, AI integration, automation, digital solutions, and technical consulting are agreed in writing prior to project kickoff.</p>
+        <h3>2. Virtual Internship Participation</h3>
+        <p>Registration, Offer Letter generation, curriculum access, and task submissions across our 30-day online virtual internship tracks are 100% free with no upfront payment. Students are expected to submit authentic links representing their own completed modules.</p>
+        <h3>3. Optional Certificate Processing &amp; Verification</h3>
+        <p>Upon approval of all 5 required modules, eligible students may optionally complete the ₹${CODEX_ENTERPRISE.defaultCertificateFeeInr} certificate processing fee via Razorpay to unlock their downloadable A4 QR-verifiable completion certificate strictly after server-side cryptographic verification.</p>
+        <h3>4. Refund &amp; Cancellation Policy</h3>
+        <p>Internship registration is free with no cancellation penalty. Optional certificate processing fees are generally non-refundable once the verified digital certificate is issued; verified duplicate charges or failed debits are reconciled or refunded via <a href="mailto:${escapeHtmlAttr(CODEX_ENTERPRISE.email)}">${escapeHtmlText(CODEX_ENTERPRISE.email)}</a>.</p>
+        <h3>5. Intellectual Property &amp; Acceptable Use</h3>
+        <p>Website trademarks, curriculum structures, PDF templates, and official verification seals belong to ${escapeHtmlText(CODEX_ENTERPRISE.brand)}. Automated scraping, credential falsification, or attempts to bypass API/Firestore security controls are prohibited.</p>
+        <h3>6. Governing Jurisdiction &amp; Contact</h3>
+        <p>These terms are governed by applicable Indian law with business headquarters in Kanchipuram, Tamil Nadu, India. Questions may be directed to <a href="mailto:${escapeHtmlAttr(CODEX_ENTERPRISE.email)}">${escapeHtmlText(CODEX_ENTERPRISE.email)}</a>.</p>
+        <p><a href="/privacy-policy">Privacy Policy</a> · <a href="/internships">Virtual Internships</a> · <a href="/verify-certificate">Verify Certificate</a> · <a href="/contact">Contact Us</a></p>
       </section>`;
   } else if (pageKey === 'not-found') {
     specificSection = `
@@ -417,6 +452,7 @@ export function buildCrawlerHtmlSnapshot(
   <p>${escapeHtmlText(meta.description)}</p>
   ${specificSection}
   <footer style="margin-top:32px;padding-top:16px;border-top:1px solid #DCE7F2;font-size:13px;color:#475569;">
+    <p>Service Guides: <a href="/services/web-development">Web Development</a> · <a href="/services/software-development">Software Development</a> · <a href="/services/mobile-app-development">Mobile App Development</a> · <a href="/services/ai-automation">AI &amp; Automation</a></p>
     <p>Founder &amp; CEO: Tharun G · Email: ${escapeHtmlText(CODEX_ENTERPRISE.email)} · Phone: ${escapeHtmlText(CODEX_ENTERPRISE.phone)} · LinkedIn: <a href="${escapeHtmlAttr(CODEX_ENTERPRISE.linkedinUrl)}">${escapeHtmlText(CODEX_ENTERPRISE.linkedinUrl)}</a></p>
     <p><a href="/privacy-policy">Privacy Policy</a> · <a href="/terms">Terms &amp; Conditions</a></p>
   </footer>

@@ -171,6 +171,9 @@ export interface ServiceDetailSpec {
   summary: string;
   scope: string[];
   deliverables: string[];
+  benefits: string[];
+  useCases: string[];
+  process: Array<{ step: string; title: string; detail: string }>;
   stack: string[];
 }
 
@@ -194,6 +197,22 @@ export const SERVICE_DETAIL_PAGES: ServiceDetailSpec[] = [
       'Structured meta tags, Open Graph & machine-readable discovery files',
       'Validated forms, secure role-based authentication & clean codebases',
     ],
+    benefits: [
+      'Faster first-load rendering via edge-delivered static assets and code splitting',
+      'Search-engine-ready HTML with clean canonical URLs, JSON-LD, and XML sitemaps',
+      'Maintainable TypeScript architecture that scales smoothly as features grow',
+      'Direct integration with cloud databases, inquiry forms, and payment APIs',
+    ],
+    useCases: [
+      'Startups and MSMEs needing an official, SEO-ready business website',
+      'Educational institutes launching student portals or program directories',
+      'Organizations replacing slow legacy templates with modern React applications',
+    ],
+    process: [
+      { step: '01', title: 'Discovery & Structure', detail: 'Define target audience, page architecture, content hierarchy, and technical SEO requirements.' },
+      { step: '02', title: 'Build & Integrate', detail: 'Develop responsive UI components, validated forms, backend APIs, and structured metadata.' },
+      { step: '03', title: 'Test & Edge Deploy', detail: 'Verify mobile performance, canonical redirects, and security headers before edge deployment.' },
+    ],
     stack: ['React', 'TypeScript', 'Tailwind CSS', 'Cloudflare Workers', 'Vite'],
   },
   {
@@ -214,6 +233,22 @@ export const SERVICE_DETAIL_PAGES: ServiceDetailSpec[] = [
       'Role-isolated backend APIs & security rules',
       'Audit logs, operational reporting & responsive management tools',
       'Deployment documentation & source maintainability',
+    ],
+    benefits: [
+      'Eliminates manual spreadsheets by centralizing records, reviews, and approvals',
+      'Protects sensitive workflows with server-verified sessions and strict access rules',
+      'Automates repeatable outputs like A4 PDF letters, receipts, and QR credentials',
+      'Provides transparent audit trails for every admin action and payment transition',
+    ],
+    useCases: [
+      'Training institutes managing enrollments, task reviews, and certificate issuance',
+      'Growing teams needing internal inquiry tracking, CRM queues, or approval consoles',
+      'Businesses requiring Razorpay-verified digital product or fee-unlock workflows',
+    ],
+    process: [
+      { step: '01', title: 'Workflow Mapping', detail: 'Document user roles, data schemas, status transitions, and security boundaries.' },
+      { step: '02', title: 'API & Portal Engineering', detail: 'Implement cloud persistence, RBAC security rules, admin consoles, and PDF/QR tools.' },
+      { step: '03', title: 'Security & Handover', detail: 'Validate fail-closed error handling, audit logging, and maintainable deployment docs.' },
     ],
     stack: ['TypeScript', 'Node.js / Express', 'Cloud Firestore', 'Firebase Auth', 'jsPDF'],
   },
@@ -236,6 +271,22 @@ export const SERVICE_DETAIL_PAGES: ServiceDetailSpec[] = [
       'Clean state management & resilient offline-aware error handling',
       'Authenticated student or customer account workflows',
     ],
+    benefits: [
+      'Consistent usability across budget Android phones, tablets, and desktop screens',
+      'Reduced bandwidth usage through compressed media and lazy-loaded route bundles',
+      'Unified API backend shared smoothly between mobile and web experiences',
+      'Clear loading, empty, and retry states for intermittent mobile networks',
+    ],
+    useCases: [
+      'Customer-facing portals where most users register and track status on smartphones',
+      'Student learning dashboards requiring quick mobile submission and certificate checks',
+      'Businesses converting desktop-only forms into installable mobile-first web apps',
+    ],
+    process: [
+      { step: '01', title: 'Mobile UX Planning', detail: 'Prioritize core actions, tap targets, responsive breakpoints, and navigation clarity.' },
+      { step: '02', title: 'Interface & API Build', detail: 'Build responsive screens wired to authenticated cloud APIs and resilient state handling.' },
+      { step: '03', title: 'Device & Speed Checks', detail: 'Audit image compression, layout stability, and error recovery across mobile viewports.' },
+    ],
     stack: ['React Native / Web', 'TypeScript', 'REST APIs', 'Cloud Firestore', 'Cloudflare Edge'],
   },
   {
@@ -256,6 +307,22 @@ export const SERVICE_DETAIL_PAGES: ServiceDetailSpec[] = [
       'Secure server-side AI proxy routes with input validation',
       'Automated operational pipelines with clear audit trails',
       'Maintainable runbooks & structured discovery metadata',
+    ],
+    benefits: [
+      'Keeps API keys and credentials strictly server-side behind validated proxy endpoints',
+      'Cuts repetitive manual work across document generation, onboarding, and notifications',
+      'Reduces human errors through deterministic validation and webhook reconciliation',
+      'Delivers practical automation grounded in real operational requirements',
+    ],
+    useCases: [
+      'Teams automating offer letters, certificates, or inquiry routing notifications',
+      'Organizations adding validated AI-assisted summarization or workflow helpers',
+      'Platforms replacing manual payment/status checks with verified webhook pipelines',
+    ],
+    process: [
+      { step: '01', title: 'Bottleneck Audit', detail: 'Identify high-effort manual steps suitable for deterministic automation or AI assistance.' },
+      { step: '02', title: 'Proxy & Pipeline Build', detail: 'Implement server-side API proxies, validation rules, PDF/QR generators, and webhooks.' },
+      { step: '03', title: 'Reliability Testing', detail: 'Verify failure recovery, audit logs, and secret isolation before going live.' },
     ],
     stack: ['Serverless AI Proxies', 'Cloudflare Workers', 'Webhooks', 'Automation Pipelines', 'JSON-LD'],
   },
