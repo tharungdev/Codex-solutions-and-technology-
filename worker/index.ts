@@ -890,7 +890,7 @@ async function handleAdminSaveAccessControl(
             action: 'UPDATE_ACCESS_CONTROL',
             targetType: 'settings',
             targetId: 'access_control',
-            details: `Restriction: ${normalized.enabled ? 'ON' : 'OFF'} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length} | CAPTCHA auth: ${normalized.requireCaptchaOnAuth ? 'ON' : 'OFF'} | verify: ${normalized.requireCaptchaOnVerify ? 'ON' : 'OFF'}`,
+            details: `Restriction: ${normalized.enabled ? 'ON' : 'OFF'} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length} | Turnstile auth: ${normalized.requireCaptchaOnAuth ? 'ON' : 'OFF'} | verify: ${normalized.requireCaptchaOnVerify ? 'ON' : 'OFF'}`,
           }),
         },
         updateTransforms: [
@@ -1152,9 +1152,7 @@ async function handleCertificateVerify(
       const turnstileToken =
         url.searchParams.get('turnstileToken') ||
         url.searchParams.get('cf-turnstile-response') ||
-        url.searchParams.get('captchaToken') ||
         request.headers.get('x-turnstile-token') ||
-        request.headers.get('x-captcha-token') ||
         '';
       const verifyRes = await verifyTurnstileToken({
         secretKey: env.TURNSTILE_SECRET_KEY,

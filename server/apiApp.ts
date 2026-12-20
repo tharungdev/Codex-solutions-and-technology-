@@ -2499,9 +2499,7 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         const turnstileToken = String(
           req.query.turnstileToken ||
             req.query['cf-turnstile-response'] ||
-            req.query.captchaToken ||
             req.headers['x-turnstile-token'] ||
-            req.headers['x-captcha-token'] ||
             ''
         );
         const verifyRes = await verifyTurnstileToken({
@@ -4979,7 +4977,7 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
               action: 'UPDATE_ACCESS_CONTROL',
               targetType: 'settings',
               targetId: 'access_control',
-              details: `Restriction: ${normalized.enabled ? 'ON' : 'OFF'} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length} | CAPTCHA auth: ${normalized.requireCaptchaOnAuth ? 'ON' : 'OFF'} | verify: ${normalized.requireCaptchaOnVerify ? 'ON' : 'OFF'}`,
+              details: `Restriction: ${normalized.enabled ? 'ON' : 'OFF'} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length} | Turnstile auth: ${normalized.requireCaptchaOnAuth ? 'ON' : 'OFF'} | verify: ${normalized.requireCaptchaOnVerify ? 'ON' : 'OFF'}`,
               createdAt: FieldValue.serverTimestamp(),
             });
             await batch.commit();

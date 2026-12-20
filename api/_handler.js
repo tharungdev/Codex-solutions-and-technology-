@@ -1472,7 +1472,7 @@ function checkRateLimit(bucketKey, maxRequests, windowMs) {
 }
 function extractTurnstileTokenFromBody(body) {
   if (!body || typeof body !== "object") return "";
-  const candidate = body.turnstileToken ?? body["cf-turnstile-response"] ?? body.captchaToken;
+  const candidate = body.turnstileToken ?? body["cf-turnstile-response"];
   return typeof candidate === "string" ? candidate.trim() : "";
 }
 async function verifyTurnstileToken(params) {
@@ -3422,7 +3422,7 @@ function createApiApp(options = {}) {
       const accessSettings = await getAccessControlSettings();
       if (accessSettings.requireCaptchaOnVerify) {
         const turnstileToken = String(
-          req.query.turnstileToken || req.query["cf-turnstile-response"] || req.query.captchaToken || req.headers["x-turnstile-token"] || req.headers["x-captcha-token"] || ""
+          req.query.turnstileToken || req.query["cf-turnstile-response"] || req.headers["x-turnstile-token"] || ""
         );
         const verifyRes = await verifyTurnstileToken({
           secretKey: process.env.TURNSTILE_SECRET_KEY,
@@ -5466,7 +5466,7 @@ function createApiApp(options = {}) {
               action: "UPDATE_ACCESS_CONTROL",
               targetType: "settings",
               targetId: "access_control",
-              details: `Restriction: ${normalized.enabled ? "ON" : "OFF"} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length} | CAPTCHA auth: ${normalized.requireCaptchaOnAuth ? "ON" : "OFF"} | verify: ${normalized.requireCaptchaOnVerify ? "ON" : "OFF"}`,
+              details: `Restriction: ${normalized.enabled ? "ON" : "OFF"} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length} | Turnstile auth: ${normalized.requireCaptchaOnAuth ? "ON" : "OFF"} | verify: ${normalized.requireCaptchaOnVerify ? "ON" : "OFF"}`,
               createdAt: FieldValue.serverTimestamp()
             });
             await batch.commit();

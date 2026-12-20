@@ -136,8 +136,7 @@ export function extractTurnstileTokenFromBody(
   body: Record<string, unknown> | null | undefined
 ): string {
   if (!body || typeof body !== 'object') return '';
-  const candidate =
-    body.turnstileToken ?? body['cf-turnstile-response'] ?? body.captchaToken;
+  const candidate = body.turnstileToken ?? body['cf-turnstile-response'];
   return typeof candidate === 'string' ? candidate.trim() : '';
 }
 
