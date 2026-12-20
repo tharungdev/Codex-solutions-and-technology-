@@ -323,6 +323,8 @@ export function LorPreview({ lor, settings, tasks }: LorPreviewProps) {
                 <img
                   src={BRAND_ASSETS.msmeOfficial}
                   alt="MSME Registered"
+                  loading="lazy"
+                  decoding="async"
                   className="h-12 w-auto object-contain"
                 />
                 <div className="mt-1 text-[7.5px] font-bold text-[#475569] tracking-tight">
@@ -337,6 +339,8 @@ export function LorPreview({ lor, settings, tasks }: LorPreviewProps) {
                 <img
                   src={BRAND_ASSETS.startupTn}
                   alt="StartupTN"
+                  loading="lazy"
+                  decoding="async"
                   className="h-10 w-auto object-contain"
                 />
                 <div className="mt-1.5 text-[7.5px] font-bold text-[#475569] tracking-tight">

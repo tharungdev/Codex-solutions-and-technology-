@@ -98,22 +98,27 @@ export function buildRobotsTxt(): string {
 
 User-agent: Googlebot
 Allow: /
+Allow: /assets/
 ${PRIVATE_DISALLOW_LINES}
 
 User-agent: Bingbot
 Allow: /
+Allow: /assets/
 ${PRIVATE_DISALLOW_LINES}
 
 User-agent: OAI-SearchBot
 Allow: /
+Allow: /assets/
 ${PRIVATE_DISALLOW_LINES}
 
 User-agent: PerplexityBot
 Allow: /
+Allow: /assets/
 ${PRIVATE_DISALLOW_LINES}
 
 User-agent: Claude-SearchBot
 Allow: /
+Allow: /assets/
 ${PRIVATE_DISALLOW_LINES}
 
 # Bulk AI model training crawlers (kept separate from AI search discovery bots above)
@@ -134,6 +139,7 @@ Disallow: /
 
 User-agent: *
 Allow: /
+Allow: /assets/
 ${PRIVATE_DISALLOW_LINES}
 
 Sitemap: ${SITE_ORIGIN}/sitemap.xml
@@ -301,12 +307,104 @@ export function buildCrawlerHtmlSnapshot(
         <h2>Frequently Asked Questions</h2>
         ${PUBLIC_FAQ_ITEMS.map((item) => `<h3>${escapeHtmlText(item.question)}</h3><p>${escapeHtmlText(item.answer)}</p>`).join('')}
       </section>`;
+  } else if (pageKey === 'training') {
+    specificSection = `
+      <section>
+        <h2>Practical IT Training &amp; Project-Based Learning</h2>
+        <p>Structured, self-paced technical training designed for college students, fresh graduates, and engineering learners across India seeking hands-on project deliverables rather than passive theory.</p>
+        <h3>Training Tracks &amp; Skill Paths</h3>
+        <ul>
+          <li><a href="/internships/full-stack-web-development">Full Stack Web Development</a> — HTML, CSS, React, Node.js, Express, REST APIs</li>
+          <li><a href="/internships/python">Python Programming</a> — CLI utilities, OOP, exceptions, database CRUD</li>
+          <li><a href="/internships/java">Java Development</a> — OOP, Collections, JDBC, modular software design</li>
+          <li><a href="/internships/data-science">Data Science</a> &amp; <a href="/internships/artificial-intelligence">AI &amp; Machine Learning</a> — EDA, SQL, ML modeling</li>
+          <li><a href="/internships/ui-ux-design">UI/UX Design</a> — User research, wireframes, Figma prototyping</li>
+          <li><a href="/internships/cyber-security">Cybersecurity &amp; Ethical Hacking</a> — Threat modeling, OWASP Top 10 labs</li>
+        </ul>
+        <p><a href="/internships">Explore All ${INTERNSHIP_TRACKS.length} Tracks</a> · <a href="/contact">Inquire About Institutional Training</a></p>
+      </section>`;
+  } else if (pageKey === 'projects') {
+    specificSection = `
+      <section>
+        <h2>Production Systems &amp; Digital Solutions Built</h2>
+        <p>Verifiable engineering systems architected and deployed by Codex Solutions and Technologies for real operational workflows:</p>
+        <ul>
+          <li><strong>Student Internship Portal</strong> — Passwordless session-authenticated workspace for registration, Offer Letter downloads, 5-module submissions, and progress tracking.</li>
+          <li><strong>QR-Verifiable Certificate Registry</strong> — Unique Certificate ID issuance with automated A4 landscape PDF generation and instant public online verification.</li>
+          <li><strong>Cloudflare Workers &amp; Firestore Architecture</strong> — Same-origin edge APIs, role-based access control, HMAC-SHA256 payment verification, and automated audit logging.</li>
+          <li><strong>Admin Operations &amp; Inquiry Management Dashboard</strong> — Review queues, consultation tracking, certificate name correction audits, and system configuration controls.</li>
+        </ul>
+        <p><a href="/services">Explore Our 8 Services</a> · <a href="/verify-certificate">Verify a Certificate</a> · <a href="/contact">Discuss Your Project</a></p>
+      </section>`;
+  } else if (pageKey === 'verify') {
+    specificSection = `
+      <section>
+        <h2>Public Internship Certificate Verification Registry</h2>
+        <p>Employers, colleges, recruiters, and students can independently verify the authenticity of any Codex Solutions and Technologies internship completion certificate by entering the Certificate ID (for example, CODEX-INT-2026-00001) or scanning the printed QR code.</p>
+        <h3>What Gets Verified</h3>
+        <ul>
+          <li>Authentic issuance status and unique Certificate ID</li>
+          <li>Student name, internship domain, and 30-day completion period</li>
+          <li>Official issuing enterprise: ${escapeHtmlText(CODEX_ENTERPRISE.brand)} (${escapeHtmlText(CODEX_ENTERPRISE.legalName)}, ${escapeHtmlText(CODEX_ENTERPRISE.udyamNumber)})</li>
+        </ul>
+        <p>Need verification assistance? Email <a href="mailto:${escapeHtmlAttr(CODEX_ENTERPRISE.email)}">${escapeHtmlText(CODEX_ENTERPRISE.email)}</a> or visit <a href="/contact">Contact Us</a>.</p>
+      </section>`;
+  } else if (pageKey === 'contact') {
+    specificSection = `
+      <section>
+        <h2>Official Contact Information</h2>
+        <ul>
+          <li><strong>Business Email</strong>: <a href="mailto:${escapeHtmlAttr(CODEX_ENTERPRISE.email)}">${escapeHtmlText(CODEX_ENTERPRISE.email)}</a></li>
+          <li><strong>Phone</strong>: ${escapeHtmlText(CODEX_ENTERPRISE.phone)}</li>
+          <li><strong>Registered Address</strong>: ${escapeHtmlText(CODEX_ENTERPRISE.address)}</li>
+          <li><strong>Enterprise</strong>: ${escapeHtmlText(CODEX_ENTERPRISE.legalName)} (${escapeHtmlText(CODEX_ENTERPRISE.udyamNumber)})</li>
+          <li><strong>Verified LinkedIn</strong>: <a href="${escapeHtmlAttr(CODEX_ENTERPRISE.linkedinUrl)}">${escapeHtmlText(CODEX_ENTERPRISE.linkedinUrl)}</a></li>
+        </ul>
+        <p>Reach out for web development, custom software, AI integration, IT training partnerships, student support, or project consultations.</p>
+      </section>`;
+  } else if (pageKey === 'privacy-policy') {
+    specificSection = `
+      <section>
+        <h2>Privacy Policy Summary</h2>
+        <p>Codex Solutions and Technologies (${escapeHtmlText(CODEX_ENTERPRISE.legalName)}) collects only the information needed to deliver internship workspaces, process inquiries, verify Razorpay certificate payments, and operate public certificate verification.</p>
+        <ul>
+          <li>Student registration details, module links, and support tickets are protected by server-signed sessions and Firestore security rules.</li>
+          <li>Payment processing uses Razorpay; we never store raw card or UPI credentials.</li>
+          <li>Public certificate verification displays only credential verification metadata for issued Certificate IDs.</li>
+          <li>For data requests or corrections, email <a href="mailto:${escapeHtmlAttr(CODEX_ENTERPRISE.email)}">${escapeHtmlText(CODEX_ENTERPRISE.email)}</a>.</li>
+        </ul>
+      </section>`;
+  } else if (pageKey === 'terms') {
+    specificSection = `
+      <section>
+        <h2>Terms &amp; Conditions Summary</h2>
+        <ul>
+          <li><strong>Free Internship Participation</strong>: Registration, Offer Letter PDF, module access, and submissions are free of charge.</li>
+          <li><strong>Optional Certificate Fee</strong>: Upon approval of all 5 modules, students may optionally pay the ₹${CODEX_ENTERPRISE.defaultCertificateFeeInr} processing fee via Razorpay for the QR-verifiable A4 Completion Certificate.</li>
+          <li><strong>Refund &amp; Cancellation Policy</strong>: Duplicate payments or technical issuance failures are reviewed and resolved promptly via <a href="mailto:${escapeHtmlAttr(CODEX_ENTERPRISE.email)}">${escapeHtmlText(CODEX_ENTERPRISE.email)}</a>.</li>
+          <li><strong>Credential Integrity</strong>: Certificates may only be issued after genuine module approval; tampering or misrepresentation invalidates verification.</li>
+        </ul>
+      </section>`;
+  } else if (pageKey === 'not-found') {
+    specificSection = `
+      <section>
+        <h2>Page Not Found</h2>
+        <p>The URL you requested does not exist on ${escapeHtmlText(CODEX_ENTERPRISE.brand)}. Use the links below to continue exploring.</p>
+        <p><a href="/">Home</a> · <a href="/services">Services</a> · <a href="/internships">Internships (${INTERNSHIP_TRACKS.length} Tracks)</a> · <a href="/verify-certificate">Verify Certificate</a> · <a href="/contact">Contact Us</a></p>
+      </section>`;
   } else {
     specificSection = `
       <section>
+        <h2>Build Skills. Gain Experience. Shape Your Future.</h2>
+        <p>Practical internships, industry-focused training and innovative technology solutions for students and businesses. Registered Enterprise: ${escapeHtmlText(CODEX_ENTERPRISE.legalName)} (${escapeHtmlText(CODEX_ENTERPRISE.udyamNumber)}), founded by ${escapeHtmlText(CODEX_ENTERPRISE.signatory)}.</p>
         <h2>Three Core Business Divisions</h2>
         <ul>${BUSINESS_DIVISIONS.map((d) => `<li><strong>${escapeHtmlText(d.name)}</strong>: ${escapeHtmlText(d.summary)}</li>`).join('')}</ul>
-        <p>Popular Internship Tracks: <a href="/internships/python">Python</a> · <a href="/internships/java">Java</a> · <a href="/internships/web-development">Web Development</a> · <a href="/internships/data-science">Data Science</a> · <a href="/internships/artificial-intelligence">AI &amp; Machine Learning</a> · <a href="/internships/cyber-security">Cybersecurity</a> · <a href="/internships/ui-ux-design">UI/UX Design</a> · <a href="/internships">All ${INTERNSHIP_TRACKS.length} Tracks</a></p>
+        <h2>8 Core Services</h2>
+        <ul>${SERVICE_OFFERINGS.slice(0, 8).map((s) => `<li><strong>${escapeHtmlText(s.title)}</strong>: ${escapeHtmlText(s.description)}</li>`).join('')}</ul>
+        <h2>Featured Virtual Internship Tracks (${INTERNSHIP_TRACKS.length} Total)</h2>
+        <p><a href="/internships/python">Python Programming</a> · <a href="/internships/java">Java Development</a> · <a href="/internships/web-development">Web Development</a> · <a href="/internships/data-science">Data Science</a> · <a href="/internships/artificial-intelligence">AI &amp; Machine Learning</a> · <a href="/internships/cyber-security">Cybersecurity</a> · <a href="/internships/ui-ux-design">UI/UX Design</a> · <a href="/internships">Browse All ${INTERNSHIP_TRACKS.length} Tracks</a></p>
+        <h2>Frequently Asked Questions</h2>
+        ${PUBLIC_FAQ_ITEMS.slice(0, 4).map((item) => `<h3>${escapeHtmlText(item.question)}</h3><p>${escapeHtmlText(item.answer)}</p>`).join('')}
       </section>`;
   }
 

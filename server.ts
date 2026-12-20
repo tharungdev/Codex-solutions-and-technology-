@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { createApiApp } from './server/apiApp.ts';
-import { resolvePublicRoute } from './src/seo.ts';
+import { resolveCanonicalRedirectPath, resolvePublicRoute } from './src/seo.ts';
 import {
   buildLlmsTxt,
   buildRobotsTxt,
@@ -127,6 +127,22 @@ async function startServer() {
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       res.setHeader('Cache-Control', 'no-store');
       res.sendFile(path.join(distDir, 'admin.html'));
+    });
+
+    // Single-hop 301 redirects for trailing-slash duplicates and legacy public aliases
+    app.use((req, res, next) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        next();
+        return;
+      }
+      const redirectTarget = resolveCanonicalRedirectPath(req.path || '/');
+      if (redirectTarget && redirectTarget !== req.path) {
+        const queryIdx = req.originalUrl.indexOf('?');
+        const search = queryIdx !== -1 ? req.originalUrl.slice(queryIdx) : '';
+        res.redirect(301, `${redirectTarget}${search}`);
+        return;
+      }
+      next();
     });
 
     app.use(

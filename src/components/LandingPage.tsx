@@ -531,6 +531,7 @@ export function LandingPage({
                 <img
                   src={BRAND_ASSETS.msmeOfficial}
                   alt="MSME — Micro, Small & Medium Enterprises Government of India"
+                  decoding="async"
                   className="h-10 w-auto object-contain"
                 />
                 <div className="text-left leading-tight">
@@ -546,6 +547,7 @@ export function LandingPage({
                 <img
                   src={BRAND_ASSETS.startupTn}
                   alt="StartupTN — Government of Tamil Nadu"
+                  decoding="async"
                   className="h-7 sm:h-8 w-auto object-contain"
                 />
               </div>

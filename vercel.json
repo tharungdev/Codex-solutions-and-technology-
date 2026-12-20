@@ -54,14 +54,6 @@
       "destination": "/index.html"
     },
     {
-      "source": "/verify.html",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/verify",
-      "destination": "/index.html"
-    },
-    {
       "source": "/((?!api/|assets/|admin\\.html|sitemap\\.xml|robots\\.txt|llms\\.txt|codex-logo\\.svg|og-image\\.jpg).*)",
       "destination": "/index.html"
     }
@@ -76,6 +68,36 @@
         }
       ],
       "destination": "https://codexskillsandtechnologies.in/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/academy",
+      "destination": "/internships",
+      "permanent": true
+    },
+    {
+      "source": "/portfolio",
+      "destination": "/projects",
+      "permanent": true
+    },
+    {
+      "source": "/terms-and-conditions",
+      "destination": "/terms",
+      "permanent": true
+    },
+    {
+      "source": "/verify",
+      "destination": "/verify-certificate",
+      "permanent": true
+    },
+    {
+      "source": "/verify.html",
+      "destination": "/verify-certificate",
       "permanent": true
     }
   ],

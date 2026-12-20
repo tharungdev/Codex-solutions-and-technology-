@@ -12,7 +12,7 @@ import {
 export const SITE_ORIGIN = CODEX_ENTERPRISE.officialUrl;
 export const LOGO_URL = `${SITE_ORIGIN}/codex-logo.svg`;
 export const OG_IMAGE_URL = `${SITE_ORIGIN}/og-image.jpg`;
-export const LAST_MOD_DATE = '2026-12-19';
+export const LAST_MOD_DATE = '2026-12-20';
 
 export const VERIFIED_SOCIAL_LINKS: readonly string[] = [
   CODEX_ENTERPRISE.linkedinUrl,
@@ -134,9 +134,9 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     key: 'company-profile',
     path: '/company-profile',
     canonicalUrl: `${SITE_ORIGIN}/company-profile`,
-    title: 'Company Profile — Codex Solutions and Technologies (Founder: Tharun G)',
+    title: 'Company Profile | Codex Solutions and Technologies',
     description:
-      'Authoritative company profile for Codex Solutions and Technologies (Codex Skills & Technologies), founded by Tharun G. Divisions, services, training, projects, and verified contact.',
+      'Official company profile of Codex Solutions and Technologies (Codex Skills & Technologies), founded by Tharun G. Divisions, services, training, and verified contact.',
     robots: 'index, follow',
     ogType: 'website',
     breadcrumbName: 'Company Profile',
@@ -266,9 +266,9 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     key: 'faq',
     path: '/faq',
     canonicalUrl: `${SITE_ORIGIN}/faq`,
-    title: 'Frequently Asked Questions — Codex Solutions and Technologies',
+    title: 'Frequently Asked Questions | Codex Solutions and Technologies',
     description:
-      'Get factual answers about Codex Solutions and Technologies internship registration, 30-day training modules, optional ₹100 certificate fee, QR verification, and software services.',
+      'Answers about free online internships, 30-day student internship programs, optional ₹100 certificate fee, QR certificate verification, and software services.',
     robots: 'index, follow',
     ogType: 'website',
     breadcrumbName: 'FAQ',
@@ -279,7 +279,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     canonicalUrl: `${SITE_ORIGIN}/contact`,
     title: 'Contact Codex Solutions and Technologies | Tamil Nadu, India',
     description:
-      'Contact Codex Solutions and Technologies for web development, custom software, AI integration, IT training, or internship inquiries via info@codexskillsandtechnologies.in or +91 97900 32690.',
+      'Contact Codex Solutions and Technologies for software development services, IT training, or internships at info@codexskillsandtechnologies.in or +91 97900 32690.',
     robots: 'index, follow',
     ogType: 'website',
     breadcrumbName: 'Contact',
@@ -288,9 +288,9 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     key: 'privacy-policy',
     path: '/privacy-policy',
     canonicalUrl: `${SITE_ORIGIN}/privacy-policy`,
-    title: 'Privacy Policy — Codex Solutions and Technologies',
+    title: 'Privacy Policy | Codex Solutions and Technologies',
     description:
-      'How Codex Solutions and Technologies collects, protects, and manages student registration data, project submissions, certificate verification records, and Razorpay payments.',
+      'How Codex Solutions and Technologies protects student registration records, project submissions, certificate verification data, and Razorpay payments.',
     robots: 'index, follow',
     ogType: 'website',
     breadcrumbName: 'Privacy Policy',
@@ -299,9 +299,9 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     key: 'terms',
     path: '/terms',
     canonicalUrl: `${SITE_ORIGIN}/terms`,
-    title: 'Terms and Conditions — Codex Solutions and Technologies',
+    title: 'Terms & Conditions | Codex Solutions and Technologies',
     description:
-      'Terms governing technology services, free virtual internship participation, module submissions, optional ₹100 Razorpay certificate processing, and certificate verification.',
+      'Terms for technology services, free online internship participation, module reviews, optional ₹100 Razorpay certificate processing, and refunds.',
     robots: 'index, follow',
     ogType: 'website',
     breadcrumbName: 'Terms & Conditions',
@@ -348,6 +348,42 @@ export function getPageSeoMeta(
     return PUBLIC_PAGE_META.internships;
   }
   return PUBLIC_PAGE_META[pageKey];
+}
+
+const CANONICAL_ALIAS_REDIRECTS: Record<string, string> = {
+  '/index.html': '/',
+  '/academy': '/internships',
+  '/portfolio': '/projects',
+  '/terms-and-conditions': '/terms',
+  '/verify': '/verify-certificate',
+  '/verify.html': '/verify-certificate',
+};
+
+/**
+ * Returns a single-hop canonical pathname target for trailing-slash duplicates
+ * or legacy public aliases, or null if the path is already canonical.
+ * Never touches /api/*, /admin*, /portal*, or static non-HTML assets.
+ */
+export function resolveCanonicalRedirectPath(pathname: string): string | null {
+  if (!pathname || pathname === '/' || pathname.startsWith('/api/') || pathname === '/api') {
+    return null;
+  }
+  if (pathname.startsWith('/admin') || pathname.startsWith('/portal') || pathname.startsWith('/dashboard') || pathname.startsWith('/student-portal')) {
+    return null;
+  }
+  const hasTrailingSlash = pathname.length > 1 && pathname.endsWith('/');
+  const normalized = hasTrailingSlash ? pathname.slice(0, -1) : pathname;
+  const aliasTarget = CANONICAL_ALIAS_REDIRECTS[normalized];
+  if (aliasTarget) {
+    return aliasTarget;
+  }
+  if (hasTrailingSlash && !/\.[a-z0-9]+$/i.test(normalized)) {
+    const resolved = resolvePublicRoute(normalized);
+    if (resolved.key !== 'not-found') {
+      return normalized;
+    }
+  }
+  return null;
 }
 
 export function resolvePublicRoute(
@@ -408,9 +444,9 @@ export function buildFounderPersonSchema(): Record<string, unknown> {
   };
 }
 
-export function buildOrganizationSchema(): Record<string, unknown> {
+export function buildOrganizationSchema(includeEducational = false): Record<string, unknown> {
   return {
-    '@type': 'Organization',
+    '@type': includeEducational ? ['Organization', 'EducationalOrganization'] : 'Organization',
     '@id': `${SITE_ORIGIN}/#organization`,
     name: 'Codex Solutions and Technologies',
     alternateName: ['Codex Skills and Technologies', CODEX_ENTERPRISE.legalName],
@@ -531,8 +567,12 @@ export function buildStructuredDataGraph(
   const meta = getPageSeoMeta(pageKey, trackSlug);
   const matchedTrack =
     pageKey === 'internship-detail' ? getInternshipTrackBySlug(trackSlug) : undefined;
+  const isEducationalPage =
+    pageKey === 'internships' ||
+    pageKey === 'internship-detail' ||
+    pageKey === 'training';
   const graph: Array<Record<string, unknown>> = [
-    buildOrganizationSchema(),
+    buildOrganizationSchema(isEducationalPage),
     buildFounderPersonSchema(),
     buildWebSiteSchema(),
   ];

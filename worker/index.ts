@@ -57,7 +57,7 @@ import {
   listRecentRazorpayOrders,
   verifyRazorpaySignature,
 } from './razorpay';
-import { resolvePublicRoute } from '../src/seo';
+import { resolveCanonicalRedirectPath, resolvePublicRoute } from '../src/seo';
 import {
   buildLlmsTxt,
   buildRobotsTxt,
@@ -3487,6 +3487,12 @@ export default {
       }
 
       if (reqMethod === 'GET' || reqMethod === 'HEAD') {
+        const redirectTarget = resolveCanonicalRedirectPath(pathname);
+        if (redirectTarget && redirectTarget !== pathname) {
+          const targetUrl = new URL(redirectTarget + url.search, url.origin);
+          return Response.redirect(targetUrl.toString(), 301);
+        }
+
         if (isPrivateNoIndexPathname(pathname)) {
           const assetRes = await env.ASSETS.fetch(
             new Request(new URL('/index.html', request.url), { method: 'GET' })

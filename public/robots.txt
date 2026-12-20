@@ -10,6 +10,7 @@
 
 User-agent: Googlebot
 Allow: /
+Allow: /assets/
 Disallow: /admin
 Disallow: /admin.html
 Disallow: /api/
@@ -25,6 +26,7 @@ Disallow: /account
 
 User-agent: Bingbot
 Allow: /
+Allow: /assets/
 Disallow: /admin
 Disallow: /admin.html
 Disallow: /api/
@@ -40,6 +42,7 @@ Disallow: /account
 
 User-agent: OAI-SearchBot
 Allow: /
+Allow: /assets/
 Disallow: /admin
 Disallow: /admin.html
 Disallow: /api/
@@ -55,6 +58,7 @@ Disallow: /account
 
 User-agent: PerplexityBot
 Allow: /
+Allow: /assets/
 Disallow: /admin
 Disallow: /admin.html
 Disallow: /api/
@@ -70,6 +74,7 @@ Disallow: /account
 
 User-agent: Claude-SearchBot
 Allow: /
+Allow: /assets/
 Disallow: /admin
 Disallow: /admin.html
 Disallow: /api/
@@ -101,6 +106,7 @@ Disallow: /
 
 User-agent: *
 Allow: /
+Allow: /assets/
 Disallow: /admin
 Disallow: /admin.html
 Disallow: /api/

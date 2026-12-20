@@ -245,7 +245,8 @@ export const AutomaticRewardsPopup: React.FC<AutomaticRewardsPopupProps> = ({
                         <img
                           src={art.src}
                           alt={art.alt}
-                          loading="eager"
+                          loading="lazy"
+                          decoding="async"
                           onError={() =>
                             setFailedImages((prev) => ({
                               ...prev,
