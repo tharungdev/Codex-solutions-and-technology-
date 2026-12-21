@@ -522,10 +522,16 @@ export function injectPageSeoIntoHtml(
     /<script\s+id="codex-structured-data"\s+type="application\/ld\+json">[\s\S]*?<\/script>/i,
     `<script id="codex-structured-data" type="application/ld+json">${jsonLd}</script>`
   );
-  out = out.replace(
-    /<div\s+id="root">\s*<\/div>/i,
-    `<div id="root">${crawlerSnapshot}</div>`
-  );
+  // Keep <div id="root"></div> empty so visitors NEVER see unstyled raw SEO text
+  // before React mounts, on slow mobile networks, or if the loader failsafe fires.
+  // Inject route-specific fallback HTML inside <noscript> while preserving all
+  // <title>, <meta>, canonical, Open Graph, Twitter, and JSON-LD tags in <head>.
+  if (/<noscript>\s*<main[\s\S]*?<\/main>\s*<\/noscript>/i.test(out)) {
+    out = out.replace(
+      /<noscript>\s*<main[\s\S]*?<\/main>\s*<\/noscript>/i,
+      () => `<noscript>${crawlerSnapshot}</noscript>`
+    );
+  }
 
   return out;
 }
