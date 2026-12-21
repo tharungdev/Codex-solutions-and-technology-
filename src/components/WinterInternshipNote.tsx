@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Award, Snowflake } from 'lucide-react';
 import christmasTreeImg from '../assets/images/christmas_tree_winter_offer_1797171373885.jpg';
 import { RealisticSnowfall } from './RealisticSnowfall';
+import { SnowPlayCharacters } from './SnowPlayCharacters';
 
 interface WinterInternshipNoteProps {
   domainCount: number;
@@ -39,15 +40,15 @@ export function WinterInternshipNote({
       className="bg-white pt-8 pb-4 sm:pt-10 sm:pb-6"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
-        <div className="relative overflow-hidden rounded-2xl border border-sky-200/25 bg-[radial-gradient(circle_at_10%_0%,rgba(125,211,252,0.18),transparent_44%),radial-gradient(circle_at_68%_100%,rgba(245,196,81,0.13),transparent_48%),linear-gradient(135deg,#06101F_0%,#0B1F3A_52%,#0F2C4D_100%)] text-white shadow-[0_24px_60px_rgba(6,16,31,0.24)]">
+        <div className="relative overflow-hidden rounded-2xl border border-sky-200/25 bg-[radial-gradient(circle_at_10%_0%,rgba(125,211,252,0.22),transparent_46%),radial-gradient(circle_at_68%_100%,rgba(245,196,81,0.16),transparent_48%),linear-gradient(135deg,#06101F_0%,#0B1F3A_52%,#0F2C4D_100%)] text-white shadow-[0_24px_60px_rgba(6,16,31,0.24)]">
           {/* Crisp top frost-and-champagne horizon hairline */}
           <div
-            className="pointer-events-none absolute inset-x-0 top-0 z-20 h-px bg-gradient-to-r from-transparent via-amber-200/70 to-transparent"
+            className="pointer-events-none absolute inset-x-0 top-0 z-30 h-px bg-gradient-to-r from-transparent via-amber-200/75 to-transparent"
             aria-hidden="true"
           />
 
           <div className="relative z-10 grid lg:grid-cols-12 items-stretch">
-            {/* Left Editorial Dispatch & Christmas Certificate Offer Column */}
+            {/* Left Editorial Dispatch & Winter Christmas Offer Column */}
             <div className="lg:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-6">
               <div>
                 {/* Clean unboxed metadata kicker */}
@@ -56,16 +57,16 @@ export function WinterInternshipNote({
                     className="w-4 h-4 text-sky-300 shrink-0"
                     aria-hidden="true"
                   />
-                  <span className="font-semibold text-white">Special Note</span>
+                  <span className="font-semibold text-white">Winter Offer</span>
                   <span className="text-sky-200/45" aria-hidden="true">
                     ·
                   </span>
-                  <span>Winter Internship 2026 Opened</span>
+                  <span>Christmas Special 2026</span>
                   <span className="text-sky-200/45" aria-hidden="true">
                     ·
                   </span>
-                  <span className="text-[#F5C451] font-semibold">
-                    Christmas Offer
+                  <span className="text-[#F5C451] font-semibold tabular-nums">
+                    ₹{REGULAR_CERTIFICATE_FEE_INR} → ₹{offerFee}
                   </span>
                 </div>
 
@@ -73,9 +74,9 @@ export function WinterInternshipNote({
                   id="winter-internship-heading"
                   className="font-display text-2xl sm:text-[32px] font-extrabold tracking-tight text-white leading-[1.14] [text-wrap:balance]"
                 >
-                  Winter Internship 2026 is Open —{' '}
+                  Winter Christmas Offer —{' '}
                   <span className="text-[#F5C451]">
-                    Christmas Certificate Offer
+                    Now Available for ₹{offerFee}
                   </span>
                 </h2>
 
@@ -85,11 +86,12 @@ export function WinterInternshipNote({
                     {domainCount}
                   </span>{' '}
                   guided tracks. Internship registration is 100% free with an
-                  instant Offer Letter — and for the Christmas season, official
-                  certificate processing is available at a special festive rate.
+                  instant Offer Letter — and for this Christmas season, the
+                  regular ₹{REGULAR_CERTIFICATE_FEE_INR} certificate processing
+                  fee is now available for just ₹{offerFee}.
                 </p>
 
-                {/* Festive Certificate Pricing Highlight (hairline gold divider, no nested card clutter) */}
+                {/* Festive Certificate Pricing Highlight (hairline gold divider) */}
                 <div className="mt-6 pt-5 pb-5 border-y border-amber-200/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div>
                     <div className="flex items-center gap-2 text-xs font-semibold text-amber-200/95">
@@ -103,14 +105,15 @@ export function WinterInternshipNote({
                     </div>
                     <p className="mt-1.5 text-xs sm:text-[13px] text-slate-300 leading-relaxed max-w-md">
                       Zero upfront fee at enrollment. Complete your tasks first,
-                      then unlock both credentials at the Christmas offer price.
+                      then unlock both credentials at the ₹{offerFee} Christmas
+                      rate.
                     </p>
                   </div>
 
                   <div className="sm:text-right shrink-0">
                     <div className="flex sm:justify-end items-baseline gap-2.5 tabular-nums">
                       {savingsInr > 0 && (
-                        <span className="text-base sm:text-lg font-semibold text-slate-400 line-through decoration-sky-300/80 decoration-2">
+                        <span className="text-lg sm:text-xl font-semibold text-slate-400 line-through decoration-rose-400/90 decoration-2">
                           ₹{REGULAR_CERTIFICATE_FEE_INR}
                         </span>
                       )}
@@ -118,9 +121,9 @@ export function WinterInternshipNote({
                         ₹{offerFee}
                       </span>
                     </div>
-                    <div className="mt-0.5 text-[11px] font-medium text-sky-200/90 tabular-nums">
+                    <div className="mt-0.5 text-[11px] font-medium text-sky-200/95 tabular-nums">
                       {savingsInr > 0
-                        ? `Christmas Special · Save ₹${savingsInr} (${discountPct}% Off)`
+                        ? `Now Available for ₹${offerFee} · Save ₹${savingsInr} (${discountPct}% Off)`
                         : 'Christmas Special Certificate Processing Fee'}
                     </div>
                   </div>
@@ -162,9 +165,7 @@ export function WinterInternshipNote({
                     onClick={onApply}
                     className="codex-cta-sheen min-h-[44px] inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] hover:brightness-110 text-white text-sm font-bold tracking-tight transition-all duration-150 cursor-pointer shadow-lg shadow-sky-950/45 border border-sky-300/25 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200"
                   >
-                    <span>
-                      Register Free &amp; Lock ₹{offerFee} Offer
-                    </span>
+                    <span>Register Free &amp; Lock ₹{offerFee} Offer</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </button>
 
@@ -186,63 +187,68 @@ export function WinterInternshipNote({
               </div>
             </div>
 
-            {/* Right Photorealistic Christmas Tree Studio Showcase */}
-            <div className="lg:col-span-5 relative min-h-[300px] sm:min-h-[360px] lg:min-h-full overflow-hidden border-t lg:border-t-0 lg:border-l border-white/10 bg-[#050C1B]">
+            {/* Right Christmas Tree Scene + Two Animated Characters Playing in Full Snow */}
+            <div className="lg:col-span-5 relative min-h-[380px] sm:min-h-[420px] lg:min-h-full overflow-hidden border-t lg:border-t-0 lg:border-l border-white/10 bg-[#050C1B]">
               {!treeImgFailed ? (
                 <img
                   src={christmasTreeImg}
-                  alt="Snow-dusted Nordic spruce Christmas tree illuminated with warm champagne-gold lights and crimson ornaments for the Codex Winter Internship Christmas Offer"
+                  alt="Snow-covered Nordic spruce Christmas tree illuminated with warm golden lights and crimson ornaments with two animated characters playing in the snow"
                   referrerPolicy="no-referrer"
                   loading="eager"
                   onError={() => setTreeImgFailed(true)}
-                  className="h-full w-full object-cover object-center lg:absolute lg:inset-0"
+                  className="absolute inset-0 h-full w-full object-cover object-[50%_22%]"
                 />
               ) : (
-                <div className="flex h-full min-h-[300px] w-full items-center justify-center bg-gradient-to-b from-[#071124] via-[#0E1E3A] to-[#050C1B] p-8 text-center">
+                <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-[#071124] via-[#0E1E3A] to-[#050C1B] p-8 pb-32 text-center">
                   <div>
                     <Snowflake className="mx-auto h-10 w-10 text-amber-300/90 mb-3" />
                     <div className="font-display text-lg font-bold text-white">
-                      Winter Internship 2026
+                      Winter Christmas Offer
                     </div>
-                    <div className="text-xs text-amber-200/90 mt-1">
-                      Christmas Certificate Offer · Just ₹{offerFee}
+                    <div className="text-xs text-amber-200/90 mt-1 tabular-nums">
+                      ₹{REGULAR_CERTIFICATE_FEE_INR} · Now ₹{offerFee}
                     </div>
                   </div>
                 </div>
               )}
 
-              {/* Seamless studio edge blend into the left midnight canvas */}
+              {/* Subtle blend edge & top caption legibility scrim */}
               <div
-                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#0B1933]/65 via-transparent to-[#050B18]/90 lg:bg-gradient-to-r lg:from-[#0B1933]/75 lg:via-transparent lg:to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0B1933]/55 via-transparent to-transparent"
                 aria-hidden="true"
               />
-              {/* Bottom legibility scrim for caption */}
               <div
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#040915]/95 via-[#040915]/60 to-transparent"
+                className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#040915]/88 via-[#040915]/48 to-transparent"
                 aria-hidden="true"
               />
 
-              <div className="absolute inset-x-0 bottom-0 z-10 p-5 sm:p-6">
+              {/* Top greeting caption — leaves full bottom snow bank completely clear for the animated characters */}
+              <div className="relative z-20 p-5 sm:p-6">
                 <div className="text-[11px] font-medium tracking-wide text-amber-200/95">
-                  Season&apos;s Greetings from Codex Solutions
+                  Season&apos;s Greetings · Winter Offer
                 </div>
                 <div className="mt-1 text-sm font-semibold text-white leading-snug tabular-nums">
-                  Certificate Processing:{' '}
                   {savingsInr > 0 && (
-                    <span className="text-slate-300/80 line-through mr-1.5">
+                    <span className="text-slate-300/80 line-through decoration-rose-400/90 mr-1.5">
                       ₹{REGULAR_CERTIFICATE_FEE_INR}
                     </span>
                   )}
                   <span className="text-[#F5C451] font-bold">
-                    Now Just ₹{offerFee}
+                    Now Available for ₹{offerFee}
                   </span>
                 </div>
               </div>
+
+              {/* Twinkling tree lights, deep snow drift & two animated characters playing snowball */}
+              <SnowPlayCharacters />
+
+              {/* Extra concentrated snowfall directly across the Christmas tree & characters */}
+              <RealisticSnowfall density="abundant" className="z-20" />
             </div>
           </div>
 
-          {/* Live abundant realistic snowfall drifting across the entire winter card & tree */}
-          <RealisticSnowfall density="abundant" className="z-20" />
+          {/* Live full snowfall drifting across the entire winter offer card */}
+          <RealisticSnowfall density="abundant" className="z-30 opacity-90" />
         </div>
       </div>
     </section>

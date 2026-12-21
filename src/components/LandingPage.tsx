@@ -49,6 +49,7 @@ import { LinkedInIcon } from './LinkedInIcon';
 import { PUBLIC_FAQ_ITEMS } from '../seo';
 import { PublicFooter } from './PublicInfoPages';
 import { RealisticSnowfall } from './RealisticSnowfall';
+import { WinterInternshipNote } from './WinterInternshipNote';
 import { AnimatedCounter, ScrollReveal } from './ScrollReveal';
 import { FlagshipShowcaseSection } from './FlagshipShowcaseSection';
 import { SpotlightCard } from './SpotlightCard';
@@ -300,7 +301,7 @@ export function LandingPage({
     '100% Free Internship Registration — Complete All 5 Assigned Modules for Eligibility',
     'Passwordless Student Portal Login via Registered Email & Mobile Number',
     `Registered Enterprise: ${CODEX_ENTERPRISE.legalName} · MSME ${CODEX_ENTERPRISE.udyamNumber}`,
-    `Optional QR-Verifiable A4 Completion Certificate Processing Fee: ₹${settings.certificateFeeInr} via Razorpay`,
+    `Winter Christmas Offer: Regular Certificate Fee ₹249 — Now Available for ₹${settings.certificateFeeInr} via Razorpay`,
   ];
 
   const handleVerifySubmit = async (e: React.FormEvent) => {
@@ -621,6 +622,15 @@ export function LandingPage({
           ))}
         </div>
       </div>
+
+      {/* Winter Christmas Offer — ₹249 Now Available for ₹100 with Christmas Tree & Snow Play Characters */}
+      <WinterInternshipNote
+        domainCount={domains.length}
+        selectedTrack={selectedTrack}
+        certificateFeeInr={settings.certificateFeeInr}
+        onApply={() => onStartRegistration(selectedTrack)}
+        onExploreTracks={() => scrollToSection('academy')}
+      />
 
       {/* Verified Company Transparency Band */}
       <section

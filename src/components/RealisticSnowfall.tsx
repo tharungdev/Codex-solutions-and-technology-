@@ -158,7 +158,10 @@ export function RealisticSnowfall({
       const isMobile = w < 640;
       const area = (w * h) / 10000;
       if (isMobile) {
-        return Math.max(18, Math.min(34, Math.round(area * 0.9)));
+        if (density === 'abundant') {
+          return Math.max(48, Math.min(78, Math.round(area * 1.9)));
+        }
+        return Math.max(20, Math.min(38, Math.round(area * 1.0)));
       }
       if (density === 'abundant') {
         return Math.max(70, Math.min(210, Math.round(area * 2.45)));
