@@ -70,6 +70,7 @@ import { TourCompletionModal } from './components/TourCompletionModal';
 import { GuidedTourOverlay } from './components/GuidedTourOverlay';
 import { LiveRegistrationPopup } from './components/LiveRegistrationPopup';
 import { AutomaticRewardsPopup } from './components/AutomaticRewardsPopup';
+import { FloatingEmailButton } from './components/FloatingEmailButton';
 import { RealisticSnowfall } from './components/RealisticSnowfall';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import {
@@ -1103,10 +1104,22 @@ function AppShell() {
         }
       />
 
+      <FloatingEmailButton
+        email={settings.companyEmail}
+        suppressed={
+          initializing ||
+          view === 'portal' ||
+          rewardsPopupOpen ||
+          tourActive ||
+          tourWelcomeOpen ||
+          tourCompletionOpen
+        }
+      />
+
       {toastMsg && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-[#06101F] text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium border border-[#1D6FA5]/45"
+          className="fixed bottom-20 right-4 sm:bottom-20 sm:right-5 z-50 flex items-center gap-2.5 bg-[#06101F] text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium border border-[#1D6FA5]/45 max-w-[calc(100vw-2rem)]"
         >
           <CheckCircle2 className="w-4 h-4 text-[#38BDF8] shrink-0" />
           <span>{toastMsg}</span>

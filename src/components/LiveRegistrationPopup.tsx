@@ -212,7 +212,7 @@ export function LiveRegistrationPopup({
     <aside
       aria-live="polite"
       aria-label="Recent internship registration activity"
-      className={`fixed bottom-3.5 left-3 sm:bottom-5 sm:left-5 z-40 w-[min(348px,calc(100vw-1.5rem))] ${
+      className={`fixed bottom-[4.75rem] left-3 sm:bottom-5 sm:left-5 z-40 w-[min(348px,calc(100vw-1.5rem))] ${
         reducedMotion
           ? visible
             ? 'opacity-100'

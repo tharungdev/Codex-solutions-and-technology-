@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ArrowRight, Award, Snowflake } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowRight, Award, Clock, Snowflake } from 'lucide-react';
 import christmasTreeImg from '../assets/images/christmas_tree_winter_offer_1797171373885.jpg';
 import { RealisticSnowfall } from './RealisticSnowfall';
 import { SnowPlayCharacters } from './SnowPlayCharacters';
@@ -13,6 +13,32 @@ interface WinterInternshipNoteProps {
 }
 
 const REGULAR_CERTIFICATE_FEE_INR = 249;
+const WINTER_OFFER_END_MS = Date.parse('2026-12-31T23:59:59+05:30');
+
+interface CountdownState {
+  days: number;
+  hours: number;
+  minutes: number;
+  seconds: number;
+  expired: boolean;
+}
+
+function getOfferCountdown(nowMs: number): CountdownState {
+  const diff = WINTER_OFFER_END_MS - nowMs;
+  if (diff <= 0) {
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, expired: true };
+  }
+  const totalSeconds = Math.floor(diff / 1000);
+  const days = Math.floor(totalSeconds / 86400);
+  const hours = Math.floor((totalSeconds % 86400) / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return { days, hours, minutes, seconds, expired: false };
+}
+
+function padTwo(value: number): string {
+  return String(value).padStart(2, '0');
+}
 
 export function WinterInternshipNote({
   domainCount,
@@ -22,6 +48,17 @@ export function WinterInternshipNote({
   onExploreTracks,
 }: WinterInternshipNoteProps) {
   const [treeImgFailed, setTreeImgFailed] = useState(false);
+  const [countdown, setCountdown] = useState<CountdownState>(() =>
+    getOfferCountdown(Date.now())
+  );
+
+  useEffect(() => {
+    const update = () => {
+      setCountdown(getOfferCountdown(Date.now()));
+    };
+    const intervalId = window.setInterval(update, 1000);
+    return () => window.clearInterval(intervalId);
+  }, []);
 
   const offerFee =
     Number.isFinite(certificateFeeInr) && certificateFeeInr > 0
@@ -127,6 +164,56 @@ export function WinterInternshipNote({
                         : 'Christmas Special Certificate Processing Fee'}
                     </div>
                   </div>
+                </div>
+
+                {/* Live Winter Offer Countdown (clean hairline row, zero pill clutter) */}
+                <div
+                  className="pt-4 pb-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
+                  aria-live="off"
+                >
+                  <div className="flex items-center gap-2 text-xs font-medium text-sky-200/90">
+                    <Clock
+                      className="w-3.5 h-3.5 text-[#F5C451] shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {countdown.expired
+                        ? 'Winter Offer ends soon — check current rate at checkout'
+                        : 'Offer ends 31 Dec 2026 (IST)'}
+                    </span>
+                  </div>
+
+                  {!countdown.expired && (
+                    <div
+                      className="flex items-center gap-2 sm:gap-3 font-mono tabular-nums text-white"
+                      role="timer"
+                      aria-label={`Winter offer ends in ${countdown.days} days, ${countdown.hours} hours, ${countdown.minutes} minutes, ${countdown.seconds} seconds`}
+                    >
+                      {[
+                        { val: padTwo(countdown.days), unit: 'd' },
+                        { val: padTwo(countdown.hours), unit: 'h' },
+                        { val: padTwo(countdown.minutes), unit: 'm' },
+                        { val: padTwo(countdown.seconds), unit: 's' },
+                      ].map((part, idx) => (
+                        <div key={part.unit} className="inline-flex items-baseline gap-0.5">
+                          <span className="text-base sm:text-lg font-bold tracking-tight text-[#F5C451]">
+                            {part.val}
+                          </span>
+                          <span className="text-[11px] font-medium text-sky-200/80">
+                            {part.unit}
+                          </span>
+                          {idx < 3 && (
+                            <span
+                              className="ml-1.5 sm:ml-2.5 text-white/25"
+                              aria-hidden="true"
+                            >
+                              :
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
