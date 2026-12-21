@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Loader2, RefreshCw, ShieldCheck, WifiOff } from 'lucide-react';
+import { CheckCircle2, Loader2, RefreshCw, WifiOff } from 'lucide-react';
 import {
   apiFetchPublicConfig,
   apiFetchRewardsPopupSettings,
@@ -14,19 +14,28 @@ import {
   waitForFirebaseAuthReady,
 } from './firebase';
 import type {
-  CertificatePreference,
   StudentSessionData,
   WebsiteSettings,
 } from './types';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Navbar, type AppView } from './components/Navbar';
 import { LandingPage } from './components/LandingPage';
-import type { AuthModalTab } from './components/AuthModal';
-import { CertificateNoticeModal } from './components/CertificateNoticeModal';
 import type { PortalTab } from './components/StudentPortal';
 
-const AuthModal = lazy(() =>
-  import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
+const StudentPortalLandingPage = lazy(() =>
+  import('./components/StudentPortalAuthPages').then((m) => ({
+    default: m.StudentPortalLandingPage,
+  }))
+);
+const StudentRegisterPage = lazy(() =>
+  import('./components/StudentPortalAuthPages').then((m) => ({
+    default: m.StudentRegisterPage,
+  }))
+);
+const StudentLoginPage = lazy(() =>
+  import('./components/StudentPortalAuthPages').then((m) => ({
+    default: m.StudentLoginPage,
+  }))
 );
 const StudentPortal = lazy(() =>
   import('./components/StudentPortal').then((m) => ({ default: m.StudentPortal }))
@@ -85,6 +94,7 @@ import {
   clearPortalUiState,
   loadPortalUiState,
   parsePortalUrlIntent,
+  parseStudentAuthRoute,
   savePortalUiState,
   subscribeAuthSync,
 } from './utils/sessionSync';
@@ -96,8 +106,37 @@ function pageKeyToView(key: PublicPageKey): AppView {
 }
 
 function viewToPageKey(view: AppView): PublicPageKey {
-  if (view === 'landing' || view === 'portal') return 'home';
+  if (
+    view === 'landing' ||
+    view === 'portal' ||
+    view === 'student-portal' ||
+    view === 'student-register' ||
+    view === 'student-login'
+  ) {
+    return 'home';
+  }
   return view;
+}
+
+function isStudentAuthView(view: AppView): boolean {
+  return (
+    view === 'student-portal' ||
+    view === 'student-register' ||
+    view === 'student-login'
+  );
+}
+
+function getPrivateViewTitle(view: AppView): string {
+  if (view === 'student-register') {
+    return 'New Student Registration — Codex Skills & Technologies';
+  }
+  if (view === 'student-login') {
+    return 'Student Login — Codex Skills & Technologies';
+  }
+  if (view === 'student-portal') {
+    return 'Student Portal — Codex Skills & Technologies';
+  }
+  return 'Student Dashboard — Codex Skills & Technologies';
 }
 
 function AppShell() {
@@ -105,13 +144,25 @@ function AppShell() {
     typeof window !== 'undefined' ? window.location.pathname : '/';
   const initialSearch =
     typeof window !== 'undefined' ? window.location.search : '';
-  const initialPortalIntent = parsePortalUrlIntent(initialPathname, initialSearch);
-  const initialRoute = initialPortalIntent.isPortal
-    ? { key: 'home' as PublicPageKey }
-    : resolvePublicRoute(initialPathname, initialSearch);
+  const initialStudentAuthView = parseStudentAuthRoute(initialPathname);
+  const initialPortalIntent = initialStudentAuthView
+    ? { isPortal: false as const }
+    : parsePortalUrlIntent(initialPathname, initialSearch);
+  const initialRoute =
+    initialStudentAuthView || initialPortalIntent.isPortal
+      ? { key: 'home' as PublicPageKey }
+      : resolvePublicRoute(initialPathname, initialSearch);
+  const initialDomainFromQuery =
+    typeof window !== 'undefined'
+      ? (new URLSearchParams(initialSearch).get('domain') || '').trim() || undefined
+      : undefined;
 
   const [view, setView] = useState<AppView>(
-    initialPortalIntent.isPortal ? 'portal' : pageKeyToView(initialRoute.key)
+    initialStudentAuthView
+      ? initialStudentAuthView
+      : initialPortalIntent.isPortal
+      ? 'portal'
+      : pageKeyToView(initialRoute.key)
   );
   const [initializing, setInitializing] = useState(true);
   const [restoreNetworkError, setRestoreNetworkError] = useState(false);
@@ -128,18 +179,9 @@ function AppShell() {
   const studentSessionRef = useRef<StudentSessionData | null>(null);
   studentSessionRef.current = studentSession;
 
-  const [noticeModalOpen, setNoticeModalOpen] = useState(false);
-  const [pendingRegDomain, setPendingRegDomain] = useState<string | undefined>(
-    undefined
+  const [regDomainHint, setRegDomainHint] = useState<string | undefined>(
+    initialDomainFromQuery
   );
-
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authInitialTab, setAuthInitialTab] = useState<AuthModalTab>('login');
-  const [authInitialDomain, setAuthInitialDomain] = useState<
-    string | undefined
-  >(undefined);
-  const [authCertPreference, setAuthCertPreference] =
-    useState<CertificatePreference>('requested');
   const [initialVerifyId, setInitialVerifyId] = useState(
     initialRoute.verifyId || ''
   );
@@ -184,6 +226,19 @@ function AppShell() {
       if (window.location.pathname + window.location.search !== cleanTarget) {
         window.history.pushState({}, '', cleanTarget);
       }
+      const studentAuthView = parseStudentAuthRoute(window.location.pathname);
+      if (studentAuthView) {
+        if (studentAuthView === 'student-register') {
+          const dom = (
+            new URLSearchParams(window.location.search).get('domain') || ''
+          ).trim();
+          setRegDomainHint(dom || undefined);
+        }
+        setView(studentAuthView);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
       const portalIntent = parsePortalUrlIntent(
         window.location.pathname,
         window.location.search
@@ -213,6 +268,17 @@ function AppShell() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPopState = () => {
+      const studentAuthView = parseStudentAuthRoute(window.location.pathname);
+      if (studentAuthView) {
+        if (studentAuthView === 'student-register') {
+          const dom = (
+            new URLSearchParams(window.location.search).get('domain') || ''
+          ).trim();
+          setRegDomainHint(dom || undefined);
+        }
+        setView(studentAuthView);
+        return;
+      }
       const portalIntent = parsePortalUrlIntent(
         window.location.pathname,
         window.location.search
@@ -240,8 +306,13 @@ function AppShell() {
 
   // Keep document title, meta description, canonical URL, Open Graph, Twitter Card & JSON-LD synced
   useEffect(() => {
-    const isPrivatePortal = view === 'portal';
-    applyClientSeo(viewToPageKey(view), isPrivatePortal, activeTrackSlug);
+    const isPrivatePortal = view === 'portal' || isStudentAuthView(view);
+    applyClientSeo(
+      viewToPageKey(view),
+      isPrivatePortal,
+      activeTrackSlug,
+      isPrivatePortal ? getPrivateViewTitle(view) : undefined
+    );
   }, [view, activeTrackSlug]);
 
   // Startup: fetch public config, rewards metadata, and restore student session without blocking public first paint
@@ -277,6 +348,28 @@ function AppShell() {
             ) {
               setPortalTaskOrderOverride(savedUi.activeTaskIndex + 1);
             }
+          } else if (
+            initialStudentAuthView === 'student-login' ||
+            initialStudentAuthView === 'student-register'
+          ) {
+            const targetTab = savedUi?.tab || 'dashboard';
+            const targetTaskOrder =
+              typeof savedUi?.activeTaskIndex === 'number'
+                ? savedUi.activeTaskIndex + 1
+                : undefined;
+            setPortalTabOverride(targetTab);
+            setPortalTaskOrderOverride(targetTaskOrder);
+            if (typeof window !== 'undefined') {
+              window.history.replaceState(
+                {},
+                '',
+                buildPortalUrl(
+                  targetTab,
+                  targetTab === 'tasks' ? targetTaskOrder : undefined
+                )
+              );
+            }
+            setView('portal');
           }
         } else if (restoreResult.status === 'network_error') {
           setRestoreNetworkError(true);
@@ -285,8 +378,10 @@ function AppShell() {
           setRestoreNetworkError(false);
           if (initialPortalIntent.isPortal) {
             setPendingPortalReturn(true);
-            setAuthInitialTab('login');
-            setAuthModalOpen(true);
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, '', '/student-login');
+            }
+            setView('student-login');
           }
         }
       })
@@ -326,8 +421,10 @@ function AppShell() {
       clearPortalUiState(sid);
       if (viewRef.current === 'portal') {
         setPendingPortalReturn(true);
-        setAuthInitialTab('login');
-        setAuthModalOpen(true);
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', '/student-login');
+        }
+        setView('student-login');
       }
       notify(reason || 'Your session has expired. Please log in again.');
     });
@@ -377,8 +474,11 @@ function AppShell() {
           setStudentSession(null);
           clearPortalUiState(sid);
           if (viewRef.current === 'portal') {
-            setAuthInitialTab('login');
-            setAuthModalOpen(true);
+            setPendingPortalReturn(true);
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, '', '/student-login');
+            }
+            setView('student-login');
           }
         }
       }
@@ -416,7 +516,6 @@ function AppShell() {
         setPortalTabOverride(undefined);
         setPortalTaskOrderOverride(undefined);
         clearPortalUiState(sid);
-        setAuthModalOpen(false);
         if (viewRef.current === 'portal') {
           navigateToPath('/');
         }
@@ -429,7 +528,12 @@ function AppShell() {
           if (res.status === 'restored') {
             setStudentSession(res.session);
             setRestoreNetworkError(false);
-            setAuthModalOpen(false);
+            if (
+              viewRef.current === 'student-login' ||
+              viewRef.current === 'student-register'
+            ) {
+              navigateToPath('/student-dashboard');
+            }
           }
         });
       }
@@ -451,8 +555,7 @@ function AppShell() {
         setStudentSession(null);
         setRestoreNetworkError(false);
         setPendingPortalReturn(true);
-        setAuthInitialTab('login');
-        setAuthModalOpen(true);
+        navigateToPath('/student-login');
       }
     } finally {
       setRetryingRestore(false);
@@ -481,9 +584,7 @@ function AppShell() {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    setNoticeModalOpen(false);
-    setAuthInitialTab('login');
-    setAuthModalOpen(true);
+    navigateToPath('/student-portal');
   };
 
   const handleStartRegistration = (domain?: string) => {
@@ -491,27 +592,11 @@ function AppShell() {
       handleOpenLogin();
       return;
     }
-    setAuthModalOpen(false);
-    setPendingRegDomain(domain);
-    setNoticeModalOpen(true);
-  };
-
-  const handleContinueFreeRegistration = () => {
-    setNoticeModalOpen(false);
-    setAuthInitialDomain(pendingRegDomain);
-    setAuthCertPreference('requested');
-    setAuthInitialTab('register');
-    setAuthModalOpen(true);
-  };
-
-  const handleExploreInternship = () => {
-    setNoticeModalOpen(false);
-    setAuthModalOpen(false);
-    if (view !== 'landing') {
-      navigateToPath('/internships');
-    } else {
-      document.getElementById('academy')?.scrollIntoView({ behavior: 'smooth' });
-    }
+    setRegDomainHint(domain);
+    const target = domain
+      ? `/student-register?domain=${encodeURIComponent(domain)}`
+      : '/student-register';
+    navigateToPath(target);
   };
 
   const handleAuthenticated = (
@@ -520,7 +605,6 @@ function AppShell() {
   ) => {
     setStudentSession(session);
     setRestoreNetworkError(false);
-    setAuthModalOpen(false);
 
     const savedUi = loadPortalUiState(session.student.studentId);
     const targetTab: PortalTab = pendingPortalReturn
@@ -616,8 +700,6 @@ function AppShell() {
   const handleStartTour = () => {
     setTourWelcomeOpen(false);
     setTourCompletionOpen(false);
-    setAuthModalOpen(false);
-    setNoticeModalOpen(false);
     setTourStepIndex(0);
     setPortalTabOverride(undefined);
     setPortalTaskOrderOverride(undefined);
@@ -693,6 +775,29 @@ function AppShell() {
   const showPortalWorkspace =
     (view === 'portal' && studentSession) ||
     (tourActive && currentStep?.view === 'portal');
+
+  // Redirect already-authenticated students away from standalone login/register pages
+  useEffect(() => {
+    if (initializing || !studentSession) return;
+    if (view === 'student-login' || view === 'student-register') {
+      const savedUi = loadPortalUiState(studentSession.student.studentId);
+      const nextTab = savedUi?.tab || 'dashboard';
+      const nextTaskOrder =
+        typeof savedUi?.activeTaskIndex === 'number'
+          ? savedUi.activeTaskIndex + 1
+          : undefined;
+      setPortalTabOverride(nextTab);
+      setPortalTaskOrderOverride(nextTaskOrder);
+      if (typeof window !== 'undefined') {
+        window.history.replaceState(
+          {},
+          '',
+          buildPortalUrl(nextTab, nextTab === 'tasks' ? nextTaskOrder : undefined)
+        );
+      }
+      setView('portal');
+    }
+  }, [initializing, studentSession, view]);
 
   return (
     <div className="min-h-screen bg-white text-[#0D1326]">
@@ -813,41 +918,65 @@ function AppShell() {
           </div>
         </div>
       ) : view === 'portal' ? (
-        <div className="min-h-[65vh] flex items-center justify-center px-4 py-12">
-          <div className="max-w-md w-full bg-white border border-[#DCE7F2] rounded-2xl p-6 text-center shadow-sm space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#EAF4FC] border border-[#D2E5F5] text-[#0F4C81] flex items-center justify-center mx-auto">
-              <ShieldCheck className="w-6 h-6" />
+        <Suspense
+          fallback={
+            <div className="min-h-[65vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
+              <Loader2 className="w-5 h-5 animate-spin text-[#0F4C81]" />
+              <span>Loading Student Login...</span>
             </div>
-            <div className="space-y-1.5">
-              <h1 className="font-display text-xl font-bold text-[#0D1326]">
-                Student Workspace Sign-In
-              </h1>
-              <p className="text-sm text-[#475569]">
-                Sign in with your registered email address and mobile number to restore your internship tasks, progress, and certificates.
-              </p>
+          }
+        >
+          <StudentLoginPage
+            onNavigatePath={navigateToPath}
+            onAuthenticated={handleAuthenticated}
+          />
+        </Suspense>
+      ) : view === 'student-portal' ? (
+        <Suspense
+          fallback={
+            <div className="min-h-[65vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
+              <Loader2 className="w-5 h-5 animate-spin text-[#1D4ED8]" />
+              <span>Loading Student Portal...</span>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setPendingPortalReturn(true);
-                  setAuthInitialTab('login');
-                  setAuthModalOpen(true);
-                }}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] text-white text-sm font-semibold hover:opacity-95 cursor-pointer"
-              >
-                Sign In to Dashboard
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateToPath('/')}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#CBD5E1] text-sm font-semibold text-[#0D1326] hover:bg-slate-50 cursor-pointer"
-              >
-                Back to Home
-              </button>
+          }
+        >
+          <StudentPortalLandingPage
+            student={studentSession?.student || null}
+            certificateFeeInr={settings.certificateFeeInr}
+            onNavigatePath={navigateToPath}
+          />
+        </Suspense>
+      ) : view === 'student-register' ? (
+        <Suspense
+          fallback={
+            <div className="min-h-[65vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
+              <Loader2 className="w-5 h-5 animate-spin text-[#1D4ED8]" />
+              <span>Loading Student Registration...</span>
             </div>
-          </div>
-        </div>
+          }
+        >
+          <StudentRegisterPage
+            initialDomain={regDomainHint}
+            certificateFeeInr={settings.certificateFeeInr}
+            domains={settings.domains}
+            onNavigatePath={navigateToPath}
+            onAuthenticated={handleAuthenticated}
+          />
+        </Suspense>
+      ) : view === 'student-login' ? (
+        <Suspense
+          fallback={
+            <div className="min-h-[65vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
+              <Loader2 className="w-5 h-5 animate-spin text-[#1D4ED8]" />
+              <span>Loading Student Login...</span>
+            </div>
+          }
+        >
+          <StudentLoginPage
+            onNavigatePath={navigateToPath}
+            onAuthenticated={handleAuthenticated}
+          />
+        </Suspense>
       ) : view === 'company-profile' ? (
         <CompanyProfilePage {...publicPageProps} />
       ) : view === 'services' ? (
@@ -904,29 +1033,6 @@ function AppShell() {
         />
       )}
 
-      <CertificateNoticeModal
-        open={noticeModalOpen}
-        certificateFeeInr={settings.certificateFeeInr}
-        onClose={() => setNoticeModalOpen(false)}
-        onContinueRegistration={handleContinueFreeRegistration}
-        onExploreInternship={handleExploreInternship}
-      />
-
-      {authModalOpen && (
-        <Suspense fallback={null}>
-          <AuthModal
-            open={authModalOpen}
-            initialTab={authInitialTab}
-            initialDomain={authInitialDomain}
-            certificatePreference={authCertPreference}
-            certificateFeeInr={settings.certificateFeeInr}
-            domains={settings.domains}
-            onClose={() => setAuthModalOpen(false)}
-            onAuthenticated={handleAuthenticated}
-          />
-        </Suspense>
-      )}
-
       {/* 1. Welcome Popup for Guided Tour */}
       <TourWelcomeModal
         open={tourWelcomeOpen}
@@ -967,7 +1073,7 @@ function AppShell() {
         }}
       />
 
-      {view !== 'portal' && (
+      {view !== 'portal' && !isStudentAuthView(view) && (
         <>
           <ScrollProgressBar />
           <div
@@ -989,9 +1095,8 @@ function AppShell() {
         suppressed={
           initializing ||
           view === 'portal' ||
+          isStudentAuthView(view) ||
           rewardsPopupOpen ||
-          authModalOpen ||
-          noticeModalOpen ||
           tourActive ||
           tourWelcomeOpen ||
           tourCompletionOpen

@@ -19,6 +19,9 @@ export type AppView =
   | 'contact'
   | 'privacy-policy'
   | 'terms'
+  | 'student-portal'
+  | 'student-register'
+  | 'student-login'
   | 'portal'
   | 'verify'
   | 'not-found';
@@ -256,7 +259,7 @@ export function Navbar({
               }}
               className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] text-white text-sm font-semibold text-center cursor-pointer"
             >
-              {student ? 'Open Dashboard' : 'Student Login'}
+              {student ? 'Open Dashboard' : 'Student Portal'}
             </button>
             {student && (
               <button

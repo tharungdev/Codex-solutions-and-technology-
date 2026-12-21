@@ -183,12 +183,12 @@ function verifyCookieOriginSafety(request: Request, env: Env): boolean {
 function isPortalPathname(pathname: string): boolean {
   const clean = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
   return (
+    clean === '/student-dashboard' ||
+    clean.startsWith('/student-dashboard/') ||
     clean === '/portal' ||
     clean.startsWith('/portal/') ||
     clean === '/dashboard' ||
-    clean.startsWith('/dashboard/') ||
-    clean === '/student-portal' ||
-    clean.startsWith('/student-portal/')
+    clean.startsWith('/dashboard/')
   );
 }
 
@@ -196,6 +196,10 @@ function isPrivateNoIndexPathname(pathname: string): boolean {
   if (isPortalPathname(pathname)) return true;
   const clean = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
   return (
+    clean === '/student-portal' ||
+    clean.startsWith('/student-portal/') ||
+    clean === '/student-register' ||
+    clean === '/student-login' ||
     clean === '/login' ||
     clean === '/register' ||
     clean === '/account' ||

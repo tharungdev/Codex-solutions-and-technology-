@@ -236,18 +236,40 @@ export function subscribeAuthSync(
   };
 }
 
+export type StudentAuthView =
+  | 'student-portal'
+  | 'student-register'
+  | 'student-login';
+
+export function parseStudentAuthRoute(pathname: string): StudentAuthView | null {
+  const clean =
+    pathname.length > 1 && pathname.endsWith('/')
+      ? pathname.slice(0, -1)
+      : pathname || '/';
+  if (clean === '/student-portal' || clean.startsWith('/student-portal/')) {
+    return 'student-portal';
+  }
+  if (clean === '/student-register' || clean === '/student-register/' || clean === '/register') {
+    return 'student-register';
+  }
+  if (clean === '/student-login' || clean === '/student-login/' || clean === '/login') {
+    return 'student-login';
+  }
+  return null;
+}
+
 export function isPortalPathname(pathname: string): boolean {
   const clean =
     pathname.length > 1 && pathname.endsWith('/')
       ? pathname.slice(0, -1)
       : pathname || '/';
   return (
+    clean === '/student-dashboard' ||
+    clean.startsWith('/student-dashboard/') ||
     clean === '/portal' ||
     clean.startsWith('/portal/') ||
     clean === '/dashboard' ||
-    clean.startsWith('/dashboard/') ||
-    clean === '/student-portal' ||
-    clean.startsWith('/student-portal/')
+    clean.startsWith('/dashboard/')
   );
 }
 
@@ -298,5 +320,5 @@ export function buildPortalUrl(tab?: PortalTab, taskOrder?: number): string {
     params.set('task', String(taskOrder));
   }
   const qs = params.toString();
-  return qs ? `/portal?${qs}` : '/portal';
+  return qs ? `/student-dashboard?${qs}` : '/student-dashboard';
 }

@@ -368,7 +368,17 @@ export function resolveCanonicalRedirectPath(pathname: string): string | null {
   if (!pathname || pathname === '/' || pathname.startsWith('/api/') || pathname === '/api') {
     return null;
   }
-  if (pathname.startsWith('/admin') || pathname.startsWith('/portal') || pathname.startsWith('/dashboard') || pathname.startsWith('/student-portal')) {
+  if (
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/portal') ||
+    pathname.startsWith('/dashboard') ||
+    pathname.startsWith('/student-portal') ||
+    pathname.startsWith('/student-register') ||
+    pathname.startsWith('/student-login') ||
+    pathname.startsWith('/student-dashboard') ||
+    pathname === '/login' ||
+    pathname === '/register'
+  ) {
     return null;
   }
   const hasTrailingSlash = pathname.length > 1 && pathname.endsWith('/');
@@ -754,16 +764,17 @@ function upsertCanonical(href: string): void {
 export function applyClientSeo(
   pageKey: PublicPageKey,
   isPrivatePortal = false,
-  trackSlug?: string
+  trackSlug?: string,
+  privateTitle?: string
 ): void {
   if (typeof document === 'undefined') return;
 
   if (isPrivatePortal) {
-    document.title = 'Student Portal — Codex Solutions and Technologies';
+    document.title = privateTitle || 'Student Portal — Codex Solutions and Technologies';
     upsertMeta(
       'name',
       'description',
-      'Private student internship workspace for Codex Solutions and Technologies.'
+      'Student portal and internship workspace for Codex Solutions and Technologies.'
     );
     upsertMeta('name', 'robots', 'noindex, nofollow');
     upsertCanonical(`${SITE_ORIGIN}/`);

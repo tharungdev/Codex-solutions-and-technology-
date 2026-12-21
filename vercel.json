@@ -136,7 +136,7 @@
       ]
     },
     {
-      "source": "/(admin|admin\\.html|portal|dashboard|student-portal|login|register|payment|payments|checkout)(.*)",
+      "source": "/(admin|admin\\.html|portal|dashboard|student-portal|student-register|student-login|student-dashboard|login|register|payment|payments|checkout)(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "no-store" },
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
