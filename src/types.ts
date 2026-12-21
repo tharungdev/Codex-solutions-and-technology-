@@ -400,7 +400,6 @@ export interface RegistrationPayload {
   registrationDetails?: string;
   certificatePreference?: CertificatePreference;
   referredByCode?: string;
-  turnstileToken?: string;
 }
 
 export interface WorkshopSession {

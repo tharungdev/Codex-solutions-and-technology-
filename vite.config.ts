@@ -2,40 +2,10 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig, loadEnv} from 'vite';
+import {defineConfig} from 'vite';
 
-function readPublicTurnstileSiteKey(mode: string): string {
-  const env = loadEnv(mode, import.meta.dirname, '');
-  const fromEnv = (
-    process.env.VITE_TURNSTILE_SITE_KEY ||
-    env.VITE_TURNSTILE_SITE_KEY ||
-    ''
-  ).trim();
-  if (fromEnv) return fromEnv;
-  try {
-    const raw = fs.readFileSync(
-      path.resolve(import.meta.dirname, 'wrangler.jsonc'),
-      'utf8'
-    );
-    const parsed = JSON.parse(raw) as {
-      vars?: {VITE_TURNSTILE_SITE_KEY?: string};
-    };
-    const key = parsed?.vars?.VITE_TURNSTILE_SITE_KEY;
-    return typeof key === 'string' ? key.trim() : '';
-  } catch {
-    return '';
-  }
-}
-
-export default defineConfig(({mode}) => {
-  const turnstileSiteKey = readPublicTurnstileSiteKey(mode);
+export default defineConfig(() => {
   return {
-    define: turnstileSiteKey
-      ? {
-          'import.meta.env.VITE_TURNSTILE_SITE_KEY':
-            JSON.stringify(turnstileSiteKey),
-        }
-      : {},
     plugins: [
       react(),
       tailwindcss(),

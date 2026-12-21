@@ -9,9 +9,6 @@ export interface AccessControlSettings {
 
 export interface PublicAccessPolicy {
   restrictToAuthorized: boolean;
-  requireCaptchaOnAuth: boolean;
-  requireCaptchaOnVerify: boolean;
-  turnstileSiteKey?: string;
 }
 
 export type AuthorizedAccessResult =
@@ -30,16 +27,14 @@ export const MAX_AUTHORIZED_ENTRIES = 500;
 
 export const DEFAULT_ACCESS_CONTROL_SETTINGS: AccessControlSettings = {
   enabled: true,
-  requireCaptchaOnAuth: true,
-  requireCaptchaOnVerify: true,
+  requireCaptchaOnAuth: false,
+  requireCaptchaOnVerify: false,
   authorizedEmails: [],
   authorizedPhones: [],
 };
 
 export const DEFAULT_PUBLIC_ACCESS_POLICY: PublicAccessPolicy = {
   restrictToAuthorized: true,
-  requireCaptchaOnAuth: true,
-  requireCaptchaOnVerify: true,
 };
 
 export function normalizeAuthorizedEmail(raw: unknown): string {
@@ -188,21 +183,13 @@ export function normalizeAccessControlSettings(
 export function toPublicAccessPolicy(
   settings: AccessControlSettings,
   envEmailsRaw?: string,
-  envPhonesRaw?: string,
-  publicTurnstileSiteKey?: string
+  envPhonesRaw?: string
 ): PublicAccessPolicy {
   const hasEnvAllowlist =
     parseEnvAllowlist(envEmailsRaw, 'email').length > 0 ||
     parseEnvAllowlist(envPhonesRaw, 'phone').length > 0;
-  const siteKey =
-    typeof publicTurnstileSiteKey === 'string'
-      ? publicTurnstileSiteKey.trim()
-      : '';
   return {
     restrictToAuthorized: settings.enabled || hasEnvAllowlist,
-    requireCaptchaOnAuth: settings.requireCaptchaOnAuth,
-    requireCaptchaOnVerify: settings.requireCaptchaOnVerify,
-    ...(siteKey ? { turnstileSiteKey: siteKey } : {}),
   };
 }
 

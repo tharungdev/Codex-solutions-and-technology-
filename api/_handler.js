@@ -1223,8 +1223,8 @@ function normalizeRewardsPopupSettings(raw) {
 var MAX_AUTHORIZED_ENTRIES = 500;
 var DEFAULT_ACCESS_CONTROL_SETTINGS = {
   enabled: true,
-  requireCaptchaOnAuth: true,
-  requireCaptchaOnVerify: true,
+  requireCaptchaOnAuth: false,
+  requireCaptchaOnVerify: false,
   authorizedEmails: [],
   authorizedPhones: []
 };
@@ -1328,14 +1328,10 @@ function normalizeAccessControlSettings(raw) {
     ...updatedAt ? { updatedAt } : {}
   };
 }
-function toPublicAccessPolicy(settings, envEmailsRaw, envPhonesRaw, publicTurnstileSiteKey) {
+function toPublicAccessPolicy(settings, envEmailsRaw, envPhonesRaw) {
   const hasEnvAllowlist = parseEnvAllowlist(envEmailsRaw, "email").length > 0 || parseEnvAllowlist(envPhonesRaw, "phone").length > 0;
-  const siteKey = typeof publicTurnstileSiteKey === "string" ? publicTurnstileSiteKey.trim() : "";
   return {
-    restrictToAuthorized: settings.enabled || hasEnvAllowlist,
-    requireCaptchaOnAuth: settings.requireCaptchaOnAuth,
-    requireCaptchaOnVerify: settings.requireCaptchaOnVerify,
-    ...siteKey ? { turnstileSiteKey: siteKey } : {}
+    restrictToAuthorized: settings.enabled || hasEnvAllowlist
   };
 }
 function parseEnvAllowlist(raw, kind) {
@@ -1396,48 +1392,9 @@ function checkAuthorizedAccess(settings, emailInput, mobileInput, envEmailsRaw, 
   return { allowed: true };
 }
 
-// worker/turnstile.ts
-var TURNSTILE_SITEVERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
-var TURNSTILE_DEFAULT_HOSTNAMES = [
-  "codexskillsandtechnologies.in"
-];
-var TURNSTILE_ACTIONS = {
-  register: "student_register",
-  login: "student_login",
-  verify: "certificate_verify"
-};
-var MAX_TOKEN_LENGTH = 2048;
-var MAX_TOKEN_AGE_MS = 5 * 60 * 1e3;
-var REPLAY_CACHE_TTL_MS = 10 * 60 * 1e3;
-var MAX_REPLAY_CACHE_SIZE = 5e3;
+// worker/rateLimit.ts
 var MAX_RATE_LIMIT_KEYS = 5e3;
-var SITEVERIFY_TIMEOUT_MS = 8e3;
-var usedTokenHashes = /* @__PURE__ */ new Map();
 var rateLimitBuckets = /* @__PURE__ */ new Map();
-function pruneReplayCache(now) {
-  for (const [hash, exp] of usedTokenHashes.entries()) {
-    if (exp <= now) {
-      usedTokenHashes.delete(hash);
-    }
-  }
-  while (usedTokenHashes.size > MAX_REPLAY_CACHE_SIZE) {
-    const oldest = usedTokenHashes.keys().next().value;
-    if (!oldest) break;
-    usedTokenHashes.delete(oldest);
-  }
-}
-async function hashToken(token) {
-  const bytes = new TextEncoder().encode(token);
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-function resolveAllowedTurnstileHostnames(envCsv) {
-  if (!envCsv || typeof envCsv !== "string" || !envCsv.trim()) {
-    return [...TURNSTILE_DEFAULT_HOSTNAMES];
-  }
-  const parsed = envCsv.split(",").map((h) => h.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "")).filter((h) => /^[a-z0-9.-]+$/.test(h));
-  return parsed.length > 0 ? Array.from(new Set(parsed)) : [...TURNSTILE_DEFAULT_HOSTNAMES];
-}
 function checkRateLimit(bucketKey, maxRequests, windowMs) {
   const now = Date.now();
   const cutoff = now - windowMs;
@@ -1470,165 +1427,14 @@ function checkRateLimit(bucketKey, maxRequests, windowMs) {
   rateLimitBuckets.set(bucketKey, existing);
   return { allowed: true };
 }
-function extractTurnstileTokenFromBody(body) {
-  if (!body || typeof body !== "object") return "";
-  const candidate = body.turnstileToken ?? body["cf-turnstile-response"];
-  return typeof candidate === "string" ? candidate.trim() : "";
-}
-async function verifyTurnstileToken(params) {
-  const secretKey = typeof params.secretKey === "string" ? params.secretKey.trim() : "";
-  if (!secretKey) {
-    return {
-      valid: false,
-      status: 503,
-      code: "TURNSTILE_NOT_CONFIGURED",
-      error: "Cloudflare Turnstile verification is not configured on the server. Please contact the administrator."
-    };
-  }
-  const token = typeof params.token === "string" ? params.token.trim() : "";
-  if (!token) {
-    return {
-      valid: false,
-      status: 400,
-      code: "TURNSTILE_MISSING",
-      error: "Please complete the Cloudflare Turnstile security verification before submitting."
-    };
-  }
-  if (token.length < 10 || token.length > MAX_TOKEN_LENGTH) {
-    return {
-      valid: false,
-      status: 400,
-      code: "TURNSTILE_INVALID",
-      error: "Invalid security verification token. Please complete the verification again."
-    };
-  }
-  const now = Date.now();
-  pruneReplayCache(now);
-  const tokenHash = await hashToken(token);
-  if (usedTokenHashes.has(tokenHash)) {
-    return {
-      valid: false,
-      status: 400,
-      code: "TURNSTILE_REUSED",
-      error: "This security verification token has already been used. Please complete a fresh check."
-    };
-  }
-  const allowedHostnames = params.allowedHostnames && params.allowedHostnames.length > 0 ? params.allowedHostnames.map((h) => h.trim().toLowerCase()) : [...TURNSTILE_DEFAULT_HOSTNAMES];
-  const form = new URLSearchParams();
-  form.set("secret", secretKey);
-  form.set("response", token);
-  if (params.remoteIp && params.remoteIp.trim()) {
-    form.set("remoteip", params.remoteIp.trim().slice(0, 64));
-  }
-  const fetchFn = params.fetchImpl || fetch;
-  const controller = new AbortController();
-  const timeoutHandle = setTimeout(() => controller.abort(), SITEVERIFY_TIMEOUT_MS);
-  let verifyRes;
-  try {
-    verifyRes = await fetchFn(TURNSTILE_SITEVERIFY_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded"
-      },
-      body: form.toString(),
-      signal: controller.signal
-    });
-  } catch {
-    return {
-      valid: false,
-      status: 503,
-      code: "TURNSTILE_UNAVAILABLE",
-      error: "Unable to verify Cloudflare Turnstile right now. Please try again in a moment."
-    };
-  } finally {
-    clearTimeout(timeoutHandle);
-  }
-  if (!verifyRes.ok) {
-    return {
-      valid: false,
-      status: 503,
-      code: "TURNSTILE_UNAVAILABLE",
-      error: "Security verification service returned an unexpected error. Please try again."
-    };
-  }
-  let data;
-  try {
-    data = await verifyRes.json();
-  } catch {
-    return {
-      valid: false,
-      status: 503,
-      code: "TURNSTILE_UNAVAILABLE",
-      error: "Unable to parse security verification response. Please try again."
-    };
-  }
-  if (!data || data.success !== true) {
-    const codes = Array.isArray(data?.["error-codes"]) ? data["error-codes"] : [];
-    if (codes.includes("missing-input-secret") || codes.includes("invalid-input-secret")) {
-      return {
-        valid: false,
-        status: 503,
-        code: "TURNSTILE_NOT_CONFIGURED",
-        error: "Cloudflare Turnstile server credentials are invalid. Please contact the administrator."
-      };
-    }
-    if (codes.includes("timeout-or-duplicate")) {
-      usedTokenHashes.set(tokenHash, now + REPLAY_CACHE_TTL_MS);
-      return {
-        valid: false,
-        status: 400,
-        code: "TURNSTILE_EXPIRED",
-        error: "Security verification expired or was already used. Please complete the check again."
-      };
-    }
-    return {
-      valid: false,
-      status: 400,
-      code: "TURNSTILE_INVALID",
-      error: "Security verification failed. Please complete the Cloudflare Turnstile check again."
-    };
-  }
-  usedTokenHashes.set(tokenHash, now + REPLAY_CACHE_TTL_MS);
-  const challengeTs = typeof data.challenge_ts === "string" ? data.challenge_ts : "";
-  if (challengeTs) {
-    const parsedMs = Date.parse(challengeTs);
-    if (!Number.isFinite(parsedMs) || now - parsedMs > MAX_TOKEN_AGE_MS) {
-      return {
-        valid: false,
-        status: 400,
-        code: "TURNSTILE_EXPIRED",
-        error: "Security verification has expired. Please complete the Cloudflare Turnstile check again."
-      };
-    }
-  }
-  const verifiedHostname = typeof data.hostname === "string" ? data.hostname.trim().toLowerCase() : "";
-  if (!verifiedHostname || !allowedHostnames.includes(verifiedHostname)) {
-    return {
-      valid: false,
-      status: 400,
-      code: "TURNSTILE_HOSTNAME_MISMATCH",
-      error: "Security verification hostname mismatch. Please submit from codexskillsandtechnologies.in."
-    };
-  }
-  const verifiedAction = typeof data.action === "string" ? data.action.trim() : "";
-  const expectedAction = typeof params.expectedAction === "string" ? params.expectedAction.trim() : "";
-  if (expectedAction && verifiedAction !== expectedAction) {
-    return {
-      valid: false,
-      status: 400,
-      code: "TURNSTILE_ACTION_MISMATCH",
-      error: "Security verification action mismatch. Please refresh the page and try again."
-    };
-  }
-  return {
-    valid: true,
-    hostname: verifiedHostname,
-    action: verifiedAction,
-    challengeTs
-  };
-}
 
 // server/apiApp.ts
+var BASELINE_AUTHORIZED_EMAILS = ["info@codexskillsandtechnologies.in"];
+var BASELINE_AUTHORIZED_PHONES = ["+919790032690"];
+function mergeAllowlistCsv(baseEntries, envCsv) {
+  const fromEnv = typeof envCsv === "string" ? envCsv.split(/[,;\r\n]+/).map((s) => s.trim()).filter(Boolean) : [];
+  return Array.from(/* @__PURE__ */ new Set([...baseEntries, ...fromEnv])).join(",");
+}
 function loadLocalDotEnv() {
   try {
     const envPath = path.resolve(process.cwd(), ".env");
@@ -3328,9 +3134,8 @@ function createApiApp(options = {}) {
     return res.json(
       toPublicAccessPolicy(
         settings,
-        process.env.AUTHORIZED_EMAILS,
-        process.env.AUTHORIZED_PHONES,
-        process.env.TURNSTILE_SITE_KEY || process.env.VITE_TURNSTILE_SITE_KEY
+        mergeAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, process.env.AUTHORIZED_EMAILS),
+        mergeAllowlistCsv(BASELINE_AUTHORIZED_PHONES, process.env.AUTHORIZED_PHONES)
       )
     );
   });
@@ -3418,27 +3223,6 @@ function createApiApp(options = {}) {
           error: "Too many verification requests. Please wait a moment and try again.",
           code: "RATE_LIMITED"
         });
-      }
-      const accessSettings = await getAccessControlSettings();
-      if (accessSettings.requireCaptchaOnVerify) {
-        const turnstileToken = String(
-          req.query.turnstileToken || req.query["cf-turnstile-response"] || req.headers["x-turnstile-token"] || ""
-        );
-        const verifyRes = await verifyTurnstileToken({
-          secretKey: process.env.TURNSTILE_SECRET_KEY,
-          token: turnstileToken,
-          remoteIp: clientIp === "unknown" ? void 0 : clientIp,
-          expectedAction: TURNSTILE_ACTIONS.verify,
-          allowedHostnames: resolveAllowedTurnstileHostnames(
-            process.env.TURNSTILE_ALLOWED_HOSTNAMES
-          )
-        });
-        if (!verifyRes.valid) {
-          return res.status(verifyRes.status).json({
-            error: verifyRes.error,
-            code: verifyRes.code
-          });
-        }
       }
       const rawId = String(
         req.params["0"] || req.params.certificateId || req.query.id || ""
@@ -3583,30 +3367,12 @@ function createApiApp(options = {}) {
         });
       }
       const accessSettings = await getAccessControlSettings();
-      if (accessSettings.requireCaptchaOnAuth) {
-        const turnstileToken = extractTurnstileTokenFromBody(body) || String(req.headers["x-turnstile-token"] || "");
-        const verifyRes = await verifyTurnstileToken({
-          secretKey: process.env.TURNSTILE_SECRET_KEY,
-          token: turnstileToken,
-          remoteIp: clientIp === "unknown" ? void 0 : clientIp,
-          expectedAction: TURNSTILE_ACTIONS.register,
-          allowedHostnames: resolveAllowedTurnstileHostnames(
-            process.env.TURNSTILE_ALLOWED_HOSTNAMES
-          )
-        });
-        if (!verifyRes.valid) {
-          return res.status(verifyRes.status).json({
-            error: verifyRes.error,
-            code: verifyRes.code
-          });
-        }
-      }
       const allowCheck = checkAuthorizedAccess(
         accessSettings,
         email,
         mobile,
-        process.env.AUTHORIZED_EMAILS,
-        process.env.AUTHORIZED_PHONES
+        mergeAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, process.env.AUTHORIZED_EMAILS),
+        mergeAllowlistCsv(BASELINE_AUTHORIZED_PHONES, process.env.AUTHORIZED_PHONES)
       );
       if (!allowCheck.allowed) {
         return res.status(403).json({
@@ -3829,30 +3595,12 @@ function createApiApp(options = {}) {
         });
       }
       const accessSettings = await getAccessControlSettings();
-      if (accessSettings.requireCaptchaOnAuth) {
-        const turnstileToken = extractTurnstileTokenFromBody(body) || String(req.headers["x-turnstile-token"] || "");
-        const verifyRes = await verifyTurnstileToken({
-          secretKey: process.env.TURNSTILE_SECRET_KEY,
-          token: turnstileToken,
-          remoteIp: clientIp === "unknown" ? void 0 : clientIp,
-          expectedAction: TURNSTILE_ACTIONS.login,
-          allowedHostnames: resolveAllowedTurnstileHostnames(
-            process.env.TURNSTILE_ALLOWED_HOSTNAMES
-          )
-        });
-        if (!verifyRes.valid) {
-          return res.status(verifyRes.status).json({
-            error: verifyRes.error,
-            code: verifyRes.code
-          });
-        }
-      }
       const allowCheck = checkAuthorizedAccess(
         accessSettings,
         email,
         mobile,
-        process.env.AUTHORIZED_EMAILS,
-        process.env.AUTHORIZED_PHONES
+        mergeAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, process.env.AUTHORIZED_EMAILS),
+        mergeAllowlistCsv(BASELINE_AUTHORIZED_PHONES, process.env.AUTHORIZED_PHONES)
       );
       if (!allowCheck.allowed) {
         return res.status(403).json({
@@ -5416,8 +5164,16 @@ function createApiApp(options = {}) {
         res.setHeader("Cache-Control", "no-store");
         accessControlCache = null;
         const settings = await getAccessControlSettings();
-        const envEmailsCount = (process.env.AUTHORIZED_EMAILS || "").split(/[\s,;]+/).filter(Boolean).length;
-        const envPhonesCount = (process.env.AUTHORIZED_PHONES || "").split(/[,;\r\n]+/).filter(Boolean).length;
+        const mergedEmails = mergeAllowlistCsv(
+          BASELINE_AUTHORIZED_EMAILS,
+          process.env.AUTHORIZED_EMAILS
+        );
+        const mergedPhones = mergeAllowlistCsv(
+          BASELINE_AUTHORIZED_PHONES,
+          process.env.AUTHORIZED_PHONES
+        );
+        const envEmailsCount = mergedEmails.split(/[\s,;]+/).filter(Boolean).length;
+        const envPhonesCount = mergedPhones.split(/[,;\r\n]+/).filter(Boolean).length;
         return res.json({
           settings,
           envOverrides: {
@@ -5466,7 +5222,7 @@ function createApiApp(options = {}) {
               action: "UPDATE_ACCESS_CONTROL",
               targetType: "settings",
               targetId: "access_control",
-              details: `Restriction: ${normalized.enabled ? "ON" : "OFF"} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length} | Turnstile auth: ${normalized.requireCaptchaOnAuth ? "ON" : "OFF"} | verify: ${normalized.requireCaptchaOnVerify ? "ON" : "OFF"}`,
+              details: `Restriction: ${normalized.enabled ? "ON" : "OFF"} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length}`,
               createdAt: FieldValue.serverTimestamp()
             });
             await batch.commit();

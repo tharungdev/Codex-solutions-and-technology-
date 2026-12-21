@@ -85,13 +85,7 @@ import {
   toPublicAccessPolicy,
   type AccessControlSettings,
 } from '../src/utils/accessControl';
-import {
-  checkRateLimit,
-  extractTurnstileTokenFromBody,
-  resolveAllowedTurnstileHostnames,
-  TURNSTILE_ACTIONS,
-  verifyTurnstileToken,
-} from './turnstile';
+import { checkRateLimit } from './rateLimit';
 import type { Env, ExecutionContext, StudentTokenPayload } from './types';
 
 export type { AssetsBinding, Env, ExecutionContext } from './types';
@@ -754,6 +748,20 @@ async function handleAdminSaveRewardsPopupSettings(
 }
 
 const WORKER_ACCESS_CONTROL_CACHE_TTL_MS = 15_000;
+const BASELINE_AUTHORIZED_EMAILS = ['info@codexskillsandtechnologies.in'] as const;
+const BASELINE_AUTHORIZED_PHONES = ['+919790032690'] as const;
+
+function mergeWorkerAllowlistCsv(
+  baseEntries: readonly string[],
+  envCsv?: string
+): string {
+  const fromEnv = typeof envCsv === 'string'
+    ? envCsv.split(/[,;\r\n]+/).map((s) => s.trim()).filter(Boolean)
+    : [];
+  const merged = new Set<string>([...baseEntries, ...fromEnv]);
+  return Array.from(merged).join(',');
+}
+
 let workerAccessControlCache: {
   expiresAt: number;
   settings: AccessControlSettings;
@@ -797,9 +805,8 @@ async function handlePublicAccessPolicy(
   return jsonResponse(
     toPublicAccessPolicy(
       settings,
-      env.AUTHORIZED_EMAILS,
-      env.AUTHORIZED_PHONES,
-      env.TURNSTILE_SITE_KEY
+      mergeWorkerAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, env.AUTHORIZED_EMAILS),
+      mergeWorkerAllowlistCsv(BASELINE_AUTHORIZED_PHONES, env.AUTHORIZED_PHONES)
     ),
     200,
     { ...corsHeaders, 'Cache-Control': 'no-store' }
@@ -814,12 +821,16 @@ async function handleAdminGetAccessControl(
   try {
     workerAccessControlCache = null;
     const settings = await getWorkerAccessControlSettings(runtime);
-    const envEmailsCount = (env.AUTHORIZED_EMAILS || '')
-      .split(/[\s,;]+/)
-      .filter(Boolean).length;
-    const envPhonesCount = (env.AUTHORIZED_PHONES || '')
-      .split(/[,;\r\n]+/)
-      .filter(Boolean).length;
+    const mergedEmails = mergeWorkerAllowlistCsv(
+      BASELINE_AUTHORIZED_EMAILS,
+      env.AUTHORIZED_EMAILS
+    );
+    const mergedPhones = mergeWorkerAllowlistCsv(
+      BASELINE_AUTHORIZED_PHONES,
+      env.AUTHORIZED_PHONES
+    );
+    const envEmailsCount = mergedEmails.split(/[\s,;]+/).filter(Boolean).length;
+    const envPhonesCount = mergedPhones.split(/[,;\r\n]+/).filter(Boolean).length;
     return jsonResponse(
       {
         settings,
@@ -890,7 +901,7 @@ async function handleAdminSaveAccessControl(
             action: 'UPDATE_ACCESS_CONTROL',
             targetType: 'settings',
             targetId: 'access_control',
-            details: `Restriction: ${normalized.enabled ? 'ON' : 'OFF'} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length} | Turnstile auth: ${normalized.requireCaptchaOnAuth ? 'ON' : 'OFF'} | verify: ${normalized.requireCaptchaOnVerify ? 'ON' : 'OFF'}`,
+            details: `Restriction: ${normalized.enabled ? 'ON' : 'OFF'} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length}`,
           }),
         },
         updateTransforms: [
@@ -1147,31 +1158,6 @@ async function handleCertificateVerify(
       );
     }
 
-    const accessSettings = await getWorkerAccessControlSettings(runtime);
-    if (accessSettings.requireCaptchaOnVerify) {
-      const turnstileToken =
-        url.searchParams.get('turnstileToken') ||
-        url.searchParams.get('cf-turnstile-response') ||
-        request.headers.get('x-turnstile-token') ||
-        '';
-      const verifyRes = await verifyTurnstileToken({
-        secretKey: env.TURNSTILE_SECRET_KEY,
-        token: turnstileToken,
-        remoteIp: clientIp === 'unknown' ? undefined : clientIp,
-        expectedAction: TURNSTILE_ACTIONS.verify,
-        allowedHostnames: resolveAllowedTurnstileHostnames(
-          env.TURNSTILE_ALLOWED_HOSTNAMES
-        ),
-      });
-      if (!verifyRes.valid) {
-        return jsonResponse(
-          { error: verifyRes.error, code: verifyRes.code },
-          verifyRes.status,
-          corsHeaders
-        );
-      }
-    }
-
     let decodedSuffix = pathSuffixId;
     if (decodedSuffix) {
       try {
@@ -1346,35 +1332,13 @@ async function handleStudentRegister(
     }
 
     const accessSettings = await getWorkerAccessControlSettings(runtime);
-    if (accessSettings.requireCaptchaOnAuth) {
-      const turnstileToken =
-        extractTurnstileTokenFromBody(body) ||
-        request.headers.get('x-turnstile-token') ||
-        '';
-      const verifyRes = await verifyTurnstileToken({
-        secretKey: env.TURNSTILE_SECRET_KEY,
-        token: turnstileToken,
-        remoteIp: clientIp === 'unknown' ? undefined : clientIp,
-        expectedAction: TURNSTILE_ACTIONS.register,
-        allowedHostnames: resolveAllowedTurnstileHostnames(
-          env.TURNSTILE_ALLOWED_HOSTNAMES
-        ),
-      });
-      if (!verifyRes.valid) {
-        return jsonResponse(
-          { error: verifyRes.error, code: verifyRes.code },
-          verifyRes.status,
-          corsHeaders
-        );
-      }
-    }
 
     const allowCheck = checkAuthorizedAccess(
       accessSettings,
       email,
       mobile,
-      env.AUTHORIZED_EMAILS,
-      env.AUTHORIZED_PHONES
+      mergeWorkerAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, env.AUTHORIZED_EMAILS),
+      mergeWorkerAllowlistCsv(BASELINE_AUTHORIZED_PHONES, env.AUTHORIZED_PHONES)
     );
     if (!allowCheck.allowed) {
       return jsonResponse(
@@ -1575,35 +1539,13 @@ async function handleStudentLogin(
     }
 
     const accessSettings = await getWorkerAccessControlSettings(runtime);
-    if (accessSettings.requireCaptchaOnAuth) {
-      const turnstileToken =
-        extractTurnstileTokenFromBody(body) ||
-        request.headers.get('x-turnstile-token') ||
-        '';
-      const verifyRes = await verifyTurnstileToken({
-        secretKey: env.TURNSTILE_SECRET_KEY,
-        token: turnstileToken,
-        remoteIp: clientIp === 'unknown' ? undefined : clientIp,
-        expectedAction: TURNSTILE_ACTIONS.login,
-        allowedHostnames: resolveAllowedTurnstileHostnames(
-          env.TURNSTILE_ALLOWED_HOSTNAMES
-        ),
-      });
-      if (!verifyRes.valid) {
-        return jsonResponse(
-          { error: verifyRes.error, code: verifyRes.code },
-          verifyRes.status,
-          corsHeaders
-        );
-      }
-    }
 
     const allowCheck = checkAuthorizedAccess(
       accessSettings,
       email,
       mobile,
-      env.AUTHORIZED_EMAILS,
-      env.AUTHORIZED_PHONES
+      mergeWorkerAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, env.AUTHORIZED_EMAILS),
+      mergeWorkerAllowlistCsv(BASELINE_AUTHORIZED_PHONES, env.AUTHORIZED_PHONES)
     );
     if (!allowCheck.allowed) {
       return jsonResponse(

@@ -10,10 +10,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
-import {
-  apiFetchPublicAccessPolicy,
-  verifyCertificateById,
-} from '../firebase';
+import { verifyCertificateById } from '../firebase';
 import { downloadFromCertificateRecord } from '../utils/pdfGenerator';
 import {
   BRAND_ASSETS,
@@ -22,11 +19,6 @@ import {
   formatCertificateIdDisplay,
   formatInternshipDateDisplay,
 } from '../data/curriculum';
-import {
-  DEFAULT_PUBLIC_ACCESS_POLICY,
-  type PublicAccessPolicy,
-} from '../utils/accessControl';
-import { TurnstileWidget } from './TurnstileWidget';
 import { CertificatePreview } from './CertificatePreview';
 import { LinkedInIcon } from './LinkedInIcon';
 import type { CertificateRecord } from '../types';
@@ -48,41 +40,17 @@ export function CertificateVerificationPage({
   const [record, setRecord] = useState<CertificateRecord | null>(null);
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const [accessPolicy, setAccessPolicy] = useState<PublicAccessPolicy>(
-    DEFAULT_PUBLIC_ACCESS_POLICY
-  );
-  const [policyLoaded, setPolicyLoaded] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const [verifyError, setVerifyError] = useState('');
 
-  useEffect(() => {
-    void apiFetchPublicAccessPolicy().then((policy) => {
-      setAccessPolicy(policy);
-      setPolicyLoaded(true);
-    });
-  }, []);
-
-  const performLookup = async (idToSearch: string, skipCaptchaCheck = false) => {
+  const performLookup = async (idToSearch: string) => {
     const trimmed = idToSearch.trim();
     if (!trimmed) return;
-    if (
-      !skipCaptchaCheck &&
-      accessPolicy.requireCaptchaOnVerify &&
-      !turnstileToken
-    ) {
-      setVerifyError('Please complete the security verification before checking a certificate.');
-      return;
-    }
 
     setVerifyError('');
     setLoading(true);
     setHasSearched(false);
     try {
-      const result = await verifyCertificateById(
-        trimmed,
-        accessPolicy.requireCaptchaOnVerify ? turnstileToken : undefined
-      );
+      const result = await verifyCertificateById(trimmed);
       setRecord(result);
       setHasSearched(true);
     } catch (err) {
@@ -94,20 +62,14 @@ export function CertificateVerificationPage({
       );
     } finally {
       setLoading(false);
-      if (accessPolicy.requireCaptchaOnVerify) {
-        setTurnstileToken('');
-        setTurnstileResetKey((k) => k + 1);
-      }
     }
   };
 
   useEffect(() => {
     if (!initialId) return;
     setCertQuery(initialId);
-    if (policyLoaded && !accessPolicy.requireCaptchaOnVerify) {
-      void performLookup(initialId, true);
-    }
-  }, [initialId, policyLoaded, accessPolicy.requireCaptchaOnVerify]);
+    void performLookup(initialId);
+  }, [initialId]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -248,23 +210,6 @@ export function CertificateVerificationPage({
               </div>
             </div>
 
-            {initialId && accessPolicy.requireCaptchaOnVerify && !hasSearched && !verifyError && (
-              <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-2.5 text-xs text-[#1E3A5F]">
-                Certificate ID loaded from link. Complete the security verification below and click{' '}
-                <strong>Verify Certificate</strong> to view the verified record.
-              </div>
-            )}
-
-            {accessPolicy.requireCaptchaOnVerify && (
-              <TurnstileWidget
-                siteKey={accessPolicy.turnstileSiteKey}
-                action="certificate_verify"
-                resetKey={turnstileResetKey}
-                disabled={loading}
-                onTokenChange={setTurnstileToken}
-              />
-            )}
-
             {verifyError && (
               <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 flex items-start gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
@@ -274,11 +219,7 @@ export function CertificateVerificationPage({
 
             <button
               type="submit"
-              disabled={
-                loading ||
-                !certQuery.trim() ||
-                (accessPolicy.requireCaptchaOnVerify && !turnstileToken)
-              }
+              disabled={loading || !certQuery.trim()}
               className="w-full flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-[#0F4C81] hover:bg-[#83113E] text-white text-sm font-bold shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
             >
               {loading ? (

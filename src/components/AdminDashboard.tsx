@@ -241,7 +241,7 @@ export function AdminDashboard() {
     useState('firestore');
   const [savingRewardsPopup, setSavingRewardsPopup] = useState(false);
 
-  // Authorized Emails, Mobile Numbers & CAPTCHA Access Control settings
+  // Authorized Emails & Mobile Numbers Access Control settings
   const [accessControlForm, setAccessControlForm] =
     useState<AccessControlSettings>(DEFAULT_ACCESS_CONTROL_SETTINGS);
   const [accessControlEnvCounts, setAccessControlEnvCounts] = useState({
@@ -695,7 +695,7 @@ export function AdminDashboard() {
       setAccessControlForm(saved.settings);
       setAccessControlPersistence(saved.persistenceMode);
       await loadAdminData();
-      notify('Authorized access and Cloudflare Turnstile settings saved.');
+      notify('Authorized access settings saved.');
     } catch (err) {
       notify(
         err instanceof Error
@@ -3453,7 +3453,7 @@ export function AdminDashboard() {
               </form>
             </div>
 
-            {/* AUTHORIZED EMAILS, MOBILE NUMBERS & CLOUDFLARE TURNSTILE */}
+            {/* AUTHORIZED EMAILS & MOBILE NUMBERS */}
             <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 max-w-3xl mt-6">
               <div className="flex items-start justify-between gap-4 mb-1">
                 <div className="flex items-center gap-2.5">
@@ -3462,7 +3462,7 @@ export function AdminDashboard() {
                   </div>
                   <div>
                     <h2 className="text-lg font-bold text-[#0D1326]">
-                      Authorized Emails, Mobile Numbers &amp; Turnstile
+                      Authorized Emails &amp; Mobile Numbers
                     </h2>
                     <p className="text-xs text-[#64748B]">
                       Stored privately in{' '}
@@ -3483,7 +3483,7 @@ export function AdminDashboard() {
               </div>
 
               <form onSubmit={handleSaveAccessControlSettings} className="space-y-5 mt-5">
-                <div className="grid sm:grid-cols-3 gap-3">
+                <div className="grid gap-3">
                   <label className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 cursor-pointer">
                     <input
                       type="checkbox"
@@ -3502,50 +3502,6 @@ export function AdminDashboard() {
                       </div>
                       <p className="text-[11px] text-[#64748B] mt-0.5">
                         Only listed emails &amp; numbers can sign in or register.
-                      </p>
-                    </div>
-                  </label>
-
-                  <label className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={accessControlForm.requireCaptchaOnAuth}
-                      onChange={(e) =>
-                        setAccessControlForm((p) => ({
-                          ...p,
-                          requireCaptchaOnAuth: e.target.checked,
-                        }))
-                      }
-                      className="mt-0.5 h-4 w-4 accent-[#0F4C81]"
-                    />
-                    <div>
-                      <div className="text-xs font-bold text-[#0D1326]">
-                        Turnstile on Auth
-                      </div>
-                      <p className="text-[11px] text-[#64748B] mt-0.5">
-                        Require Cloudflare Turnstile for Student Login &amp; Registration.
-                      </p>
-                    </div>
-                  </label>
-
-                  <label className="flex items-start gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={accessControlForm.requireCaptchaOnVerify}
-                      onChange={(e) =>
-                        setAccessControlForm((p) => ({
-                          ...p,
-                          requireCaptchaOnVerify: e.target.checked,
-                        }))
-                      }
-                      className="mt-0.5 h-4 w-4 accent-[#0F4C81]"
-                    />
-                    <div>
-                      <div className="text-xs font-bold text-[#0D1326]">
-                        Turnstile on Verify
-                      </div>
-                      <p className="text-[11px] text-[#64748B] mt-0.5">
-                        Require Cloudflare Turnstile for Certificate Verification lookups.
                       </p>
                     </div>
                   </label>
@@ -3717,7 +3673,7 @@ export function AdminDashboard() {
                     {savingAccessControl && (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     )}
-                    Save Authorized Access &amp; Turnstile Settings
+                    Save Authorized Access Settings
                   </button>
                   <span className="text-[11px] text-[#64748B] font-mono">
                     Storage:{' '}

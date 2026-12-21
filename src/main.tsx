@@ -19,4 +19,11 @@ if (typeof window !== 'undefined') {
   });
 }
 
+declare global {
+  interface Window {
+    __codexDismissLoader?: () => void;
+  }
+}
+
 createRoot(document.getElementById('root')!).render(<App />);
+window.__codexDismissLoader?.();

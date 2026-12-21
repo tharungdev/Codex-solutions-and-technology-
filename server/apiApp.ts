@@ -40,13 +40,24 @@ import {
   toPublicAccessPolicy,
   type AccessControlSettings,
 } from '../src/utils/accessControl.ts';
-import {
-  checkRateLimit,
-  extractTurnstileTokenFromBody,
-  resolveAllowedTurnstileHostnames,
-  TURNSTILE_ACTIONS,
-  verifyTurnstileToken,
-} from '../worker/turnstile.ts';
+import { checkRateLimit } from '../worker/rateLimit.ts';
+
+const BASELINE_AUTHORIZED_EMAILS = ['info@codexskillsandtechnologies.in'] as const;
+const BASELINE_AUTHORIZED_PHONES = ['+919790032690'] as const;
+
+function mergeAllowlistCsv(
+  baseEntries: readonly string[],
+  envCsv?: string
+): string {
+  const fromEnv =
+    typeof envCsv === 'string'
+      ? envCsv
+          .split(/[,;\r\n]+/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
+  return Array.from(new Set<string>([...baseEntries, ...fromEnv])).join(',');
+}
 
 function loadLocalDotEnv(): void {
   try {
@@ -2370,9 +2381,8 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
     return res.json(
       toPublicAccessPolicy(
         settings,
-        process.env.AUTHORIZED_EMAILS,
-        process.env.AUTHORIZED_PHONES,
-        process.env.TURNSTILE_SITE_KEY || process.env.VITE_TURNSTILE_SITE_KEY
+        mergeAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, process.env.AUTHORIZED_EMAILS),
+        mergeAllowlistCsv(BASELINE_AUTHORIZED_PHONES, process.env.AUTHORIZED_PHONES)
       )
     );
   });
@@ -2492,31 +2502,6 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
           error: 'Too many verification requests. Please wait a moment and try again.',
           code: 'RATE_LIMITED',
         });
-      }
-
-      const accessSettings = await getAccessControlSettings();
-      if (accessSettings.requireCaptchaOnVerify) {
-        const turnstileToken = String(
-          req.query.turnstileToken ||
-            req.query['cf-turnstile-response'] ||
-            req.headers['x-turnstile-token'] ||
-            ''
-        );
-        const verifyRes = await verifyTurnstileToken({
-          secretKey: process.env.TURNSTILE_SECRET_KEY,
-          token: turnstileToken,
-          remoteIp: clientIp === 'unknown' ? undefined : clientIp,
-          expectedAction: TURNSTILE_ACTIONS.verify,
-          allowedHostnames: resolveAllowedTurnstileHostnames(
-            process.env.TURNSTILE_ALLOWED_HOSTNAMES
-          ),
-        });
-        if (!verifyRes.valid) {
-          return res.status(verifyRes.status).json({
-            error: verifyRes.error,
-            code: verifyRes.code,
-          });
-        }
       }
 
       const rawId = String(
@@ -2702,33 +2687,13 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
       }
 
       const accessSettings = await getAccessControlSettings();
-      if (accessSettings.requireCaptchaOnAuth) {
-        const turnstileToken =
-          extractTurnstileTokenFromBody(body) ||
-          String(req.headers['x-turnstile-token'] || '');
-        const verifyRes = await verifyTurnstileToken({
-          secretKey: process.env.TURNSTILE_SECRET_KEY,
-          token: turnstileToken,
-          remoteIp: clientIp === 'unknown' ? undefined : clientIp,
-          expectedAction: TURNSTILE_ACTIONS.register,
-          allowedHostnames: resolveAllowedTurnstileHostnames(
-            process.env.TURNSTILE_ALLOWED_HOSTNAMES
-          ),
-        });
-        if (!verifyRes.valid) {
-          return res.status(verifyRes.status).json({
-            error: verifyRes.error,
-            code: verifyRes.code,
-          });
-        }
-      }
 
       const allowCheck = checkAuthorizedAccess(
         accessSettings,
         email,
         mobile,
-        process.env.AUTHORIZED_EMAILS,
-        process.env.AUTHORIZED_PHONES
+        mergeAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, process.env.AUTHORIZED_EMAILS),
+        mergeAllowlistCsv(BASELINE_AUTHORIZED_PHONES, process.env.AUTHORIZED_PHONES)
       );
       if (!allowCheck.allowed) {
         return res.status(403).json({
@@ -2979,33 +2944,13 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
       }
 
       const accessSettings = await getAccessControlSettings();
-      if (accessSettings.requireCaptchaOnAuth) {
-        const turnstileToken =
-          extractTurnstileTokenFromBody(body) ||
-          String(req.headers['x-turnstile-token'] || '');
-        const verifyRes = await verifyTurnstileToken({
-          secretKey: process.env.TURNSTILE_SECRET_KEY,
-          token: turnstileToken,
-          remoteIp: clientIp === 'unknown' ? undefined : clientIp,
-          expectedAction: TURNSTILE_ACTIONS.login,
-          allowedHostnames: resolveAllowedTurnstileHostnames(
-            process.env.TURNSTILE_ALLOWED_HOSTNAMES
-          ),
-        });
-        if (!verifyRes.valid) {
-          return res.status(verifyRes.status).json({
-            error: verifyRes.error,
-            code: verifyRes.code,
-          });
-        }
-      }
 
       const allowCheck = checkAuthorizedAccess(
         accessSettings,
         email,
         mobile,
-        process.env.AUTHORIZED_EMAILS,
-        process.env.AUTHORIZED_PHONES
+        mergeAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, process.env.AUTHORIZED_EMAILS),
+        mergeAllowlistCsv(BASELINE_AUTHORIZED_PHONES, process.env.AUTHORIZED_PHONES)
       );
       if (!allowCheck.allowed) {
         return res.status(403).json({
@@ -4920,12 +4865,16 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         res.setHeader('Cache-Control', 'no-store');
         accessControlCache = null;
         const settings = await getAccessControlSettings();
-        const envEmailsCount = (process.env.AUTHORIZED_EMAILS || '')
-          .split(/[\s,;]+/)
-          .filter(Boolean).length;
-        const envPhonesCount = (process.env.AUTHORIZED_PHONES || '')
-          .split(/[,;\r\n]+/)
-          .filter(Boolean).length;
+        const mergedEmails = mergeAllowlistCsv(
+          BASELINE_AUTHORIZED_EMAILS,
+          process.env.AUTHORIZED_EMAILS
+        );
+        const mergedPhones = mergeAllowlistCsv(
+          BASELINE_AUTHORIZED_PHONES,
+          process.env.AUTHORIZED_PHONES
+        );
+        const envEmailsCount = mergedEmails.split(/[\s,;]+/).filter(Boolean).length;
+        const envPhonesCount = mergedPhones.split(/[,;\r\n]+/).filter(Boolean).length;
         return res.json({
           settings,
           envOverrides: {
@@ -4977,7 +4926,7 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
               action: 'UPDATE_ACCESS_CONTROL',
               targetType: 'settings',
               targetId: 'access_control',
-              details: `Restriction: ${normalized.enabled ? 'ON' : 'OFF'} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length} | Turnstile auth: ${normalized.requireCaptchaOnAuth ? 'ON' : 'OFF'} | verify: ${normalized.requireCaptchaOnVerify ? 'ON' : 'OFF'}`,
+              details: `Restriction: ${normalized.enabled ? 'ON' : 'OFF'} | Emails: ${normalized.authorizedEmails.length} | Phones: ${normalized.authorizedPhones.length}`,
               createdAt: FieldValue.serverTimestamp(),
             });
             await batch.commit();

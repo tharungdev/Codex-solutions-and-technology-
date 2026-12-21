@@ -960,7 +960,7 @@ export async function apiRegisterStudent(
     payload.nationalMobile?.trim()
   );
 
-  // Authoritative server-side enforcement: CAPTCHA + authorized emails/numbers allowlist.
+  // Authoritative server-side enforcement: authorized emails/numbers allowlist.
   // Never bypass a 4xx rejection from the backend with a direct client Firestore write.
   let serverResponse: Response | null = null;
   try {
@@ -978,7 +978,6 @@ export async function apiRegisterStudent(
         internshipDomain,
         registrationDetails,
         certificatePreference,
-        turnstileToken: payload.turnstileToken || '',
       }),
     });
   } catch {
@@ -1018,8 +1017,7 @@ export async function apiRegisterStudent(
 
 export async function apiLoginStudent(
   email: string,
-  mobile: string,
-  turnstileToken?: string
+  mobile: string
 ): Promise<StudentSessionData> {
   if (!hasValidFirebaseConfig()) {
     throw new Error(
@@ -1036,7 +1034,7 @@ export async function apiLoginStudent(
     throw new Error('Please enter your registered mobile number.');
   }
 
-  // Authoritative server-side enforcement: CAPTCHA + authorized emails/numbers allowlist.
+  // Authoritative server-side enforcement: authorized emails/numbers allowlist.
   // Never fall back to direct client Firestore lookup after a server rejection.
   let serverRes: Response;
   try {
@@ -1047,7 +1045,6 @@ export async function apiLoginStudent(
       body: JSON.stringify({
         email: normalizedEmail,
         mobile: cleanMobile,
-        turnstileToken: turnstileToken || '',
       }),
     });
   } catch {
@@ -1066,7 +1063,7 @@ export async function apiLoginStudent(
   };
   throw new Error(
     errJson?.error ||
-      'Unable to sign in. Please verify your security code, email address, and mobile number.'
+      'Unable to sign in. Please verify your registered email address and mobile number.'
   );
 }
 
@@ -1721,8 +1718,7 @@ export async function fetchPublicSettings(): Promise<WebsiteSettings> {
 }
 
 export async function verifyCertificateById(
-  certificateId: string,
-  turnstileToken?: string
+  certificateId: string
 ): Promise<CertificateRecord | null> {
   const cleanId = certificateId.trim().replace(/\s+/g, '');
   if (!cleanId || !/^[a-zA-Z0-9_\-\/]{1,64}$/.test(cleanId)) {
@@ -1732,7 +1728,6 @@ export async function verifyCertificateById(
   const normalizedId = normalizeCertificateId(cleanId);
   const params = new URLSearchParams();
   params.set('id', normalizedId || cleanId);
-  if (turnstileToken) params.set('turnstileToken', turnstileToken);
 
   let res: Response;
   try {
@@ -2698,7 +2693,7 @@ export async function adminSaveRewardsPopupSettings(
 }
 
 // ---------------------------------------------------------------------------
-// Cloudflare Turnstile & Authorized Emails / Mobile Numbers Access Control
+// Authorized Emails / Mobile Numbers Access Control
 // ---------------------------------------------------------------------------
 
 export async function apiFetchPublicAccessPolicy(): Promise<PublicAccessPolicy> {
@@ -2715,18 +2710,6 @@ export async function apiFetchPublicAccessPolicy(): Promise<PublicAccessPolicy> 
         typeof data.restrictToAuthorized === 'boolean'
           ? data.restrictToAuthorized
           : DEFAULT_PUBLIC_ACCESS_POLICY.restrictToAuthorized,
-      requireCaptchaOnAuth:
-        typeof data.requireCaptchaOnAuth === 'boolean'
-          ? data.requireCaptchaOnAuth
-          : DEFAULT_PUBLIC_ACCESS_POLICY.requireCaptchaOnAuth,
-      requireCaptchaOnVerify:
-        typeof data.requireCaptchaOnVerify === 'boolean'
-          ? data.requireCaptchaOnVerify
-          : DEFAULT_PUBLIC_ACCESS_POLICY.requireCaptchaOnVerify,
-      turnstileSiteKey:
-        typeof data.turnstileSiteKey === 'string' && data.turnstileSiteKey.trim()
-          ? data.turnstileSiteKey.trim()
-          : undefined,
     };
   } catch {
     return DEFAULT_PUBLIC_ACCESS_POLICY;

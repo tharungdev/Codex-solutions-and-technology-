@@ -31,7 +31,6 @@ import {
   DEFAULT_PHONE_COUNTRY,
   sanitizeNationalMobileInput,
 } from '../utils/phoneCountries';
-import { TurnstileWidget } from './TurnstileWidget';
 
 export type AuthModalTab = 'login' | 'register';
 
@@ -62,8 +61,6 @@ export function AuthModal({
   const [accessPolicy, setAccessPolicy] = useState<PublicAccessPolicy>(
     DEFAULT_PUBLIC_ACCESS_POLICY
   );
-  const [turnstileToken, setTurnstileToken] = useState('');
-  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const overlayRef = useRef<HTMLDivElement | null>(null);
 
   // Login fields (single consistent +91 format — no OTP, no password, no Google Sign-In)
@@ -90,8 +87,6 @@ export function AuthModal({
     }
     setActiveTab(initialTab);
     setErrorMsg('');
-    setTurnstileToken('');
-    setTurnstileResetKey((k) => k + 1);
     void apiFetchPublicAccessPolicy().then((policy) => setAccessPolicy(policy));
     const urlRef =
       typeof window !== 'undefined'
@@ -162,22 +157,9 @@ export function AuthModal({
       return;
     }
 
-    if (accessPolicy.requireCaptchaOnAuth && !turnstileToken) {
-      setErrorMsg('Please complete the security verification before signing in.');
-      return;
-    }
-
     setLoading(true);
     try {
-      const session = await apiLoginStudent(
-        email,
-        phoneResult.e164,
-        accessPolicy.requireCaptchaOnAuth ? turnstileToken : undefined
-      );
-      if (accessPolicy.requireCaptchaOnAuth) {
-        setTurnstileToken('');
-        setTurnstileResetKey((k) => k + 1);
-      }
+      const session = await apiLoginStudent(email, phoneResult.e164);
       onAuthenticated(session, false);
     } catch (err) {
       setErrorMsg(
@@ -185,10 +167,6 @@ export function AuthModal({
           ? err.message
           : 'Could not log in. Verify your registered email and mobile number.'
       );
-      if (accessPolicy.requireCaptchaOnAuth) {
-        setTurnstileToken('');
-        setTurnstileResetKey((k) => k + 1);
-      }
     } finally {
       setLoading(false);
     }
@@ -226,11 +204,6 @@ export function AuthModal({
       return;
     }
 
-    if (accessPolicy.requireCaptchaOnAuth && !turnstileToken) {
-      setErrorMsg('Please complete the security verification before registering.');
-      return;
-    }
-
     setLoading(true);
     try {
       const session = await apiRegisterStudent({
@@ -245,16 +218,7 @@ export function AuthModal({
         registrationDetails: regForm.registrationDetails.trim(),
         certificatePreference: certificatePreference || 'requested',
         referredByCode: regForm.referredByCode.trim().toUpperCase() || undefined,
-        ...(accessPolicy.requireCaptchaOnAuth
-          ? {
-              turnstileToken,
-            }
-          : {}),
       });
-      if (accessPolicy.requireCaptchaOnAuth) {
-        setTurnstileToken('');
-        setTurnstileResetKey((k) => k + 1);
-      }
       onAuthenticated(session, true);
     } catch (err) {
       setErrorMsg(
@@ -262,10 +226,6 @@ export function AuthModal({
           ? err.message
           : 'Registration could not be completed. Please try again.'
       );
-      if (accessPolicy.requireCaptchaOnAuth) {
-        setTurnstileToken('');
-        setTurnstileResetKey((k) => k + 1);
-      }
     } finally {
       setLoading(false);
     }
@@ -326,8 +286,6 @@ export function AuthModal({
                 onClick={() => {
                   setActiveTab('login');
                   setErrorMsg('');
-                  setTurnstileToken('');
-                  setTurnstileResetKey((k) => k + 1);
                 }}
                 className={`min-h-[44px] py-2.5 px-3 sm:px-4 rounded-lg text-xs sm:text-sm leading-snug font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 text-center ${
                   activeTab === 'login'
@@ -345,8 +303,6 @@ export function AuthModal({
                 onClick={() => {
                   setActiveTab('register');
                   setErrorMsg('');
-                  setTurnstileToken('');
-                  setTurnstileResetKey((k) => k + 1);
                 }}
                 className={`min-h-[44px] py-2.5 px-3 sm:px-4 rounded-lg text-xs sm:text-sm leading-snug font-semibold transition-all cursor-pointer flex items-center justify-center gap-2 text-center ${
                   activeTab === 'register'
@@ -427,20 +383,9 @@ export function AuthModal({
                 </div>
               </div>
 
-              {accessPolicy.requireCaptchaOnAuth && (
-                <TurnstileWidget
-                  key="turnstile-student-login"
-                  siteKey={accessPolicy.turnstileSiteKey}
-                  action="student_login"
-                  resetKey={turnstileResetKey}
-                  disabled={loading}
-                  onTokenChange={setTurnstileToken}
-                />
-              )}
-
               <button
                 type="submit"
-                disabled={loading || (accessPolicy.requireCaptchaOnAuth && !turnstileToken)}
+                disabled={loading}
                 className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed transition-opacity cursor-pointer shadow-md"
               >
                 {loading ? (
@@ -640,20 +585,9 @@ export function AuthModal({
                 />
               </div>
 
-              {accessPolicy.requireCaptchaOnAuth && (
-                <TurnstileWidget
-                  key="turnstile-student-register"
-                  siteKey={accessPolicy.turnstileSiteKey}
-                  action="student_register"
-                  resetKey={turnstileResetKey}
-                  disabled={loading}
-                  onTokenChange={setTurnstileToken}
-                />
-              )}
-
               <button
                 type="submit"
-                disabled={loading || (accessPolicy.requireCaptchaOnAuth && !turnstileToken)}
+                disabled={loading}
                 className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed transition-opacity cursor-pointer shadow-md"
               >
                 {loading ? (

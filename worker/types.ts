@@ -20,9 +20,6 @@ export interface Env {
   ALLOWED_ORIGINS?: string;
   AUTHORIZED_EMAILS?: string;
   AUTHORIZED_PHONES?: string;
-  TURNSTILE_SECRET_KEY?: string;
-  TURNSTILE_SITE_KEY?: string;
-  TURNSTILE_ALLOWED_HOSTNAMES?: string;
 }
 
 export interface FirebaseConfigJson {
