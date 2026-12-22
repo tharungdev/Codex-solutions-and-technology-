@@ -79,7 +79,6 @@ import {
   type RewardsPopupSettings,
 } from '../src/utils/rewardsPopup';
 import {
-  checkAuthorizedAccess,
   DEFAULT_ACCESS_CONTROL_SETTINGS,
   normalizeAccessControlSettings,
   toPublicAccessPolicy,
@@ -752,8 +751,8 @@ async function handleAdminSaveRewardsPopupSettings(
 }
 
 const WORKER_ACCESS_CONTROL_CACHE_TTL_MS = 15_000;
-const BASELINE_AUTHORIZED_EMAILS = ['info@codexskillsandtechnologies.in'] as const;
-const BASELINE_AUTHORIZED_PHONES = ['+919790032690'] as const;
+const BASELINE_AUTHORIZED_EMAILS: readonly string[] = [];
+const BASELINE_AUTHORIZED_PHONES: readonly string[] = [];
 
 function mergeWorkerAllowlistCsv(
   baseEntries: readonly string[],
@@ -1335,23 +1334,6 @@ async function handleStudentRegister(
       );
     }
 
-    const accessSettings = await getWorkerAccessControlSettings(runtime);
-
-    const allowCheck = checkAuthorizedAccess(
-      accessSettings,
-      email,
-      mobile,
-      mergeWorkerAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, env.AUTHORIZED_EMAILS),
-      mergeWorkerAllowlistCsv(BASELINE_AUTHORIZED_PHONES, env.AUTHORIZED_PHONES)
-    );
-    if (!allowCheck.allowed) {
-      return jsonResponse(
-        { error: allowCheck.error, code: allowCheck.code },
-        403,
-        corsHeaders
-      );
-    }
-
     const existing = await findStudentByEmail(runtime, email);
     if (existing) {
       return jsonResponse(
@@ -1539,23 +1521,6 @@ async function handleStudentLogin(
         429,
         corsHeaders,
         { 'Retry-After': String(rl.retryAfterSeconds) }
-      );
-    }
-
-    const accessSettings = await getWorkerAccessControlSettings(runtime);
-
-    const allowCheck = checkAuthorizedAccess(
-      accessSettings,
-      email,
-      mobile,
-      mergeWorkerAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, env.AUTHORIZED_EMAILS),
-      mergeWorkerAllowlistCsv(BASELINE_AUTHORIZED_PHONES, env.AUTHORIZED_PHONES)
-    );
-    if (!allowCheck.allowed) {
-      return jsonResponse(
-        { error: allowCheck.error, code: allowCheck.code },
-        403,
-        corsHeaders
       );
     }
 

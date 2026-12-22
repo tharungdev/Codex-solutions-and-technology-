@@ -34,7 +34,6 @@ import {
   type RewardsPopupSettings,
 } from '../src/utils/rewardsPopup.ts';
 import {
-  checkAuthorizedAccess,
   DEFAULT_ACCESS_CONTROL_SETTINGS,
   normalizeAccessControlSettings,
   toPublicAccessPolicy,
@@ -42,8 +41,8 @@ import {
 } from '../src/utils/accessControl.ts';
 import { checkRateLimit } from '../worker/rateLimit.ts';
 
-const BASELINE_AUTHORIZED_EMAILS = ['info@codexskillsandtechnologies.in'] as const;
-const BASELINE_AUTHORIZED_PHONES = ['+919790032690'] as const;
+const BASELINE_AUTHORIZED_EMAILS: readonly string[] = [];
+const BASELINE_AUTHORIZED_PHONES: readonly string[] = [];
 
 function mergeAllowlistCsv(
   baseEntries: readonly string[],
@@ -2686,22 +2685,6 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         });
       }
 
-      const accessSettings = await getAccessControlSettings();
-
-      const allowCheck = checkAuthorizedAccess(
-        accessSettings,
-        email,
-        mobile,
-        mergeAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, process.env.AUTHORIZED_EMAILS),
-        mergeAllowlistCsv(BASELINE_AUTHORIZED_PHONES, process.env.AUTHORIZED_PHONES)
-      );
-      if (!allowCheck.allowed) {
-        return res.status(403).json({
-          error: allowCheck.error,
-          code: allowCheck.code,
-        });
-      }
-
       let alreadyExists = false;
       try {
         if (canUseAdminFirestore()) {
@@ -2940,22 +2923,6 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         return res.status(429).json({
           error: 'Too many login attempts. Please wait a few minutes and try again.',
           code: 'RATE_LIMITED',
-        });
-      }
-
-      const accessSettings = await getAccessControlSettings();
-
-      const allowCheck = checkAuthorizedAccess(
-        accessSettings,
-        email,
-        mobile,
-        mergeAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, process.env.AUTHORIZED_EMAILS),
-        mergeAllowlistCsv(BASELINE_AUTHORIZED_PHONES, process.env.AUTHORIZED_PHONES)
-      );
-      if (!allowCheck.allowed) {
-        return res.status(403).json({
-          error: allowCheck.error,
-          code: allowCheck.code,
         });
       }
 

@@ -26,7 +26,7 @@ export type AuthorizedAccessResult =
 export const MAX_AUTHORIZED_ENTRIES = 500;
 
 export const DEFAULT_ACCESS_CONTROL_SETTINGS: AccessControlSettings = {
-  enabled: true,
+  enabled: false,
   requireCaptchaOnAuth: false,
   requireCaptchaOnVerify: false,
   authorizedEmails: [],
@@ -34,7 +34,7 @@ export const DEFAULT_ACCESS_CONTROL_SETTINGS: AccessControlSettings = {
 };
 
 export const DEFAULT_PUBLIC_ACCESS_POLICY: PublicAccessPolicy = {
-  restrictToAuthorized: true,
+  restrictToAuthorized: false,
 };
 
 export function normalizeAuthorizedEmail(raw: unknown): string {
@@ -181,104 +181,21 @@ export function normalizeAccessControlSettings(
 }
 
 export function toPublicAccessPolicy(
-  settings: AccessControlSettings,
-  envEmailsRaw?: string,
-  envPhonesRaw?: string
+  _settings: AccessControlSettings,
+  _envEmailsRaw?: string,
+  _envPhonesRaw?: string
 ): PublicAccessPolicy {
-  const hasEnvAllowlist =
-    parseEnvAllowlist(envEmailsRaw, 'email').length > 0 ||
-    parseEnvAllowlist(envPhonesRaw, 'phone').length > 0;
   return {
-    restrictToAuthorized: settings.enabled || hasEnvAllowlist,
+    restrictToAuthorized: false,
   };
 }
 
-function parseEnvAllowlist(
-  raw: string | undefined,
-  kind: 'email' | 'phone'
-): string[] {
-  if (!raw || typeof raw !== 'string') return [];
-  const res =
-    kind === 'email'
-      ? parseBulkAuthorizedEmails(raw)
-      : parseBulkAuthorizedPhones(raw);
-  return res.valid;
-}
-
 export function checkAuthorizedAccess(
-  settings: AccessControlSettings,
-  emailInput: string,
-  mobileInput: string,
-  envEmailsRaw?: string,
-  envPhonesRaw?: string
+  _settings: AccessControlSettings,
+  _emailInput: string,
+  _mobileInput: string,
+  _envEmailsRaw?: string,
+  _envPhonesRaw?: string
 ): AuthorizedAccessResult {
-  const envEmails = parseEnvAllowlist(envEmailsRaw, 'email');
-  const envPhones = parseEnvAllowlist(envPhonesRaw, 'phone');
-
-  const combinedEmails = Array.from(
-    new Set([...settings.authorizedEmails, ...envEmails])
-  );
-  const combinedPhones = Array.from(
-    new Set([...settings.authorizedPhones, ...envPhones])
-  );
-
-  const restrictionActive =
-    settings.enabled || envEmails.length > 0 || envPhones.length > 0;
-
-  if (!restrictionActive) {
-    return { allowed: true };
-  }
-
-  if (combinedEmails.length === 0 && combinedPhones.length === 0) {
-    return {
-      allowed: false,
-      code: 'ALLOWLIST_EMPTY',
-      error:
-        'Access is restricted to authorized email addresses and mobile numbers. No authorized entries have been configured yet by the administrator.',
-    };
-  }
-
-  const normalizedEmail = normalizeAuthorizedEmail(emailInput);
-  const normalizedPhone = normalizeAuthorizedPhone(mobileInput);
-  const inputTail10 = extractPhoneTail10(normalizedPhone);
-
-  const emailAllowed =
-    combinedEmails.length === 0 ||
-    (Boolean(normalizedEmail) && combinedEmails.includes(normalizedEmail));
-
-  const phoneAllowed =
-    combinedPhones.length === 0 ||
-    (Boolean(normalizedPhone) &&
-      combinedPhones.some((allowed) => {
-        if (allowed === normalizedPhone) return true;
-        const allowedTail = extractPhoneTail10(allowed);
-        return Boolean(allowedTail && inputTail10 && allowedTail === inputTail10);
-      }));
-
-  if (!emailAllowed && !phoneAllowed) {
-    return {
-      allowed: false,
-      code: 'UNAUTHORIZED_BOTH',
-      error:
-        'Both the email address and mobile number entered are not authorized to access the student portal.',
-    };
-  }
-  if (!emailAllowed) {
-    return {
-      allowed: false,
-      code: 'UNAUTHORIZED_EMAIL',
-      error:
-        'This email address is not authorized to access the student portal. Please contact the Codex administrator.',
-    };
-  }
-  if (!phoneAllowed) {
-    return {
-      allowed: false,
-      code: 'UNAUTHORIZED_PHONE',
-      error:
-        'This mobile number is not authorized to access the student portal. Please contact the Codex administrator.',
-    };
-  }
-
   return { allowed: true };
 }

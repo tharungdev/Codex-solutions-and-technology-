@@ -1222,7 +1222,7 @@ function normalizeRewardsPopupSettings(raw) {
 // src/utils/accessControl.ts
 var MAX_AUTHORIZED_ENTRIES = 500;
 var DEFAULT_ACCESS_CONTROL_SETTINGS = {
-  enabled: true,
+  enabled: false,
   requireCaptchaOnAuth: false,
   requireCaptchaOnVerify: false,
   authorizedEmails: [],
@@ -1234,12 +1234,6 @@ function normalizeAuthorizedEmail(raw) {
   if (!cleaned || cleaned.length > 160) return "";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) return "";
   return cleaned;
-}
-function extractPhoneTail10(raw) {
-  if (typeof raw !== "string") return "";
-  const digits = raw.replace(/\D/g, "");
-  if (digits.length < 8) return "";
-  return digits.length >= 10 ? digits.slice(-10) : digits;
 }
 function normalizeAuthorizedPhone(raw) {
   if (typeof raw !== "string") return "";
@@ -1260,40 +1254,6 @@ function normalizeAuthorizedPhone(raw) {
     return `+${digits}`;
   }
   return `+${digits}`;
-}
-function parseBulkAuthorizedEmails(raw) {
-  const parts = raw.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean);
-  const validSet = /* @__PURE__ */ new Set();
-  const invalid = [];
-  for (const part of parts) {
-    const norm = normalizeAuthorizedEmail(part);
-    if (norm) {
-      validSet.add(norm);
-    } else {
-      invalid.push(part);
-    }
-  }
-  return {
-    valid: Array.from(validSet).slice(0, MAX_AUTHORIZED_ENTRIES),
-    invalid
-  };
-}
-function parseBulkAuthorizedPhones(raw) {
-  const parts = raw.split(/[,;\r\n]+/).map((s) => s.trim()).filter(Boolean);
-  const validSet = /* @__PURE__ */ new Set();
-  const invalid = [];
-  for (const part of parts) {
-    const norm = normalizeAuthorizedPhone(part);
-    if (norm) {
-      validSet.add(norm);
-    } else {
-      invalid.push(part);
-    }
-  }
-  return {
-    valid: Array.from(validSet).slice(0, MAX_AUTHORIZED_ENTRIES),
-    invalid
-  };
 }
 function normalizeAccessControlSettings(raw) {
   const obj = raw && typeof raw === "object" ? raw : {};
@@ -1328,68 +1288,10 @@ function normalizeAccessControlSettings(raw) {
     ...updatedAt ? { updatedAt } : {}
   };
 }
-function toPublicAccessPolicy(settings, envEmailsRaw, envPhonesRaw) {
-  const hasEnvAllowlist = parseEnvAllowlist(envEmailsRaw, "email").length > 0 || parseEnvAllowlist(envPhonesRaw, "phone").length > 0;
+function toPublicAccessPolicy(_settings, _envEmailsRaw, _envPhonesRaw) {
   return {
-    restrictToAuthorized: settings.enabled || hasEnvAllowlist
+    restrictToAuthorized: false
   };
-}
-function parseEnvAllowlist(raw, kind) {
-  if (!raw || typeof raw !== "string") return [];
-  const res = kind === "email" ? parseBulkAuthorizedEmails(raw) : parseBulkAuthorizedPhones(raw);
-  return res.valid;
-}
-function checkAuthorizedAccess(settings, emailInput, mobileInput, envEmailsRaw, envPhonesRaw) {
-  const envEmails = parseEnvAllowlist(envEmailsRaw, "email");
-  const envPhones = parseEnvAllowlist(envPhonesRaw, "phone");
-  const combinedEmails = Array.from(
-    /* @__PURE__ */ new Set([...settings.authorizedEmails, ...envEmails])
-  );
-  const combinedPhones = Array.from(
-    /* @__PURE__ */ new Set([...settings.authorizedPhones, ...envPhones])
-  );
-  const restrictionActive = settings.enabled || envEmails.length > 0 || envPhones.length > 0;
-  if (!restrictionActive) {
-    return { allowed: true };
-  }
-  if (combinedEmails.length === 0 && combinedPhones.length === 0) {
-    return {
-      allowed: false,
-      code: "ALLOWLIST_EMPTY",
-      error: "Access is restricted to authorized email addresses and mobile numbers. No authorized entries have been configured yet by the administrator."
-    };
-  }
-  const normalizedEmail = normalizeAuthorizedEmail(emailInput);
-  const normalizedPhone = normalizeAuthorizedPhone(mobileInput);
-  const inputTail10 = extractPhoneTail10(normalizedPhone);
-  const emailAllowed = combinedEmails.length === 0 || Boolean(normalizedEmail) && combinedEmails.includes(normalizedEmail);
-  const phoneAllowed = combinedPhones.length === 0 || Boolean(normalizedPhone) && combinedPhones.some((allowed) => {
-    if (allowed === normalizedPhone) return true;
-    const allowedTail = extractPhoneTail10(allowed);
-    return Boolean(allowedTail && inputTail10 && allowedTail === inputTail10);
-  });
-  if (!emailAllowed && !phoneAllowed) {
-    return {
-      allowed: false,
-      code: "UNAUTHORIZED_BOTH",
-      error: "Both the email address and mobile number entered are not authorized to access the student portal."
-    };
-  }
-  if (!emailAllowed) {
-    return {
-      allowed: false,
-      code: "UNAUTHORIZED_EMAIL",
-      error: "This email address is not authorized to access the student portal. Please contact the Codex administrator."
-    };
-  }
-  if (!phoneAllowed) {
-    return {
-      allowed: false,
-      code: "UNAUTHORIZED_PHONE",
-      error: "This mobile number is not authorized to access the student portal. Please contact the Codex administrator."
-    };
-  }
-  return { allowed: true };
 }
 
 // worker/rateLimit.ts
@@ -1429,8 +1331,8 @@ function checkRateLimit(bucketKey, maxRequests, windowMs) {
 }
 
 // server/apiApp.ts
-var BASELINE_AUTHORIZED_EMAILS = ["info@codexskillsandtechnologies.in"];
-var BASELINE_AUTHORIZED_PHONES = ["+919790032690"];
+var BASELINE_AUTHORIZED_EMAILS = [];
+var BASELINE_AUTHORIZED_PHONES = [];
 function mergeAllowlistCsv(baseEntries, envCsv) {
   const fromEnv = typeof envCsv === "string" ? envCsv.split(/[,;\r\n]+/).map((s) => s.trim()).filter(Boolean) : [];
   return Array.from(/* @__PURE__ */ new Set([...baseEntries, ...fromEnv])).join(",");
@@ -3366,20 +3268,6 @@ function createApiApp(options = {}) {
           code: "RATE_LIMITED"
         });
       }
-      const accessSettings = await getAccessControlSettings();
-      const allowCheck = checkAuthorizedAccess(
-        accessSettings,
-        email,
-        mobile,
-        mergeAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, process.env.AUTHORIZED_EMAILS),
-        mergeAllowlistCsv(BASELINE_AUTHORIZED_PHONES, process.env.AUTHORIZED_PHONES)
-      );
-      if (!allowCheck.allowed) {
-        return res.status(403).json({
-          error: allowCheck.error,
-          code: allowCheck.code
-        });
-      }
       let alreadyExists = false;
       try {
         if (canUseAdminFirestore()) {
@@ -3592,20 +3480,6 @@ function createApiApp(options = {}) {
         return res.status(429).json({
           error: "Too many login attempts. Please wait a few minutes and try again.",
           code: "RATE_LIMITED"
-        });
-      }
-      const accessSettings = await getAccessControlSettings();
-      const allowCheck = checkAuthorizedAccess(
-        accessSettings,
-        email,
-        mobile,
-        mergeAllowlistCsv(BASELINE_AUTHORIZED_EMAILS, process.env.AUTHORIZED_EMAILS),
-        mergeAllowlistCsv(BASELINE_AUTHORIZED_PHONES, process.env.AUTHORIZED_PHONES)
-      );
-      if (!allowCheck.allowed) {
-        return res.status(403).json({
-          error: allowCheck.error,
-          code: allowCheck.code
         });
       }
       let studentId = "";
