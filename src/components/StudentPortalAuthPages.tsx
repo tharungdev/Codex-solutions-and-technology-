@@ -769,6 +769,7 @@ export function StudentLoginPage({
   );
   const [loginEmail, setLoginEmail] = useState('');
   const [loginNationalMobile, setLoginNationalMobile] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
 
   useEffect(() => {
     void apiFetchPublicAccessPolicy().then((policy) => setAccessPolicy(policy));
@@ -801,7 +802,7 @@ export function StudentLoginPage({
 
     setLoading(true);
     try {
-      const session = await apiLoginStudent(email, phoneResult.e164);
+      const session = await apiLoginStudent(email, phoneResult.e164, rememberMe);
       onAuthenticated(session, false);
     } catch (err) {
       setErrorMsg(
@@ -951,6 +952,27 @@ export function StudentLoginPage({
                   />
                 </div>
               </div>
+
+              <label
+                htmlFor="login-remember-me"
+                className="flex items-start gap-3 rounded-xl border border-[#DCE7F2] bg-[#F8FAFC] px-3.5 py-3 cursor-pointer select-none hover:border-[#93C5FD] transition-colors min-h-[44px]"
+              >
+                <input
+                  id="login-remember-me"
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#94A3B8] text-[#1D4ED8] accent-[#1D4ED8] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40"
+                />
+                <span className="leading-snug">
+                  <span className="block text-sm font-semibold text-[#0B1F44]">
+                    Keep me signed in for 30 days
+                  </span>
+                  <span className="block text-xs text-[#64748B] mt-0.5">
+                    Tick on your personal device. Leave unchecked to sign out when you close your browser.
+                  </span>
+                </span>
+              </label>
 
               <button
                 type="submit"

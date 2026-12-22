@@ -123,12 +123,16 @@ function isHttpsRequest(request: Request): boolean {
   return xfProto.split(',').some((p) => p.trim() === 'https');
 }
 
-function buildStudentSessionCookie(refreshToken: string, request: Request): string {
+function buildStudentSessionCookie(
+  refreshToken: string,
+  request: Request,
+  remember = true
+): string {
   const maxAgeSec = Math.floor(STUDENT_REFRESH_TOKEN_TTL_MS / 1000);
   const https = isHttpsRequest(request);
   const attrs = [
     `${STUDENT_SESSION_COOKIE_NAME}=${encodeURIComponent(refreshToken)}`,
-    `Max-Age=${maxAgeSec}`,
+    ...(remember ? [`Max-Age=${maxAgeSec}`] : []),
     'Path=/api',
     'HttpOnly',
     ...(https ? ['Secure', 'SameSite=None', 'Partitioned'] : ['SameSite=Lax']),
@@ -1563,19 +1567,21 @@ async function handleStudentLogin(
       return jsonResponse({ error: 'Student workspace not found.' }, 404, corsHeaders);
     }
 
+    const rememberMe = body.rememberMe === true;
     const [token, refreshToken] = await Promise.all([
       signStudentToken(studentId, email, env),
-      signStudentRefreshToken(studentId, email, env),
+      signStudentRefreshToken(studentId, email, env, rememberMe),
     ]);
     return jsonResponse(
       {
         token,
         expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        rememberMe,
         ...bundle,
       },
       200,
       corsHeaders,
-      { 'Set-Cookie': buildStudentSessionCookie(refreshToken, request) }
+      { 'Set-Cookie': buildStudentSessionCookie(refreshToken, request, rememberMe) }
     );
   } catch (err) {
     return respondFirestoreError(runtime, err, 'Student login failed.', corsHeaders);
@@ -1679,9 +1685,10 @@ async function handleStudentSessionRestore(
     }
 
     const email = String(bundle.student.email || resolved.auth.email).toLowerCase();
+    const rememberMe = resolved.auth.remember !== false;
     const [token, refreshToken] = await Promise.all([
       signStudentToken(resolved.auth.studentId, email, env),
-      signStudentRefreshToken(resolved.auth.studentId, email, env),
+      signStudentRefreshToken(resolved.auth.studentId, email, env, rememberMe),
     ]);
 
     return jsonResponse(
@@ -1689,11 +1696,12 @@ async function handleStudentSessionRestore(
         authenticated: true,
         token,
         expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        rememberMe,
         ...bundle,
       },
       200,
       corsHeaders,
-      { 'Set-Cookie': buildStudentSessionCookie(refreshToken, request) }
+      { 'Set-Cookie': buildStudentSessionCookie(refreshToken, request, rememberMe) }
     );
   } catch (err) {
     return respondFirestoreError(
@@ -1747,20 +1755,22 @@ async function handleStudentSessionRefresh(
     }
 
     const email = String(studentData.email || resolved.auth.email).toLowerCase();
+    const rememberMe = resolved.auth.remember !== false;
     const [token, refreshToken] = await Promise.all([
       signStudentToken(resolved.auth.studentId, email, env),
-      signStudentRefreshToken(resolved.auth.studentId, email, env),
+      signStudentRefreshToken(resolved.auth.studentId, email, env, rememberMe),
     ]);
 
     return jsonResponse(
       {
         token,
         expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        rememberMe,
         studentId: resolved.auth.studentId,
       },
       200,
       corsHeaders,
-      { 'Set-Cookie': buildStudentSessionCookie(refreshToken, request) }
+      { 'Set-Cookie': buildStudentSessionCookie(refreshToken, request, rememberMe) }
     );
   } catch (err) {
     return respondFirestoreError(

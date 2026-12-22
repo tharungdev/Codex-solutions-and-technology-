@@ -1017,7 +1017,8 @@ export async function apiRegisterStudent(
 
 export async function apiLoginStudent(
   email: string,
-  mobile: string
+  mobile: string,
+  rememberMe = false
 ): Promise<StudentSessionData> {
   if (!hasValidFirebaseConfig()) {
     throw new Error(
@@ -1045,6 +1046,7 @@ export async function apiLoginStudent(
       body: JSON.stringify({
         email: normalizedEmail,
         mobile: cleanMobile,
+        rememberMe: rememberMe === true,
       }),
     });
   } catch {

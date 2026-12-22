@@ -1924,12 +1924,12 @@ function isExpressHttpsRequest(req) {
   const xfProto = String(req.headers["x-forwarded-proto"] || "").toLowerCase();
   return xfProto.split(",").some((p) => p.trim() === "https");
 }
-function buildExpressSessionCookie(refreshToken, req) {
+function buildExpressSessionCookie(refreshToken, req, remember = true) {
   const maxAgeSec = Math.floor(STUDENT_REFRESH_TOKEN_TTL_MS / 1e3);
   const https = isExpressHttpsRequest(req);
   const attrs = [
     `${STUDENT_SESSION_COOKIE_NAME}=${encodeURIComponent(refreshToken)}`,
-    `Max-Age=${maxAgeSec}`,
+    ...remember ? [`Max-Age=${maxAgeSec}`] : [],
     "Path=/api",
     "HttpOnly",
     ...https ? ["Secure", "SameSite=None", "Partitioned"] : ["SameSite=Lax"]
@@ -1987,14 +1987,16 @@ function signStudentToken(studentId, email) {
   const sig = crypto.createHmac("sha256", SESSION_SECRET).update(encoded).digest("base64url");
   return `${encoded}.${sig}`;
 }
-function signStudentRefreshToken(studentId, email) {
+function signStudentRefreshToken(studentId, email, remember = true) {
   const now = Date.now();
+  const ttlMs = remember ? STUDENT_REFRESH_TOKEN_TTL_MS : STUDENT_ACCESS_TOKEN_TTL_MS;
   const payload = {
     studentId,
     email: email.toLowerCase(),
     typ: "refresh",
+    remember,
     iat: now,
-    exp: now + STUDENT_REFRESH_TOKEN_TTL_MS
+    exp: now + ttlMs
   };
   const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const sig = crypto.createHmac("sha256", SESSION_SECRET).update(encoded).digest("base64url");
@@ -2035,7 +2037,8 @@ function verifyStudentToken(token, expectedTyp = "access") {
       email: parsed.email.toLowerCase(),
       exp: parsed.exp,
       iat: parsed.iat,
-      typ: parsed.typ || "access"
+      typ: parsed.typ || "access",
+      ...typeof parsed.remember === "boolean" ? { remember: parsed.remember } : {}
     };
   } catch {
     return null;
@@ -3533,12 +3536,17 @@ function createApiApp(options = {}) {
       if (!bundle) {
         return res.status(404).json({ error: "Student workspace not found." });
       }
+      const rememberMe = req.body?.rememberMe === true;
       const token = signStudentToken(studentId, email);
-      const refreshToken = signStudentRefreshToken(studentId, email);
-      res.setHeader("Set-Cookie", buildExpressSessionCookie(refreshToken, req));
+      const refreshToken = signStudentRefreshToken(studentId, email, rememberMe);
+      res.setHeader(
+        "Set-Cookie",
+        buildExpressSessionCookie(refreshToken, req, rememberMe)
+      );
       return res.json({
         token,
         expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        rememberMe,
         ...bundle
       });
     } catch (err) {
@@ -3607,13 +3615,22 @@ function createApiApp(options = {}) {
       const email = String(
         bundle.student.email || resolved.auth.email
       ).toLowerCase();
+      const rememberMe = resolved.auth.remember !== false;
       const token = signStudentToken(resolved.auth.studentId, email);
-      const refreshToken = signStudentRefreshToken(resolved.auth.studentId, email);
-      res.setHeader("Set-Cookie", buildExpressSessionCookie(refreshToken, req));
+      const refreshToken = signStudentRefreshToken(
+        resolved.auth.studentId,
+        email,
+        rememberMe
+      );
+      res.setHeader(
+        "Set-Cookie",
+        buildExpressSessionCookie(refreshToken, req, rememberMe)
+      );
       return res.json({
         authenticated: true,
         token,
         expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        rememberMe,
         ...bundle
       });
     } catch (err) {
@@ -3645,12 +3662,21 @@ function createApiApp(options = {}) {
       const email = String(
         studentData.email || resolved.auth.email
       ).toLowerCase();
+      const rememberMe = resolved.auth.remember !== false;
       const token = signStudentToken(resolved.auth.studentId, email);
-      const refreshToken = signStudentRefreshToken(resolved.auth.studentId, email);
-      res.setHeader("Set-Cookie", buildExpressSessionCookie(refreshToken, req));
+      const refreshToken = signStudentRefreshToken(
+        resolved.auth.studentId,
+        email,
+        rememberMe
+      );
+      res.setHeader(
+        "Set-Cookie",
+        buildExpressSessionCookie(refreshToken, req, rememberMe)
+      );
       return res.json({
         token,
         expiresAt: Date.now() + STUDENT_ACCESS_TOKEN_TTL_MS,
+        rememberMe,
         studentId: resolved.auth.studentId
       });
     } catch (err) {

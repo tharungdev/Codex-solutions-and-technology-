@@ -171,15 +171,18 @@ export async function signStudentToken(
 export async function signStudentRefreshToken(
   studentId: string,
   email: string,
-  env: Env
+  env: Env,
+  remember = true
 ): Promise<string> {
   const now = Date.now();
+  const ttlMs = remember ? STUDENT_REFRESH_TOKEN_TTL_MS : STUDENT_ACCESS_TOKEN_TTL_MS;
   const payload: StudentTokenPayload = {
     studentId,
     email: email.toLowerCase(),
     typ: 'refresh',
+    remember,
     iat: now,
-    exp: now + STUDENT_REFRESH_TOKEN_TTL_MS,
+    exp: now + ttlMs,
   };
   const encoded = utf8ToBase64Url(JSON.stringify(payload));
   const sig = await hmacSha256Base64Url(getSessionSecret(env), encoded);
@@ -244,6 +247,7 @@ export async function verifyStudentToken(
       exp: parsed.exp,
       iat: parsed.iat,
       typ: parsed.typ || 'access',
+      ...(typeof parsed.remember === 'boolean' ? { remember: parsed.remember } : {}),
     };
   } catch {
     return null;

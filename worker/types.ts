@@ -35,6 +35,7 @@ export interface StudentTokenPayload {
   exp: number;
   iat?: number;
   typ?: 'access' | 'refresh';
+  remember?: boolean;
 }
 
 export interface VerifiedFirebaseToken {
