@@ -1,8 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Award, Clock, Snowflake } from 'lucide-react';
 import christmasTreeImg from '../assets/images/christmas_tree_winter_offer_1797171373885.jpg';
 import { RealisticSnowfall } from './RealisticSnowfall';
 import { SnowPlayCharacters } from './SnowPlayCharacters';
+import {
+  SnowThrowOfferPopup,
+  type SnowThrowPhase,
+} from './SnowThrowOfferPopup';
 
 interface WinterInternshipNoteProps {
   domainCount: number;
@@ -14,6 +18,7 @@ interface WinterInternshipNoteProps {
 
 const REGULAR_CERTIFICATE_FEE_INR = 249;
 const WINTER_OFFER_END_MS = Date.parse('2026-12-31T23:59:59+05:30');
+const SNOW_THROW_SEEN_KEY = 'codex_snowball_offer_seen_v1';
 
 interface CountdownState {
   days: number;
@@ -51,6 +56,63 @@ export function WinterInternshipNote({
   const [countdown, setCountdown] = useState<CountdownState>(() =>
     getOfferCountdown(Date.now())
   );
+  const [throwPhase, setThrowPhase] = useState<SnowThrowPhase>('idle');
+  const [throwOrigin, setThrowOrigin] = useState<{ x: number; y: number } | null>(
+    null
+  );
+  const treeSceneRef = useRef<HTMLDivElement | null>(null);
+  const timersRef = useRef<number[]>([]);
+  const autoTriggeredRef = useRef(false);
+
+  const clearThrowTimers = useCallback(() => {
+    for (const id of timersRef.current) {
+      window.clearTimeout(id);
+    }
+    timersRef.current = [];
+  }, []);
+
+  const launchSnowThrow = useCallback(
+    (forceReplay = false) => {
+      const reducedMotion =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      const el = treeSceneRef.current;
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        setThrowOrigin({
+          x: rect.left + rect.width * 0.28,
+          y: rect.top + rect.height * 0.72,
+        });
+      } else {
+        setThrowOrigin(null);
+      }
+
+      clearThrowTimers();
+
+      if (reducedMotion) {
+        if (forceReplay) {
+          setThrowPhase('popup');
+        }
+        return;
+      }
+
+      setThrowPhase('throwing');
+      const splatTimer = window.setTimeout(() => {
+        setThrowPhase('splat');
+      }, 780);
+      const popupTimer = window.setTimeout(() => {
+        setThrowPhase('popup');
+      }, 1420);
+      timersRef.current = [splatTimer, popupTimer];
+    },
+    [clearThrowTimers]
+  );
+
+  const handleClosePopup = useCallback(() => {
+    clearThrowTimers();
+    setThrowPhase('idle');
+  }, [clearThrowTimers]);
 
   useEffect(() => {
     const update = () => {
@@ -59,6 +121,49 @@ export function WinterInternshipNote({
     const intervalId = window.setInterval(update, 1000);
     return () => window.clearInterval(intervalId);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      clearThrowTimers();
+    };
+  }, [clearThrowTimers]);
+
+  useEffect(() => {
+    const el = treeSceneRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    let alreadySeen = false;
+    try {
+      alreadySeen = window.sessionStorage.getItem(SNOW_THROW_SEEN_KEY) === '1';
+    } catch {
+      alreadySeen = false;
+    }
+    if (alreadySeen) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        if (!visible || autoTriggeredRef.current) return;
+        autoTriggeredRef.current = true;
+        observer.disconnect();
+        try {
+          window.sessionStorage.setItem(SNOW_THROW_SEEN_KEY, '1');
+        } catch {
+          // Ignore storage errors (private mode / blocked storage)
+        }
+        const startTimer = window.setTimeout(() => {
+          launchSnowThrow(false);
+        }, 1600);
+        timersRef.current.push(startTimer);
+      },
+      { threshold: 0.35 }
+    );
+
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+    };
+  }, [launchSnowThrow]);
 
   const offerFee =
     Number.isFinite(certificateFeeInr) && certificateFeeInr > 0
@@ -275,7 +380,21 @@ export function WinterInternshipNote({
             </div>
 
             {/* Right Christmas Tree Scene + Two Animated Characters Playing in Full Snow */}
-            <div className="lg:col-span-5 relative min-h-[380px] sm:min-h-[420px] lg:min-h-full overflow-hidden border-t lg:border-t-0 lg:border-l border-white/10 bg-[#050C1B]">
+            <div
+              ref={treeSceneRef}
+              onClick={() => launchSnowThrow(true)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  launchSnowThrow(true);
+                }
+              }}
+              aria-label="Play snowball throw animation to view the limited Winter Offer"
+              title="Tap to watch the snow doll throw a limited offer"
+              className="lg:col-span-5 relative min-h-[380px] sm:min-h-[420px] lg:min-h-full overflow-hidden border-t lg:border-t-0 lg:border-l border-white/10 bg-[#050C1B] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-200"
+            >
               {!treeImgFailed ? (
                 <img
                   src={christmasTreeImg}
@@ -338,6 +457,16 @@ export function WinterInternshipNote({
           <RealisticSnowfall density="abundant" className="z-30 opacity-90" />
         </div>
       </div>
+
+      {/* Snowball flying through the display + frosted limited-sale popup */}
+      <SnowThrowOfferPopup
+        phase={throwPhase}
+        origin={throwOrigin}
+        regularFeeInr={REGULAR_CERTIFICATE_FEE_INR}
+        offerFeeInr={offerFee}
+        onClose={handleClosePopup}
+        onRegister={onApply}
+      />
     </section>
   );
 }

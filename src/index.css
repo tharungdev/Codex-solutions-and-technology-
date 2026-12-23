@@ -487,6 +487,97 @@
   animation: codex-snow-shadow 3.6s ease-in-out infinite;
 }
 
+@keyframes codex-snowball-at-screen {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--throw-dx, 0px), var(--throw-dy, 0px), 0) scale(0.14);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(calc(var(--throw-dx, 0px) * 0.85), calc(var(--throw-dy, 0px) * 0.85 - 26px), 0) scale(0.28);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(calc(var(--throw-dx, 0px) * 0.3), calc(var(--throw-dy, 0px) * 0.3 - 34px), 0) scale(0.72);
+  }
+  88% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(1.32);
+  }
+}
+
+@keyframes codex-screen-splat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+  24% {
+    opacity: 0.96;
+    transform: translate(-50%, -50%) scale(1.05);
+  }
+  70% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(1.18);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.28);
+  }
+}
+
+@keyframes codex-shard-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--shard-x, 0px), var(--shard-y, 0px), 0) scale(1.15);
+  }
+}
+
+@keyframes codex-offer-pop-in {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.86);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.codex-snowball-at-screen {
+  animation: codex-snowball-at-screen 0.88s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.codex-screen-splat {
+  animation: codex-screen-splat 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.codex-shard-burst {
+  animation: codex-shard-burst 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.codex-offer-pop-in {
+  animation: codex-offer-pop-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .codex-marquee-track,
   .codex-marquee-track-reverse,
@@ -510,7 +601,11 @@
   .codex-snow-puff-right,
   .codex-snow-puff-left,
   .codex-tree-twinkle,
-  .codex-snow-shadow {
+  .codex-snow-shadow,
+  .codex-snowball-at-screen,
+  .codex-screen-splat,
+  .codex-shard-burst,
+  .codex-offer-pop-in {
     animation: none;
   }
 
