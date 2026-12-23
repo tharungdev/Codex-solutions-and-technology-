@@ -89,8 +89,8 @@ export function WinterInternshipNote({
       if (el) {
         const rect = el.getBoundingClientRect();
         setThrowOrigin({
-          x: rect.left + rect.width * 0.28,
-          y: rect.top + rect.height * 0.72,
+          x: rect.left + rect.width * 0.22,
+          y: rect.top + rect.height * 0.62,
         });
       } else {
         setThrowOrigin(null);

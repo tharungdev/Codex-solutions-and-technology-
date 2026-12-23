@@ -274,37 +274,37 @@
 
 @keyframes codex-arm-throw-left {
   0%, 100% {
-    transform: rotate(-18deg);
+    transform: rotate(-6deg);
   }
-  16% {
-    transform: rotate(-68deg);
+  18% {
+    transform: rotate(-22deg);
   }
-  34% {
-    transform: rotate(36deg);
+  36% {
+    transform: rotate(16deg);
   }
-  52% {
-    transform: rotate(-10deg);
+  56% {
+    transform: rotate(-4deg);
   }
-  74% {
-    transform: rotate(-32deg);
+  78% {
+    transform: rotate(-14deg);
   }
 }
 
 @keyframes codex-arm-throw-right {
   0%, 100% {
-    transform: rotate(16deg);
+    transform: rotate(6deg);
   }
-  46% {
-    transform: rotate(22deg);
+  44% {
+    transform: rotate(14deg);
   }
   62% {
-    transform: rotate(68deg);
+    transform: rotate(24deg);
   }
   78% {
-    transform: rotate(-38deg);
+    transform: rotate(-16deg);
   }
   92% {
-    transform: rotate(10deg);
+    transform: rotate(4deg);
   }
 }
 
@@ -431,13 +431,13 @@
 
 .codex-arm-left {
   transform-box: fill-box;
-  transform-origin: 20% 20%;
+  transform-origin: 86% 90%;
   animation: codex-arm-throw-left 3.6s ease-in-out infinite;
 }
 
 .codex-arm-right {
   transform-box: fill-box;
-  transform-origin: 80% 20%;
+  transform-origin: 88% 88%;
   animation: codex-arm-throw-right 3.6s ease-in-out infinite;
 }
 
@@ -449,7 +449,7 @@
 
 .codex-scarf-flutter-r {
   transform-box: fill-box;
-  transform-origin: right top;
+  transform-origin: left top;
   animation: codex-scarf-flutter 2.1s ease-in-out infinite reverse;
 }
 
