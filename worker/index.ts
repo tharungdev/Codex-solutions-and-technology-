@@ -59,6 +59,7 @@ import {
 } from './razorpay';
 import { resolveCanonicalRedirectPath, resolvePublicRoute } from '../src/seo';
 import {
+  buildLlmsFullTxt,
   buildLlmsTxt,
   buildRobotsTxt,
   buildSitemapXml,
@@ -3714,6 +3715,17 @@ export default {
 
       if (pathname === '/llms.txt') {
         const txt = buildLlmsTxt();
+        return new Response(reqMethod === 'HEAD' ? null : txt, {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Cache-Control': 'public, max-age=3600',
+          },
+        });
+      }
+
+      if (pathname === '/llms-full.txt') {
+        const txt = buildLlmsFullTxt();
         return new Response(reqMethod === 'HEAD' ? null : txt, {
           status: 200,
           headers: {

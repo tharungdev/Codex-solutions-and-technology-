@@ -73,5 +73,10 @@
 
 ## Discovery Resources
 
+- [Full Knowledge Profile (llms-full.txt)](https://codexskillsandtechnologies.in/llms-full.txt): Extended reference with all 8 services, 28 internship tracks, module outlines, verification steps, and complete FAQ.
 - [XML Sitemap](https://codexskillsandtechnologies.in/sitemap.xml)
 - [Robots Policy](https://codexskillsandtechnologies.in/robots.txt)
+
+## Identity Disambiguation
+
+Codex Solutions and Technologies (registered MSME enterprise: Codex Skills & Technologies, UDYAM-TN-08-0155390) is an independent Indian IT services, software development, and virtual internship organization founded by Tharun G in Kanchipuram, Tamil Nadu, India. Official domain: https://codexskillsandtechnologies.in. Not affiliated with OpenAI Codex or other identically named organizations.

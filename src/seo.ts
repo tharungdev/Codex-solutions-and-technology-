@@ -12,7 +12,7 @@ import {
 export const SITE_ORIGIN = CODEX_ENTERPRISE.officialUrl;
 export const LOGO_URL = `${SITE_ORIGIN}/codex-logo.svg`;
 export const OG_IMAGE_URL = `${SITE_ORIGIN}/og-image.jpg`;
-export const LAST_MOD_DATE = '2026-12-20';
+export const LAST_MOD_DATE = '2026-12-23';
 
 export const VERIFIED_SOCIAL_LINKS: readonly string[] = [
   CODEX_ENTERPRISE.linkedinUrl,
@@ -126,7 +126,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Codex Solutions and Technologies | IT Services & Internships',
     description:
       'Explore Codex Solutions and Technologies for IT services, virtual internships, software development, practical training and industry-focused student projects in India.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Home',
   },
@@ -137,7 +137,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Company Profile | Codex Solutions and Technologies',
     description:
       'Official company profile of Codex Solutions and Technologies (Codex Skills & Technologies), founded by Tharun G. Divisions, services, training, and verified contact.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Company Profile',
   },
@@ -148,7 +148,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Software Development & IT Services | Codex Solutions and Technologies',
     description:
       'Software development services, web development company solutions, mobile apps, UI/UX, AI integration, and technical consulting for startups and businesses in India.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Services',
   },
@@ -159,7 +159,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Web Development Services | Codex Solutions',
     description:
       'Responsive business websites, full-stack React portals, technical SEO, and fast Cloudflare edge hosting built by Codex Solutions and Technologies.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Web Development',
   },
@@ -170,7 +170,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Custom Software Development | Codex Solutions',
     description:
       'Tailored business software, CRM consoles, student portals, A4 PDF systems, and Cloud Firestore architectures built for operational clarity.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Software Development',
   },
@@ -181,7 +181,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Mobile App Development | Codex Solutions',
     description:
       'Mobile-first web and cross-platform apps with touch-friendly UI, fast asset loading, and secure cloud API sync for students and businesses.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Mobile App Development',
   },
@@ -192,7 +192,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'AI Integration & Automation | Codex Solutions',
     description:
       'Server-proxied AI API integrations, automated onboarding and PDF pipelines, and reliable webhook workflows built by Codex Solutions.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'AI & Automation',
   },
@@ -203,7 +203,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Online Virtual Internships in India | Codex Solutions and Technologies',
     description:
       'Explore 28 free-to-register 30-day online virtual internships in Python, Java, Web Development, Data Science, AI/ML, Cybersecurity, UI/UX, and core engineering tracks.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Internships',
   },
@@ -214,7 +214,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Virtual Internship Track | Codex Solutions and Technologies',
     description:
       'Explore our structured 30-day online virtual internship tracks with 5 guided modules, Offer Letter PDF, and optional QR-verifiable completion certificate.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Internship Track',
   },
@@ -225,7 +225,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'IT Training & Student Projects | Codex Solutions',
     description:
       'Hands-on, project-based IT training across web development, Python, Java, data science, AI/ML, and UI/UX design for students in Tamil Nadu and India.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Training',
   },
@@ -236,7 +236,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Engineering Projects Showcase | Codex Solutions',
     description:
       'Inspect live production systems built by Codex Solutions: student internship portal, QR certificate registry, Cloudflare Workers APIs, and admin console.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Projects',
   },
@@ -247,7 +247,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'About Codex Solutions and Technologies — Founder Tharun G',
     description:
       'Learn about Codex Solutions and Technologies (Codex Skills & Technologies), MSME/Udyam registered enterprise founded by Tharun G in Kanchipuram, Tamil Nadu, India.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'About',
   },
@@ -258,7 +258,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Verify Internship Certificate — Codex Solutions and Technologies',
     description:
       'Verify the authenticity of Codex Solutions and Technologies internship completion certificates using a Certificate ID or QR code against our official Firestore registry.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Verify Certificate',
   },
@@ -269,7 +269,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Frequently Asked Questions | Codex Solutions and Technologies',
     description:
       'Answers about free online internships, 30-day student internship programs, optional ₹100 certificate fee, QR certificate verification, and software services.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'FAQ',
   },
@@ -280,7 +280,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Contact Codex Solutions and Technologies | Tamil Nadu, India',
     description:
       'Contact Codex Solutions and Technologies for software development services, IT training, or internships at info@codexskillsandtechnologies.in or +91 97900 32690.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Contact',
   },
@@ -291,7 +291,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Privacy Policy | Codex Solutions and Technologies',
     description:
       'How Codex Solutions and Technologies protects student registration data, project submissions, Razorpay payment records, and public certificate lookups.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Privacy Policy',
   },
@@ -302,7 +302,7 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     title: 'Terms & Conditions | Codex Solutions and Technologies',
     description:
       'Terms covering technology services, free 30-day internship participation, optional ₹100 Razorpay certificate processing, refunds, and verification.',
-    robots: 'index, follow',
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ogType: 'website',
     breadcrumbName: 'Terms & Conditions',
   },
@@ -340,7 +340,7 @@ export function getPageSeoMeta(
         canonicalUrl: `${SITE_ORIGIN}${track.path}`,
         title: track.seoTitle,
         description: track.metaDescription,
-        robots: 'index, follow',
+        robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
         ogType: 'website',
         breadcrumbName: track.shortName,
       };
@@ -472,7 +472,28 @@ export function buildOrganizationSchema(includeEducational = false): Record<stri
     image: OG_IMAGE_URL,
     description:
       'Codex Solutions and Technologies (Codex Skills & Technologies) is an MSME-registered technology services, IT training, virtual internship, and digital solutions enterprise founded by Tharun G in Kanchipuram, Tamil Nadu, India.',
+    disambiguatingDescription:
+      'Independent Indian MSME-registered enterprise (UDYAM-TN-08-0155390) at codexskillsandtechnologies.in providing IT services, custom software development, and 30-day online virtual internships. Not affiliated with OpenAI Codex or other identically named firms.',
     founder: { '@id': `${SITE_ORIGIN}/#founder` },
+    foundingLocation: {
+      '@type': 'Place',
+      name: 'Kanchipuram, Tamil Nadu, India',
+    },
+    knowsAbout: [
+      'Web Development',
+      'Custom Software Development',
+      'Mobile Application Development',
+      'UI/UX Design',
+      'AI Integration',
+      'Business Process Automation',
+      'Technical Consulting',
+      'Virtual Internships in India',
+      'IT Training & Project-Based Learning',
+      'Python Programming',
+      'Java Development',
+      'Data Science',
+      'Cybersecurity',
+    ],
     email: CODEX_ENTERPRISE.email,
     telephone: CODEX_ENTERPRISE.phone,
     identifier: {
@@ -492,6 +513,22 @@ export function buildOrganizationSchema(includeEducational = false): Record<stri
       { '@type': 'AdministrativeArea', name: 'Tamil Nadu' },
       { '@type': 'Country', name: 'India' },
     ],
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: 'IT Services & Virtual Internship Programs',
+      itemListElement: [
+        {
+          '@type': 'OfferCatalog',
+          name: 'Technology Services (8 Core Services)',
+          url: `${SITE_ORIGIN}/services`,
+        },
+        {
+          '@type': 'OfferCatalog',
+          name: `Virtual Internships (${INTERNSHIP_TRACKS.length} Free-to-Register 30-Day Tracks)`,
+          url: `${SITE_ORIGIN}/internships`,
+        },
+      ],
+    },
     sameAs: [...VERIFIED_SOCIAL_LINKS],
     contactPoint: [
       {
@@ -578,6 +615,8 @@ export function buildStructuredDataGraph(
   const matchedTrack =
     pageKey === 'internship-detail' ? getInternshipTrackBySlug(trackSlug) : undefined;
   const isEducationalPage =
+    pageKey === 'home' ||
+    pageKey === 'company-profile' ||
     pageKey === 'internships' ||
     pageKey === 'internship-detail' ||
     pageKey === 'training';
@@ -715,9 +754,7 @@ export function buildStructuredDataGraph(
     });
   } else if (pageKey === 'home' || pageKey === 'company-profile') {
     graph.push(...buildServiceSchemas());
-    if (pageKey === 'home') {
-      graph.push(buildFaqPageSchema());
-    }
+    graph.push(buildFaqPageSchema());
   } else if (pageKey === 'services') {
     graph.push(...buildServiceSchemas());
   } else if (pageKey === 'internships' || pageKey === 'training') {

@@ -1,12 +1,12 @@
 # robots.txt for Codex Solutions and Technologies
 # Official Website: https://codexskillsandtechnologies.in
 #
-# Search Discovery vs. AI Training Preferences:
-# - Legitimate search crawlers (Googlebot, Bingbot, OAI-SearchBot, PerplexityBot, Claude-SearchBot)
-#   are explicitly permitted to crawl all public informational pages and static rendering assets.
-# - Private admin, student portal, authentication, and /api/* routes remain disallowed.
-# - Bulk model training crawlers (GPTBot, ClaudeBot, CCBot, Google-Extended, anthropic-ai) are disallowed
-#   separately per https://developers.openai.com/api/docs/bots and company content-use preferences.
+# AI Search & Assistant Discovery Policy:
+# - Search engines and AI assistants (Google, Gemini, Bing, Copilot, ChatGPT, Claude,
+#   Perplexity, Apple, Meta, Amazon, DuckAssist, Cohere, Common Crawl) are explicitly
+#   permitted to crawl all public informational pages, llms.txt, llms-full.txt, and
+#   static rendering assets so the brand and programs are accurately recognized and cited.
+# - Private admin, student portal, authentication, payment, and /api/* routes remain disallowed.
 
 User-agent: Googlebot
 Allow: /
@@ -17,6 +17,28 @@ Disallow: /api/
 Disallow: /portal
 Disallow: /dashboard
 Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
+
+User-agent: Google-Extended
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
 Disallow: /login
 Disallow: /register
 Disallow: /payment
@@ -33,6 +55,9 @@ Disallow: /api/
 Disallow: /portal
 Disallow: /dashboard
 Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
 Disallow: /login
 Disallow: /register
 Disallow: /payment
@@ -49,6 +74,47 @@ Disallow: /api/
 Disallow: /portal
 Disallow: /dashboard
 Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
+
+User-agent: ChatGPT-User
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
+
+User-agent: GPTBot
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
 Disallow: /login
 Disallow: /register
 Disallow: /payment
@@ -65,6 +131,28 @@ Disallow: /api/
 Disallow: /portal
 Disallow: /dashboard
 Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
+
+User-agent: Perplexity-User
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
 Disallow: /login
 Disallow: /register
 Disallow: /payment
@@ -81,6 +169,9 @@ Disallow: /api/
 Disallow: /portal
 Disallow: /dashboard
 Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
 Disallow: /login
 Disallow: /register
 Disallow: /payment
@@ -88,21 +179,195 @@ Disallow: /payments
 Disallow: /checkout
 Disallow: /account
 
-# Bulk AI model training crawlers (kept separate from AI search discovery bots above)
-User-agent: GPTBot
-Disallow: /
+User-agent: Claude-User
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
 
 User-agent: ClaudeBot
-Disallow: /
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
 
 User-agent: anthropic-ai
-Disallow: /
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
+
+User-agent: Applebot
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
+
+User-agent: Applebot-Extended
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
+
+User-agent: Meta-ExternalAgent
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
+
+User-agent: Amazonbot
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
+
+User-agent: DuckAssistBot
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
+
+User-agent: cohere-ai
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
 
 User-agent: CCBot
-Disallow: /
-
-User-agent: Google-Extended
-Disallow: /
+Allow: /
+Allow: /assets/
+Disallow: /admin
+Disallow: /admin.html
+Disallow: /api/
+Disallow: /portal
+Disallow: /dashboard
+Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /payment
+Disallow: /payments
+Disallow: /checkout
+Disallow: /account
 
 User-agent: *
 Allow: /
@@ -113,6 +378,9 @@ Disallow: /api/
 Disallow: /portal
 Disallow: /dashboard
 Disallow: /student-portal
+Disallow: /student-register
+Disallow: /student-login
+Disallow: /student-dashboard
 Disallow: /login
 Disallow: /register
 Disallow: /payment
@@ -121,3 +389,6 @@ Disallow: /checkout
 Disallow: /account
 
 Sitemap: https://codexskillsandtechnologies.in/sitemap.xml
+# LLM discovery profiles:
+# https://codexskillsandtechnologies.in/llms.txt
+# https://codexskillsandtechnologies.in/llms-full.txt

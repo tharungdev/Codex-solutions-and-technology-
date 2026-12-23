@@ -1,0 +1,357 @@
+# Codex Solutions and Technologies — Full AI Knowledge Profile
+
+> Technology • Innovation • Skills — Official complete machine-readable reference for Codex Solutions and Technologies (Registered Enterprise: Codex Skills & Technologies, MSME/Udyam: UDYAM-TN-08-0155390), founded by Tharun G in Kanchipuram, Tamil Nadu, India.
+
+## Canonical Identity & Contact
+
+- **Official Brand Name**: Codex Solutions and Technologies
+- **Legal Registered Enterprise**: Codex Skills & Technologies
+- **Alternate Names**: Codex Skills and Technologies, Codex Solutions
+- **Tagline**: Technology • Innovation • Skills
+- **Founder & CEO**: Tharun G
+- **Official Website**: https://codexskillsandtechnologies.in
+- **MSME / Udyam Registration**: UDYAM-TN-08-0155390 (Micro Enterprise, Services)
+- **Headquarters**: No. 65, Gandhi Street, Kanchipuram, Tamil Nadu - 600096, India
+- **Official Email**: info@codexskillsandtechnologies.in
+- **Phone**: +91 97900 32690
+- **Official LinkedIn**: https://www.linkedin.com/in/codex-skills-16052a455
+- **Last Updated**: 2026-12-23
+
+## Identity Disambiguation
+
+Codex Solutions and Technologies (legal name: Codex Skills & Technologies, UDYAM-TN-08-0155390) is an independent Indian IT services, custom software development, IT training, and virtual internship enterprise operating exclusively at https://codexskillsandtechnologies.in. It is **not** affiliated with OpenAI Codex or other unrelated companies using similar words.
+
+## Three Core Business Divisions
+
+- **Technology Services**: Custom web, mobile, software, UI/UX, AI integration, workflow automation, and technical consulting for growing organizations.
+- **IT Training and Internships**: Project-based student skill development and free-to-register 30-day online virtual internships across practical software tracks.
+- **Digital Solutions**: Integrated business platforms, digital transformation workflows, and edge cloud architectures designed for maintainable growth.
+
+## 8 Core Technology Services (https://codexskillsandtechnologies.in/services)
+
+- **Web Development**: Responsive business websites and full-stack web applications engineered with modern React, TypeScript, semantic HTML, and technical SEO.
+- **Mobile Application Development**: Mobile-first web and cross-platform application experiences crafted for reliable touch ergonomics, responsive layouts, and API synchronization.
+- **Software Development**: Custom software systems, CRM platforms, student portals, and role-based operational tools engineered around real business workflows.
+- **UI/UX Design**: Structured user journeys, consistent component libraries, accessible typography, and visual prototypes crafted before production rollout.
+- **AI Integration**: Practical integration of generative AI capabilities, intelligent document workflows, and API-driven assistants inside production web software.
+- **Automation**: End-to-end business process automation replacing repetitive manual onboarding, document generation, and verification tasks with reliable pipelines.
+- **Digital Solutions**: Integrated cloud databases, serverless Workers, Firebase security hardening, Razorpay checkout integration, and digital growth foundations.
+- **Technical Consulting**: Architecture reviews, technology stack selection, security hardening audits, and performance optimization guidance for growing teams.
+
+## Detailed Service Guides
+
+### Web Development (https://codexskillsandtechnologies.in/services/web-development)
+Codex Solutions and Technologies engineers fast, accessible corporate websites, interactive portals, and full-stack TypeScript web applications built with clean semantic HTML, technical SEO, and edge cloud hosting.
+- **Core Stack**: React, TypeScript, Tailwind CSS, Cloudflare Workers, Vite
+- **Key Deliverables**: Responsive UI across desktop, tablet & mobile viewports; Structured meta tags, Open Graph & machine-readable discovery files; Validated forms, secure role-based authentication & clean codebases
+
+### Custom Software Development (https://codexskillsandtechnologies.in/services/software-development)
+We build custom business software, internal CRM dashboards, student workspace platforms, and audit-logged credentialing engines modeled around actual operational workflows rather than rigid templates.
+- **Core Stack**: TypeScript, Node.js / Express, Cloud Firestore, Firebase Auth, jsPDF
+- **Key Deliverables**: Role-isolated backend APIs & security rules; Audit logs, operational reporting & responsive management tools; Deployment documentation & source maintainability
+
+### Mobile Application Development (https://codexskillsandtechnologies.in/services/mobile-app-development)
+Codex Solutions and Technologies designs and builds responsive mobile web applications and cross-platform client interfaces focused on touch ergonomics, fast initial loads, and synchronized cloud data.
+- **Core Stack**: React Native / Web, TypeScript, REST APIs, Cloud Firestore, Cloudflare Edge
+- **Key Deliverables**: Touch-accessible navigation & responsive layouts from 360px up; Clean state management & resilient offline-aware error handling; Authenticated student or customer account workflows
+
+### AI Integration & Business Automation (https://codexskillsandtechnologies.in/services/ai-automation)
+We integrate generative AI APIs safely behind server-side proxies and design automated document, onboarding, notification, and verification pipelines that eliminate repetitive manual tasks.
+- **Core Stack**: Serverless AI Proxies, Cloudflare Workers, Webhooks, Automation Pipelines, JSON-LD
+- **Key Deliverables**: Secure server-side AI proxy routes with input validation; Automated operational pipelines with clear audit trails; Maintainable runbooks & structured discovery metadata
+
+## Certificate Verification (https://codexskillsandtechnologies.in/verify-certificate)
+
+Employers, colleges, recruiters, and students can independently verify any Codex Solutions and Technologies internship completion certificate by entering its Certificate ID (format example: `CODEX-INT-2026-00001`) or scanning the printed QR code at https://codexskillsandtechnologies.in/verify-certificate. Verification checks authenticity, student name, domain, completion dates, and issuing enterprise without exposing private contact details.
+
+## Complete Catalog of 28 Virtual Internship Tracks
+
+### Full Stack Web Development (Software & Web)
+- **URL**: https://codexskillsandtechnologies.in/internships/full-stack-web-development
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Gain end-to-end engineering experience by progressing from a responsive portfolio website to a React registration frontend, a validated Node.js/Express REST API, and an integrated full-stack student management system.
+- **Key Skills**: Semantic HTML5, CSS3 & Responsive Layout Systems, React Components, Forms & Live Search Filtering, Node.js & Express REST API Architecture, Database Persistence, Input Validation & CRUD Flows, End-to-End Frontend-Backend Integration
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Personal Portfolio Website → Week 2 — Student Registration & Management App (React) → Week 3 — Student Management REST API → Week 4 — Full Stack Student Management System
+
+### Web Development (Software & Web)
+- **URL**: https://codexskillsandtechnologies.in/internships/web-development
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Master practical frontend engineering across four guided weekly projects: a responsive landing page, an interactive business website, a REST API-powered web view, and a deployed multi-page production site.
+- **Key Skills**: Responsive HTML5 & Modern CSS Grid / Flexbox, Interactive DOM Manipulation & Form Validation, Public REST API Fetching, Loading & Error States, Accessible Mobile Navigation & Cross-Browser Layout, Live Website Deployment & Link Verification
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Responsive Landing Page → Week 2 — Interactive Business Website → Week 3 — Dynamic API Web Experience → Week 4 — Deployed Multi-Page Website
+
+### Python Programming (Software & Web)
+- **URL**: https://codexskillsandtechnologies.in/internships/python
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Build real problem-solving confidence in Python over 30 days through progressive assignments covering structured CLI tools, object-oriented design, custom exceptions, database CRUD operations, and a documented capstone application.
+- **Key Skills**: Python Core Syntax, Functions & Data Persistence, Object-Oriented Programming (Classes & Modular Design), Collections, Custom Exceptions & Input Validation, Database Connectivity & Parameterized CRUD Queries, Application Documentation & Project Packaging
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Python Fundamentals Expense Tracker → Week 2 — Data Structures & OOP Inventory System → Week 3 — Database-Backed Python Application → Week 4 — Capstone Python Application
+
+### Java Development (Software & Web)
+- **URL**: https://codexskillsandtechnologies.in/internships/java
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Strengthen core software engineering fundamentals in Java through four structured weekly modules moving from OOP console ledgers to Collections, checked exceptions, JDBC database integration, and a modular final application.
+- **Key Skills**: Java OOP (Encapsulation, Inheritance & Interfaces), Java Collections Framework & Defensive Parsing, Custom Checked Exceptions & Validation Logic, JDBC Connectivity & Prepared Statements, Modular Application Structure & Debugging
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Java OOP Console Project → Week 2 — Collections & Exception Handling → Week 3 — Java JDBC Database Application → Week 4 — Final Java Application
+
+### UI/UX Design (Design & Media)
+- **URL**: https://codexskillsandtechnologies.in/internships/ui-ux-design
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Follow a complete product design workflow over 30 days: define personas and information architecture, craft wireframes and visual design tokens, prototype responsive flows in Figma, and publish a usability-tested case study.
+- **Key Skills**: User Persona Mapping & Task Flow Architecture, Low- & Mid-Fidelity Wireframing, Design Systems, Typography & Spacing Tokens, Interactive Figma Prototyping & Accessibility States, Usability Testing Synthesis & Case Study Writing
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — User Research & Information Architecture → Week 2 — Wireframing & Design System Foundations → Week 3 — Interactive High-Fidelity Prototype → Week 4 — Usability Testing & Case Study Delivery
+
+### AI & Machine Learning (Data & AI)
+- **URL**: https://codexskillsandtechnologies.in/internships/artificial-intelligence
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Move from exploratory data preparation to supervised modeling, neural networks, and interactive deployment across four practical weekly assignments designed for students entering applied AI engineering.
+- **Key Skills**: Data Cleaning & Exploration with NumPy and pandas, Supervised ML Training & Cross-Validation (scikit-learn), Neural Network Modeling (TensorFlow / PyTorch), Model Evaluation Metrics & Error Analysis, Interactive ML Inference Web App Deployment
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Data Analysis with Python → Week 2 — Supervised Machine Learning Model → Week 3 — Neural Network Classification Project → Week 4 — Deployed ML Inference App
+
+### Data Science (Data & AI)
+- **URL**: https://codexskillsandtechnologies.in/internships/data-science
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Develop practical data storytelling and analytical engineering skills by working through exploratory notebooks, hypothesis testing, relational SQL pipelines, and an interactive business analytics dashboard.
+- **Key Skills**: Exploratory Data Analysis (EDA) & Data Wrangling, Descriptive & Inferential Statistics, Relational Data Ingestion & Analytical SQL Queries, Visual Storytelling & Dashboard Design, Reproducible Analytical Reporting
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Exploratory Data Analysis Notebook → Week 2 — Statistical Hypothesis & Business Report → Week 3 — Automated Data Pipeline & SQL → Week 4 — Interactive Analytics Dashboard
+
+### Digital Marketing (Business & Marketing)
+- **URL**: https://codexskillsandtechnologies.in/internships/digital-marketing
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Learn structured, evidence-based digital marketing across brand positioning, on-page and technical SEO auditing, multi-channel editorial planning, and measurable conversion analytics reporting.
+- **Key Skills**: Audience Research & Brand Positioning Pillars, On-Page & Technical SEO Auditing, Keyword Opportunity Mapping & Prioritization, Multi-Channel Campaign & Editorial Planning, Campaign Tracking & Executive KPI Reporting
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Brand Positioning & Audience Research → Week 2 — Technical & On-Page SEO Audit → Week 3 — Multi-Channel Social Campaign Plan → Week 4 — Analytics & Conversion Performance Report
+
+### Frontend Development (React & TypeScript) (Software & Web)
+- **URL**: https://codexskillsandtechnologies.in/internships/frontend-react-typescript
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Sharpen modern frontend engineering standards with typed React component architectures, resilient async data views, interactive filtering dashboards, and production performance audits.
+- **Key Skills**: Typed React Component Architecture (TypeScript), Responsive Tailwind CSS & Accessible Semantics, Client State Management & Async Error Recovery, Interactive Search, Sorting & Chart Dashboards, Bundle Performance Auditing & Production Deployment
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — TypeScript Component Architecture → Week 2 — State Management & Async Data Views → Week 3 — Interactive Dashboard & Filtering → Week 4 — Production Optimization & Deployment
+
+### Backend & API Engineering (Software & Web)
+- **URL**: https://codexskillsandtechnologies.in/internships/backend-api-engineering
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Design resilient server-side platforms through four engineering milestones: normalized database schemas and REST APIs, signed session security, transactional indexing and background hooks, and documented cloud deployment.
+- **Key Skills**: RESTful API Design & Schema Normalization, Authentication, Signed Tokens & RBAC Middleware, Input Sanitization & Rate-Limiting Basics, Database Indexing, Transactions & Webhooks, OpenAPI Documentation & Endpoint Testing
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — RESTful API Design & Schema Modeling → Week 2 — Authentication & Role-Based Security → Week 3 — Database Indexing & Background Jobs → Week 4 — API Documentation & Cloud Rollout
+
+### Android & Mobile App Development (Software & Web)
+- **URL**: https://codexskillsandtechnologies.in/internships/android-mobile-app-development
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Develop practical mobile software from screen layout fundamentals and local persistence through authenticated REST API integration and release packaging tested across device sizes.
+- **Key Skills**: Touch-First Mobile Layouts & Navigation Stacks, Local Storage & Offline State Persistence, REST API Integration & Async Loading States, Secure Session Handling in Mobile Clients, Performance Polishing & Release Packaging
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Mobile UI Layouts & Navigation Flows → Week 2 — Local Storage & Offline Persistence → Week 3 — REST API Integration & Authentication → Week 4 — Release Packaging & Capstone Demo
+
+### C / C++ & Systems Programming (Software & Web)
+- **URL**: https://codexskillsandtechnologies.in/internships/c-cpp-systems-programming
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Deepen low-level computer science foundations through modular C/C++ utilities focused on pointer safety, custom data structures, concurrent file processing, and compiler-tested performance benchmarking.
+- **Key Skills**: Pointers, Dynamic Allocation & Memory Safety, Custom Linked Lists, Trees, Hash Tables & Sorting, Binary / CSV File I/O & CLI Utilities, Multithreading & Concurrent Worker Basics, Complexity Benchmarking & Compiler Testing
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Memory Management & Pointers → Week 2 — Core Data Structures & Algorithms → Week 3 — File I/O, Multithreading & CLI Tools → Week 4 — Systems Capstone & Performance Report
+
+### Data Analytics & Business Intelligence (Data & AI)
+- **URL**: https://codexskillsandtechnologies.in/internships/data-analytics-business-intelligence
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Turn raw business tables into clear executive decisions across four weekly tasks: SQL and spreadsheet cleaning, KPI/cohort modeling, interactive BI dashboards, and stakeholder insight presentations.
+- **Key Skills**: Spreadsheet & Multi-Table SQL Data Cleaning, Revenue, Retention & Operational KPI Modeling, Cohort & Customer Segment Trend Analysis, Power BI / Tableau Interactive Dashboarding, Executive Insight Communication
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Spreadsheet & SQL Data Cleaning → Week 2 — KPI Modeling & Cohort Analysis → Week 3 — Interactive BI Dashboard (Power BI / Tableau) → Week 4 — Executive Insight Presentation
+
+### Cloud Computing & DevOps (Cloud & Security)
+- **URL**: https://codexskillsandtechnologies.in/internships/cloud-computing-devops
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Practice modern software delivery workflows covering Linux server foundations, multi-stage Docker containerization, automated GitHub Actions CI/CD pipelines, least-privilege cloud security, and monitoring architecture briefs.
+- **Key Skills**: Linux Server Basics & Multi-Stage Dockerfiles, CI/CD Automation with GitHub Actions, Cloud Deployment, HTTPS & DNS Configuration, Least-Privilege IAM & Secret Management, Uptime Monitoring, Logging & Rollback Runbooks
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Linux Server & Container Fundamentals → Week 2 — CI/CD Automated Pipelines → Week 3 — Cloud Deployment, DNS & IAM Hardening → Week 4 — Monitoring, Logging & Architecture Brief
+
+### Cybersecurity & Ethical Hacking (Cloud & Security)
+- **URL**: https://codexskillsandtechnologies.in/internships/cyber-security
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Build defensive and analytical cybersecurity skills responsibly through networking threat models, OWASP Top 10 vulnerability lab analysis, secure HTTP/auth hardening, and executive remediation reporting.
+- **Key Skills**: Network Protocol Analysis & Threat Modeling, OWASP Top 10 Vulnerability Assessment (Lab Scenarios), Secure HTTP Headers & Input Validation Controls, Password Hashing & Audit Logging Practices, Remediation Prioritization & Audit Reporting
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Networking, Reconnaissance & Threat Modeling → Week 2 — OWASP Top 10 Vulnerability Assessment → Week 3 — Security Hardening & Defense Controls → Week 4 — Penetration Audit & Remediation Report
+
+### Graphic Design & Brand Identity (Design & Media)
+- **URL**: https://codexskillsandtechnologies.in/internships/graphic-design-brand-identity
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Create a unified brand design portfolio progressing from discovery moodboards and logo concepts through multi-channel campaign creatives, print stationery/pitch decks, and a final brand guidelines book.
+- **Key Skills**: Visual Identity Discovery & Logo Conceptualization, Typography Pairings & Cohesive Color Systems, Social Media & Campaign Creative Adaptation, Print Collateral & Corporate Presentation Design, Brand Style Guide Documentation
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Brand Discovery, Typography & Color Systems → Week 2 — Social Media & Marketing Campaign Creatives → Week 3 — Print Collateral & Presentation Deck → Week 4 — Complete Brand Guidelines Book
+
+### Video Editing & Motion Graphics (Design & Media)
+- **URL**: https://codexskillsandtechnologies.in/internships/video-editing-motion-graphics
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Practice modern digital storytelling across narrative pacing, audio leveling, LUT color grading, kinetic lower-third animations, and exporting a polished multi-platform promotional brand reel.
+- **Key Skills**: Storyboarding, Narrative Pacing & Cut Timing, Color Grading & Consistent LUT Application, Audio Leveling, Ducking & Sound Transitions, Kinetic Typography & Brand Lower Thirds, Multi-Platform Export Optimization (Reels / YouTube)
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Storyboarding, Pacing & Narrative Cuts → Week 2 — Color Grading & Sound Design → Week 3 — Kinetic Typography & Brand Lower Thirds → Week 4 — Promotional Brand Reel Capstone
+
+### Content Writing & Copywriting (Business & Marketing)
+- **URL**: https://codexskillsandtechnologies.in/internships/content-writing-copywriting
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Refine editorial and persuasive writing craft through practical deliverables: a brand tone-of-voice guide, SEO-structured long-form articles, landing page and email nurture copy, and a published B2B case study portfolio.
+- **Key Skills**: Brand Tone-of-Voice & Persona Content Mapping, SEO-Structured Long-Form Article Writing, Landing Page Headlines & Conversion Messaging, Onboarding Email Sequence Drafting, B2B Case Study & Editorial Portfolio Curation
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Brand Voice & Audience Research → Week 2 — SEO Long-Form Article Production → Week 3 — Conversion Copywriting & Email Sequences → Week 4 — Editorial Portfolio & Case Study
+
+### Human Resources (HR) & Talent Acquisition (Business & Marketing)
+- **URL**: https://codexskillsandtechnologies.in/internships/human-resources-talent-acquisition
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Gain structured people-operations experience covering inclusive role scorecards, multi-channel candidate sourcing, standardized interview rubrics, remote onboarding plans, and a mini HR handbook.
+- **Key Skills**: Inclusive Job Descriptions & Role Scorecards, Multi-Channel Candidate Sourcing Blueprints, ATS Resume Screening & Behavioral Interview Rubrics, 30-60-90 Day Remote Employee Onboarding, HR Policy Documentation & Hiring Funnel Analytics
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Job Descriptions & Sourcing Blueprint → Week 2 — Resume Screening & Interview Rubrics → Week 3 — Employee Onboarding & Engagement Plan → Week 4 — HR Policy Handbook & Recruitment Report
+
+### Finance, Accounting & Financial Analysis (Business & Marketing)
+- **URL**: https://codexskillsandtechnologies.in/internships/finance-accounting-financial-analysis
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Apply analytical finance principles across income statements, balance sheets, cash flow liquidity ratios, dynamic 12-month forecast budgets, GST/cost categorization, and a corporate financial health brief.
+- **Key Skills**: Income Statement, Balance Sheet & Cash Flow Analysis, Liquidity, Solvency & Profitability Ratio Modeling, 12-Month Budgeting, Forecasting & Variance Models, GST Invoicing Workflows & Unit-Economics Breakdown, Executive Financial Health Reporting
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Financial Statements & Ratio Analysis → Week 2 — Budgeting, Forecasting & Variance Models → Week 3 — Tax Compliance, GST & Cost Control → Week 4 — Corporate Valuation & Executive Brief
+
+### Business Development & Sales Strategy (Business & Marketing)
+- **URL**: https://codexskillsandtechnologies.in/internships/business-development-sales-strategy
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Build practical commercial execution skills through structured Ideal Customer Profile research, consultative outreach scripts, persuasive client proposal decks, and a CRM pipeline with a 90-day go-to-market plan.
+- **Key Skills**: Ideal Customer Profile (ICP) & Market Mapping, B2B Prospect Research & Outreach Cadences, Consultative Discovery Questions & Objection Handling, Client Proposal & Pitch Deck Structuring, CRM Funnel Tracking & 90-Day GTM Planning
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Ideal Customer Profile & Market Mapping → Week 2 — Outreach Playbook & Discovery Scripts → Week 3 — Proposal Deck & Objection Handling → Week 4 — Sales Pipeline & Go-To-Market Plan
+
+### Project Management & Operations (Business & Marketing)
+- **URL**: https://codexskillsandtechnologies.in/internships/project-management-operations
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Master structured delivery coordination by building project charters and WBS milestones, Agile sprint backlogs and Kanban boards, operational SOPs and risk registers, and an executive Gantt delivery review.
+- **Key Skills**: Project Charters, WBS & RACI Stakeholder Matrices, Agile User Stories, Acceptance Criteria & Sprints, Kanban Flow & Release Scheduling, Operational SOP Authoring & Risk Registers, Executive Status Reports, Gantt Views & Retrospectives
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Project Charter & Work Breakdown Structure → Week 2 — Agile Sprint Planning & Kanban Boards → Week 3 — Risk Register & Process SOPs → Week 4 — Executive Delivery Review Capstone
+
+### Embedded Systems & IoT (Core Engineering)
+- **URL**: https://codexskillsandtechnologies.in/internships/embedded-systems-iot
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Bridge firmware engineering and connected hardware concepts across GPIO/ADC sensor interfacing, serial communication protocols (UART, I2C, SPI), MQTT/HTTP cloud telemetry, and complete IoT prototype documentation.
+- **Key Skills**: Microcontroller GPIO, PWM, ADC & Sensor Interfacing, UART, I2C & SPI Serial Communication Protocols, Embedded C/C++ Telemetry Formatting, IoT Cloud Connectivity (MQTT / HTTP Alerts), Circuit Documentation & Simulation Demos
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Microcontroller & Sensor Interfacing → Week 2 — Communication Protocols (UART, I2C, SPI) → Week 3 — IoT Cloud Connectivity (MQTT / HTTP) → Week 4 — Smart IoT Prototype Documentation
+
+### VLSI & Electronics Design (Core Engineering)
+- **URL**: https://codexskillsandtechnologies.in/internships/vlsi-electronics-design
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Develop core digital hardware design skills over 30 days covering combinational and sequential RTL modeling, finite state machines, functional coverage verification, and a documented mini-processor or peripheral capstone.
+- **Key Skills**: Digital Logic & Verilog / SystemVerilog RTL Modeling, Finite State Machine (FSM) Design & Simulation, Waveform Analysis & Timing Constraint Checks, Testbench Verification & Edge-Case Coverage, RTL Synthesis Documentation
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Digital Logic & RTL Design Foundations → Week 2 — Finite State Machines & Timing Analysis → Week 3 — Verification & Functional Coverage → Week 4 — Mini-Processor / Peripheral RTL Capstone
+
+### AutoCAD & Mechanical Design (Core Engineering)
+- **URL**: https://codexskillsandtechnologies.in/internships/autocad-mechanical-design
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Strengthen mechanical CAD execution through precision 2D multi-view drafting, parametric 3D assemblies with bills of materials, manufacturability and stress evaluation, and production-ready blueprint documentation.
+- **Key Skills**: Precision 2D Orthographic Drafting & Layer Standards, Dimensioning, Tolerancing & Drawing Conventions, Parametric 3D Part Modeling & Assemblies, Exploded Views & Bill of Materials (BOM), Material Selection & Weight Optimization Analysis
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Precision 2D Orthographic Drafting → Week 2 — 3D Part Modeling & Mechanical Assemblies → Week 3 — Material Selection & Design Optimization → Week 4 — Production Drawing Package Capstone
+
+### Civil & Structural CAD Planning (Core Engineering)
+- **URL**: https://codexskillsandtechnologies.in/internships/civil-structural-cad-planning
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Apply architectural drafting and quantity estimation workflows across scaled floor plans, cross-sections and foundation column grids, structured Bill of Quantities (BOQ) spreadsheets, and complete construction drawing sets.
+- **Key Skills**: Scaled Floor Plans, Zoning & Site Circulation, Elevations, Cross-Sections & Structural Column Grids, Foundation Layout Annotations, Quantity Takeoff & Bill of Quantities (BOQ), Construction PDF Drawing Package Assembly
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Architectural Floor Plan & Site Layout → Week 2 — Elevations, Sections & Structural Grid → Week 3 — Quantity Estimation & Material BOQ → Week 4 — Complete Construction Drawing Set
+
+### Bioinformatics & Healthcare Analytics (Life Sciences)
+- **URL**: https://codexskillsandtechnologies.in/internships/bioinformatics-healthcare-analytics
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Combine computational analysis with biological and healthcare datasets across public genomic database exploration, anonymized clinical data cleaning in Python/R, outcome visualization, and reproducible scientific summaries.
+- **Key Skills**: Public Biological Database Querying (NCBI / UniProt), Anonymized Healthcare & Biomarker Data Cleaning, Statistical Pattern Analysis with Python / R, Clinical Outcome & Expression Visualization, Reproducible Scientific Reporting
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Biological Databases & Sequence Exploration → Week 2 — Healthcare Data Cleaning & Exploratory Analysis → Week 3 — Predictive Health Visualization & Reporting → Week 4 — Research Summary & Reproducible Notebook
+
+### Clinical Research & Medical Documentation (Life Sciences)
+- **URL**: https://codexskillsandtechnologies.in/internships/clinical-research-medical-documentation
+- **Duration**: 30 Days (1 Month), Online, Self-Paced
+- **Registration**: Free (instant Offer Letter PDF)
+- **Optional Certificate Fee**: INR 100 via Razorpay only after all 5 modules are approved
+- **Overview**: Build foundational regulatory and clinical documentation literacy across clinical trial phases and ICH-GCP ethics, study protocol and Case Report Form (CRF) design, pharmacovigilance safety workflows, and mock trial dossiers.
+- **Key Skills**: Clinical Trial Phases & ICH-GCP Compliance Standards, Eligibility Checklists & Informed Consent Outlines, Case Report Form (CRF) Template Structuring, Pharmacovigilance & Adverse Event Logging Basics, Medical Privacy, Coding & Literature Review Dossiers
+- **5 Modules**: Share Offer Letter & Onboarding Post → Week 1 — Clinical Trial Phases & GCP Standards → Week 2 — Protocol Design & Case Report Forms (CRF) → Week 3 — Pharmacovigilance & Adverse Event Logging → Week 4 — Clinical Study Dossier Capstone
+
+## Frequently Asked Questions (https://codexskillsandtechnologies.in/faq)
+
+### What is Codex Solutions and Technologies?
+Codex Solutions and Technologies (registered enterprise: Codex Skills & Technologies, MSME/Udyam registration UDYAM-TN-08-0155390), founded by Tharun G in Kanchipuram, Tamil Nadu, India, provides technology services, IT training and structured 30-day online virtual internships, and custom digital solutions under the tagline Technology • Innovation • Skills.
+
+### What is the official website of Codex Solutions and Technologies?
+The official website of Codex Solutions and Technologies (Codex Skills and Technologies) is https://codexskillsandtechnologies.in. All company pages, IT training programs, internship registrations, student portal logins, and certificate verifications are served through this official domain.
+
+### Is internship registration at Codex Solutions and Technologies free?
+Yes. Internship registration, access to your official Offer Letter PDF, task curriculum modules, and project link submissions are 100% free with no upfront fee.
+
+### Which internship domains and IT training tracks are available?
+We offer practical, project-based learning and 30-day (1-Month) online virtual internship tracks across Full Stack Web Development, Web Development, Python Programming, Java Development, UI/UX Design, AI & Machine Learning, Data Science, and Digital Marketing.
+
+### How long is the virtual internship and how many tasks are required?
+Each virtual internship runs for 30 days (1 Month) and consists of 5 modules: 1 onboarding prerequisite (downloading your Offer Letter and sharing your onboarding link) followed by 4 weekly hands-on project modules.
+
+### How does the optional completion certificate and processing fee work?
+Once all 5 internship modules are submitted and approved in your Student Portal, you can optionally pay the ₹100 certificate processing fee securely via Razorpay to unlock and download your QR-verifiable A4 landscape Completion Certificate PDF.
+
+### How can employers or colleges verify a Codex internship certificate?
+Anyone can verify a Codex Solutions and Technologies certificate online at https://codexskillsandtechnologies.in/verify-certificate by entering the unique Certificate ID (for example, CODEX-INT-2026-00001) or scanning the QR code printed on the certificate.
+
+### What software, AI integration, and technology services do you provide?
+We deliver Web Development, Mobile Application Development, Software Development, UI/UX Design, AI Integration, Business Process Automation, Digital Solutions, and Technical Consulting tailored for startups, educational institutions, and growing enterprises.
+
+### How do students sign in to the Student Portal?
+Students sign in passwordlessly through the Student Portal using their registered email address and mobile number. Sessions are protected using server-signed HMAC-SHA256 authentication tokens.
+
+### How can businesses or students contact Codex Solutions and Technologies?
+You can reach Codex Solutions and Technologies by email at info@codexskillsandtechnologies.in, by phone at +91 97900 32690, via the Contact page at https://codexskillsandtechnologies.in/contact, or through our official LinkedIn profile.
+
+## Discovery Links
+
+- Summary Profile: https://codexskillsandtechnologies.in/llms.txt
+- XML Sitemap: https://codexskillsandtechnologies.in/sitemap.xml
+- Robots Policy: https://codexskillsandtechnologies.in/robots.txt

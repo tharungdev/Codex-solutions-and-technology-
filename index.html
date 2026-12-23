@@ -10,8 +10,14 @@
       name="description"
       content="Explore Codex Solutions and Technologies for IT services, virtual internships, software development, practical training and industry-focused student projects in India."
     />
-    <meta name="robots" content="index, follow" />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
     <link rel="canonical" href="https://codexskillsandtechnologies.in/" />
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://codexskillsandtechnologies.in/sitemap.xml" />
+    <link rel="alternate" type="text/plain" title="LLM Context (llms.txt)" href="https://codexskillsandtechnologies.in/llms.txt" />
+    <link rel="alternate" type="text/plain" title="Full LLM Context (llms-full.txt)" href="https://codexskillsandtechnologies.in/llms-full.txt" />
 
     <!-- Search Console & Analytics Configuration Placeholders (replace with verified IDs; do not leave fake values active) -->
     <!-- Google Search Console: <meta name="google-site-verification" content="REPLACE_WITH_GOOGLE_SEARCH_CONSOLE_CODE" /> -->
@@ -67,7 +73,7 @@
         "@context": "https://schema.org",
         "@graph": [
           {
-            "@type": "Organization",
+            "@type": ["Organization", "EducationalOrganization"],
             "@id": "https://codexskillsandtechnologies.in/#organization",
             "name": "Codex Solutions and Technologies",
             "alternateName": ["Codex Skills and Technologies", "CODEX SKILLS & TECHNOLOGIES"],
@@ -82,6 +88,22 @@
             },
             "image": "https://codexskillsandtechnologies.in/og-image.jpg",
             "description": "Codex Solutions and Technologies (registered enterprise: Codex Skills & Technologies, UDYAM-TN-08-0155390) is an MSME-registered IT services, software development, practical training, and virtual internship enterprise founded by Tharun G in Tamil Nadu, India.",
+            "disambiguatingDescription": "Independent Indian MSME-registered enterprise (UDYAM-TN-08-0155390) at codexskillsandtechnologies.in providing IT services, custom software development, and 30-day online virtual internships. Not affiliated with OpenAI Codex or other identically named firms.",
+            "knowsAbout": [
+              "Web Development",
+              "Custom Software Development",
+              "Mobile Application Development",
+              "UI/UX Design",
+              "AI Integration",
+              "Business Process Automation",
+              "Technical Consulting",
+              "Virtual Internships in India",
+              "IT Training & Project-Based Learning"
+            ],
+            "areaServed": [
+              { "@type": "AdministrativeArea", "name": "Tamil Nadu" },
+              { "@type": "Country", "name": "India" }
+            ],
             "founder": {
               "@id": "https://codexskillsandtechnologies.in/#founder"
             },

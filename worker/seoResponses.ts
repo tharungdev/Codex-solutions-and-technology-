@@ -88,57 +88,47 @@ const PRIVATE_DISALLOW_LINES = [
   'Disallow: /account',
 ].join('\n');
 
+const ALLOWED_AI_AND_SEARCH_BOTS = [
+  'Googlebot',
+  'Google-Extended',
+  'Bingbot',
+  'OAI-SearchBot',
+  'ChatGPT-User',
+  'GPTBot',
+  'PerplexityBot',
+  'Perplexity-User',
+  'Claude-SearchBot',
+  'Claude-User',
+  'ClaudeBot',
+  'anthropic-ai',
+  'Applebot',
+  'Applebot-Extended',
+  'Meta-ExternalAgent',
+  'Amazonbot',
+  'DuckAssistBot',
+  'cohere-ai',
+  'CCBot',
+];
+
 export function buildRobotsTxt(): string {
+  const botBlocks = ALLOWED_AI_AND_SEARCH_BOTS.map(
+    (bot) => `User-agent: ${bot}
+Allow: /
+Allow: /assets/
+${PRIVATE_DISALLOW_LINES}`
+  ).join('\n\n');
+
   return `# robots.txt for Codex Solutions and Technologies
 # Official Website: ${SITE_ORIGIN}
 #
-# Search Discovery vs. AI Training Preferences:
-# - Legitimate search crawlers (Googlebot, Bingbot, OAI-SearchBot, PerplexityBot, Claude-SearchBot)
-#   are explicitly permitted to crawl all public informational pages and static rendering assets.
-# - Private admin, student portal, authentication, and /api/* routes remain disallowed.
-# - Bulk model training crawlers (GPTBot, ClaudeBot, CCBot, Google-Extended, anthropic-ai) are disallowed
-#   separately per https://developers.openai.com/api/docs/bots and company content-use preferences.
+# AI Search & Assistant Discovery Policy:
+# - Search engines and AI assistants (Google, Gemini, Bing, Copilot, ChatGPT, Claude,
+#   Perplexity, Apple, Meta, Amazon, DuckAssist, Cohere, Common Crawl) are explicitly
+#   permitted to crawl all public informational pages, llms.txt, llms-full.txt, and
+#   static rendering assets so the brand and programs are accurately recognized and cited.
+# - Private admin, student portal, authentication, payment, and /api/* routes remain disallowed.
 
-User-agent: Googlebot
-Allow: /
-Allow: /assets/
-${PRIVATE_DISALLOW_LINES}
-
-User-agent: Bingbot
-Allow: /
-Allow: /assets/
-${PRIVATE_DISALLOW_LINES}
-
-User-agent: OAI-SearchBot
-Allow: /
-Allow: /assets/
-${PRIVATE_DISALLOW_LINES}
-
-User-agent: PerplexityBot
-Allow: /
-Allow: /assets/
-${PRIVATE_DISALLOW_LINES}
-
-User-agent: Claude-SearchBot
-Allow: /
-Allow: /assets/
-${PRIVATE_DISALLOW_LINES}
-
-# Bulk AI model training crawlers (kept separate from AI search discovery bots above)
-User-agent: GPTBot
-Disallow: /
-
-User-agent: ClaudeBot
-Disallow: /
-
-User-agent: anthropic-ai
-Disallow: /
-
-User-agent: CCBot
-Disallow: /
-
-User-agent: Google-Extended
-Disallow: /
+${botBlocks}
 
 User-agent: *
 Allow: /
@@ -146,6 +136,9 @@ Allow: /assets/
 ${PRIVATE_DISALLOW_LINES}
 
 Sitemap: ${SITE_ORIGIN}/sitemap.xml
+# LLM discovery profiles:
+# ${SITE_ORIGIN}/llms.txt
+# ${SITE_ORIGIN}/llms-full.txt
 `;
 }
 
@@ -198,8 +191,89 @@ ${INTERNSHIP_TRACKS.map((t) => `- [${t.domain}](${SITE_ORIGIN}${t.path}): ${t.me
 
 ## Discovery Resources
 
+- [Full Knowledge Profile (llms-full.txt)](${SITE_ORIGIN}/llms-full.txt): Extended reference with all 8 services, ${INTERNSHIP_TRACKS.length} internship tracks, module outlines, verification steps, and complete FAQ.
 - [XML Sitemap](${SITE_ORIGIN}/sitemap.xml)
 - [Robots Policy](${SITE_ORIGIN}/robots.txt)
+
+## Identity Disambiguation
+
+Codex Solutions and Technologies (registered MSME enterprise: Codex Skills & Technologies, ${CODEX_ENTERPRISE.udyamNumber}) is an independent Indian IT services, software development, and virtual internship organization founded by Tharun G in Kanchipuram, Tamil Nadu, India. Official domain: ${SITE_ORIGIN}. Not affiliated with OpenAI Codex or other identically named organizations.
+`;
+}
+
+export function buildLlmsFullTxt(): string {
+  const servicesList = SERVICE_OFFERINGS.map(
+    (s) => `- **${s.title}**: ${s.description}`
+  ).join('\n');
+
+  const serviceGuidesList = SERVICE_DETAIL_PAGES.map(
+    (s) =>
+      `### ${s.title} (${SITE_ORIGIN}${s.path})\n${s.summary}\n- **Core Stack**: ${s.stack.join(', ')}\n- **Key Deliverables**: ${s.deliverables.join('; ')}`
+  ).join('\n\n');
+
+  const tracksList = INTERNSHIP_TRACKS.map((t) => {
+    const modules = getInternshipTrackModules(t)
+      .map((m) => m.title)
+      .join(' → ');
+    return `### ${t.domain} (${t.category})\n- **URL**: ${SITE_ORIGIN}${t.path}\n- **Duration**: 30 Days (1 Month), Online, Self-Paced\n- **Registration**: Free (instant Offer Letter PDF)\n- **Optional Certificate Fee**: INR ${CODEX_ENTERPRISE.defaultCertificateFeeInr} via Razorpay only after all 5 modules are approved\n- **Overview**: ${t.overview}\n- **Key Skills**: ${t.skills.join(', ')}\n- **5 Modules**: ${modules}`;
+  }).join('\n\n');
+
+  const faqList = PUBLIC_FAQ_ITEMS.map(
+    (item) => `### ${item.question}\n${item.answer}`
+  ).join('\n\n');
+
+  return `# Codex Solutions and Technologies — Full AI Knowledge Profile
+
+> ${CODEX_ENTERPRISE.tagline} — Official complete machine-readable reference for Codex Solutions and Technologies (Registered Enterprise: Codex Skills & Technologies, MSME/Udyam: ${CODEX_ENTERPRISE.udyamNumber}), founded by Tharun G in Kanchipuram, Tamil Nadu, India.
+
+## Canonical Identity & Contact
+
+- **Official Brand Name**: Codex Solutions and Technologies
+- **Legal Registered Enterprise**: Codex Skills & Technologies
+- **Alternate Names**: Codex Skills and Technologies, Codex Solutions
+- **Tagline**: ${CODEX_ENTERPRISE.tagline}
+- **Founder & CEO**: Tharun G
+- **Official Website**: ${SITE_ORIGIN}
+- **MSME / Udyam Registration**: ${CODEX_ENTERPRISE.udyamNumber} (Micro Enterprise, Services)
+- **Headquarters**: No. 65, Gandhi Street, Kanchipuram, Tamil Nadu - 600096, India
+- **Official Email**: ${CODEX_ENTERPRISE.email}
+- **Phone**: ${CODEX_ENTERPRISE.phone}
+- **Official LinkedIn**: ${CODEX_ENTERPRISE.linkedinUrl}
+- **Last Updated**: ${LAST_MOD_DATE}
+
+## Identity Disambiguation
+
+Codex Solutions and Technologies (legal name: Codex Skills & Technologies, ${CODEX_ENTERPRISE.udyamNumber}) is an independent Indian IT services, custom software development, IT training, and virtual internship enterprise operating exclusively at ${SITE_ORIGIN}. It is **not** affiliated with OpenAI Codex or other unrelated companies using similar words.
+
+## Three Core Business Divisions
+
+${BUSINESS_DIVISIONS.map((d) => `- **${d.name}**: ${d.summary}`).join('\n')}
+
+## 8 Core Technology Services (${SITE_ORIGIN}/services)
+
+${servicesList}
+
+## Detailed Service Guides
+
+${serviceGuidesList}
+
+## Certificate Verification (${SITE_ORIGIN}/verify-certificate)
+
+Employers, colleges, recruiters, and students can independently verify any Codex Solutions and Technologies internship completion certificate by entering its Certificate ID (format example: \`CODEX-INT-2026-00001\`) or scanning the printed QR code at ${SITE_ORIGIN}/verify-certificate. Verification checks authenticity, student name, domain, completion dates, and issuing enterprise without exposing private contact details.
+
+## Complete Catalog of ${INTERNSHIP_TRACKS.length} Virtual Internship Tracks
+
+${tracksList}
+
+## Frequently Asked Questions (${SITE_ORIGIN}/faq)
+
+${faqList}
+
+## Discovery Links
+
+- Summary Profile: ${SITE_ORIGIN}/llms.txt
+- XML Sitemap: ${SITE_ORIGIN}/sitemap.xml
+- Robots Policy: ${SITE_ORIGIN}/robots.txt
 `;
 }
 
