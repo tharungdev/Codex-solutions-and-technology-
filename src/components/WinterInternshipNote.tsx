@@ -18,7 +18,6 @@ interface WinterInternshipNoteProps {
 
 const REGULAR_CERTIFICATE_FEE_INR = 249;
 const WINTER_OFFER_END_MS = Date.parse('2026-12-31T23:59:59+05:30');
-const SNOW_THROW_SEEN_KEY = 'codex_snowball_offer_seen_v1';
 
 interface CountdownState {
   days: number;
@@ -71,6 +70,15 @@ export function WinterInternshipNote({
     timersRef.current = [];
   }, []);
 
+  const handleBallImpact = useCallback(() => {
+    clearThrowTimers();
+    setThrowPhase('splat');
+    const popupTimer = window.setTimeout(() => {
+      setThrowPhase('popup');
+    }, 640);
+    timersRef.current = [popupTimer];
+  }, [clearThrowTimers]);
+
   const launchSnowThrow = useCallback(
     (forceReplay = false) => {
       const reducedMotion =
@@ -91,30 +99,22 @@ export function WinterInternshipNote({
       clearThrowTimers();
 
       if (reducedMotion) {
-        if (forceReplay) {
-          setThrowPhase('popup');
-        }
+        setThrowPhase('popup');
         return;
       }
 
       setThrowPhase('anticipation');
       const throwTimer = window.setTimeout(() => {
         setThrowPhase('throwing');
-      }, 280);
-      const splatTimer = window.setTimeout(() => {
-        setThrowPhase('splat');
         if (forceReplay) {
           try {
-            navigator.vibrate?.([14, 22, 8]);
+            navigator.vibrate?.([12, 18, 8]);
           } catch {
             // Haptics unavailable on this device/browser
           }
         }
-      }, 1060);
-      const popupTimer = window.setTimeout(() => {
-        setThrowPhase('popup');
-      }, 1720);
-      timersRef.current = [throwTimer, splatTimer, popupTimer];
+      }, 280);
+      timersRef.current = [throwTimer];
     },
     [clearThrowTimers]
   );
@@ -140,33 +140,31 @@ export function WinterInternshipNote({
 
   useEffect(() => {
     const el = treeSceneRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
+    if (!el) return;
 
-    let alreadySeen = false;
-    try {
-      alreadySeen = window.sessionStorage.getItem(SNOW_THROW_SEEN_KEY) === '1';
-    } catch {
-      alreadySeen = false;
+    const scheduleAutoThrow = () => {
+      if (autoTriggeredRef.current) return;
+      const startTimer = window.setTimeout(() => {
+        if (autoTriggeredRef.current) return;
+        autoTriggeredRef.current = true;
+        launchSnowThrow(false);
+      }, 1200);
+      timersRef.current.push(startTimer);
+    };
+
+    if (typeof IntersectionObserver === 'undefined') {
+      scheduleAutoThrow();
+      return;
     }
-    if (alreadySeen) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries.some((entry) => entry.isIntersecting);
         if (!visible || autoTriggeredRef.current) return;
-        autoTriggeredRef.current = true;
         observer.disconnect();
-        try {
-          window.sessionStorage.setItem(SNOW_THROW_SEEN_KEY, '1');
-        } catch {
-          // Ignore storage errors (private mode / blocked storage)
-        }
-        const startTimer = window.setTimeout(() => {
-          launchSnowThrow(false);
-        }, 1600);
-        timersRef.current.push(startTimer);
+        scheduleAutoThrow();
       },
-      { threshold: 0.35 }
+      { threshold: 0.25 }
     );
 
     observer.observe(el);
@@ -453,6 +451,9 @@ export function WinterInternshipNote({
                     Now Available for ₹{offerFee}
                   </span>
                 </div>
+                <div className="mt-1.5 text-[11px] font-medium text-sky-200/85">
+                  Tap the snow doll to throw →
+                </div>
               </div>
 
               {/* Twinkling tree lights, deep snow drift & two animated characters playing snowball */}
@@ -478,6 +479,7 @@ export function WinterInternshipNote({
         onClose={handleClosePopup}
         onRegister={onApply}
         onReplay={() => launchSnowThrow(true)}
+        onImpact={handleBallImpact}
       />
     </section>
   );

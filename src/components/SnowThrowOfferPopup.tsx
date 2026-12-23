@@ -25,6 +25,7 @@ interface SnowThrowOfferPopupProps {
   onClose: () => void;
   onRegister: () => void;
   onReplay?: () => void;
+  onImpact?: () => void;
 }
 
 interface ShardSpec {
@@ -33,6 +34,14 @@ interface ShardSpec {
   size: number;
   drop: number;
   delay: number;
+}
+
+interface BallPose {
+  x: number;
+  y: number;
+  scale: number;
+  rotate: number;
+  opacity: number;
 }
 
 const SNOW_SHARDS: ShardSpec[] = [
@@ -51,6 +60,27 @@ const SNOW_SHARDS: ShardSpec[] = [
   { x: -152, y: -38, size: 7, drop: 50, delay: 32 },
   { x: 148, y: 42, size: 8, drop: 54, delay: 14 },
 ];
+
+const FLIGHT_DURATION_MS = 820;
+
+function sampleBallPose(
+  rawT: number,
+  startX: number,
+  startY: number,
+  endX: number,
+  endY: number
+): BallPose {
+  const t = Math.max(0, Math.min(1, rawT));
+  // Accelerating ease-in toward the camera glass
+  const eased = Math.pow(t, 1.38);
+  const x = startX + (endX - startX) * eased;
+  const arcLift = Math.min(130, Math.max(60, Math.abs(endY - startY) * 0.35 + 65));
+  const y = startY + (endY - startY) * eased - arcLift * 4 * t * (1 - t);
+  const scale = 0.16 + 1.12 * Math.pow(t, 1.55);
+  const rotate = -35 + 365 * t;
+  const opacity = t < 0.08 ? t / 0.08 : t > 0.9 ? (1 - t) / 0.1 : 1;
+  return { x, y, scale, rotate, opacity };
+}
 
 function getRemainingParts(endMs: number, nowMs: number) {
   const diff = endMs - nowMs;
@@ -75,14 +105,19 @@ export function SnowThrowOfferPopup({
   onClose,
   onRegister,
   onReplay,
+  onImpact,
 }: SnowThrowOfferPopupProps) {
   const [mounted, setMounted] = useState(false);
   const [closing, setClosing] = useState(false);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50 });
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [flightT, setFlightT] = useState(0);
+
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const closeTimerRef = useRef<number | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const onImpactRef = useRef(onImpact);
+  onImpactRef.current = onImpact;
 
   useEffect(() => {
     setMounted(true);
@@ -92,6 +127,34 @@ export function SnowThrowOfferPopup({
       }
     };
   }, []);
+
+  // Bulletproof requestAnimationFrame flight engine (works identically on iOS Safari, Android Chrome, and Desktop)
+  useEffect(() => {
+    if (phase !== 'throwing') {
+      setFlightT(0);
+      return;
+    }
+
+    let rafId = 0;
+    let finished = false;
+    const startTs = performance.now();
+
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - startTs) / FLIGHT_DURATION_MS);
+      setFlightT(progress);
+      if (progress < 1) {
+        rafId = window.requestAnimationFrame(step);
+      } else if (!finished) {
+        finished = true;
+        onImpactRef.current?.();
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+    };
+  }, [phase]);
 
   const triggerClose = useCallback(() => {
     if (closing) return;
@@ -156,18 +219,19 @@ export function SnowThrowOfferPopup({
 
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1024;
   const vh = typeof window !== 'undefined' ? window.innerHeight : 768;
-  const dx = origin ? Math.round(origin.x - vw / 2) : 0;
-  const dy = origin ? Math.round(origin.y - vh / 2) : 120;
+  const startX = origin ? origin.x : vw * 0.68;
+  const startY = origin ? origin.y : vh * 0.62;
+  const endX = vw / 2;
+  const endY = vh / 2;
+
+  const mainBall = sampleBallPose(flightT, startX, startY, endX, endY);
+  const wakeOne = sampleBallPose(flightT - 0.055, startX, startY, endX, endY);
+  const wakeTwo = sampleBallPose(flightT - 0.11, startX, startY, endX, endY);
 
   const savings = Math.max(0, regularFeeInr - offerFeeInr);
   const discountPct =
     savings > 0 ? Math.round((savings / regularFeeInr) * 100) : 0;
   const remaining = getRemainingParts(offerEndMs, nowMs);
-
-  const throwStyle = {
-    '--throw-dx': `${dx}px`,
-    '--throw-dy': `${dy}px`,
-  } as CSSProperties;
 
   const tiltStyle = {
     transform: `perspective(960px) rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg)`,
@@ -176,17 +240,20 @@ export function SnowThrowOfferPopup({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[72] print:hidden pointer-events-none"
+      className="fixed inset-0 z-[90] print:hidden pointer-events-none"
       aria-live={phase === 'popup' ? 'polite' : 'off'}
     >
       {/* Stage 0: Anticipation star glint right on the snow character's raised mitten */}
-      {phase === 'anticipation' && origin && (
+      {phase === 'anticipation' && (
         <div
-          style={{ left: `${origin.x}px`, top: `${origin.y}px` }}
+          style={{ left: `${startX}px`, top: `${startY}px` }}
           className="codex-snow-anticipation pointer-events-none fixed"
           aria-hidden="true"
         >
-          <svg viewBox="0 0 48 48" className="h-12 w-12 drop-shadow-[0_0_12px_rgba(255,251,235,0.95)]">
+          <svg
+            viewBox="0 0 48 48"
+            className="h-14 w-14 drop-shadow-[0_0_16px_rgba(255,251,235,1)]"
+          >
             <path
               d="M24 2 L28 18 L46 24 L28 30 L24 46 L20 30 L2 24 L20 18 Z"
               fill="#FFFBEB"
@@ -195,27 +262,43 @@ export function SnowThrowOfferPopup({
         </div>
       )}
 
-      {/* Stage 1: Volumetric spinning snowball with warm tree-rim glow & trailing frost wake */}
+      {/* Stage 1: Exact-coordinate rAF parabolic snowball flying straight through the display */}
       {phase === 'throwing' && (
-        <div
-          className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"
-          aria-hidden="true"
-        >
-          {/* Trailing wake motes */}
-          <div
-            style={{ ...throwStyle, animationDelay: '70ms' }}
-            className="codex-snowball-at-screen absolute inset-0 rounded-full bg-sky-200/35 blur-[6px]"
-          />
-          <div
-            style={{ ...throwStyle, animationDelay: '35ms' }}
-            className="codex-snowball-at-screen absolute inset-0 rounded-full bg-white/45 blur-[2px]"
-          />
+        <div className="fixed inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+          {/* Wake mote 2 (furthest behind) */}
+          {flightT > 0.11 && (
+            <div
+              style={{
+                left: 0,
+                top: 0,
+                opacity: wakeTwo.opacity * 0.34,
+                transform: `translate3d(${wakeTwo.x}px, ${wakeTwo.y}px, 0) translate(-50%, -50%) scale(${wakeTwo.scale * 0.9})`,
+              }}
+              className="fixed h-44 w-44 sm:h-52 sm:w-52 rounded-full bg-sky-200/70 blur-[10px]"
+            />
+          )}
+          {/* Wake mote 1 (closer behind) */}
+          {flightT > 0.055 && (
+            <div
+              style={{
+                left: 0,
+                top: 0,
+                opacity: wakeOne.opacity * 0.5,
+                transform: `translate3d(${wakeOne.x}px, ${wakeOne.y}px, 0) translate(-50%, -50%) scale(${wakeOne.scale * 0.95})`,
+              }}
+              className="fixed h-44 w-44 sm:h-52 sm:w-52 rounded-full bg-white/80 blur-[4px]"
+            />
+          )}
           {/* Primary volumetric snowball */}
           <div
-            style={throwStyle}
-            className="codex-snowball-at-screen relative h-44 w-44 sm:h-52 sm:w-52 rounded-full bg-[radial-gradient(circle_at_30%_26%,#FFFFFF_0%,#F0F9FF_48%,#BAE6FD_78%,#7DD3FC_100%)] shadow-[0_22px_54px_rgba(186,230,253,0.78),0_0_24px_rgba(253,230,138,0.32),inset_-12px_-16px_28px_rgba(14,116,144,0.22),inset_10px_8px_22px_rgba(255,251,235,0.55)]"
+            style={{
+              left: 0,
+              top: 0,
+              opacity: mainBall.opacity,
+              transform: `translate3d(${mainBall.x}px, ${mainBall.y}px, 0) translate(-50%, -50%) scale(${mainBall.scale}) rotate(${mainBall.rotate}deg)`,
+            }}
+            className="fixed h-44 w-44 sm:h-52 sm:w-52 rounded-full bg-[radial-gradient(circle_at_30%_26%,#FFFFFF_0%,#F0F9FF_48%,#BAE6FD_78%,#7DD3FC_100%)] shadow-[0_22px_54px_rgba(186,230,253,0.85),0_0_32px_rgba(253,230,138,0.42),inset_-12px_-16px_28px_rgba(14,116,144,0.22),inset_10px_8px_22px_rgba(255,251,235,0.58)]"
           >
-            {/* Subtle surface snow dimples for tactile spin */}
             <span className="absolute left-[26%] top-[34%] h-4 w-5 rounded-full bg-sky-200/45 blur-[2px]" />
             <span className="absolute right-[24%] top-[52%] h-5 w-4 rounded-full bg-sky-300/35 blur-[2px]" />
             <span className="absolute left-[42%] bottom-[22%] h-3.5 w-6 rounded-full bg-white/70 blur-[1px]" />
@@ -228,7 +311,7 @@ export function SnowThrowOfferPopup({
         <div
           className={`fixed inset-0 transition-opacity duration-250 ${
             phase === 'popup'
-              ? `pointer-events-auto bg-[#06101F]/52 backdrop-blur-[3px] ${
+              ? `pointer-events-auto bg-[#06101F]/54 backdrop-blur-[3px] ${
                   closing ? 'opacity-0' : 'opacity-100'
                 }`
               : 'pointer-events-none bg-transparent opacity-100'
@@ -242,7 +325,7 @@ export function SnowThrowOfferPopup({
               aria-hidden="true"
             >
               {/* Expanding frosted shockwave ring */}
-              <div className="codex-frost-ring absolute left-0 top-0 h-56 w-56 rounded-full border-2 border-sky-100/80 shadow-[0_0_24px_rgba(186,230,253,0.75)]" />
+              <div className="codex-frost-ring absolute left-0 top-0 h-56 w-56 rounded-full border-2 border-sky-100/85 shadow-[0_0_28px_rgba(186,230,253,0.85)]" />
 
               {/* Radial snow splat + etched ice crystal fractures */}
               <svg
@@ -252,12 +335,11 @@ export function SnowThrowOfferPopup({
                 <defs>
                   <radialGradient id="codexSplatCoreV2" cx="50%" cy="50%" r="50%">
                     <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.98" />
-                    <stop offset="62%" stopColor="#E0F2FE" stopOpacity="0.9" />
+                    <stop offset="62%" stopColor="#E0F2FE" stopOpacity="0.92" />
                     <stop offset="100%" stopColor="#BAE6FD" stopOpacity="0" />
                   </radialGradient>
                 </defs>
-                {/* Delicate crystalline hairline rays */}
-                <g stroke="#E0F2FE" strokeWidth="1.4" strokeLinecap="round" opacity="0.65">
+                <g stroke="#E0F2FE" strokeWidth="1.6" strokeLinecap="round" opacity="0.72">
                   <line x1="150" y1="150" x2="150" y2="26" />
                   <line x1="150" y1="150" x2="254" y2="76" />
                   <line x1="150" y1="150" x2="270" y2="188" />
@@ -266,7 +348,6 @@ export function SnowThrowOfferPopup({
                   <line x1="150" y1="150" x2="34" y2="132" />
                   <line x1="150" y1="150" x2="74" y2="56" />
                 </g>
-                {/* Organic snow splash */}
                 <path
                   d="M150 32 C166 58 196 48 204 80 C236 74 246 102 232 130 C266 138 262 172 236 180 C256 210 226 236 196 220 C186 258 156 264 142 236 C118 264 88 246 94 214 C58 220 46 190 68 168 C38 154 46 122 76 120 C62 86 92 64 116 82 C118 46 138 38 150 32 Z"
                   fill="url(#codexSplatCoreV2)"
@@ -313,12 +394,10 @@ export function SnowThrowOfferPopup({
                   closing ? 'codex-offer-melt-out' : 'codex-offer-pop-in'
                 } pointer-events-auto relative w-full max-w-md overflow-hidden rounded-2xl border border-sky-200/35 p-6 sm:p-7 text-white shadow-[0_32px_80px_rgba(6,16,31,0.62)] transition-transform duration-150 ease-out`}
               >
-                {/* Frosted top champagne-and-ice hairline */}
                 <div
                   className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-100/90 to-transparent"
                   aria-hidden="true"
                 />
-                {/* Delicate corner frost condensation highlights */}
                 <div
                   className="pointer-events-none absolute -left-10 -top-10 h-28 w-28 rounded-full bg-sky-100/20 blur-2xl"
                   aria-hidden="true"
@@ -338,7 +417,6 @@ export function SnowThrowOfferPopup({
                   <X className="h-5 w-5" />
                 </button>
 
-                {/* Unboxed metadata kicker */}
                 <div className="relative z-10 flex flex-wrap items-center gap-2 pr-10 text-xs font-medium text-sky-200/95">
                   <Snowflake className="h-4 w-4 text-sky-300 shrink-0" aria-hidden="true" />
                   <span className="font-semibold text-white">Winter Sale</span>
@@ -361,7 +439,6 @@ export function SnowThrowOfferPopup({
                   before the seasonal window closes.
                 </p>
 
-                {/* Clean hairline pricing + live countdown strip */}
                 <div className="relative z-10 mt-5 border-y border-amber-200/20 py-4 space-y-3 tabular-nums">
                   <div className="flex items-center justify-between gap-4">
                     <div>
@@ -399,7 +476,6 @@ export function SnowThrowOfferPopup({
                   </div>
                 </div>
 
-                {/* Unboxed quiet trust strip */}
                 <div className="relative z-10 mt-3.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-sky-100/80">
                   <span>Instant Offer Letter</span>
                   <span className="text-white/30" aria-hidden="true">·</span>
