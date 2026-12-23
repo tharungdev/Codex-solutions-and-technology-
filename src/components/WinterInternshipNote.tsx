@@ -97,14 +97,24 @@ export function WinterInternshipNote({
         return;
       }
 
-      setThrowPhase('throwing');
+      setThrowPhase('anticipation');
+      const throwTimer = window.setTimeout(() => {
+        setThrowPhase('throwing');
+      }, 280);
       const splatTimer = window.setTimeout(() => {
         setThrowPhase('splat');
-      }, 780);
+        if (forceReplay) {
+          try {
+            navigator.vibrate?.([14, 22, 8]);
+          } catch {
+            // Haptics unavailable on this device/browser
+          }
+        }
+      }, 1060);
       const popupTimer = window.setTimeout(() => {
         setThrowPhase('popup');
-      }, 1420);
-      timersRef.current = [splatTimer, popupTimer];
+      }, 1720);
+      timersRef.current = [throwTimer, splatTimer, popupTimer];
     },
     [clearThrowTimers]
   );
@@ -464,8 +474,10 @@ export function WinterInternshipNote({
         origin={throwOrigin}
         regularFeeInr={REGULAR_CERTIFICATE_FEE_INR}
         offerFeeInr={offerFee}
+        offerEndMs={WINTER_OFFER_END_MS}
         onClose={handleClosePopup}
         onRegister={onApply}
+        onReplay={() => launchSnowThrow(true)}
       />
     </section>
   );

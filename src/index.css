@@ -487,70 +487,122 @@
   animation: codex-snow-shadow 3.6s ease-in-out infinite;
 }
 
-@keyframes codex-snowball-at-screen {
+@keyframes codex-snow-anticipation {
   0% {
     opacity: 0;
-    transform: translate3d(var(--throw-dx, 0px), var(--throw-dy, 0px), 0) scale(0.14);
+    transform: translate(-50%, -50%) scale(0.3) rotate(0deg);
   }
-  12% {
+  45% {
     opacity: 1;
-    transform: translate3d(calc(var(--throw-dx, 0px) * 0.85), calc(var(--throw-dy, 0px) * 0.85 - 26px), 0) scale(0.28);
-  }
-  58% {
-    opacity: 1;
-    transform: translate3d(calc(var(--throw-dx, 0px) * 0.3), calc(var(--throw-dy, 0px) * 0.3 - 34px), 0) scale(0.72);
-  }
-  88% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1.08);
+    transform: translate(-50%, -50%) scale(1.25) rotate(45deg);
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale(1.32);
+    transform: translate(-50%, -50%) scale(0.5) rotate(90deg);
+  }
+}
+
+@keyframes codex-snowball-at-screen {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--throw-dx, 0px), var(--throw-dy, 0px), 0) scale(0.13) rotate(-40deg);
+  }
+  10% {
+    opacity: 1;
+    transform: translate3d(calc(var(--throw-dx, 0px) * 0.9), calc(var(--throw-dy, 0px) * 0.9 - 20px), 0) scale(0.24) rotate(20deg);
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(calc(var(--throw-dx, 0px) * 0.34), calc(var(--throw-dy, 0px) * 0.34 - 52px), 0) scale(0.62) rotate(165deg);
+  }
+  84% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.06) rotate(290deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(1.36) rotate(330deg);
+  }
+}
+
+@keyframes codex-impact-recoil {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(0, 4px, 0) scale(1.008);
+  }
+  45% {
+    transform: translate3d(0, -2.5px, 0);
+  }
+  72% {
+    transform: translate3d(0, 1px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes codex-screen-splat {
   0% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.35);
+    transform: translate(-50%, -50%) scale(0.32) rotate(-8deg);
   }
-  24% {
-    opacity: 0.96;
-    transform: translate(-50%, -50%) scale(1.05);
+  20% {
+    opacity: 0.98;
+    transform: translate(-50%, -50%) scale(1.04) rotate(0deg);
   }
-  70% {
-    opacity: 0.72;
-    transform: translate(-50%, -50%) scale(1.18);
+  68% {
+    opacity: 0.78;
+    transform: translate(-50%, -50%) scale(1.16) rotate(2deg);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(1.28);
+    transform: translate(-50%, calc(-50% + 14px)) scale(1.24) rotate(3deg);
   }
 }
 
 @keyframes codex-shard-burst {
   0% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale(0.4);
+    transform: translate3d(0, 0, 0) scale(0.35);
   }
-  22% {
+  18% {
     opacity: 1;
+  }
+  55% {
+    opacity: 0.95;
+    transform: translate3d(var(--shard-x, 0px), var(--shard-y, 0px), 0) scale(1.05);
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--shard-x, 0px), var(--shard-y, 0px), 0) scale(1.15);
+    transform: translate3d(
+      calc(var(--shard-x, 0px) * 1.18),
+      calc(var(--shard-y, 0px) + var(--shard-drop, 36px)),
+      0
+    ) scale(0.65);
+  }
+}
+
+@keyframes codex-frost-ring {
+  0% {
+    opacity: 0.85;
+    transform: translate(-50%, -50%) scale(0.28);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(2.15);
   }
 }
 
 @keyframes codex-offer-pop-in {
   0% {
     opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.86);
+    transform: translate3d(0, 18px, 0) scale(0.84);
   }
-  65% {
+  62% {
     opacity: 1;
-    transform: translate3d(0, -3px, 0) scale(1.02);
+    transform: translate3d(0, -4px, 0) scale(1.018);
   }
   100% {
     opacity: 1;
@@ -558,23 +610,54 @@
   }
 }
 
-.codex-snowball-at-screen {
-  animation: codex-snowball-at-screen 0.88s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+@keyframes codex-offer-melt-out {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.95);
+  }
+}
+
+.codex-snow-anticipation {
+  animation: codex-snow-anticipation 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
 }
 
+.codex-snowball-at-screen {
+  animation: codex-snowball-at-screen 0.84s cubic-bezier(0.32, 0.04, 0.56, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.codex-impact-recoil {
+  animation: codex-impact-recoil 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform;
+}
+
 .codex-screen-splat {
-  animation: codex-screen-splat 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: codex-screen-splat 0.94s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
 }
 
 .codex-shard-burst {
-  animation: codex-shard-burst 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: codex-shard-burst 0.92s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.codex-frost-ring {
+  animation: codex-frost-ring 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: transform, opacity;
 }
 
 .codex-offer-pop-in {
-  animation: codex-offer-pop-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: codex-offer-pop-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.codex-offer-melt-out {
+  animation: codex-offer-melt-out 0.22s cubic-bezier(0.4, 0, 1, 1) forwards;
   will-change: transform, opacity;
 }
 
@@ -602,10 +685,14 @@
   .codex-snow-puff-left,
   .codex-tree-twinkle,
   .codex-snow-shadow,
+  .codex-snow-anticipation,
   .codex-snowball-at-screen,
+  .codex-impact-recoil,
   .codex-screen-splat,
   .codex-shard-burst,
-  .codex-offer-pop-in {
+  .codex-frost-ring,
+  .codex-offer-pop-in,
+  .codex-offer-melt-out {
     animation: none;
   }
 
