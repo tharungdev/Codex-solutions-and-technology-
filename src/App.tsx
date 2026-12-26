@@ -45,6 +45,11 @@ const CertificateVerificationPage = lazy(() =>
     default: m.CertificateVerificationPage,
   }))
 );
+const EmployeeVerificationPage = lazy(() =>
+  import('./components/EmployeeVerificationPage').then((m) => ({
+    default: m.EmployeeVerificationPage,
+  }))
+);
 const InternshipTrackPage = lazy(() =>
   import('./components/InternshipTrackPage').then((m) => ({
     default: m.InternshipTrackPage,
@@ -186,6 +191,9 @@ function AppShell() {
   const [initialVerifyId, setInitialVerifyId] = useState(
     initialRoute.verifyId || ''
   );
+  const [initialEmployeeId, setInitialEmployeeId] = useState(
+    initialRoute.employeeId || ''
+  );
   const [activeTrackSlug, setActiveTrackSlug] = useState<string | undefined>(
     initialRoute.trackSlug
   );
@@ -260,6 +268,7 @@ function AppShell() {
       if (resolved.verifyId) {
         setInitialVerifyId(resolved.verifyId);
       }
+      setInitialEmployeeId(resolved.employeeId || '');
       setActiveTrackSlug(resolved.trackSlug);
       setView(pageKeyToView(resolved.key));
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -298,6 +307,7 @@ function AppShell() {
       if (resolved.verifyId) {
         setInitialVerifyId(resolved.verifyId);
       }
+      setInitialEmployeeId(resolved.employeeId || '');
       setActiveTrackSlug(resolved.trackSlug);
       setView(pageKeyToView(resolved.key));
     };
@@ -802,7 +812,7 @@ function AppShell() {
 
   return (
     <div className="min-h-screen bg-white text-[#0D1326]">
-      {!showPortalWorkspace && (
+      {!showPortalWorkspace && view !== 'team-verify' && (
         <Navbar
           currentView={view}
           student={studentSession?.student || null}
@@ -837,6 +847,20 @@ function AppShell() {
             initialId={initialVerifyId}
             onNavigateHome={() => navigateToPath('/')}
             onOpenPortal={handleOpenLogin}
+          />
+        </Suspense>
+      ) : view === 'team-verify' ? (
+        <Suspense
+          fallback={
+            <div className="min-h-screen bg-[#07090C] flex items-center justify-center gap-2.5 text-sm text-[#F5D77A]">
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span>Loading Official Employee Verification...</span>
+            </div>
+          }
+        >
+          <EmployeeVerificationPage
+            employeeId={initialEmployeeId}
+            onNavigateHome={() => navigateToPath('/')}
           />
         </Suspense>
       ) : showPortalWorkspace ? (
@@ -1074,7 +1098,7 @@ function AppShell() {
         }}
       />
 
-      {view !== 'portal' && !isStudentAuthView(view) && (
+      {view !== 'portal' && view !== 'team-verify' && !isStudentAuthView(view) && (
         <>
           <ScrollProgressBar />
           <div
@@ -1096,6 +1120,7 @@ function AppShell() {
         suppressed={
           initializing ||
           view === 'portal' ||
+          view === 'team-verify' ||
           isStudentAuthView(view) ||
           rewardsPopupOpen ||
           tourActive ||
@@ -1109,6 +1134,7 @@ function AppShell() {
         suppressed={
           initializing ||
           view === 'portal' ||
+          view === 'team-verify' ||
           rewardsPopupOpen ||
           tourActive ||
           tourWelcomeOpen ||

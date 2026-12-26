@@ -14,6 +14,7 @@ import {
   Eye,
   FileEdit,
   HelpCircle,
+  IdCard,
   KeyRound,
   LayoutDashboard,
   ListChecks,
@@ -107,11 +108,13 @@ import {
   type AccessControlSettings,
 } from '../utils/accessControl';
 import { CertificatePreview } from './CertificatePreview';
+import { AdminEmployeeManagement } from './AdminEmployeeManagement';
 import { downloadFromCertificateRecord } from '../utils/pdfGenerator';
 
 type AdminTab =
   | 'overview'
   | 'students'
+  | 'employees'
   | 'tasks'
   | 'certificates'
   | 'nameCorrections'
@@ -996,6 +999,11 @@ export function AdminDashboard() {
       label: 'Student Management',
       icon: Users,
       badge: students.length,
+    },
+    {
+      id: 'employees',
+      label: 'Employee Management',
+      icon: IdCard,
     },
     {
       id: 'tasks',
@@ -3685,6 +3693,11 @@ export function AdminDashboard() {
               </form>
             </div>
           </>
+          )}
+
+          {/* TAB: EMPLOYEE MANAGEMENT & ID CARDS */}
+          {tab === 'employees' && (
+            <AdminEmployeeManagement onNotify={notify} />
           )}
 
           {/* TAB 7: IMMUTABLE ACTIVITY LOG */}

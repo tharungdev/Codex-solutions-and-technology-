@@ -36,6 +36,8 @@
       "/verify.html",
       "/verify-certificate",
       "/verify-certificate/*",
+      "/team",
+      "/team/*",
       "/faq",
       "/faq/",
       "/contact",

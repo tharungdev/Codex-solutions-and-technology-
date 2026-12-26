@@ -32,6 +32,7 @@ export type PublicPageKey =
   | 'projects'
   | 'about'
   | 'verify'
+  | 'team-verify'
   | 'faq'
   | 'contact'
   | 'privacy-policy'
@@ -262,6 +263,17 @@ export const PUBLIC_PAGE_META: Record<PublicPageKey, PageSeoMeta> = {
     ogType: 'website',
     breadcrumbName: 'Verify Certificate',
   },
+  'team-verify': {
+    key: 'team-verify',
+    path: '/team',
+    canonicalUrl: `${SITE_ORIGIN}/team`,
+    title: 'Employee ID Verification — Codex Skills and Technologies',
+    description:
+      'Verify official Codex Skills and Technologies employee identity cards and active employment status by scanning the QR code on the digital or printed ID card.',
+    robots: 'noindex, follow',
+    ogType: 'website',
+    breadcrumbName: 'Employee Verification',
+  },
   faq: {
     key: 'faq',
     path: '/faq',
@@ -399,7 +411,7 @@ export function resolveCanonicalRedirectPath(pathname: string): string | null {
 export function resolvePublicRoute(
   pathname: string,
   search = ''
-): { key: PublicPageKey; verifyId?: string; trackSlug?: string } {
+): { key: PublicPageKey; verifyId?: string; trackSlug?: string; employeeId?: string } {
   const clean = normalizePathname(pathname);
   const params = new URLSearchParams(search);
   const queryVerifyId = (params.get('verify') || params.get('id') || '').trim();
@@ -438,6 +450,13 @@ export function resolvePublicRoute(
   if (clean.startsWith('/verify-certificate/')) {
     const suffix = decodeURIComponent(clean.slice('/verify-certificate/'.length)).trim();
     return { key: 'verify', verifyId: suffix || queryVerifyId || undefined };
+  }
+  if (clean === '/team' || clean.startsWith('/team/')) {
+    const suffix =
+      clean.startsWith('/team/')
+        ? decodeURIComponent(clean.slice('/team/'.length)).trim()
+        : '';
+    return { key: 'team-verify', employeeId: suffix || undefined };
   }
 
   return { key: 'not-found' };

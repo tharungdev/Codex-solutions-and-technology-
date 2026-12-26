@@ -24,6 +24,7 @@ export type AppView =
   | 'student-login'
   | 'portal'
   | 'verify'
+  | 'team-verify'
   | 'not-found';
 
 interface NavbarProps {
