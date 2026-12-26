@@ -2,36 +2,22 @@ import { useEffect, useState } from 'react';
 import { ShieldCheck, ShieldOff } from 'lucide-react';
 import {
   generateEmployeeQrDataUrl,
-  getEmployeePhotoDataUrl,
   type EmployeeRecord,
 } from '../utils/employees';
+import { CodexEmployeeEmblem } from './CodexEmployeeEmblem';
 
 interface EmployeeIdCardProps {
   employee: EmployeeRecord;
-  photoSrc?: string;
   qrDataUrl?: string;
   className?: string;
 }
 
-function getInitials(name: string): string {
-  const parts = name
-    .replace(/\./g, ' ')
-    .split(/\s+/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  if (parts.length === 0) return 'CS';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
 export function EmployeeIdCard({
   employee,
-  photoSrc: photoSrcProp,
   qrDataUrl: qrDataUrlProp,
   className = '',
 }: EmployeeIdCardProps) {
   const [qrUrl, setQrUrl] = useState(qrDataUrlProp || '');
-  const [photoSrc, setPhotoSrc] = useState(photoSrcProp || '');
 
   useEffect(() => {
     let active = true;
@@ -50,28 +36,6 @@ export function EmployeeIdCard({
       active = false;
     };
   }, [employee.employeeId, qrDataUrlProp]);
-
-  useEffect(() => {
-    let active = true;
-    if (photoSrcProp !== undefined) {
-      setPhotoSrc(photoSrcProp);
-      return;
-    }
-    if (!employee.hasPhoto) {
-      setPhotoSrc('');
-      return;
-    }
-    getEmployeePhotoDataUrl(employee)
-      .then((src) => {
-        if (active) setPhotoSrc(src);
-      })
-      .catch(() => {
-        if (active) setPhotoSrc('');
-      });
-    return () => {
-      active = false;
-    };
-  }, [employee, photoSrcProp]);
 
   const isActive = employee.status === 'active';
   const nameLen = employee.fullName.trim().length;
@@ -152,32 +116,12 @@ export function EmployeeIdCard({
             </div>
           </div>
 
-          {/* Photo Frame + Status Pill */}
-          <div className="relative mt-2.5 mb-2 flex flex-col items-center">
-            <div
-              className="w-[104px] h-[104px] sm:w-[110px] sm:h-[110px] rounded-full p-[3px] shadow-[0_0_24px_rgba(212,175,55,0.28)]"
-              style={{
-                background:
-                  'linear-gradient(145deg, #F5D77A 0%, #B38728 50%, #FBF0B7 100%)',
-              }}
-            >
-              <div className="w-full h-full rounded-full overflow-hidden bg-[#151921] border-2 border-[#090B0F] flex items-center justify-center">
-                {photoSrc ? (
-                  <img
-                    src={photoSrc}
-                    alt={employee.fullName}
-                    className="w-full h-full object-cover object-top"
-                  />
-                ) : (
-                  <span className="font-display font-bold text-3xl text-[#E5C158] tracking-wider">
-                    {getInitials(employee.fullName)}
-                  </span>
-                )}
-              </div>
-            </div>
+          {/* Unique Official Company Emblem + Status Pill (privacy-safe) */}
+          <div className="relative mt-2 mb-1.5 flex flex-col items-center">
+            <CodexEmployeeEmblem employeeId={employee.employeeId} size={114} />
 
             <div
-              className={`-mt-3 px-3 py-0.5 rounded-full text-[9px] font-mono font-bold tracking-[0.16em] uppercase inline-flex items-center gap-1 border shadow-md ${
+              className={`-mt-3 relative z-10 px-3 py-0.5 rounded-full text-[9px] font-mono font-bold tracking-[0.16em] uppercase inline-flex items-center gap-1 border shadow-md ${
                 isActive
                   ? 'bg-emerald-950 text-emerald-300 border-emerald-400/70'
                   : 'bg-rose-950 text-rose-300 border-rose-400/70'

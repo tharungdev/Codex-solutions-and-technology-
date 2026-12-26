@@ -1166,8 +1166,8 @@
       "properties": {
         "employeeId": {
           "type": "string",
-          "minLength": 17,
-          "maxLength": 17,
+          "minLength": 16,
+          "maxLength": 16,
           "pattern": "^CST-EMP-[0-9]{4}-[1-9][0-9]{2}$"
         },
         "fullName": {
@@ -1237,32 +1237,6 @@
         "employeeType", "status", "qrUrl", "photoUrl", "photoStoragePath",
         "photoSource", "hasPhoto", "createdBy", "createdAt", "updatedAt"
       ]
-    },
-    "EmployeePhoto": {
-      "title": "EmployeePhoto",
-      "description": "Compressed employee ID portrait fallback stored separately from employee metadata when Firebase Storage rules are not yet deployed.",
-      "type": "object",
-      "properties": {
-        "employeeId": {
-          "type": "string",
-          "minLength": 17,
-          "maxLength": 17,
-          "pattern": "^CST-EMP-[0-9]{4}-[1-9][0-9]{2}$"
-        },
-        "photoDataUrl": {
-          "type": "string",
-          "maxLength": 240000
-        },
-        "contentType": {
-          "type": "string",
-          "enum": ["image/jpeg", "image/png", "image/webp"]
-        },
-        "updatedAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": ["employeeId", "photoDataUrl", "contentType", "updatedAt"]
     }
   },
   "firestore": {
@@ -1360,11 +1334,7 @@
     },
     "/employees/{employeeId}": {
       "schema": "Employee",
-      "description": "Publicly verifiable (read-only get by exact ID) corporate employee identity records managed solely by verified administrators."
-    },
-    "/employeePhotos/{employeeId}": {
-      "schema": "EmployeePhoto",
-      "description": "Compressed portrait fallback keyed by employeeId; read-only public get by exact ID, admin-only write."
+      "description": "Publicly verifiable (read-only get by exact ID) corporate employee identity records managed solely by verified administrators. Uses official company emblem instead of personal photos."
     }
   }
 }

@@ -19,6 +19,7 @@ import {
   normalizeEmployeeId,
   type EmployeeRecord,
 } from '../utils/employees';
+import { CodexEmployeeEmblem } from './CodexEmployeeEmblem';
 import { EmployeeIdCard } from './EmployeeIdCard';
 
 interface EmployeeVerificationPageProps {
@@ -28,8 +29,8 @@ interface EmployeeVerificationPageProps {
 
 type LookupState =
   | { status: 'loading' }
-  | { status: 'active'; employee: EmployeeRecord; photoSrc: string; qrDataUrl: string }
-  | { status: 'inactive'; employee: EmployeeRecord; photoSrc: string; qrDataUrl: string }
+  | { status: 'active'; employee: EmployeeRecord; qrDataUrl: string }
+  | { status: 'inactive'; employee: EmployeeRecord; qrDataUrl: string }
   | { status: 'invalid'; message?: string };
 
 export function EmployeeVerificationPage({
@@ -64,15 +65,16 @@ export function EmployeeVerificationPage({
         setState({
           status: result.status,
           employee: result.employee,
-          photoSrc: result.photoSrc,
           qrDataUrl,
         });
-      } catch {
+      } catch (err) {
         if (!active) return;
         setState({
           status: 'invalid',
           message:
-            'Unable to complete employee verification right now. Please try again shortly.',
+            err instanceof Error
+              ? err.message
+              : 'Unable to complete employee verification right now. Please try again shortly.',
         });
       }
     })();
@@ -242,34 +244,11 @@ export function EmployeeVerificationPage({
               {/* Employee Profile Summary */}
               <div className="lg:col-span-7 rounded-2xl border border-[#D4AF37]/35 bg-[#0D1016] p-6 sm:p-8 shadow-2xl space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-5 pb-6 border-b border-[#D4AF37]/25">
-                  <div
-                    className="w-24 h-24 rounded-full p-[3px] shrink-0 mx-auto sm:mx-0"
-                    style={{
-                      background:
-                        'linear-gradient(145deg, #F5D77A 0%, #B38728 50%, #FBF0B7 100%)',
-                    }}
-                  >
-                    <div className="w-full h-full rounded-full overflow-hidden bg-[#151921] border-2 border-[#0D1016] flex items-center justify-center">
-                      {state.photoSrc ? (
-                        <img
-                          src={state.photoSrc}
-                          alt={state.employee.fullName}
-                          className="w-full h-full object-cover object-top"
-                        />
-                      ) : (
-                        <span className="font-display font-bold text-2xl text-[#E5C158]">
-                          {state.employee.fullName
-                            .replace(/\./g, ' ')
-                            .split(/\s+/)
-                            .filter(Boolean)
-                            .slice(0, 2)
-                            .map((w) => w[0])
-                            .join('')
-                            .toUpperCase()}
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                  <CodexEmployeeEmblem
+                    employeeId={state.employee.employeeId}
+                    size={96}
+                    className="mx-auto sm:mx-0"
+                  />
                   <div className="text-center sm:text-left min-w-0">
                     <div className="text-[11px] font-mono tracking-[0.2em] text-[#D4AF37] uppercase mb-1">
                       Official Personnel Record
@@ -332,12 +311,13 @@ export function EmployeeVerificationPage({
                 </dl>
 
                 <div className="rounded-xl border border-[#D4AF37]/20 bg-[#0A0C10] p-4 text-xs text-zinc-400 leading-relaxed">
-                  This public verification page is read-only and retrieves official
-                  employee identity information directly from the verified{' '}
+                  This public verification page is read-only and displays the
+                  official{' '}
                   <span className="text-white font-semibold">
                     {EMPLOYEE_COMPANY_NAME}
                   </span>{' '}
-                  database. Private contact information and internal credentials are
+                  company emblem in place of personal photographs to protect
+                  employee privacy. Private contact details and credentials are
                   never exposed publicly.
                 </div>
               </div>
@@ -349,7 +329,6 @@ export function EmployeeVerificationPage({
                 </div>
                 <EmployeeIdCard
                   employee={state.employee}
-                  photoSrc={state.photoSrc}
                   qrDataUrl={state.qrDataUrl}
                 />
               </div>

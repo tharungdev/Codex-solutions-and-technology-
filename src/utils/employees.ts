@@ -9,23 +9,13 @@ import {
   query,
   runTransaction,
   serverTimestamp,
-  setDoc,
   updateDoc,
   type Timestamp,
 } from 'firebase/firestore';
-import {
-  deleteObject,
-  getDownloadURL,
-  getStorage,
-  ref as storageRef,
-  uploadBytes,
-} from 'firebase/storage';
 import QRCode from 'qrcode';
 import {
-  app,
   db,
   OperationType,
-  handleFirestoreError,
   recordAdminLog,
   requireAdminSession,
 } from '../firebase';
@@ -59,12 +49,6 @@ export interface EmployeeRecord {
   updatedAt?: Timestamp | string | null;
 }
 
-export interface EmployeePhotoPayload {
-  blob: Blob;
-  dataUrl: string;
-  contentType: 'image/jpeg' | 'image/png' | 'image/webp';
-}
-
 export interface CreateEmployeeInput {
   fullName: string;
   designation: string;
@@ -72,7 +56,6 @@ export interface CreateEmployeeInput {
   companyName?: string;
   employeeType?: string;
   status?: EmployeeStatus;
-  photo?: EmployeePhotoPayload | null;
 }
 
 export interface UpdateEmployeeInput {
@@ -82,18 +65,44 @@ export interface UpdateEmployeeInput {
   companyName: string;
   employeeType: string;
   status: EmployeeStatus;
-  photo?: EmployeePhotoPayload | null;
-  removePhoto?: boolean;
 }
 
-const ALLOWED_IMAGE_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-]);
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-const MAX_EMBEDDED_DATA_URL_LEN = 240_000;
 const MAX_ID_ATTEMPTS = 30;
+
+function formatEmployeeFirestoreError(
+  error: unknown,
+  operationType: OperationType,
+  path: string
+): Error {
+  const errObj = error as { code?: unknown; message?: unknown } | undefined;
+  const code = typeof errObj?.code === 'string' ? errObj.code.toLowerCase() : '';
+  const msg = String(errObj?.message || error || '');
+
+  console.error('Employee Firestore Error:', { operationType, path, code, msg });
+
+  if (
+    code.includes('permission-denied') ||
+    msg.includes('PERMISSION_DENIED') ||
+    msg.toLowerCase().includes('missing or insufficient permissions')
+  ) {
+    return new Error(
+      'Missing or insufficient Firestore permissions for the "employees" collection. Please publish the latest firestore.rules in Firebase Console → Firestore Database → Rules (project: codex-solutions-live), then retry.'
+    );
+  }
+  if (
+    code.includes('unavailable') ||
+    msg.toLowerCase().includes('offline') ||
+    msg.toLowerCase().includes('network')
+  ) {
+    return new Error(
+      'Unable to reach Firebase Firestore right now. Check your internet connection and retry.'
+    );
+  }
+  if (error instanceof Error && error.message.trim()) {
+    return error;
+  }
+  return new Error(`Firestore ${operationType} failed for ${path}.`);
+}
 
 export function normalizeEmployeeId(raw: string): string {
   return raw.trim().toUpperCase();
@@ -122,34 +131,16 @@ export function generateRandomEmployeeIdCandidate(year = 2026): string {
   const safeYear =
     Number.isInteger(year) && year >= 2020 && year <= 2099 ? year : 2026;
   const buf = new Uint32Array(1);
-  if (typeof globalThis.crypto !== 'undefined' && globalThis.crypto.getRandomValues) {
+  if (
+    typeof globalThis.crypto !== 'undefined' &&
+    globalThis.crypto.getRandomValues
+  ) {
     globalThis.crypto.getRandomValues(buf);
   } else {
     buf[0] = Math.floor(Math.random() * 0xffffffff);
   }
   const threeDigit = 100 + (buf[0] % 900); // guaranteed 100..999
   return `CST-EMP-${safeYear}-${threeDigit}`;
-}
-
-/**
- * Pure helper for unit testing and fallback collision avoidance against an
- * existing set of IDs.
- */
-export function pickUniqueEmployeeIdCandidate(
-  existingIds: Set<string>,
-  year = 2026,
-  generator: (y: number) => string = generateRandomEmployeeIdCandidate,
-  maxAttempts = 100
-): string {
-  for (let i = 0; i < maxAttempts; i++) {
-    const candidate = generator(year);
-    if (isValidEmployeeId(candidate) && !existingIds.has(candidate)) {
-      return candidate;
-    }
-  }
-  throw new Error(
-    'Unable to generate a unique 3-digit employee ID after multiple attempts.'
-  );
 }
 
 /**
@@ -190,82 +181,6 @@ export async function downloadEmployeeQrPng(
   document.body.removeChild(link);
 }
 
-/**
- * Validates and compresses an uploaded portrait image into a crisp square JPEG
- * suitable for both CR80 ID cards and print PDFs.
- */
-export async function processEmployeePhotoFile(
-  file: File
-): Promise<EmployeePhotoPayload> {
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
-    throw new Error(
-      'Please upload a JPG, PNG, or WebP employee photograph.'
-    );
-  }
-  if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) {
-    throw new Error('Employee photograph must be under 5 MB.');
-  }
-
-  const objectUrl = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('Could not decode image file.'));
-      el.src = objectUrl;
-    });
-
-    const targetSize = 360;
-    const canvas = document.createElement('canvas');
-    canvas.width = targetSize;
-    canvas.height = targetSize;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) {
-      throw new Error('Browser canvas unavailable to process photograph.');
-    }
-
-    // Center-crop slightly higher (portrait framing keeps head & shoulders nicely centered)
-    const srcW = img.naturalWidth || img.width;
-    const srcH = img.naturalHeight || img.height;
-    const side = Math.min(srcW, srcH);
-    const sx = (srcW - side) / 2;
-    const sy = Math.max(0, (srcH - side) * 0.2);
-
-    ctx.fillStyle = '#0D1117';
-    ctx.fillRect(0, 0, targetSize, targetSize);
-    ctx.drawImage(img, sx, sy, side, side, 0, 0, targetSize, targetSize);
-
-    let quality = 0.84;
-    let dataUrl = canvas.toDataURL('image/jpeg', quality);
-    while (dataUrl.length > MAX_EMBEDDED_DATA_URL_LEN && quality > 0.45) {
-      quality -= 0.08;
-      dataUrl = canvas.toDataURL('image/jpeg', quality);
-    }
-
-    if (dataUrl.length > MAX_EMBEDDED_DATA_URL_LEN) {
-      throw new Error(
-        'Compressed photograph is still too large. Please upload a smaller image.'
-      );
-    }
-
-    const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob(
-        (b) => (b ? resolve(b) : reject(new Error('Image compression failed.'))),
-        'image/jpeg',
-        quality
-      );
-    });
-
-    return {
-      blob,
-      dataUrl,
-      contentType: 'image/jpeg',
-    };
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
-}
-
 function validateEmployeeFields(input: {
   fullName: string;
   designation: string;
@@ -304,95 +219,6 @@ function validateEmployeeFields(input: {
   return { fullName, designation, age, companyName, employeeType };
 }
 
-async function storeEmployeePhoto(
-  employeeId: string,
-  photo: EmployeePhotoPayload
-): Promise<{
-  photoUrl: string;
-  photoStoragePath: string;
-  photoSource: EmployeePhotoSource;
-}> {
-  // Primary: Firebase Storage public-read/admin-write path
-  const path = `employeePhotos/${employeeId}.jpg`;
-  try {
-    const storage = getStorage(app);
-    const fileRef = storageRef(storage, path);
-    await uploadBytes(fileRef, photo.blob, {
-      contentType: photo.contentType,
-      cacheControl: 'public, max-age=31536000',
-    });
-    const downloadUrl = await getDownloadURL(fileRef);
-    if (downloadUrl.startsWith('https://') && downloadUrl.length <= 1000) {
-      return {
-        photoUrl: downloadUrl,
-        photoStoragePath: path,
-        photoSource: 'storage',
-      };
-    }
-  } catch {
-    // Fallback below when storage.rules haven't been deployed yet in Firebase Console
-  }
-
-  // Fallback: dedicated zero-bloat employeePhotos/{employeeId} Firestore doc
-  await setDoc(doc(db, 'employeePhotos', employeeId), {
-    employeeId,
-    photoDataUrl: photo.dataUrl,
-    contentType: photo.contentType,
-    updatedAt: serverTimestamp(),
-  });
-
-  return {
-    photoUrl: '',
-    photoStoragePath: '',
-    photoSource: 'embedded',
-  };
-}
-
-async function removeStoredEmployeePhoto(
-  employeeId: string,
-  photoStoragePath: string,
-  photoSource: EmployeePhotoSource
-): Promise<void> {
-  if (photoSource === 'storage' && photoStoragePath) {
-    try {
-      const storage = getStorage(app);
-      await deleteObject(storageRef(storage, photoStoragePath));
-    } catch {
-      // ignore missing storage object
-    }
-  }
-  try {
-    await deleteDoc(doc(db, 'employeePhotos', employeeId));
-  } catch {
-    // ignore missing fallback photo doc
-  }
-}
-
-export async function getEmployeePhotoDataUrl(
-  employee: Pick<EmployeeRecord, 'employeeId' | 'photoUrl' | 'photoSource' | 'hasPhoto'>
-): Promise<string> {
-  if (!employee.hasPhoto) return '';
-  if (employee.photoSource === 'storage' && employee.photoUrl) {
-    return employee.photoUrl;
-  }
-  if (employee.photoSource === 'embedded') {
-    const normalized = normalizeEmployeeId(employee.employeeId);
-    if (!isValidEmployeeId(normalized)) return '';
-    try {
-      const snap = await getDoc(doc(db, 'employeePhotos', normalized));
-      if (snap.exists()) {
-        const raw = String(snap.data()?.photoDataUrl || '');
-        if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(raw)) {
-          return raw;
-        }
-      }
-    } catch {
-      return '';
-    }
-  }
-  return '';
-}
-
 /**
  * Public read-only verification lookup by exact employeeId.
  * Never lists or enumerates employees. Works without authentication.
@@ -402,30 +228,31 @@ export async function getPublicEmployeeById(
 ): Promise<{
   status: 'active' | 'inactive' | 'invalid';
   employee: EmployeeRecord | null;
-  photoSrc: string;
 }> {
   const employeeId = normalizeEmployeeId(rawEmployeeId);
   if (!isValidEmployeeId(employeeId)) {
-    return { status: 'invalid', employee: null, photoSrc: '' };
+    return { status: 'invalid', employee: null };
   }
 
   let snap;
   try {
     snap = await getDoc(doc(db, 'employees', employeeId));
   } catch (err) {
-    handleFirestoreError(err, OperationType.GET, `employees/${employeeId}`);
+    throw formatEmployeeFirestoreError(
+      err,
+      OperationType.GET,
+      `employees/${employeeId}`
+    );
   }
 
   if (!snap.exists()) {
-    return { status: 'invalid', employee: null, photoSrc: '' };
+    return { status: 'invalid', employee: null };
   }
 
   const employee = snap.data() as EmployeeRecord;
-  const photoSrc = await getEmployeePhotoDataUrl(employee);
   return {
     status: employee.status === 'active' ? 'active' : 'inactive',
     employee,
-    photoSrc,
   };
 }
 
@@ -443,12 +270,21 @@ export async function adminFetchAllEmployees(): Promise<EmployeeRecord[]> {
     );
     const snap = await getDocs(q);
     return snap.docs.map((d) => d.data() as EmployeeRecord);
-  } catch {
+  } catch (err) {
+    const errCode = (err as { code?: string })?.code || '';
+    const errMsg = err instanceof Error ? err.message : String(err);
+    if (
+      errCode === 'permission-denied' ||
+      errMsg.includes('PERMISSION_DENIED') ||
+      errMsg.toLowerCase().includes('missing or insufficient permissions')
+    ) {
+      throw formatEmployeeFirestoreError(err, OperationType.LIST, path);
+    }
     try {
       const snap = await getDocs(query(collection(db, 'employees'), limit(500)));
       return snap.docs.map((d) => d.data() as EmployeeRecord);
-    } catch (err) {
-      handleFirestoreError(err, OperationType.LIST, path);
+    } catch (fallbackErr) {
+      throw formatEmployeeFirestoreError(fallbackErr, OperationType.LIST, path);
     }
   }
 }
@@ -457,10 +293,11 @@ export async function adminFetchAllEmployees(): Promise<EmployeeRecord[]> {
  * Creates a new employee with a guaranteed unique, random 3-digit employee ID
  * (format: CST-EMP-2026-XXX, 100..999) enforced via Firestore transaction so
  * concurrent creates can never collide or duplicate IDs.
+ * Uses the official company emblem — no personal face photos are stored.
  */
 export async function adminCreateEmployee(
   input: CreateEmployeeInput
-): Promise<{ employee: EmployeeRecord; photoSrc: string }> {
+): Promise<EmployeeRecord> {
   const adminEmail = await requireAdminSession();
   const clean = validateEmployeeFields({
     fullName: input.fullName,
@@ -478,34 +315,42 @@ export async function adminCreateEmployee(
     const qrUrl = buildEmployeeQrUrl(candidate);
     const ref = doc(db, 'employees', candidate);
 
-    const reserved = await runTransaction(db, async (tx) => {
-      const existingSnap = await tx.get(ref);
-      if (existingSnap.exists()) {
-        return false;
-      }
-      tx.set(ref, {
-        employeeId: candidate,
-        fullName: clean.fullName,
-        designation: clean.designation,
-        age: clean.age,
-        companyName: clean.companyName,
-        employeeType: clean.employeeType,
-        status,
-        qrUrl,
-        photoUrl: '',
-        photoStoragePath: '',
-        photoSource: 'none',
-        hasPhoto: false,
-        createdBy: adminEmail,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+    try {
+      const reserved = await runTransaction(db, async (tx) => {
+        const existingSnap = await tx.get(ref);
+        if (existingSnap.exists()) {
+          return false;
+        }
+        tx.set(ref, {
+          employeeId: candidate,
+          fullName: clean.fullName,
+          designation: clean.designation,
+          age: clean.age,
+          companyName: clean.companyName,
+          employeeType: clean.employeeType,
+          status,
+          qrUrl,
+          photoUrl: '',
+          photoStoragePath: '',
+          photoSource: 'none',
+          hasPhoto: false,
+          createdBy: adminEmail,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        return true;
       });
-      return true;
-    });
 
-    if (reserved) {
-      assignedId = candidate;
-      break;
+      if (reserved) {
+        assignedId = candidate;
+        break;
+      }
+    } catch (err) {
+      throw formatEmployeeFirestoreError(
+        err,
+        OperationType.CREATE,
+        `employees/${candidate}`
+      );
     }
   }
 
@@ -513,30 +358,6 @@ export async function adminCreateEmployee(
     throw new Error(
       'Unable to allocate a unique 3-digit employee ID. Please retry.'
     );
-  }
-
-  let photoUrl = '';
-  let photoStoragePath = '';
-  let photoSource: EmployeePhotoSource = 'none';
-  let hasPhoto = false;
-  let photoSrc = '';
-
-  if (input.photo) {
-    const stored = await storeEmployeePhoto(assignedId, input.photo);
-    photoUrl = stored.photoUrl;
-    photoStoragePath = stored.photoStoragePath;
-    photoSource = stored.photoSource;
-    hasPhoto = true;
-    photoSrc =
-      stored.photoSource === 'storage' ? stored.photoUrl : input.photo.dataUrl;
-
-    await updateDoc(doc(db, 'employees', assignedId), {
-      photoUrl,
-      photoStoragePath,
-      photoSource,
-      hasPhoto,
-      updatedAt: serverTimestamp(),
-    });
   }
 
   await recordAdminLog(
@@ -547,7 +368,7 @@ export async function adminCreateEmployee(
     `Created employee record for ${clean.fullName} (${clean.designation}) with ID ${assignedId}.`
   ).catch(() => undefined);
 
-  const employee: EmployeeRecord = {
+  return {
     employeeId: assignedId,
     fullName: clean.fullName,
     designation: clean.designation,
@@ -556,16 +377,14 @@ export async function adminCreateEmployee(
     employeeType: clean.employeeType,
     status,
     qrUrl: buildEmployeeQrUrl(assignedId),
-    photoUrl,
-    photoStoragePath,
-    photoSource,
-    hasPhoto,
+    photoUrl: '',
+    photoStoragePath: '',
+    photoSource: 'none',
+    hasPhoto: false,
     createdBy: adminEmail,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
-
-  return { employee, photoSrc };
 }
 
 /**
@@ -575,7 +394,7 @@ export async function adminCreateEmployee(
 export async function adminUpdateEmployee(
   existing: EmployeeRecord,
   input: UpdateEmployeeInput
-): Promise<{ employee: EmployeeRecord; photoSrc: string }> {
+): Promise<EmployeeRecord> {
   const adminEmail = await requireAdminSession();
   const employeeId = normalizeEmployeeId(existing.employeeId);
   if (!isValidEmployeeId(employeeId)) {
@@ -590,42 +409,6 @@ export async function adminUpdateEmployee(
     employeeType: input.employeeType,
   });
 
-  let photoUrl = existing.photoUrl || '';
-  let photoStoragePath = existing.photoStoragePath || '';
-  let photoSource: EmployeePhotoSource = existing.photoSource || 'none';
-  let hasPhoto = Boolean(existing.hasPhoto);
-  let photoSrc = '';
-
-  if (input.photo) {
-    if (existing.hasPhoto && existing.photoSource === 'storage' && existing.photoStoragePath) {
-      await removeStoredEmployeePhoto(
-        employeeId,
-        existing.photoStoragePath,
-        existing.photoSource
-      );
-    }
-    const stored = await storeEmployeePhoto(employeeId, input.photo);
-    photoUrl = stored.photoUrl;
-    photoStoragePath = stored.photoStoragePath;
-    photoSource = stored.photoSource;
-    hasPhoto = true;
-    photoSrc =
-      stored.photoSource === 'storage' ? stored.photoUrl : input.photo.dataUrl;
-  } else if (input.removePhoto && existing.hasPhoto) {
-    await removeStoredEmployeePhoto(
-      employeeId,
-      existing.photoStoragePath,
-      existing.photoSource
-    );
-    photoUrl = '';
-    photoStoragePath = '';
-    photoSource = 'none';
-    hasPhoto = false;
-    photoSrc = '';
-  } else if (existing.hasPhoto) {
-    photoSrc = await getEmployeePhotoDataUrl(existing);
-  }
-
   try {
     await updateDoc(doc(db, 'employees', employeeId), {
       fullName: clean.fullName,
@@ -634,14 +417,18 @@ export async function adminUpdateEmployee(
       companyName: clean.companyName,
       employeeType: clean.employeeType,
       status: input.status,
-      photoUrl,
-      photoStoragePath,
-      photoSource,
-      hasPhoto,
+      photoUrl: '',
+      photoStoragePath: '',
+      photoSource: 'none',
+      hasPhoto: false,
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `employees/${employeeId}`);
+    throw formatEmployeeFirestoreError(
+      err,
+      OperationType.UPDATE,
+      `employees/${employeeId}`
+    );
   }
 
   await recordAdminLog(
@@ -653,17 +440,14 @@ export async function adminUpdateEmployee(
   ).catch(() => undefined);
 
   return {
-    employee: {
-      ...existing,
-      ...clean,
-      status: input.status,
-      photoUrl,
-      photoStoragePath,
-      photoSource,
-      hasPhoto,
-      updatedAt: new Date().toISOString(),
-    },
-    photoSrc,
+    ...existing,
+    ...clean,
+    status: input.status,
+    photoUrl: '',
+    photoStoragePath: '',
+    photoSource: 'none',
+    hasPhoto: false,
+    updatedAt: new Date().toISOString(),
   };
 }
 
@@ -679,7 +463,11 @@ export async function adminSetEmployeeStatus(
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `employees/${employeeId}`);
+    throw formatEmployeeFirestoreError(
+      err,
+      OperationType.UPDATE,
+      `employees/${employeeId}`
+    );
   }
 
   await recordAdminLog(
@@ -702,15 +490,14 @@ export async function adminDeleteEmployee(
 ): Promise<void> {
   const adminEmail = await requireAdminSession();
   const employeeId = normalizeEmployeeId(employee.employeeId);
-  await removeStoredEmployeePhoto(
-    employeeId,
-    employee.photoStoragePath,
-    employee.photoSource
-  );
   try {
     await deleteDoc(doc(db, 'employees', employeeId));
   } catch (err) {
-    handleFirestoreError(err, OperationType.DELETE, `employees/${employeeId}`);
+    throw formatEmployeeFirestoreError(
+      err,
+      OperationType.DELETE,
+      `employees/${employeeId}`
+    );
   }
 
   await recordAdminLog(

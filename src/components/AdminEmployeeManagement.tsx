@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
@@ -16,7 +16,6 @@ import {
   ShieldOff,
   Sparkles,
   Trash2,
-  Upload,
   UserPlus,
   X,
 } from 'lucide-react';
@@ -29,14 +28,12 @@ import {
   downloadEmployeeQrPng,
   EMPLOYEE_COMPANY_NAME,
   generateEmployeeQrDataUrl,
-  getEmployeePhotoDataUrl,
   INITIAL_EMPLOYEE_SEED_SPEC,
-  processEmployeePhotoFile,
-  type EmployeePhotoPayload,
   type EmployeeRecord,
   type EmployeeStatus,
 } from '../utils/employees';
 import { downloadEmployeeIdCardPdf } from '../utils/employeePdfGenerator';
+import { CodexEmployeeEmblem } from './CodexEmployeeEmblem';
 import { EmployeeIdCard } from './EmployeeIdCard';
 
 interface AdminEmployeeManagementProps {
@@ -65,7 +62,6 @@ export function AdminEmployeeManagement({
   onNotify,
 }: AdminEmployeeManagementProps) {
   const [employees, setEmployees] = useState<EmployeeRecord[]>([]);
-  const [photoMap, setPhotoMap] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -79,14 +75,8 @@ export function AdminEmployeeManagement({
     null
   );
   const [form, setForm] = useState<EmployeeFormState>(DEFAULT_FORM);
-  const [photoPayload, setPhotoPayload] = useState<EmployeePhotoPayload | null>(
-    null
-  );
-  const [photoPreviewUrl, setPhotoPreviewUrl] = useState('');
-  const [removeExistingPhoto, setRemoveExistingPhoto] = useState(false);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Preview ID Card modal state
   const [previewEmployee, setPreviewEmployee] = useState<EmployeeRecord | null>(
@@ -103,16 +93,6 @@ export function AdminEmployeeManagement({
     try {
       const list = await adminFetchAllEmployees();
       setEmployees(list);
-      const nextPhotos: Record<string, string> = {};
-      await Promise.all(
-        list.map(async (emp) => {
-          if (emp.hasPhoto) {
-            const src = await getEmployeePhotoDataUrl(emp);
-            if (src) nextPhotos[emp.employeeId] = src;
-          }
-        })
-      );
-      setPhotoMap(nextPhotos);
     } catch (err) {
       setLoadError(
         err instanceof Error
@@ -150,8 +130,8 @@ export function AdminEmployeeManagement({
     () =>
       employees.some(
         (e) =>
-          e.fullName.trim().toUpperCase() ===
-          INITIAL_EMPLOYEE_SEED_SPEC.fullName.toUpperCase()
+          e.fullName.trim().toUpperCase().replace(/\s+/g, '') ===
+          INITIAL_EMPLOYEE_SEED_SPEC.fullName.toUpperCase().replace(/\s+/g, '')
       ),
     [employees]
   );
@@ -177,9 +157,6 @@ export function AdminEmployeeManagement({
   const openAddModal = () => {
     setEditingEmployee(null);
     setForm(DEFAULT_FORM);
-    setPhotoPayload(null);
-    setPhotoPreviewUrl('');
-    setRemoveExistingPhoto(false);
     setFormError('');
     setFormOpen(true);
   };
@@ -194,29 +171,8 @@ export function AdminEmployeeManagement({
       employeeType: emp.employeeType,
       status: emp.status,
     });
-    setPhotoPayload(null);
-    setPhotoPreviewUrl(photoMap[emp.employeeId] || '');
-    setRemoveExistingPhoto(false);
     setFormError('');
     setFormOpen(true);
-  };
-
-  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setFormError('');
-    try {
-      const processed = await processEmployeePhotoFile(file);
-      setPhotoPayload(processed);
-      setPhotoPreviewUrl(processed.dataUrl);
-      setRemoveExistingPhoto(false);
-    } catch (err) {
-      setFormError(
-        err instanceof Error ? err.message : 'Unable to process image.'
-      );
-    } finally {
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
   };
 
   const handleSaveEmployee = async (e: React.FormEvent) => {
@@ -231,52 +187,37 @@ export function AdminEmployeeManagement({
     setSaving(true);
     try {
       if (editingEmployee) {
-        const { employee, photoSrc } = await adminUpdateEmployee(
-          editingEmployee,
-          {
-            fullName: form.fullName,
-            designation: form.designation,
-            age: parsedAge,
-            companyName: form.companyName,
-            employeeType: form.employeeType,
-            status: form.status,
-            photo: photoPayload,
-            removePhoto: removeExistingPhoto,
-          }
-        );
-        setEmployees((prev) =>
-          prev.map((item) =>
-            item.employeeId === employee.employeeId ? employee : item
-          )
-        );
-        setPhotoMap((prev) => {
-          const next = { ...prev };
-          if (photoSrc) next[employee.employeeId] = photoSrc;
-          else if (removeExistingPhoto) delete next[employee.employeeId];
-          return next;
-        });
-        if (previewEmployee?.employeeId === employee.employeeId) {
-          setPreviewEmployee(employee);
-        }
-        onNotify(`Updated employee ${employee.fullName} (${employee.employeeId}).`);
-      } else {
-        const { employee, photoSrc } = await adminCreateEmployee({
+        const updated = await adminUpdateEmployee(editingEmployee, {
           fullName: form.fullName,
           designation: form.designation,
           age: parsedAge,
           companyName: form.companyName,
           employeeType: form.employeeType,
           status: form.status,
-          photo: photoPayload,
         });
-        setEmployees((prev) => [employee, ...prev]);
-        if (photoSrc) {
-          setPhotoMap((prev) => ({ ...prev, [employee.employeeId]: photoSrc }));
-        }
-        onNotify(
-          `Created employee ${employee.fullName} with unique ID ${employee.employeeId}.`
+        setEmployees((prev) =>
+          prev.map((item) =>
+            item.employeeId === updated.employeeId ? updated : item
+          )
         );
-        setPreviewEmployee(employee);
+        if (previewEmployee?.employeeId === updated.employeeId) {
+          setPreviewEmployee(updated);
+        }
+        onNotify(`Updated employee ${updated.fullName} (${updated.employeeId}).`);
+      } else {
+        const created = await adminCreateEmployee({
+          fullName: form.fullName,
+          designation: form.designation,
+          age: parsedAge,
+          companyName: form.companyName,
+          employeeType: form.employeeType,
+          status: form.status,
+        });
+        setEmployees((prev) => [created, ...prev]);
+        onNotify(
+          `Created employee ${created.fullName} with unique ID ${created.employeeId}.`
+        );
+        setPreviewEmployee(created);
       }
       setFormOpen(false);
     } catch (err) {
@@ -292,12 +233,12 @@ export function AdminEmployeeManagement({
     setSeeding(true);
     setLoadError('');
     try {
-      const { employee } = await adminCreateEmployee(INITIAL_EMPLOYEE_SEED_SPEC);
-      setEmployees((prev) => [employee, ...prev]);
+      const created = await adminCreateEmployee(INITIAL_EMPLOYEE_SEED_SPEC);
+      setEmployees((prev) => [created, ...prev]);
       onNotify(
-        `Created ${employee.fullName} with unique random ID ${employee.employeeId}.`
+        `Created ${created.fullName} with unique random ID ${created.employeeId}.`
       );
-      setPreviewEmployee(employee);
+      setPreviewEmployee(created);
     } catch (err) {
       setLoadError(
         err instanceof Error
@@ -338,9 +279,7 @@ export function AdminEmployeeManagement({
   const handleDownloadPdf = async (emp: EmployeeRecord) => {
     setBusyId(`pdf_${emp.employeeId}`);
     try {
-      await downloadEmployeeIdCardPdf(emp, {
-        photoSrc: photoMap[emp.employeeId] || '',
-      });
+      await downloadEmployeeIdCardPdf(emp);
       onNotify(`Downloaded CR80 ID Card PDF for ${emp.employeeId}.`);
     } catch (err) {
       onNotify(
@@ -371,11 +310,6 @@ export function AdminEmployeeManagement({
       setEmployees((prev) =>
         prev.filter((item) => item.employeeId !== deleteTarget.employeeId)
       );
-      setPhotoMap((prev) => {
-        const next = { ...prev };
-        delete next[deleteTarget.employeeId];
-        return next;
-      });
       if (previewEmployee?.employeeId === deleteTarget.employeeId) {
         setPreviewEmployee(null);
       }
@@ -431,8 +365,8 @@ export function AdminEmployeeManagement({
         </div>
       </div>
 
-      {/* One-Click Initial Employee Setup Banner (only if S. JAGENNATHAN is not yet in DB) */}
-      {!loading && !hasJagennathanRecord && (
+      {/* One-Click Initial Employee Setup Banner */}
+      {!loading && !loadError && !hasJagennathanRecord && (
         <div className="rounded-2xl border-2 border-[#D4AF37]/60 bg-gradient-to-r from-[#0A0D12] via-[#14171F] to-[#0A0D12] text-white p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-lg">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.18em] text-[#F5D77A] font-bold">
@@ -467,7 +401,7 @@ export function AdminEmployeeManagement({
         </div>
       )}
 
-      {/* Toolbar: Search, Filter, Refresh, Add Employee */}
+      {/* Toolbar */}
       <div className="bg-white border border-[#DCE7F2] rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row gap-2.5 flex-1">
           <div className="relative flex-1 max-w-md">
@@ -518,9 +452,9 @@ export function AdminEmployeeManagement({
       </div>
 
       {loadError && (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{loadError}</span>
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span className="leading-relaxed">{loadError}</span>
         </div>
       )}
 
@@ -540,14 +474,13 @@ export function AdminEmployeeManagement({
           </div>
           <p className="text-xs text-[#64748B]">
             Add a new employee to automatically generate a unique random 3-digit
-            ID, QR code, and print-ready ID card PDF.
+            ID, QR code, and print-ready ID card PDF with the official company emblem.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
           {filteredEmployees.map((emp) => {
             const isActive = emp.status === 'active';
-            const photoSrc = photoMap[emp.employeeId] || '';
             const busyPdf = busyId === `pdf_${emp.employeeId}`;
             const busyQr = busyId === `qr_${emp.employeeId}`;
             const busyToggle = busyId === emp.employeeId;
@@ -558,28 +491,7 @@ export function AdminEmployeeManagement({
                 className="bg-white border border-[#DCE7F2] rounded-2xl p-5 shadow-2xs flex flex-col justify-between gap-4 hover:border-[#D4AF37]/60 transition-colors"
               >
                 <div className="flex items-start gap-4">
-                  <div className="w-16 h-16 rounded-full p-[2px] bg-gradient-to-br from-[#F5D77A] via-[#D4AF37] to-[#8E6A1C] shrink-0">
-                    <div className="w-full h-full rounded-full overflow-hidden bg-[#0D1117] flex items-center justify-center">
-                      {photoSrc ? (
-                        <img
-                          src={photoSrc}
-                          alt={emp.fullName}
-                          className="w-full h-full object-cover object-top"
-                        />
-                      ) : (
-                        <span className="font-display font-bold text-lg text-[#E5C158]">
-                          {emp.fullName
-                            .replace(/\./g, ' ')
-                            .split(/\s+/)
-                            .filter(Boolean)
-                            .slice(0, 2)
-                            .map((w) => w[0])
-                            .join('')
-                            .toUpperCase()}
-                        </span>
-                      )}
-                    </div>
-                  </div>
+                  <CodexEmployeeEmblem employeeId={emp.employeeId} size={64} />
 
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -738,57 +650,20 @@ export function AdminEmployeeManagement({
             </div>
 
             <form onSubmit={handleSaveEmployee} className="p-6 space-y-4">
-              {/* Photo Upload Row */}
-              <div className="flex items-center gap-4">
-                <div className="w-20 h-20 rounded-full p-[2px] bg-gradient-to-br from-[#F5D77A] via-[#D4AF37] to-[#8E6A1C] shrink-0">
-                  <div className="w-full h-full rounded-full overflow-hidden bg-[#0D1117] flex items-center justify-center">
-                    {photoPreviewUrl && !removeExistingPhoto ? (
-                      <img
-                        src={photoPreviewUrl}
-                        alt="Employee portrait preview"
-                        className="w-full h-full object-cover object-top"
-                      />
-                    ) : (
-                      <Upload className="w-6 h-6 text-[#D4AF37]" />
-                    )}
+              {/* Official Unique Company Emblem Preview (no face uploads) */}
+              <div className="flex items-center gap-4 rounded-xl border border-[#D4AF37]/35 bg-[#0B0E14] px-4 py-3 text-white">
+                <CodexEmployeeEmblem
+                  employeeId={editingEmployee?.employeeId}
+                  size={64}
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-[#F5D77A]">
+                    Official Company Emblem Badge
                   </div>
-                </div>
-                <div className="space-y-1.5">
-                  <div className="text-xs font-bold text-[#0D1326]">
-                    Employee Photograph
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handlePhotoChange}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] text-xs font-semibold text-[#0D1326] hover:bg-[#F8FAFC] cursor-pointer"
-                    >
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{photoPreviewUrl ? 'Change Photo' : 'Upload Photo'}</span>
-                    </button>
-                    {photoPreviewUrl && !removeExistingPhoto && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPhotoPayload(null);
-                          setPhotoPreviewUrl('');
-                          setRemoveExistingPhoto(true);
-                        }}
-                        className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-[#64748B]">
-                    JPG, PNG, or WebP (max 5 MB). Auto-cropped for CR80 ID cards.
+                  <p className="text-[11px] text-zinc-300 leading-relaxed mt-0.5">
+                    Personal photo uploads are disabled to protect employee
+                    privacy. Every ID card displays a unique Codex Skills &amp;
+                    Technologies seal stamped with the employee&apos;s ID code.
                   </p>
                 </div>
               </div>
@@ -871,7 +746,7 @@ export function AdminEmployeeManagement({
                   />
                 </div>
 
-                <div>
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-[#0D1326] mb-1">
                     Company Name *
                   </label>
@@ -891,7 +766,7 @@ export function AdminEmployeeManagement({
                   />
                 </div>
 
-                <div>
+                <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold text-[#0D1326] mb-1">
                     Employment Status *
                   </label>
@@ -912,9 +787,9 @@ export function AdminEmployeeManagement({
               </div>
 
               {formError && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{formError}</span>
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span className="leading-relaxed">{formError}</span>
                 </div>
               )}
 
@@ -975,7 +850,6 @@ export function AdminEmployeeManagement({
             <div className="flex justify-center">
               <EmployeeIdCard
                 employee={previewEmployee}
-                photoSrc={photoMap[previewEmployee.employeeId] || ''}
                 qrDataUrl={previewQrUrl}
               />
             </div>

@@ -14,25 +14,5 @@ service firebase.storage {
           exists(/databases/(default)/documents/admins/$(request.auth.uid))
         );
     }
-
-    match /employeePhotos/{employeeId} {
-      allow read: if true;
-      allow write: if request.auth != null
-        && request.auth.token.email_verified == true
-        && (
-          request.auth.token.email == 'gtharun525@gmail.com' ||
-          exists(/databases/(default)/documents/admins/$(request.auth.uid))
-        )
-        && employeeId.matches('^CST-EMP-[0-9]{4}-[1-9][0-9]{2}(\\.(jpg|jpeg|png|webp))?$')
-        && request.resource != null
-        && request.resource.size < 5 * 1024 * 1024
-        && request.resource.contentType.matches('image/(jpeg|png|webp)');
-      allow delete: if request.auth != null
-        && request.auth.token.email_verified == true
-        && (
-          request.auth.token.email == 'gtharun525@gmail.com' ||
-          exists(/databases/(default)/documents/admins/$(request.auth.uid))
-        );
-    }
   }
 }

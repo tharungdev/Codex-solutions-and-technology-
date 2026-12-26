@@ -72,7 +72,7 @@ service cloud.firestore {
     // Validation Blueprints (Anti-Update-Gap)
     // -------------------------------------------------------------------------
     function isValidEmployeeId(id) {
-      return id is string && id.size() == 17 && id.matches('^CST-EMP-[0-9]{4}-[1-9][0-9]{2}$');
+      return id is string && id.size() == 16 && id.matches('^CST-EMP-[0-9]{4}-[1-9][0-9]{2}$');
     }
 
     function isValidEmployee(data) {
@@ -95,23 +95,12 @@ service cloud.firestore {
       && data.status in ['active', 'inactive']
       && data.qrUrl is string && data.qrUrl.size() >= 30 && data.qrUrl.size() <= 200
       && data.qrUrl == ('https://codexskillsandtechnologies.in/team/' + data.employeeId)
-      && data.photoUrl is string && data.photoUrl.size() <= 1000
-      && (data.photoUrl == '' || data.photoUrl.matches('^https://.*'))
-      && data.photoStoragePath is string && data.photoStoragePath.size() <= 300
-      && data.photoSource in ['none', 'storage', 'embedded']
-      && data.hasPhoto is bool
+      && data.photoUrl == ''
+      && data.photoStoragePath == ''
+      && data.photoSource == 'none'
+      && data.hasPhoto == false
       && data.createdBy is string && data.createdBy.size() >= 5 && data.createdBy.size() <= 160
       && data.createdAt is timestamp
-      && data.updatedAt is timestamp;
-    }
-
-    function isValidEmployeePhoto(data) {
-      return data.keys().hasAll(['employeeId', 'photoDataUrl', 'contentType', 'updatedAt'])
-      && data.keys().hasOnly(['employeeId', 'photoDataUrl', 'contentType', 'updatedAt'])
-      && data.employeeId is string && isValidEmployeeId(data.employeeId)
-      && data.photoDataUrl is string && data.photoDataUrl.size() >= 20 && data.photoDataUrl.size() <= 240000
-      && data.photoDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
-      && data.contentType in ['image/jpeg', 'image/png', 'image/webp']
       && data.updatedAt is timestamp;
     }
 
@@ -1324,25 +1313,6 @@ service cloud.firestore {
           'fullName', 'designation', 'age', 'companyName',
           'employeeType', 'status', 'photoUrl', 'photoStoragePath',
           'photoSource', 'hasPhoto', 'updatedAt'
-        ]);
-      allow delete: if isAdmin() && isValidEmployeeId(employeeId);
-    }
-
-    match /employeePhotos/{employeeId} {
-      allow get: if isValidEmployeeId(employeeId);
-      allow list: if isAdmin();
-      allow create: if isAdmin()
-        && isValidEmployeeId(employeeId)
-        && isValidEmployeePhoto(incoming())
-        && incoming().employeeId == employeeId
-        && incoming().updatedAt == request.time;
-      allow update: if isAdmin()
-        && isValidEmployeeId(employeeId)
-        && isValidEmployeePhoto(incoming())
-        && incoming().employeeId == existing().employeeId
-        && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'photoDataUrl', 'contentType', 'updatedAt'
         ]);
       allow delete: if isAdmin() && isValidEmployeeId(employeeId);
     }
