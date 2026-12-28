@@ -513,8 +513,9 @@ export function buildCrawlerHtmlSnapshot(
         <ul>${BUSINESS_DIVISIONS.map((d) => `<li><strong>${escapeHtmlText(d.name)}</strong>: ${escapeHtmlText(d.summary)}</li>`).join('')}</ul>
         <h2>8 Core Services</h2>
         <ul>${SERVICE_OFFERINGS.slice(0, 8).map((s) => `<li><strong>${escapeHtmlText(s.title)}</strong>: ${escapeHtmlText(s.description)}</li>`).join('')}</ul>
-        <h2>Featured Virtual Internship Tracks (${INTERNSHIP_TRACKS.length} Total)</h2>
-        <p><a href="/internships/python">Python Programming</a> · <a href="/internships/java">Java Development</a> · <a href="/internships/web-development">Web Development</a> · <a href="/internships/data-science">Data Science</a> · <a href="/internships/artificial-intelligence">AI &amp; Machine Learning</a> · <a href="/internships/cyber-security">Cybersecurity</a> · <a href="/internships/ui-ux-design">UI/UX Design</a> · <a href="/internships">Browse All ${INTERNSHIP_TRACKS.length} Tracks</a></p>
+        <h2>All ${INTERNSHIP_TRACKS.length} Virtual Internship Tracks</h2>
+        <ul>${INTERNSHIP_TRACKS.map((t) => `<li><a href="${t.path}">${escapeHtmlText(t.domain)}</a></li>`).join('')}</ul>
+        <p><a href="/internships">Browse All ${INTERNSHIP_TRACKS.length} Tracks</a></p>
         <h2>Frequently Asked Questions</h2>
         ${PUBLIC_FAQ_ITEMS.slice(0, 4).map((item) => `<h3>${escapeHtmlText(item.question)}</h3><p>${escapeHtmlText(item.answer)}</p>`).join('')}
       </section>`;

@@ -12,7 +12,7 @@ import {
 export const SITE_ORIGIN = CODEX_ENTERPRISE.officialUrl;
 export const LOGO_URL = `${SITE_ORIGIN}/codex-logo.svg`;
 export const OG_IMAGE_URL = `${SITE_ORIGIN}/og-image.jpg`;
-export const LAST_MOD_DATE = '2026-12-23';
+export const LAST_MOD_DATE = '2026-12-28';
 
 export const VERIFIED_SOCIAL_LINKS: readonly string[] = [
   CODEX_ENTERPRISE.linkedinUrl,

@@ -90,7 +90,7 @@ export function CertificateVerificationPage({
 
   const handleShare = async () => {
     const formattedId = (displayCertId || certQuery).trim();
-    const url = `${window.location.origin}/verify.html?id=${encodeURIComponent(formattedId)}`;
+    const url = `${window.location.origin}/verify-certificate?id=${encodeURIComponent(formattedId)}`;
     try {
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(url);

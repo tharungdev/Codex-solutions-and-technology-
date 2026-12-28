@@ -198,7 +198,7 @@ export function CertificatePreview({
       typeof window !== 'undefined'
         ? window.location.origin
         : `https://${CODEX_ENTERPRISE.website}`;
-    const verifyUrl = `${origin}/verify.html?id=${encodeURIComponent(displayCertId)}`;
+    const verifyUrl = `${origin}/verify-certificate?id=${encodeURIComponent(displayCertId)}`;
 
     QRCode.toDataURL(verifyUrl, {
       margin: 1,

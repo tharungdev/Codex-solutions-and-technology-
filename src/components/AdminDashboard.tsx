@@ -2118,7 +2118,7 @@ export function AdminDashboard() {
                                   PDF
                                 </button>
                                 <a
-                                  href={`/verify.html?id=${encodeURIComponent(displayId)}`}
+                                  href={`/verify-certificate?id=${encodeURIComponent(displayId)}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DCE7F2] bg-[#F8FAFC] text-[#0B1F44] text-xs font-semibold hover:bg-slate-100"
@@ -3854,7 +3854,7 @@ export function AdminDashboard() {
               ) : previewModalData.certificate ? (
                 <>
                   <a
-                    href={`/verify.html?id=${encodeURIComponent(
+                    href={`/verify-certificate?id=${encodeURIComponent(
                       formatCertificateIdDisplay(
                         previewModalData.certificate.certificateId
                       )

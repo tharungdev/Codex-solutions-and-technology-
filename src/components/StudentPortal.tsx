@@ -2888,7 +2888,7 @@ export function StudentPortal({
                     </span>
                     {paymentPaid && certificate && certificate.status !== 'REVOKED' && (
                       <a
-                        href={`/verify.html?id=${encodeURIComponent(
+                        href={`/verify-certificate?id=${encodeURIComponent(
                           formatCertificateIdDisplay(certificate.certificateId)
                         )}`}
                         className="inline-flex items-center gap-1 font-mono font-semibold text-[#0F4C81] hover:underline"

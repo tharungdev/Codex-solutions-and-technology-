@@ -37,6 +37,7 @@ import {
   formatInternshipDateDisplay,
   getModulesForDomain,
 } from '../data/curriculum';
+import { INTERNSHIP_TRACKS } from '../data/internshipTracks';
 import {
   submitConsultationRequest,
   verifyCertificateById,
@@ -1397,7 +1398,7 @@ export function LandingPage({
                     </div>
                     <div>Issued: {formattedIssue}</div>
                     <a
-                      href={`/verify.html?id=${encodeURIComponent(normalizedCertId)}`}
+                      href={`/verify-certificate?id=${encodeURIComponent(normalizedCertId)}`}
                       className="inline-block text-[#0F4C81] underline font-sans font-semibold pt-1"
                     >
                       Open Full Verification Record →
@@ -1452,6 +1453,47 @@ export function LandingPage({
               </button>
             </div>
           </div>
+
+          <nav
+            aria-label="All virtual internship tracks"
+            className="mt-8 rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-6 sm:p-7"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h3 className="font-display text-sm sm:text-base font-bold text-[#0D1326]">
+                Explore All {INTERNSHIP_TRACKS.length} Virtual Internship Tracks
+              </h3>
+              <a
+                href="/internships"
+                onClick={(e) => {
+                  if (onNavigatePath) {
+                    e.preventDefault();
+                    onNavigatePath('/internships');
+                  }
+                }}
+                className="text-xs font-semibold text-[#0F4C81] hover:underline inline-flex items-center gap-1"
+              >
+                View full catalog
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-2 text-xs">
+              {INTERNSHIP_TRACKS.map((track) => (
+                <a
+                  key={track.slug}
+                  href={track.path}
+                  onClick={(e) => {
+                    if (onNavigatePath) {
+                      e.preventDefault();
+                      onNavigatePath(track.path);
+                    }
+                  }}
+                  className="text-[#334155] hover:text-[#0F4C81] hover:underline py-0.5 truncate"
+                >
+                  {track.shortName}
+                </a>
+              ))}
+            </div>
+          </nav>
         </div>
       </section>
 

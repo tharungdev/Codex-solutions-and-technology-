@@ -834,7 +834,7 @@ export async function downloadCompletionCertificatePdf(
       ? window.location.origin
       : `https://${CODEX_ENTERPRISE.website}`;
 
-  const verifyUrl = `${origin}/verify.html?id=${encodeURIComponent(formattedCertId)}`;
+  const verifyUrl = `${origin}/verify-certificate?id=${encodeURIComponent(formattedCertId)}`;
 
   const [templateAsset, startupTnAsset, cursiveNamePng, qrDataUrl] =
     await Promise.all([
@@ -1227,7 +1227,7 @@ export async function downloadCompletionCertificatePng(
       : typeof window !== 'undefined'
       ? window.location.origin
       : `https://${CODEX_ENTERPRISE.website}`;
-  const verifyUrl = `${origin}/verify.html?id=${encodeURIComponent(formattedCertId)}`;
+  const verifyUrl = `${origin}/verify-certificate?id=${encodeURIComponent(formattedCertId)}`;
 
   const [templateImg, startupTnImg, cursiveNamePng, qrDataUrl] =
     await Promise.all([
