@@ -2151,82 +2151,287 @@ export function PrivacyPolicyPage({
   settings,
   onNavigatePath,
 }: PublicPageNavProps) {
+  const privacyHighlights = [
+    {
+      title: 'Purpose-Bound Collection',
+      detail: 'We gather only the details needed to deliver your program, inquiry, or credential.',
+    },
+    {
+      title: 'Zero Data Brokerage',
+      detail: 'Your personal information is never sold, rented, or traded for advertising.',
+    },
+    {
+      title: 'Protected Verification',
+      detail: 'Public credential checks confirm authenticity without revealing private contact details.',
+    },
+    {
+      title: 'Secure Checkout Partners',
+      detail: 'Optional fee payments run strictly through Razorpay; card and UPI credentials never touch our servers.',
+    },
+  ];
+
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <main className="flex-1">
         <section className="bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white py-14 border-b border-[#1D6FA5]/25">
           <div className="max-w-4xl mx-auto px-5 sm:px-8">
             <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[#BAE6FD] font-semibold mb-3">
-              <FileText className="w-4 h-4" />
-              Legal &amp; Data Protection
+              <ShieldCheck className="w-4 h-4" />
+              Trust, Governance &amp; Privacy Notice
             </div>
             <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">
               Privacy Policy
             </h1>
-            <p className="text-sm sm:text-base text-slate-200 max-w-2xl">
-              Effective Date: December 2026 · {CODEX_ENTERPRISE.brand} ({CODEX_ENTERPRISE.legalName})
+            <p className="text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">
+              Our commitment to transparent, respectful, and responsible stewardship of personal information across {CODEX_ENTERPRISE.brand} ({CODEX_ENTERPRISE.legalName}).
+            </p>
+            <p className="text-xs font-mono text-[#BAE6FD]/90 mt-4">
+              Effective Date: December 28, 2026 · Last Reviewed: December 2026 · {CODEX_ENTERPRISE.udyamNumber}
             </p>
           </div>
         </section>
 
+        <section className="py-10 bg-[#F4F9FD] border-b border-[#DCE7F2]">
+          <div className="max-w-4xl mx-auto px-5 sm:px-8">
+            <p className="text-[11px] font-mono uppercase tracking-[0.16em] text-[#0F4C81] font-bold mb-4">
+              Privacy Commitments at a Glance
+            </p>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {privacyHighlights.map((item) => (
+                <div
+                  key={item.title}
+                  className="rounded-xl border border-[#DCE7F2] bg-white p-4 flex flex-col gap-1.5"
+                >
+                  <div className="flex items-center gap-2 text-[#0D1326] font-display text-sm font-bold">
+                    <Check className="w-4 h-4 text-[#0F4C81] shrink-0" />
+                    <span>{item.title}</span>
+                  </div>
+                  <p className="text-xs text-[#475569] leading-relaxed">
+                    {item.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className="py-14 bg-white">
-          <div className="max-w-4xl mx-auto px-5 sm:px-8 space-y-8 text-sm text-[#475569] leading-relaxed">
-            <div>
-              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
-                1. Information Collected
+          <div className="max-w-4xl mx-auto px-5 sm:px-8 space-y-10 text-sm text-[#475569] leading-relaxed">
+            <div className="space-y-2.5">
+              <h2 className="font-display text-xl font-bold text-[#0D1326]">
+                1. Purpose &amp; Scope
               </h2>
               <p>
-                When students register for an internship track on {CODEX_ENTERPRISE.officialUrl}, we collect only the details submitted in the registration form: full name, email address, mobile number, college or institution name, academic degree, selected internship domain, optional LinkedIn/GitHub profile links, and project submission URLs.
+                At {CODEX_ENTERPRISE.brand}, operated by the registered enterprise{' '}
+                <strong className="text-[#0D1326]">{CODEX_ENTERPRISE.legalName}</strong> ({CODEX_ENTERPRISE.udyamNumber}),
+                respecting your privacy is foundational to how we run our technology services, training programs, virtual internships, and verification portals. This Privacy Policy explains—in plain, straightforward language—what information we collect, why we collect it, how we safeguard it, and the choices available to you when you visit{' '}
+                <strong className="text-[#0D1326]">{CODEX_ENTERPRISE.officialUrl}</strong> or engage with our programs.
+              </p>
+              <p>
+                This policy applies to website visitors, internship applicants and learners, business consultation inquiries, support correspondents, and anyone using our public certificate or team credential verification pages.
               </p>
             </div>
 
-            <div>
-              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
-                2. Authentication &amp; Data Storage
+            <div className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-[#0D1326]">
+                2. Information You Share With Us
               </h2>
               <p>
-                Student login lookup uses SHA-256 cryptographic hashes in Cloud Firestore (`studentEmailIndex`) paired with server-signed HMAC-SHA256 session tokens stored in memory during active sessions. Student profile records, task submissions, workshop registrations, support tickets, and administrator logs are persisted securely in Cloud Firestore under role-restricted security rules.
+                We collect information strictly when you choose to interact with a service or submit a form on our platform:
+              </p>
+              <ul className="space-y-2 pl-5 list-disc marker:text-[#0F4C81]">
+                <li>
+                  <strong className="text-[#0D1326]">Internship Registration Details:</strong>{' '}
+                  Full name, email address, mobile number, college or institution name, academic qualification, chosen internship domain, and any optional professional links (such as LinkedIn or GitHub) you voluntarily include.
+                </li>
+                <li>
+                  <strong className="text-[#0D1326]">Program Activity &amp; Deliverables:</strong>{' '}
+                  Project submission links, onboarding confirmations, workshop registrations, name-correction requests, and mentor review feedback generated during your learning journey.
+                </li>
+                <li>
+                  <strong className="text-[#0D1326]">Business &amp; Support Inquiries:</strong>{' '}
+                  Contact details, organization name, project descriptions, and messages sent through our consultation form, support desk, email, or phone lines.
+                </li>
+                <li>
+                  <strong className="text-[#0D1326]">Basic Verification Queries:</strong>{' '}
+                  Certificate or employee identification numbers entered on our verification portals solely to return authentic status results.
+                </li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-[#0D1326]">
+                3. How We Use Your Information
+              </h2>
+              <p>
+                Every piece of data entrusted to us serves a clear, legitimate operational purpose:
+              </p>
+              <ul className="space-y-2 pl-5 list-disc marker:text-[#0F4C81]">
+                <li>Administering internship enrollment, issuing onboarding letters, and providing structured curriculum access.</li>
+                <li>Reviewing completed milestones, responding to learner support tickets, and processing accurate credential corrections.</li>
+                <li>Generating, delivering, and maintaining authentic QR-verifiable completion certificates and official identification records.</li>
+                <li>Evaluating business project inquiries, preparing service proposals, and communicating directly regarding requested engagements.</li>
+                <li>Protecting the platform against misuse, unauthorized access, duplicate entries, or fraudulent submissions.</li>
+                <li>Meeting applicable accounting, recordkeeping, and legal obligations under Indian law.</li>
+              </ul>
+              <p className="font-medium text-[#0D1326]">
+                We do not sell, lease, or exchange your personal details with advertising networks, lead brokers, or unrelated third parties.
               </p>
             </div>
 
-            <div>
-              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
-                3. Browser Storage Usage
+            <div className="space-y-2.5">
+              <h2 className="font-display text-xl font-bold text-[#0D1326]">
+                4. Account Access &amp; Data Protection Standards
               </h2>
               <p>
-                The public website stores only a local UI flag (`codex_student_tour_completed_v1`) in browser storage so returning visitors are not repeatedly prompted with the guided tour modal. No advertising trackers or third-party behavioral ad cookies are used.
+                We apply layered administrative, organizational, and technical safeguards designed to protect your information from unauthorized access, accidental alteration, loss, or improper disclosure. All data transmitted between your device and our platform travels over encrypted connections, and portal sign-ins rely on protected identity verification paired with time-bound active sessions.
+              </p>
+              <p>
+                Internal access is restricted strictly to authorized personnel who require specific records to perform their role—such as reviewing submissions, resolving support requests, or maintaining system reliability—governed by role-based permissions and ongoing oversight. While no online service can guarantee absolute immunity from every unforeseen risk, we continuously review our practices to uphold dependable standards of care.
               </p>
             </div>
 
-            <div>
-              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
-                4. Payment Processing (Razorpay)
+            <div className="space-y-2.5">
+              <h2 className="font-display text-xl font-bold text-[#0D1326]">
+                5. Essential Browser Storage &amp; Preferences
               </h2>
               <p>
-                Optional certificate processing payments (₹{settings.certificateFeeInr} INR) are handled through Razorpay Checkout. Codex Solutions and Technologies does not store card numbers, UPI credentials, or net-banking passwords; we store only the order reference, payment reference ID, verification timestamp, and payment status returned by Razorpay verification APIs.
+                Our website uses minimal, strictly functional browser storage solely to maintain active session continuity and remember basic interface preferences—for example, whether you have already viewed or dismissed the introductory walkthrough guide.
+              </p>
+              <p>
+                We do not deploy intrusive advertising cookies, cross-site behavioral tracking tools, or third-party marketing pixels on this site.
               </p>
             </div>
 
-            <div>
-              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
-                5. Public Certificate Verification
+            <div className="space-y-2.5">
+              <h2 className="font-display text-xl font-bold text-[#0D1326]">
+                6. Payments &amp; Financial Confidentiality
               </h2>
               <p>
-                Issued completion certificate records (student name, institution, internship domain, start/end/issue dates, and verification status) are publicly lookupable via Certificate ID or QR scan at `/verify-certificate` so employers and universities can verify credential authenticity without exposing private contact details.
+                Registration, curriculum access, and module submissions for our virtual internships are free. When eligible learners choose to complete the optional ₹{settings.certificateFeeInr} INR certificate processing fee, the transaction is handled directly through{' '}
+                <strong className="text-[#0D1326]">Razorpay</strong>, an established and secure payment gateway.
+              </p>
+              <p>
+                {CODEX_ENTERPRISE.brand} never collects, sees, or stores debit/credit card numbers, CVV codes, UPI PINs, or net-banking passwords. We retain only limited confirmation records—such as the order identifier, payment reference number, confirmation timestamp, and settlement status—strictly for issuing receipts, verifying completed payments, and reconciling duplicate or failed debits.
               </p>
             </div>
 
-            <div>
-              <h2 className="font-display text-xl font-bold text-[#0D1326] mb-2">
-                6. Contact for Privacy Requests
+            <div className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-[#0D1326]">
+                7. Public Credential &amp; Identity Verification
               </h2>
               <p>
-                For record updates or privacy questions, contact {CODEX_ENTERPRISE.brand} at{' '}
-                <a href={`mailto:${settings.companyEmail}`} className="text-[#0F4C81] font-semibold hover:underline">
-                  {settings.companyEmail}
-                </a>{' '}
-                or call {settings.companyPhone}.
+                To help universities, employers, and clients confirm authenticity swiftly while safeguarding personal privacy, our public verification portals disclose only essential credential facts:
               </p>
+              <ul className="space-y-2 pl-5 list-disc marker:text-[#0F4C81]">
+                <li>
+                  <strong className="text-[#0D1326]">Internship Certificate Verification:</strong>{' '}
+                  Entering a valid Certificate ID or scanning its QR code confirms the recipient&apos;s name, institution, internship track, program dates, and issuance status. Private contact details such as email addresses and phone numbers are never shown.
+                </li>
+                <li>
+                  <strong className="text-[#0D1326]">Official Team ID Verification:</strong>{' '}
+                  Scanning a company identification QR code verifies the authorized representative&apos;s name, designation, employee ID, company affiliation, and active or inactive status. Personal residential details, private contact information, and personal face photographs are not exposed on public verification pages.
+                </li>
+              </ul>
+            </div>
+
+            <div className="space-y-2.5">
+              <h2 className="font-display text-xl font-bold text-[#0D1326]">
+                8. Trusted Service Providers &amp; Legal Disclosures
+              </h2>
+              <p>
+                We share information only with a narrow set of reputable infrastructure and service partners required to operate our website responsibly—such as managed cloud hosting, secure data storage, email communication services, and Razorpay for optional payment processing. Each partner handles information solely to support the service requested and under appropriate confidentiality expectations.
+              </p>
+              <p>
+                Apart from these operational necessities, information is disclosed only if strictly required by applicable law, lawful regulatory request, court order, or to protect the legal rights, safety, and integrity of our learners, personnel, or platform.
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              <h2 className="font-display text-xl font-bold text-[#0D1326]">
+                9. Data Retention &amp; Record Stewardship
+              </h2>
+              <p>
+                We retain personal records only for as long as they fulfill a meaningful operational, academic, or legal purpose:
+              </p>
+              <ul className="space-y-2 pl-5 list-disc marker:text-[#0F4C81]">
+                <li>Active internship profiles and task submissions are maintained during program participation and reasonable post-completion support.</li>
+                <li>Issued certificate verification records remain preserved so graduates, academic institutions, and recruiters can validate credentials reliably over time.</li>
+                <li>Financial confirmation references are kept in accordance with applicable statutory accounting and tax requirements.</li>
+                <li>General inquiries and consultation requests are retained only as long as needed to address your request and follow up professionally.</li>
+              </ul>
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="font-display text-xl font-bold text-[#0D1326]">
+                10. Your Privacy Rights &amp; Choices
+              </h2>
+              <p>
+                Aligned with the principles of responsible digital data governance in India—including the Digital Personal Data Protection (DPDP) framework—you may reach out at any time to exercise the following choices regarding your personal data:
+              </p>
+              <ul className="space-y-2 pl-5 list-disc marker:text-[#0F4C81]">
+                <li><strong className="text-[#0D1326]">Access:</strong> Request a clear summary of the personal details we maintain about you.</li>
+                <li><strong className="text-[#0D1326]">Correction:</strong> Update inaccurate or outdated contact details, or submit a formal name-correction request for an academic credential.</li>
+                <li><strong className="text-[#0D1326]">Communication Preferences:</strong> Opt out of non-essential program announcements or outreach messages.</li>
+                <li><strong className="text-[#0D1326]">Erasure &amp; Closure:</strong> Request deletion of eligible personal records, subject to lawful recordkeeping obligations and preserving the integrity of previously issued public verification credentials.</li>
+              </ul>
+            </div>
+
+            <div className="space-y-2.5">
+              <h2 className="font-display text-xl font-bold text-[#0D1326]">
+                11. Student &amp; Minor Privacy
+              </h2>
+              <p>
+                Our virtual internships, technical training tracks, and digital services are designed primarily for college students, graduates, professionals, and organizational clients. We do not knowingly collect personal information from individuals under the age of 18 without appropriate parental or legal guardian consent. If you believe a minor has submitted personal details in error, please notify us immediately so we can review and remove the record promptly.
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <h2 className="font-display text-xl font-bold text-[#0D1326]">
+                12. Policy Updates &amp; Grievance Contact
+              </h2>
+              <p>
+                We may refine this Privacy Policy periodically as our programs, digital capabilities, or applicable legal standards evolve. Whenever updates occur, the revised policy will be posted on this page with an updated Effective Date so you always have clear visibility into our current practices.
+              </p>
+              <div className="rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-6 space-y-3">
+                <div className="flex items-center gap-2 text-[#0D1326] font-display text-base font-bold">
+                  <Building2 className="w-4 h-4 text-[#0F4C81]" />
+                  <span>Privacy &amp; Grievance Desk</span>
+                </div>
+                <p className="text-sm text-[#334155]">
+                  For privacy inquiries, data correction requests, or concerns regarding how your information is handled, please contact our team directly. We aim to acknowledge every written request promptly and respond substantively within 5–7 business days.
+                </p>
+                <div className="grid sm:grid-cols-2 gap-3 text-xs text-[#334155] pt-1">
+                  <div className="flex items-start gap-2">
+                    <Mail className="w-4 h-4 text-[#0F4C81] shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-semibold text-[#0D1326]">Official Email</div>
+                      <a
+                        href={`mailto:${settings.companyEmail}`}
+                        className="text-[#0F4C81] font-semibold hover:underline"
+                      >
+                        {settings.companyEmail}
+                      </a>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Phone className="w-4 h-4 text-[#0F4C81] shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-semibold text-[#0D1326]">Phone Support</div>
+                      <span>{settings.companyPhone}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2 sm:col-span-2">
+                    <MapPin className="w-4 h-4 text-[#0F4C81] shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-semibold text-[#0D1326]">Registered Office</div>
+                      <span>
+                        {CODEX_ENTERPRISE.brand} ({CODEX_ENTERPRISE.legalName}) · {CODEX_ENTERPRISE.address}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="pt-6 border-t border-[#DCE7F2] flex flex-wrap gap-3 text-xs font-semibold">

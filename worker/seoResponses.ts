@@ -182,7 +182,7 @@ export function buildLlmsTxt(): string {
 - [Verify Certificate](${SITE_ORIGIN}/verify-certificate): Public registry to verify Codex internship certificates by Certificate ID or QR code.
 - [Frequently Asked Questions](${SITE_ORIGIN}/faq): Factual questions regarding internship enrollment, modules, certificate verification, and software services.
 - [Contact](${SITE_ORIGIN}/contact): Official email, phone, address, verified LinkedIn profile, and project consultation form.
-- [Privacy Policy](${SITE_ORIGIN}/privacy-policy): Factual policy on student registration data, Firestore rules, and Razorpay verification records.
+- [Privacy Policy](${SITE_ORIGIN}/privacy-policy): Transparent overview of how we collect, safeguard, retain, and respect personal data across our programs, payments, and verification portals.
 - [Terms & Conditions](${SITE_ORIGIN}/terms): Service, internship participation, and credential verification terms.
 
 ## ${INTERNSHIP_TRACKS.length} Virtual Internship Tracks
@@ -464,19 +464,32 @@ export function buildCrawlerHtmlSnapshot(
   } else if (pageKey === 'privacy-policy') {
     specificSection = `
       <section>
-        <h2>Effective Date: December 2026 — ${escapeHtmlText(CODEX_ENTERPRISE.brand)} (${escapeHtmlText(CODEX_ENTERPRISE.legalName)})</h2>
-        <h3>1. Information Collected</h3>
-        <p>When students register for an internship track on ${escapeHtmlText(CODEX_ENTERPRISE.officialUrl)}, we collect only the details submitted in the registration form: full name, email address, mobile number, college or institution name, academic degree, selected internship domain, optional LinkedIn/GitHub profile links, and project submission URLs.</p>
-        <h3>2. Authentication &amp; Data Storage</h3>
-        <p>Student login lookup uses SHA-256 cryptographic hashes in Cloud Firestore paired with server-signed HMAC-SHA256 session tokens. Student profiles, task submissions, workshop registrations, support tickets, and admin logs are stored under role-restricted Firestore security rules.</p>
-        <h3>3. Browser Storage Usage</h3>
-        <p>The public website stores only a local UI flag so returning visitors are not repeatedly prompted with the guided tour modal. No advertising trackers or third-party behavioral ad cookies are used.</p>
-        <h3>4. Payment Processing (Razorpay)</h3>
-        <p>Optional certificate processing payments (₹${CODEX_ENTERPRISE.defaultCertificateFeeInr} INR) are handled through Razorpay Checkout. We do not store card numbers, UPI credentials, or net-banking passwords—only order reference, payment reference ID, verification timestamp, and status.</p>
-        <h3>5. Public Certificate Verification</h3>
-        <p>Issued completion certificate records (student name, institution, internship domain, dates, and status) can be verified at <a href="/verify-certificate">/verify-certificate</a> by Certificate ID or QR scan without exposing private contact details.</p>
-        <h3>6. Contact for Privacy Requests</h3>
-        <p>For record updates or privacy questions, email <a href="mailto:${escapeHtmlAttr(CODEX_ENTERPRISE.email)}">${escapeHtmlText(CODEX_ENTERPRISE.email)}</a> or call ${escapeHtmlText(CODEX_ENTERPRISE.phone)}.</p>
+        <h2>Effective Date: December 28, 2026 — ${escapeHtmlText(CODEX_ENTERPRISE.brand)} (${escapeHtmlText(CODEX_ENTERPRISE.legalName)}, ${escapeHtmlText(CODEX_ENTERPRISE.udyamNumber)})</h2>
+        <p>This Privacy Policy outlines how we collect, use, protect, and respect personal information across our website, virtual internships, training programs, business consultations, and public credential verification portals.</p>
+        <h3>1. Purpose &amp; Scope</h3>
+        <p>Applies to website visitors, internship applicants and learners, business consultation inquiries, support requests, and users verifying official certificates or team identification records on ${escapeHtmlText(CODEX_ENTERPRISE.officialUrl)}.</p>
+        <h3>2. Information You Share With Us</h3>
+        <p>Registration details (full name, email address, mobile number, college or institution, academic qualification, chosen internship domain, and optional LinkedIn or GitHub links), program deliverables (project links, onboarding confirmations, workshop registrations, and name-correction requests), business or support inquiries, and verification ID lookups.</p>
+        <h3>3. How We Use Your Information</h3>
+        <p>To administer internship enrollment and onboarding, review milestones, issue QR-verifiable certificates, respond to inquiries and support requests, protect platform integrity, and meet legal and accounting obligations. We never sell, rent, or trade personal data to advertisers or data brokers.</p>
+        <h3>4. Account Access &amp; Data Protection Standards</h3>
+        <p>We apply layered administrative, organizational, and technical safeguards including encrypted data transmission, protected identity verification with time-bound active sessions, and role-based internal access restricted strictly to authorized personnel.</p>
+        <h3>5. Essential Browser Storage &amp; Preferences</h3>
+        <p>We use minimal, strictly functional browser storage solely for active session continuity and interface preferences. No intrusive advertising cookies or third-party behavioral tracking pixels are used.</p>
+        <h3>6. Payments &amp; Financial Confidentiality</h3>
+        <p>Optional certificate processing fees (₹${CODEX_ENTERPRISE.defaultCertificateFeeInr} INR) are processed directly through Razorpay. We never collect or store card numbers, CVVs, UPI PINs, or net-banking passwords—only essential order and payment reference confirmations for receipts and reconciliation.</p>
+        <h3>7. Public Credential &amp; Identity Verification</h3>
+        <p>Our <a href="/verify-certificate">certificate verification portal</a> confirms recipient name, institution, internship track, dates, and issuance status without exposing private contact details. Official <a href="/team">team ID verification</a> confirms representative name, designation, employee ID, and active or inactive status without exposing private contact details or personal face photographs.</p>
+        <h3>8. Trusted Service Providers &amp; Legal Disclosures</h3>
+        <p>Information is shared strictly with essential operational partners (cloud hosting, managed data storage, email delivery, and Razorpay) under appropriate confidentiality expectations, or when required by applicable law.</p>
+        <h3>9. Data Retention &amp; Record Stewardship</h3>
+        <p>Active profiles are retained during participation and follow-up support; issued certificate verification records are preserved so credentials remain verifiable over time; financial references follow statutory accounting requirements.</p>
+        <h3>10. Your Privacy Rights &amp; Choices</h3>
+        <p>Aligned with responsible digital data governance principles in India (including the Digital Personal Data Protection framework), you may request access, factual correction, communication opt-outs, or eligible record erasure subject to legal and credential-integrity requirements.</p>
+        <h3>11. Student &amp; Minor Privacy</h3>
+        <p>Our programs are designed for college students, graduates, professionals, and organizational clients. We do not knowingly collect personal information from individuals under 18 without parental or guardian consent.</p>
+        <h3>12. Policy Updates &amp; Grievance Contact</h3>
+        <p>For privacy inquiries, corrections, or requests, email <a href="mailto:${escapeHtmlAttr(CODEX_ENTERPRISE.email)}">${escapeHtmlText(CODEX_ENTERPRISE.email)}</a>, call ${escapeHtmlText(CODEX_ENTERPRISE.phone)}, or write to ${escapeHtmlText(CODEX_ENTERPRISE.address)}. We aim to respond within 5–7 business days.</p>
         <p><a href="/terms">Terms &amp; Conditions</a> · <a href="/verify-certificate">Verify Certificate</a> · <a href="/contact">Contact Us</a></p>
       </section>`;
   } else if (pageKey === 'terms') {

@@ -37,7 +37,7 @@
 - [Verify Certificate](https://codexskillsandtechnologies.in/verify-certificate): Public registry to verify Codex internship certificates by Certificate ID or QR code.
 - [Frequently Asked Questions](https://codexskillsandtechnologies.in/faq): Factual questions regarding internship enrollment, modules, certificate verification, and software services.
 - [Contact](https://codexskillsandtechnologies.in/contact): Official email, phone, address, verified LinkedIn profile, and project consultation form.
-- [Privacy Policy](https://codexskillsandtechnologies.in/privacy-policy): Factual policy on student registration data, Firestore rules, and Razorpay verification records.
+- [Privacy Policy](https://codexskillsandtechnologies.in/privacy-policy): Transparent overview of how we collect, safeguard, retain, and respect personal data across our programs, payments, and verification portals.
 - [Terms & Conditions](https://codexskillsandtechnologies.in/terms): Service, internship participation, and credential verification terms.
 
 ## 28 Virtual Internship Tracks
