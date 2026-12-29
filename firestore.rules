@@ -683,6 +683,32 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
+          (existing().accountStatus == 'active'
+            && existing().internshipStatus == 'completed'
+            && incoming().accountStatus == 'active'
+            && incoming().internshipStatus == 'completed'
+            && incoming().paymentStatus == 'paid'
+            && incoming().certificateStatus == 'Issued'
+            && ('completionCertId' in incoming())
+            && isValidId(incoming().completionCertId)
+            && (
+              (exists(/databases/$(database)/documents/certificates/$(request.resource.data.completionCertId))
+                && get(/databases/$(database)/documents/certificates/$(request.resource.data.completionCertId)).data.studentId == studentId)
+              || (existsAfter(/databases/$(database)/documents/certificates/$(request.resource.data.completionCertId))
+                && getAfter(/databases/$(database)/documents/certificates/$(request.resource.data.completionCertId)).data.studentId == studentId)
+            )
+            && (!('certificateId' in incoming()) || incoming().certificateId == incoming().completionCertId)
+            && (!('certificatePaymentStatus' in incoming()) || incoming().certificatePaymentStatus == 'paid')
+            && (!('certificateUnlocked' in incoming()) || incoming().certificateUnlocked == true)
+            && (!('lorUnlocked' in incoming()) || incoming().lorUnlocked == true)
+            && (!('lorStatus' in incoming()) || incoming().lorStatus == 'approved')
+            && (!('paymentVerifiedAt' in incoming()) || incoming().paymentVerifiedAt == request.time)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'certificatePreference', 'paymentStatus', 'certificateStatus', 'completionCertId',
+              'certificateId', 'certificatePaymentStatus', 'certificateUnlocked',
+              'lorUnlocked', 'lorStatus', 'lorCode', 'lorIssuedDate',
+              'razorpayOrderId', 'razorpayPaymentId', 'paymentVerifiedAt', 'updatedAt'
+            ])) ||
           (isAdmin()
             && (incoming().paymentStatus == existing().paymentStatus
               || incoming().paymentStatus != 'paid'
@@ -696,61 +722,24 @@ service cloud.firestore {
             'lorIssuedDate', 'activeNameCorrectionId', 'nameCorrectionIds', 'updatedAt'
           ])) ||
           (existing().accountStatus == 'active'
-            && incoming().accountStatus == existing().accountStatus
+            && incoming().accountStatus == 'active'
             && incoming().internshipStatus == existing().internshipStatus
             && incoming().paymentStatus == existing().paymentStatus
             && incoming().certificateStatus == existing().certificateStatus
             && (!('completionCertId' in existing()) || incoming().completionCertId == existing().completionCertId)
             && incoming().fullName == existing().fullName
             && incoming().diff(existing()).affectedKeys().hasOnly([
-              'college', 'degree', 'registrationDetails', 'linkedinUrl', 'githubUrl', 'updatedAt'
-            ])) ||
-          (existing().accountStatus == 'active'
-            && incoming().accountStatus == existing().accountStatus
-            && incoming().internshipStatus == existing().internshipStatus
-            && incoming().paymentStatus == existing().paymentStatus
-            && incoming().certificateStatus == existing().certificateStatus
-            && (!('completionCertId' in existing()) || incoming().completionCertId == existing().completionCertId)
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'certificatePreference', 'updatedAt'
-            ])) ||
-          (existing().accountStatus == 'active'
-            && incoming().accountStatus == existing().accountStatus
-            && incoming().internshipStatus == existing().internshipStatus
-            && incoming().paymentStatus == existing().paymentStatus
-            && incoming().certificateStatus == existing().certificateStatus
-            && (!('completionCertId' in existing()) || incoming().completionCertId == existing().completionCertId)
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'ticketIds', 'nameCorrectionIds', 'activeNameCorrectionId', 'updatedAt'
+              'college', 'degree', 'registrationDetails', 'linkedinUrl', 'githubUrl',
+              'certificatePreference', 'ticketIds', 'nameCorrectionIds', 'activeNameCorrectionId', 'updatedAt'
             ])) ||
           (existing().accountStatus == 'active'
             && existing().internshipStatus == 'active'
-            && incoming().accountStatus == existing().accountStatus
+            && incoming().accountStatus == 'active'
             && incoming().internshipStatus == 'completed'
             && (!('completionCertId' in existing()) || incoming().completionCertId == existing().completionCertId)
             && (existing().paymentStatus == 'paid' || (incoming().paymentStatus == 'unlocked' && incoming().certificateStatus == 'Unlocked'))
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'internshipStatus', 'paymentStatus', 'certificateStatus', 'updatedAt'
-            ])) ||
-          (existing().accountStatus == 'active'
-            && existing().internshipStatus == 'completed'
-            && incoming().accountStatus == existing().accountStatus
-            && incoming().internshipStatus == 'completed'
-            && incoming().paymentStatus == 'paid'
-            && incoming().certificateStatus == 'Issued'
-            && (isStudentCertificate(studentId, incoming().completionCertId)
-              || isStudentCertificateAfter(studentId, incoming().completionCertId))
-            && (!('certificateId' in incoming()) || incoming().certificateId == incoming().completionCertId)
-            && (!('certificatePaymentStatus' in incoming()) || incoming().certificatePaymentStatus == 'paid')
-            && (!('certificateUnlocked' in incoming()) || incoming().certificateUnlocked == true)
-            && (!('lorUnlocked' in incoming()) || incoming().lorUnlocked == true)
-            && (!('lorStatus' in incoming()) || incoming().lorStatus == 'approved')
-            && (!('paymentVerifiedAt' in incoming()) || incoming().paymentVerifiedAt == request.time)
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'certificatePreference', 'paymentStatus', 'certificateStatus', 'completionCertId',
-              'certificateId', 'certificatePaymentStatus', 'certificateUnlocked',
-              'lorUnlocked', 'lorStatus', 'lorCode', 'lorIssuedDate',
-              'razorpayOrderId', 'razorpayPaymentId', 'paymentVerifiedAt', 'updatedAt'
             ]))
         );
       allow delete: if false;
