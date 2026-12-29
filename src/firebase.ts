@@ -366,7 +366,8 @@ let refreshInFlight: Promise<{ token: string; expiresAt?: number } | null> | nul
   null;
 
 export async function apiRefreshStudentToken(
-  currentToken?: string
+  currentToken?: string,
+  options?: { skipInvalidation?: boolean }
 ): Promise<string | null> {
   if (refreshInFlight) {
     const res = await refreshInFlight;
@@ -418,7 +419,10 @@ export async function apiRefreshStudentToken(
         typeof data.error === 'string' && data.error
           ? data.error
           : 'Your session has expired. Please log in again.';
-      notifyStudentSessionInvalid(msg);
+      const isInactive = res.status === 403 && msg.toLowerCase().includes('inactive');
+      if (!options?.skipInvalidation || isInactive) {
+        notifyStudentSessionInvalid(msg);
+      }
       const authErr = new Error(msg) as Error & {
         status?: number;
         authInvalid?: boolean;
@@ -1547,7 +1551,11 @@ export async function apiSubmitCertificateNameCorrection(
 
 async function apiJson<T>(
   url: string,
-  options: RequestInit & { token?: string; _retriedRefresh?: boolean } = {}
+  options: RequestInit & {
+    token?: string;
+    _retriedRefresh?: boolean;
+    skipLogoutOn401?: boolean;
+  } = {}
 ): Promise<T> {
   let activeToken = options.token;
   if (
@@ -1557,13 +1565,17 @@ async function apiJson<T>(
     isStudentTokenExpiringSoon(activeToken)
   ) {
     try {
-      const refreshed = await apiRefreshStudentToken(activeToken);
+      const refreshed = await apiRefreshStudentToken(activeToken, {
+        skipInvalidation: options.skipLogoutOn401,
+      });
       if (refreshed) activeToken = refreshed;
     } catch (refreshErr) {
       if ((refreshErr as { authInvalid?: boolean })?.authInvalid) {
-        throw refreshErr;
+        if (!options.skipLogoutOn401) {
+          throw refreshErr;
+        }
       }
-      // Continue with existing token if refresh experienced a transient network error
+      // Continue with existing token if refresh experienced a transient error
     }
   }
 
@@ -1586,7 +1598,9 @@ async function apiJson<T>(
 
   if (res.status === 401 && activeToken && !options._retriedRefresh) {
     try {
-      const refreshed = await apiRefreshStudentToken(activeToken);
+      const refreshed = await apiRefreshStudentToken(activeToken, {
+        skipInvalidation: options.skipLogoutOn401,
+      });
       if (refreshed) {
         return apiJson<T>(url, {
           ...options,
@@ -1595,7 +1609,10 @@ async function apiJson<T>(
         });
       }
     } catch (refreshErr) {
-      if ((refreshErr as { authInvalid?: boolean })?.authInvalid) {
+      if (
+        (refreshErr as { authInvalid?: boolean })?.authInvalid &&
+        !options.skipLogoutOn401
+      ) {
         throw refreshErr;
       }
     }
@@ -1665,6 +1682,7 @@ export async function apiVerifyPayment(
   return apiJson('/api/payments/verify', {
     method: 'POST',
     token,
+    skipLogoutOn401: true,
     body: JSON.stringify(payload),
   });
 }
@@ -1686,6 +1704,7 @@ export async function apiReconcilePayment(
   return apiJson('/api/payments/reconcile', {
     method: 'POST',
     token,
+    skipLogoutOn401: true,
     body: JSON.stringify(orderId ? { razorpay_order_id: orderId } : {}),
   });
 }
@@ -2119,9 +2138,9 @@ export async function adminIssueCertificateForStudent(
 ): Promise<CertificateRecord> {
   const adminEmail = await requireAdminSession();
 
-  if (student.internshipStatus !== 'completed' || !allTasksApproved) {
+  if (!allTasksApproved && student.internshipStatus !== 'completed') {
     throw new Error(
-      'Cannot issue certificate until all required internship tasks are approved and internship status is completed.'
+      'Cannot issue certificate until all 5 required internship tasks are approved.'
     );
   }
 
@@ -2131,11 +2150,43 @@ export async function adminIssueCertificateForStudent(
     );
   }
 
+  // Prevent duplicate certificates if one already exists in the registry (e.g., from a previous partial payment commit)
+  const existingForStudentSnap = await getDocs(
+    query(collection(db, 'certificates'), where('studentId', '==', student.studentId), limit(10))
+  );
+  const existingActiveCert = existingForStudentSnap.docs
+    .map((d) => d.data() as CertificateRecord)
+    .find((c) => c.status === 'VERIFIED');
+  if (existingActiveCert) {
+    throw new Error(
+      `Student already has a verified certificate (${existingActiveCert.certificateId}). Use "Sync to Student" in the Certificate Registry below instead of issuing a duplicate.`
+    );
+  }
+
   const year = new Date().getFullYear();
   const issueDate = formatIsoDate(new Date());
   const period = computeInclusive30DayPeriod(student.internshipStartDate || issueDate);
   const counterRef = doc(db, 'counters', 'certificates');
   const studentRef = doc(db, 'internshipStudents', student.studentId);
+
+  // Advance past the highest existing certificate number for the current year (even when counters/certificates is stale or missing)
+  let maxExistingNum = 0;
+  try {
+    const allCertsSnap = await getDocs(query(collection(db, 'certificates'), limit(500)));
+    const yearPrefix = new RegExp(`^CODEX-INT-${year}-([0-9]{1,8})$`, 'i');
+    for (const d of allCertsSnap.docs) {
+      const idStr = String((d.data() as { certificateId?: string }).certificateId || d.id).trim();
+      const match = idStr.match(yearPrefix);
+      if (match) {
+        const parsed = parseInt(match[1], 10);
+        if (Number.isFinite(parsed) && parsed > maxExistingNum) {
+          maxExistingNum = parsed;
+        }
+      }
+    }
+  } catch {
+    // Transaction loop below still checks each candidate document before writing
+  }
 
   let issuedCertId = '';
   try {
@@ -2146,25 +2197,37 @@ export async function adminIssueCertificateForStudent(
             counterSnap.data()?.currentNumber ?? counterSnap.data()?.count ?? 0
           )
         : 0;
-      const nextVal = current + 1;
-      const candidateId = `CODEX-INT-${year}-${String(nextVal).padStart(5, '0')}`;
-      const certRef = doc(db, 'certificates', candidateId);
-      const existingCert = await tx.get(certRef);
-      if (existingCert.exists()) {
+      const startVal = Math.max(Number.isFinite(current) ? current : 0, maxExistingNum) + 1;
+
+      let chosenVal = -1;
+      let chosenId = '';
+      for (let offset = 0; offset < 30; offset++) {
+        const candidateVal = startVal + offset;
+        const candidateId = `CODEX-INT-${year}-${String(candidateVal).padStart(5, '0')}`;
+        const existingCert = await tx.get(doc(db, 'certificates', candidateId));
+        if (!existingCert.exists()) {
+          chosenVal = candidateVal;
+          chosenId = candidateId;
+          break;
+        }
+      }
+
+      if (!chosenId || chosenVal < 1) {
         throw new Error(
-          `Certificate ID collision detected for ${candidateId}. Retry issuance.`
+          'Could not allocate a unique certificate ID after checking 30 sequential candidates. Please refresh and retry.'
         );
       }
 
+      const certRef = doc(db, 'certificates', chosenId);
       tx.set(counterRef, {
-        currentNumber: nextVal,
-        count: nextVal,
+        currentNumber: chosenVal,
+        count: chosenVal,
         year,
         updatedAt: serverTimestamp(),
       });
 
       tx.set(certRef, {
-        certificateId: candidateId,
+        certificateId: chosenId,
         studentId: student.studentId,
         studentCode: student.studentCode,
         studentName: student.fullName,
@@ -2182,12 +2245,15 @@ export async function adminIssueCertificateForStudent(
       });
 
       tx.update(studentRef, {
+        internshipStatus: 'completed',
         certificateStatus: 'Issued',
-        completionCertId: candidateId,
+        certificateUnlocked: true,
+        completionCertId: chosenId,
+        certificateId: chosenId,
         updatedAt: serverTimestamp(),
       });
 
-      return candidateId;
+      return chosenId;
     });
 
     await recordAdminLog(
@@ -2217,6 +2283,98 @@ export async function adminIssueCertificateForStudent(
     downloadCount: 0,
     reissueCount: 0,
   };
+}
+
+export async function adminLinkExistingCertificateToStudent(
+  cert: CertificateRecord,
+  student: InternshipStudent
+): Promise<void> {
+  const adminEmail = await requireAdminSession();
+
+  if (cert.studentId !== student.studentId) {
+    throw new Error('This certificate belongs to a different student account.');
+  }
+  if (cert.status !== 'VERIFIED') {
+    throw new Error('Only VERIFIED certificates can be linked to a student account. Restore it first.');
+  }
+
+  const certId = cert.certificateId.trim();
+  const isPaidCert = /^pay_[A-Za-z0-9]{10,40}$/.test(String(cert.paymentId || '').trim());
+  const lorCode = /^CODEX-INT-/i.test(certId)
+    ? certId.toUpperCase().replace(/^CODEX-INT-/i, 'CODEX-LOR-')
+    : `CODEX-LOR-${new Date().getFullYear()}-${certId.replace(/[^A-Z0-9]/gi, '').slice(-6)}`;
+  const issueDate = cert.issueDate || formatIsoDate(new Date());
+
+  const studentRef = doc(db, 'internshipStudents', student.studentId);
+  const path = `internshipStudents/${student.studentId}`;
+  try {
+    const patch: Record<string, unknown> = {
+      internshipStatus: 'completed',
+      certificatePreference: 'requested',
+      certificateStatus: 'Issued',
+      completionCertId: certId,
+      certificateId: certId,
+      certificateUnlocked: true,
+      updatedAt: serverTimestamp(),
+    };
+    if (isPaidCert) {
+      patch.paymentStatus = 'paid';
+      patch.certificatePaymentStatus = 'paid';
+      patch.lorUnlocked = true;
+      patch.lorStatus = 'approved';
+      patch.lorCode = student.lorCode || lorCode;
+      patch.lorIssuedDate = student.lorIssuedDate || issueDate;
+    }
+
+    await updateDoc(studentRef, patch);
+
+    if (isPaidCert) {
+      try {
+        const lorRef = doc(db, 'recommendationLetters', student.studentId);
+        const lorSnap = await getDoc(lorRef);
+        const period = computeInclusive30DayPeriod(
+          student.internshipStartDate || cert.startDate || issueDate
+        );
+        if (!lorSnap.exists()) {
+          await setDoc(lorRef, {
+            studentId: student.studentId,
+            studentName: student.fullName,
+            studentCode: student.studentCode,
+            studentEmail: student.email,
+            college: student.college || cert.college || 'Academic Institution',
+            internshipDomain: student.internshipDomain,
+            startDate: cert.startDate || period.startIso,
+            endDate: cert.endDate || period.endIso,
+            status: 'approved',
+            lorCode: student.lorCode || lorCode,
+            adminRemarks: 'Unlocked alongside verified completion certificate.',
+            performanceSummary: `${student.fullName} successfully completed the structured ${student.internshipDomain} internship program at Codex Solutions and Technologies, fulfilling all assigned project submissions and completion milestones.`,
+            issuedDate: student.lorIssuedDate || issueDate,
+            reviewedBy: adminEmail,
+            certificateId: certId,
+            paymentId: cert.paymentId,
+            approvedTasksCount: 5,
+            approvedTaskTitles: [],
+            autoUnlocked: true,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+      } catch {
+        // Non-blocking: student certificate unlock already succeeded
+      }
+    }
+
+    await recordAdminLog(
+      adminEmail,
+      'LINK_CERTIFICATE_TO_STUDENT',
+      'certificate',
+      certId,
+      `Linked existing certificate ${certId}${isPaidCert ? ' (paid)' : ''} to ${student.fullName}`
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
 }
 
 export async function adminSetCertificateRecordStatus(

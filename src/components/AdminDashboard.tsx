@@ -55,6 +55,7 @@ import {
   adminFetchNameCorrectionRequests,
   adminFetchRewardsPopupSettings,
   adminIssueCertificateForStudent,
+  adminLinkExistingCertificateToStudent,
   adminReissueCertificate,
   adminRespondToTicket,
   adminReviewNameCorrectionRequest,
@@ -418,7 +419,11 @@ export function AdminDashboard() {
   }, [certificates, certQuery, certDomainFilter]);
 
   const eligibleStudentsForCertificate = useMemo(() => {
-    const issuedStudentIds = new Set(certificates.map((c) => c.studentId));
+    const issuedStudentIds = new Set(
+      certificates
+        .filter((c) => c.status === 'VERIFIED')
+        .map((c) => c.studentId)
+    );
     return students
       .filter((s) => {
         if (s.completionCertId || issuedStudentIds.has(s.studentId)) return false;
@@ -1960,8 +1965,7 @@ export function AdminDashboard() {
                               type="button"
                               disabled={
                                 busyId === `issue_${s.studentId}` ||
-                                !allTasksApproved ||
-                                s.internshipStatus !== 'completed'
+                                !allTasksApproved
                               }
                               onClick={async () => {
                                 setBusyId(`issue_${s.studentId}`);
@@ -2052,6 +2056,21 @@ export function AdminDashboard() {
                         const displayId = formatCertificateIdDisplay(
                           c.certificateId
                         );
+                        const matchedStudent = students.find(
+                          (s) => s.studentId === c.studentId
+                        );
+                        const isPaidCert = /^pay_[A-Za-z0-9]{10,40}$/.test(
+                          String(c.paymentId || '').trim()
+                        );
+                        const isLinkedToStudent =
+                          Boolean(matchedStudent) &&
+                          matchedStudent!.completionCertId === c.certificateId &&
+                          matchedStudent!.certificateStatus === 'Issued' &&
+                          (!isPaidCert || matchedStudent!.paymentStatus === 'paid');
+                        const canSyncToStudent =
+                          c.status === 'VERIFIED' &&
+                          Boolean(matchedStudent) &&
+                          !isLinkedToStudent;
                         return (
                           <tr key={c.certificateId}>
                             <td className="py-3 pr-4 font-mono text-xs font-bold text-[#0D1326] tabular-nums">
@@ -2064,6 +2083,11 @@ export function AdminDashboard() {
                               <div className="text-xs text-[#64748B]">
                                 {c.internshipDomain} · {c.studentCode}
                               </div>
+                              {canSyncToStudent && (
+                                <div className="mt-1 inline-flex items-center gap-1 rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                  Not linked to student dashboard
+                                </div>
+                              )}
                               {Array.isArray(c.nameHistory) && c.nameHistory.length > 0 && (
                                 <div className="text-[11px] font-mono text-[#9A144A] mt-0.5">
                                   Updated from &ldquo;{c.nameHistory[c.nameHistory.length - 1].previousName}&rdquo; ({c.nameHistory.length} edit{c.nameHistory.length > 1 ? 's' : ''})
@@ -2076,6 +2100,11 @@ export function AdminDashboard() {
                                 Downloads: {c.downloadCount || 0} · Reissues:{' '}
                                 {c.reissueCount || 0}
                               </div>
+                              {isPaidCert && (
+                                <div className="text-[10px] text-emerald-700">
+                                  Paid · {String(c.paymentId).slice(0, 18)}
+                                </div>
+                              )}
                             </td>
                             <td className="py-3 pr-4">
                               <span
@@ -2090,6 +2119,41 @@ export function AdminDashboard() {
                             </td>
                             <td className="py-3">
                               <div className="flex flex-wrap items-center gap-2">
+                                {canSyncToStudent && matchedStudent && (
+                                  <button
+                                    type="button"
+                                    disabled={busyId === `sync_${c.certificateId}`}
+                                    onClick={async () => {
+                                      setBusyId(`sync_${c.certificateId}`);
+                                      try {
+                                        await adminLinkExistingCertificateToStudent(
+                                          c,
+                                          matchedStudent
+                                        );
+                                        await loadAdminData();
+                                        notify(
+                                          `Linked ${displayId} to ${matchedStudent.fullName}${isPaidCert ? ' and unlocked paid certificate & LOR' : ''}.`
+                                        );
+                                      } catch (err) {
+                                        notify(
+                                          err instanceof Error
+                                            ? err.message
+                                            : 'Could not link certificate to student.'
+                                        );
+                                      } finally {
+                                        setBusyId(null);
+                                      }
+                                    }}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                                  >
+                                    {busyId === `sync_${c.certificateId}` ? (
+                                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                    )}
+                                    Sync to Student
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() =>
@@ -3817,8 +3881,7 @@ export function AdminDashboard() {
                   type="button"
                   disabled={
                     busyId === `issue_${previewModalData.student.studentId}` ||
-                    !previewModalData.allTasksApproved ||
-                    previewModalData.student.internshipStatus !== 'completed'
+                    !previewModalData.allTasksApproved
                   }
                   onClick={async () => {
                     const s = previewModalData.student!;

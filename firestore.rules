@@ -68,6 +68,12 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/certificates/$(certId)).data.studentId == studentId;
     }
 
+    function isStudentCertificateAfter(studentId, certId) {
+      return isValidId(certId)
+        && existsAfter(/databases/$(database)/documents/certificates/$(certId))
+        && getAfter(/databases/$(database)/documents/certificates/$(certId)).data.studentId == studentId;
+    }
+
     // -------------------------------------------------------------------------
     // Validation Blueprints (Anti-Update-Gap)
     // -------------------------------------------------------------------------
@@ -677,8 +683,14 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+          (isAdmin()
+            && (incoming().paymentStatus == existing().paymentStatus
+              || incoming().paymentStatus != 'paid'
+              || isStudentCertificate(studentId, incoming().completionCertId)
+              || isStudentCertificateAfter(studentId, incoming().completionCertId))
+            && incoming().diff(existing()).affectedKeys().hasOnly([
             'fullName', 'accountStatus', 'internshipStatus', 'certificatePreference',
+            'paymentStatus', 'certificatePaymentStatus',
             'certificateStatus', 'completionCertId', 'certificateId',
             'certificateUnlocked', 'lorUnlocked', 'lorStatus', 'lorCode',
             'lorIssuedDate', 'activeNameCorrectionId', 'nameCorrectionIds', 'updatedAt'
@@ -726,7 +738,8 @@ service cloud.firestore {
             && incoming().internshipStatus == 'completed'
             && incoming().paymentStatus == 'paid'
             && incoming().certificateStatus == 'Issued'
-            && isStudentCertificate(studentId, incoming().completionCertId)
+            && (isStudentCertificate(studentId, incoming().completionCertId)
+              || isStudentCertificateAfter(studentId, incoming().completionCertId))
             && (!('certificateId' in incoming()) || incoming().certificateId == incoming().completionCertId)
             && (!('certificatePaymentStatus' in incoming()) || incoming().certificatePaymentStatus == 'paid')
             && (!('certificateUnlocked' in incoming()) || incoming().certificateUnlocked == true)
@@ -843,7 +856,7 @@ service cloud.firestore {
         && isValidId(counterId)
         && counterId == 'certificates'
         && isValidCounter(incoming())
-        && incoming().currentNumber == existing().currentNumber + 1
+        && incoming().currentNumber > existing().currentNumber
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'currentNumber', 'count', 'year', 'updatedAt'

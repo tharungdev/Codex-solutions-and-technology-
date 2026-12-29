@@ -867,7 +867,7 @@ export async function generateNextCertificateId(
     }
   }
 
-  for (let num = 1; num <= 50; num++) {
+  for (let num = 1; num <= 200; num++) {
     const candidate = `CODEX-INT-${year}-${String(num).padStart(5, '0')}`;
     const existing = await fsRestGetDoc(runtime, 'certificates', candidate).catch(
       () => null
@@ -1125,6 +1125,7 @@ export async function finalizeVerifiedCertificatePayment(
 
   let displayCertId = '';
   let docKey = '';
+  let existingCertDoc: Record<string, unknown> | null = null;
   const existingCertRaw =
     typeof studentData.completionCertId === 'string' &&
     studentData.completionCertId.trim()
@@ -1140,10 +1141,36 @@ export async function finalizeVerifiedCertificatePayment(
     docKey = /^CODEX-INT-/i.test(normalized)
       ? normalized
       : normalized.replace(/[\/\-]/g, '_');
-  } else {
+    existingCertDoc = await fsRestGetDoc(runtime, 'certificates', docKey).catch(
+      () => null
+    );
+  } else if (runtime.hasServiceAccount) {
+    const existingForStudent = await fsRestRunQuery(
+      runtime,
+      'certificates',
+      [{ field: 'studentId', op: 'EQUAL', value: studentId }],
+      10
+    ).catch(() => []);
+    const verifiedExisting = existingForStudent.find(
+      (snap) => String(snap.data.status || '') === 'VERIFIED'
+    );
+    if (verifiedExisting) {
+      const normalized = normalizeCertificateId(
+        String(verifiedExisting.data.certificateId || verifiedExisting.id)
+      );
+      displayCertId = normalized;
+      docKey = verifiedExisting.id;
+      existingCertDoc = verifiedExisting.data;
+    }
+  }
+
+  if (!displayCertId) {
     const nextCert = await generateNextCertificateId(runtime);
     displayCertId = nextCert.displayId;
     docKey = nextCert.docKey;
+    existingCertDoc = await fsRestGetDoc(runtime, 'certificates', docKey).catch(
+      () => null
+    );
   }
 
   const certPayload = {
@@ -1163,7 +1190,7 @@ export async function finalizeVerifiedCertificatePayment(
     reissueCount: 0,
   };
 
-  // 1. Ensure student doc is completed before writing certificate (matches firestore.rules)
+  // 1. Ensure student doc is completed before atomic certificate + student commit (matches firestore.rules)
   if (studentData.internshipStatus !== 'completed') {
     await fsRestCommit(runtime, [
       {
@@ -1185,37 +1212,6 @@ export async function finalizeVerifiedCertificatePayment(
     ]).catch(() => null);
   }
 
-  // 2. Create certificate doc if not already present (idempotent)
-  const existingCertDoc = await fsRestGetDoc(
-    runtime,
-    'certificates',
-    docKey
-  ).catch(() => null);
-  if (!existingCertDoc) {
-    try {
-      await fsRestCommit(runtime, [
-        {
-          update: {
-            name: `${runtime.docPrefix}/certificates/${docKey}`,
-            fields: encodeFsFields({
-              ...certPayload,
-              lastDownloadedAt: null,
-            }),
-          },
-          currentDocument: { exists: false },
-          updateTransforms: [
-            { fieldPath: 'issuedAt', setToServerValue: 'REQUEST_TIME' },
-          ],
-        },
-      ]);
-    } catch (certErr) {
-      const afterCheck = await fsRestGetDoc(runtime, 'certificates', docKey).catch(
-        () => null
-      );
-      if (!afterCheck) throw certErr;
-    }
-  }
-
   const existingLorSnap = await fsRestGetDoc(
     runtime,
     'recommendationLetters',
@@ -1229,117 +1225,148 @@ export async function finalizeVerifiedCertificatePayment(
       ? existingLorSnap.issuedDate.trim()
       : issueDate;
 
-  // 3. Update student document to paid + Issued + completionCertId + LOR unlocked
+  // 2. Atomically create the certificate AND unlock the student record in a single commit
+  //    (prevents orphaned duplicate certificates if any student field fails rules validation)
+  const buildCertWrite = (): Record<string, unknown> => ({
+    update: {
+      name: `${runtime.docPrefix}/certificates/${docKey}`,
+      fields: encodeFsFields({
+        ...certPayload,
+        lastDownloadedAt: null,
+      }),
+    },
+    currentDocument: { exists: false },
+    updateTransforms: [
+      { fieldPath: 'issuedAt', setToServerValue: 'REQUEST_TIME' },
+    ],
+  });
+
+  const studentWriteFull: Record<string, unknown> = {
+    update: {
+      name: `${runtime.docPrefix}/internshipStudents/${studentId}`,
+      fields: encodeFsFields({
+        internshipStatus: 'completed',
+        certificatePreference: 'requested',
+        paymentStatus: 'paid',
+        certificateStatus: 'Issued',
+        completionCertId: displayCertId,
+        certificateId: displayCertId,
+        certificatePaymentStatus: 'paid',
+        certificateUnlocked: true,
+        lorUnlocked: true,
+        lorStatus: 'approved',
+        lorCode,
+        lorIssuedDate,
+        razorpayOrderId: orderId,
+        razorpayPaymentId: paymentId,
+      }),
+    },
+    updateMask: {
+      fieldPaths: [
+        'internshipStatus',
+        'certificatePreference',
+        'paymentStatus',
+        'certificateStatus',
+        'completionCertId',
+        'certificateId',
+        'certificatePaymentStatus',
+        'certificateUnlocked',
+        'lorUnlocked',
+        'lorStatus',
+        'lorCode',
+        'lorIssuedDate',
+        'razorpayOrderId',
+        'razorpayPaymentId',
+      ],
+    },
+    updateTransforms: [
+      { fieldPath: 'paymentVerifiedAt', setToServerValue: 'REQUEST_TIME' },
+      { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+    ],
+  };
+
+  const studentWriteMedium: Record<string, unknown> = {
+    update: {
+      name: `${runtime.docPrefix}/internshipStudents/${studentId}`,
+      fields: encodeFsFields({
+        internshipStatus: 'completed',
+        certificatePreference: 'requested',
+        paymentStatus: 'paid',
+        certificateStatus: 'Issued',
+        completionCertId: displayCertId,
+        certificateId: displayCertId,
+        certificatePaymentStatus: 'paid',
+        certificateUnlocked: true,
+        razorpayOrderId: orderId,
+        razorpayPaymentId: paymentId,
+      }),
+    },
+    updateMask: {
+      fieldPaths: [
+        'internshipStatus',
+        'certificatePreference',
+        'paymentStatus',
+        'certificateStatus',
+        'completionCertId',
+        'certificateId',
+        'certificatePaymentStatus',
+        'certificateUnlocked',
+        'razorpayOrderId',
+        'razorpayPaymentId',
+      ],
+    },
+    updateTransforms: [
+      { fieldPath: 'paymentVerifiedAt', setToServerValue: 'REQUEST_TIME' },
+      { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+    ],
+  };
+
+  const studentWriteMinimal: Record<string, unknown> = {
+    update: {
+      name: `${runtime.docPrefix}/internshipStudents/${studentId}`,
+      fields: encodeFsFields({
+        certificatePreference: 'requested',
+        paymentStatus: 'paid',
+        certificateStatus: 'Issued',
+        completionCertId: displayCertId,
+      }),
+    },
+    updateMask: {
+      fieldPaths: [
+        'certificatePreference',
+        'paymentStatus',
+        'certificateStatus',
+        'completionCertId',
+      ],
+    },
+    updateTransforms: [
+      { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
+    ],
+  };
+
+  const runAtomicPair = async (studentWrite: Record<string, unknown>) => {
+    const writes = existingCertDoc ? [studentWrite] : [buildCertWrite(), studentWrite];
+    await fsRestCommit(runtime, writes);
+  };
+
   try {
-    await fsRestCommit(runtime, [
-      {
-        update: {
-          name: `${runtime.docPrefix}/internshipStudents/${studentId}`,
-          fields: encodeFsFields({
-            internshipStatus: 'completed',
-            certificatePreference: 'requested',
-            paymentStatus: 'paid',
-            certificateStatus: 'Issued',
-            completionCertId: displayCertId,
-            certificateId: displayCertId,
-            certificatePaymentStatus: 'paid',
-            certificateUnlocked: true,
-            lorUnlocked: true,
-            lorStatus: 'approved',
-            lorCode,
-            lorIssuedDate,
-            razorpayOrderId: orderId,
-            razorpayPaymentId: paymentId,
-          }),
-        },
-        updateMask: {
-          fieldPaths: [
-            'internshipStatus',
-            'certificatePreference',
-            'paymentStatus',
-            'certificateStatus',
-            'completionCertId',
-            'certificateId',
-            'certificatePaymentStatus',
-            'certificateUnlocked',
-            'lorUnlocked',
-            'lorStatus',
-            'lorCode',
-            'lorIssuedDate',
-            'razorpayOrderId',
-            'razorpayPaymentId',
-          ],
-        },
-        updateTransforms: [
-          { fieldPath: 'paymentVerifiedAt', setToServerValue: 'REQUEST_TIME' },
-          { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
-        ],
-      },
-    ]);
+    await runAtomicPair(studentWriteFull);
   } catch {
+    // Re-check in case a concurrent request just created the certificate doc
+    if (!existingCertDoc) {
+      existingCertDoc = await fsRestGetDoc(runtime, 'certificates', docKey).catch(
+        () => null
+      );
+    }
     try {
-      await fsRestCommit(runtime, [
-        {
-          update: {
-            name: `${runtime.docPrefix}/internshipStudents/${studentId}`,
-            fields: encodeFsFields({
-              internshipStatus: 'completed',
-              certificatePreference: 'requested',
-              paymentStatus: 'paid',
-              certificateStatus: 'Issued',
-              completionCertId: displayCertId,
-              certificateId: displayCertId,
-              certificatePaymentStatus: 'paid',
-              certificateUnlocked: true,
-              razorpayOrderId: orderId,
-              razorpayPaymentId: paymentId,
-            }),
-          },
-          updateMask: {
-            fieldPaths: [
-              'internshipStatus',
-              'certificatePreference',
-              'paymentStatus',
-              'certificateStatus',
-              'completionCertId',
-              'certificateId',
-              'certificatePaymentStatus',
-              'certificateUnlocked',
-              'razorpayOrderId',
-              'razorpayPaymentId',
-            ],
-          },
-          updateTransforms: [
-            { fieldPath: 'paymentVerifiedAt', setToServerValue: 'REQUEST_TIME' },
-            { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
-          ],
-        },
-      ]);
+      await runAtomicPair(studentWriteMedium);
     } catch {
-      await fsRestCommit(runtime, [
-        {
-          update: {
-            name: `${runtime.docPrefix}/internshipStudents/${studentId}`,
-            fields: encodeFsFields({
-              certificatePreference: 'requested',
-              paymentStatus: 'paid',
-              certificateStatus: 'Issued',
-              completionCertId: displayCertId,
-            }),
-          },
-          updateMask: {
-            fieldPaths: [
-              'certificatePreference',
-              'paymentStatus',
-              'certificateStatus',
-              'completionCertId',
-            ],
-          },
-          updateTransforms: [
-            { fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' },
-          ],
-        },
-      ]);
+      if (!existingCertDoc) {
+        existingCertDoc = await fsRestGetDoc(runtime, 'certificates', docKey).catch(
+          () => null
+        );
+      }
+      await runAtomicPair(studentWriteMinimal);
     }
   }
 

@@ -1191,10 +1191,44 @@ export function StudentPortal({
               }
             }
           } catch (err) {
-            setPaymentBannerError(
+            try {
+              const reconciled = await apiReconcilePayment(token, resp.razorpay_order_id);
+              if (
+                reconciled.unlocked &&
+                reconciled.student &&
+                Array.isArray(reconciled.tasks) &&
+                Array.isArray(reconciled.payments)
+              ) {
+                setJustUnlockedBanner(true);
+                setPaymentBannerError('');
+                onSessionUpdate({
+                  student: reconciled.student,
+                  tasks: reconciled.tasks,
+                  payments: reconciled.payments,
+                  certificate: reconciled.certificate ?? null,
+                  lor: reconciled.lor ?? null,
+                  tickets: reconciled.tickets,
+                });
+                openUnlockModalIfNotDismissed(
+                  reconciled.certificateId || reconciled.certificate?.certificateId
+                );
+                onNotify(
+                  'Your payment was verified and your Certificate and Letter of Recommendation are unlocked!'
+                );
+                return;
+              }
+            } catch {
+              // Fall through to clear error with payment reference preserved
+            }
+            const refNote = resp.razorpay_payment_id
+              ? ` (Payment ID: ${resp.razorpay_payment_id})`
+              : '';
+            const baseMsg =
               err instanceof Error
                 ? err.message
-                : 'Payment verification failed on server.'
+                : 'Payment verification failed on server.';
+            setPaymentBannerError(
+              `${baseMsg}${refNote}. Please do not pay again — save this Payment ID and refresh or contact support if your certificate does not unlock.`
             );
           } finally {
             setPaying(false);
