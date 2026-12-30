@@ -194,12 +194,12 @@ export function GlobalDeliveryMap() {
   return (
     <section
       id="global-delivery"
-      className="py-20 bg-[#F4F9FD] border-t border-[#D2E5F5]"
+      className="py-20 bg-[#FDF2F7] border-t border-[#F2C6D8]"
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         <div className="text-center max-w-2xl mx-auto mb-10">
-          <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[#0F4C81] font-semibold mb-2.5">
-            <Globe className="w-3.5 h-3.5 text-[#0284C7]" />
+          <div className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[#9A144A] font-semibold mb-2.5">
+            <Globe className="w-3.5 h-3.5 text-[#C2185B]" />
             <span>Global Delivery Network · 10+ Active Markets</span>
           </div>
           <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0D1326] mb-3 [text-wrap:balance]">
@@ -214,7 +214,7 @@ export function GlobalDeliveryMap() {
           </p>
         </div>
 
-        <div className="rounded-3xl border border-[#DCE7F2] bg-white shadow-sm overflow-hidden">
+        <div className="rounded-3xl border border-[#E2E8F0] bg-white shadow-sm overflow-hidden">
           {/* Interactive Gray World Map + Live Animated Delivery Overlay */}
           <div className="relative w-full aspect-[3/2] bg-white select-none overflow-hidden">
             {/* Uploaded Gray World Map Base */}
@@ -242,8 +242,8 @@ export function GlobalDeliveryMap() {
                   x2="100%"
                   y2="0%"
                 >
-                  <stop offset="0%" stopColor="#0F4C81" />
-                  <stop offset="55%" stopColor="#0284C7" />
+                  <stop offset="0%" stopColor="#9A144A" />
+                  <stop offset="55%" stopColor="#C2185B" />
                   <stop offset="100%" stopColor="#F59E0B" />
                 </linearGradient>
                 <filter
@@ -274,7 +274,7 @@ export function GlobalDeliveryMap() {
                       id={`codex-path-${hub.id}`}
                       d={pathD}
                       fill="none"
-                      stroke={isActive ? 'url(#codexActiveArcGrad)' : '#1D6FA5'}
+                      stroke={isActive ? 'url(#codexActiveArcGrad)' : '#C2185B'}
                       strokeWidth={isActive ? 3.2 : 1.7}
                       strokeDasharray={isActive ? '9 6' : '5 6'}
                       opacity={dimmed ? 0.22 : isActive ? 0.96 : 0.58}
@@ -286,7 +286,7 @@ export function GlobalDeliveryMap() {
                       <>
                         <circle
                           r={isActive ? 5.5 : 3.6}
-                          fill={isActive ? '#F59E0B' : '#0284C7'}
+                          fill={isActive ? '#F59E0B' : '#C2185B'}
                           filter="url(#codexGlowDot)"
                         >
                           <animateMotion
@@ -349,7 +349,7 @@ export function GlobalDeliveryMap() {
                         cy={hub.y}
                         r="6"
                         fill="none"
-                        stroke={isActive ? '#F59E0B' : '#0284C7'}
+                        stroke={isActive ? '#F59E0B' : '#C2185B'}
                         strokeWidth={isActive ? 2.2 : 1.5}
                       >
                         <animate
@@ -376,14 +376,14 @@ export function GlobalDeliveryMap() {
                       cx={hub.x}
                       cy={hub.y}
                       r={isActive ? 9 : 6.5}
-                      fill={isActive ? '#0284C7' : '#0F4C81'}
+                      fill={isActive ? '#C2185B' : '#9A144A'}
                       opacity="0.22"
                     />
                     <circle
                       cx={hub.x}
                       cy={hub.y}
                       r={isActive ? 5.8 : 4.5}
-                      fill={isActive ? '#0284C7' : '#0F4C81'}
+                      fill={isActive ? '#C2185B' : '#9A144A'}
                       stroke="#FFFFFF"
                       strokeWidth="2"
                     />
@@ -396,8 +396,8 @@ export function GlobalDeliveryMap() {
                         width={labelW}
                         height={24}
                         rx="6"
-                        fill={isActive ? '#06101F' : '#FFFFFF'}
-                        stroke={isActive ? '#0284C7' : '#CBD5E1'}
+                        fill={isActive ? '#0B0D19' : '#FFFFFF'}
+                        stroke={isActive ? '#C2185B' : '#CBD5E1'}
                         strokeWidth={isActive ? '1.6' : '1.1'}
                       />
                       <text
@@ -409,7 +409,7 @@ export function GlobalDeliveryMap() {
                         fill={isActive ? '#FFFFFF' : '#0D1326'}
                         style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}
                       >
-                        <tspan fill={isActive ? '#38BDF8' : '#0F4C81'}>
+                        <tspan fill={isActive ? '#F472B6' : '#9A144A'}>
                           {hub.code}
                         </tspan>{' '}
                         {hub.country}
@@ -428,7 +428,7 @@ export function GlobalDeliveryMap() {
                       cy={INDIA_HQ.y}
                       r="8"
                       fill="none"
-                      stroke="#0F4C81"
+                      stroke="#9A144A"
                       strokeWidth="2.4"
                     >
                       <animate
@@ -478,14 +478,14 @@ export function GlobalDeliveryMap() {
                   cx={INDIA_HQ.x}
                   cy={INDIA_HQ.y}
                   r="11"
-                  fill="#0284C7"
+                  fill="#C2185B"
                   opacity="0.22"
                 />
                 <circle
                   cx={INDIA_HQ.x}
                   cy={INDIA_HQ.y}
                   r="7"
-                  fill="#0F4C81"
+                  fill="#9A144A"
                   stroke="#FFFFFF"
                   strokeWidth="2.4"
                 />
@@ -498,8 +498,8 @@ export function GlobalDeliveryMap() {
                     width="152"
                     height="40"
                     rx="9"
-                    fill="#06101F"
-                    stroke="#38BDF8"
+                    fill="#0B0D19"
+                    stroke="#F472B6"
                     strokeWidth="1.6"
                   />
                   <text
@@ -519,7 +519,7 @@ export function GlobalDeliveryMap() {
                     textAnchor="middle"
                     fontSize="10"
                     fontWeight="600"
-                    fill="#BAE6FD"
+                    fill="#FBCFE8"
                     style={{ fontFamily: 'Plus Jakarta Sans, sans-serif' }}
                   >
                     {INDIA_HQ.subtitle}
@@ -530,19 +530,19 @@ export function GlobalDeliveryMap() {
           </div>
 
           {/* Live Delivery Route Caption & Interactive Country Selector */}
-          <div className="border-t border-[#DCE7F2] bg-[#F8FBFE] px-5 sm:px-7 py-4 sm:py-5">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[#DCE7F2]">
+          <div className="border-t border-[#E2E8F0] bg-[#FCF7FA] px-5 sm:px-7 py-4 sm:py-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[#E2E8F0]">
               <div className="flex items-center gap-2.5 text-sm text-[#0D1326]">
-                <span className="w-8 h-8 rounded-lg bg-[#EAF4FC] border border-[#D2E5F5] text-[#0F4C81] flex items-center justify-center shrink-0">
-                  <Send className="w-4 h-4 text-[#0284C7]" />
+                <span className="w-8 h-8 rounded-lg bg-[#FCE7F3] border border-[#F2C6D8] text-[#9A144A] flex items-center justify-center shrink-0">
+                  <Send className="w-4 h-4 text-[#C2185B]" />
                 </span>
                 <div>
-                  <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#0F4C81] font-bold">
+                  <div className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#9A144A] font-bold">
                     Active Delivery Corridor
                   </div>
                   <div className="font-semibold text-[#0D1326]">
                     Kanchipuram, India{' '}
-                    <span className="text-[#0284C7] mx-1" aria-hidden="true">
+                    <span className="text-[#C2185B] mx-1" aria-hidden="true">
                       →
                     </span>{' '}
                     {activeHub.country}{' '}
@@ -554,7 +554,7 @@ export function GlobalDeliveryMap() {
               </div>
 
               <div className="flex items-center gap-2 text-xs text-[#475569]">
-                <MapPin className="w-3.5 h-3.5 text-[#0F4C81] shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-[#9A144A] shrink-0" />
                 <span>Select any country to inspect its delivery route</span>
               </div>
             </div>
@@ -565,8 +565,8 @@ export function GlobalDeliveryMap() {
                 onClick={() => setSelectedHubId(null)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   selectedHubId === null
-                    ? 'bg-[#0F4C81] text-white'
-                    : 'bg-white text-[#475569] border border-[#DCE7F2] hover:border-[#1D6FA5] hover:text-[#0F4C81]'
+                    ? 'bg-[#9A144A] text-white'
+                    : 'bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#C2185B] hover:text-[#9A144A]'
                 }`}
               >
                 All Global Routes
@@ -585,10 +585,10 @@ export function GlobalDeliveryMap() {
                     }
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                       isSelected
-                        ? 'bg-[#0284C7] text-white shadow-xs'
+                        ? 'bg-[#C2185B] text-white shadow-xs'
                         : isHighlighted
-                          ? 'bg-[#EAF4FC] text-[#0F4C81] border border-[#38BDF8]/70'
-                          : 'bg-white text-[#475569] border border-[#DCE7F2] hover:border-[#1D6FA5] hover:text-[#0F4C81]'
+                          ? 'bg-[#FCE7F3] text-[#9A144A] border border-[#F472B6]/70'
+                          : 'bg-white text-[#475569] border border-[#E2E8F0] hover:border-[#C2185B] hover:text-[#9A144A]'
                     }`}
                   >
                     {hub.country}

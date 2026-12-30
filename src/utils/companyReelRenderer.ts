@@ -280,8 +280,8 @@ function drawBackdrop(
     REEL_HEIGHT * 0.2 + driftY,
     720
   );
-  orb1.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
-  orb1.addColorStop(0.5, 'rgba(15, 76, 129, 0.13)');
+  orb1.addColorStop(0, 'rgba(244, 114, 182, 0.24)');
+  orb1.addColorStop(0.5, 'rgba(154, 20, 74, 0.13)');
   orb1.addColorStop(1, 'rgba(3, 9, 20, 0)');
   ctx.fillStyle = orb1;
   ctx.fillRect(0, 0, REEL_WIDTH, REEL_HEIGHT);
@@ -295,7 +295,7 @@ function drawBackdrop(
     660
   );
   orb2.addColorStop(0, 'rgba(245, 196, 81, 0.14)');
-  orb2.addColorStop(0.48, 'rgba(29, 111, 165, 0.11)');
+  orb2.addColorStop(0.48, 'rgba(194, 24, 91, 0.11)');
   orb2.addColorStop(1, 'rgba(3, 9, 20, 0)');
   ctx.fillStyle = orb2;
   ctx.fillRect(0, 0, REEL_WIDTH, REEL_HEIGHT);
@@ -304,9 +304,9 @@ function drawBackdrop(
   ctx.save();
   const beamX = ((t * 140) % (REEL_WIDTH + 900)) - 450;
   const beamGrad = ctx.createLinearGradient(beamX, 0, beamX + 420, REEL_HEIGHT);
-  beamGrad.addColorStop(0, 'rgba(186, 230, 253, 0)');
-  beamGrad.addColorStop(0.5, 'rgba(186, 230, 253, 0.045)');
-  beamGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+  beamGrad.addColorStop(0, 'rgba(251, 207, 232, 0)');
+  beamGrad.addColorStop(0.5, 'rgba(251, 207, 232, 0.045)');
+  beamGrad.addColorStop(1, 'rgba(251, 207, 232, 0)');
   ctx.fillStyle = beamGrad;
   ctx.beginPath();
   ctx.moveTo(beamX, 0);
@@ -319,7 +319,7 @@ function drawBackdrop(
 
   // Architectural blueprint grid
   ctx.save();
-  ctx.strokeStyle = 'rgba(186, 230, 253, 0.042)';
+  ctx.strokeStyle = 'rgba(251, 207, 232, 0.042)';
   ctx.lineWidth = 1;
   const gridStep = 96;
   const offsetX = ((t * 12) % gridStep) - gridStep;
@@ -337,7 +337,7 @@ function drawBackdrop(
   }
   ctx.restore();
 
-  // Ambient crystalline winter particles
+  // Ambient crystalline light particles
   ctx.save();
   for (const p of AMBIENT_PARTICLES) {
     const py = ((p.y + t * p.speedY) % (REEL_HEIGHT + 40)) - 20;
@@ -361,9 +361,9 @@ function drawBackdrop(
     const wipeP = easeOutExpo(localT / 0.75);
     const sweepX = -260 + wipeP * (REEL_WIDTH + 520);
     const flare = ctx.createLinearGradient(sweepX - 180, 0, sweepX + 180, 0);
-    flare.addColorStop(0, 'rgba(56, 189, 248, 0)');
-    flare.addColorStop(0.5, `rgba(186, 230, 253, ${(1 - wipeP) * 0.18})`);
-    flare.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    flare.addColorStop(0, 'rgba(244, 114, 182, 0)');
+    flare.addColorStop(0.5, `rgba(251, 207, 232, ${(1 - wipeP) * 0.18})`);
+    flare.addColorStop(1, 'rgba(244, 114, 182, 0)');
     ctx.fillStyle = flare;
     ctx.fillRect(sweepX - 180, 0, 360, REEL_HEIGHT);
   }
@@ -402,7 +402,7 @@ function drawFrameChrome(
   ctx.fillText(rightText, REEL_WIDTH - 96 - metrics.width, 68);
 
   // Crisp top hairline divider + sweeping glacier photon
-  ctx.strokeStyle = 'rgba(186, 230, 253, 0.15)';
+  ctx.strokeStyle = 'rgba(251, 207, 232, 0.15)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(96, 92);
@@ -411,9 +411,9 @@ function drawFrameChrome(
 
   const pulseX = 96 + ((t * 260) % (REEL_WIDTH - 192));
   const beam = ctx.createLinearGradient(pulseX - 130, 92, pulseX + 130, 92);
-  beam.addColorStop(0, 'rgba(56, 189, 248, 0)');
+  beam.addColorStop(0, 'rgba(244, 114, 182, 0)');
   beam.addColorStop(0.5, 'rgba(245, 196, 81, 0.85)');
-  beam.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  beam.addColorStop(1, 'rgba(244, 114, 182, 0)');
   ctx.strokeStyle = beam;
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -422,7 +422,7 @@ function drawFrameChrome(
   ctx.stroke();
 
   // Minimalist cinema corner reticles
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
+  ctx.strokeStyle = 'rgba(244, 114, 182, 0.34)';
   ctx.lineWidth = 1.8;
   const c = 22;
   ctx.beginPath();
@@ -461,7 +461,7 @@ function drawBroadcastCaptions(
   drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 14);
   ctx.fillStyle = 'rgba(4, 11, 24, 0.82)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(186, 230, 253, 0.2)';
+  ctx.strokeStyle = 'rgba(251, 207, 232, 0.2)';
   ctx.lineWidth = 1.2;
   ctx.stroke();
 
@@ -489,7 +489,7 @@ function drawCodexEmblem(
 
   // Soft outer luminous halo
   const halo = ctx.createRadialGradient(0, 0, size * 0.2, 0, 0, size * 1.4);
-  halo.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+  halo.addColorStop(0, 'rgba(244, 114, 182, 0.24)');
   halo.addColorStop(0.6, 'rgba(245, 196, 81, 0.08)');
   halo.addColorStop(1, 'rgba(3, 9, 20, 0)');
   ctx.fillStyle = halo;
@@ -500,7 +500,7 @@ function drawCodexEmblem(
   // Outer rotating precision ring
   ctx.save();
   ctx.rotate(t * 0.3);
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.38)';
+  ctx.strokeStyle = 'rgba(244, 114, 182, 0.38)';
   ctx.lineWidth = 2;
   ctx.setLineDash([18, 12]);
   ctx.beginPath();
@@ -522,8 +522,8 @@ function drawCodexEmblem(
   const s = size * easeOutExpo(progress);
   const half = s / 2;
   const grad = ctx.createLinearGradient(-half, -half, half, half);
-  grad.addColorStop(0, '#0F4C81');
-  grad.addColorStop(0.55, '#1D6FA5');
+  grad.addColorStop(0, '#9A144A');
+  grad.addColorStop(0.55, '#C2185B');
   grad.addColorStop(1, '#081D38');
   drawRoundedRect(ctx, -half, -half, s, s, s * 0.24);
   ctx.fillStyle = grad;
@@ -565,7 +565,7 @@ function renderScene1Vision(
 
   drawCodexEmblem(ctx, REEL_WIDTH * 0.5, 290, 146, localT / 1.35, t);
 
-  ctx.fillStyle = '#38BDF8';
+  ctx.fillStyle = '#F472B6';
   ctx.font = '700 20px "JetBrains Mono", ui-monospace, monospace';
   drawMaskedLine(
     ctx,
@@ -591,7 +591,7 @@ function renderScene1Vision(
 
   const titleGrad = ctx.createLinearGradient(520, 580, 1400, 640);
   titleGrad.addColorStop(0, '#E0F2FE');
-  titleGrad.addColorStop(0.5, '#38BDF8');
+  titleGrad.addColorStop(0.5, '#F472B6');
   titleGrad.addColorStop(1, '#F5C451');
   ctx.fillStyle = titleGrad;
   drawMaskedLine(
@@ -616,7 +616,7 @@ function renderScene1Vision(
     724 + (1 - p3) * 18
   );
 
-  ctx.fillStyle = 'rgba(186, 230, 253, 0.75)';
+  ctx.fillStyle = 'rgba(251, 207, 232, 0.75)';
   ctx.font = '600 19px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText(
     `MSME REGISTERED (${CODEX_ENTERPRISE.udyamNumber})   ·   STARTUPTN RECOGNIZED   ·   KANCHIPURAM, INDIA`,
@@ -638,7 +638,7 @@ function renderScene2Capabilities(
   ctx.save();
   ctx.globalAlpha = alpha;
 
-  ctx.fillStyle = '#38BDF8';
+  ctx.fillStyle = '#F472B6';
   ctx.font = '700 19px "JetBrains Mono", ui-monospace, monospace';
   drawMaskedLine(ctx, '02. ENTERPRISE CAPABILITIES', 110, 174, 28, localT / 0.7);
 
@@ -701,22 +701,22 @@ function renderScene2Capabilities(
 
     drawRoundedRect(ctx, x, y, cardW, cardH, 20);
     ctx.fillStyle = isHighlight
-      ? 'rgba(15, 76, 129, 0.58)'
+      ? 'rgba(154, 20, 74, 0.58)'
       : 'rgba(10, 28, 54, 0.76)';
     ctx.fill();
     ctx.lineWidth = isHighlight ? 2.4 : 1.4;
     ctx.strokeStyle = isHighlight
       ? 'rgba(245, 196, 81, 0.85)'
-      : 'rgba(186, 230, 253, 0.16)';
+      : 'rgba(251, 207, 232, 0.16)';
     ctx.stroke();
 
     // Specular highlight bar along top edge
     if (isHighlight) {
       const shimmer = (Math.sin(t * 5) + 1) * 0.5;
       const g = ctx.createLinearGradient(x + 24, y, x + cardW - 24, y);
-      g.addColorStop(0, 'rgba(56, 189, 248, 0.1)');
+      g.addColorStop(0, 'rgba(244, 114, 182, 0.1)');
       g.addColorStop(0.5, `rgba(245, 196, 81, ${0.65 + shimmer * 0.35})`);
-      g.addColorStop(1, 'rgba(56, 189, 248, 0.1)');
+      g.addColorStop(1, 'rgba(244, 114, 182, 0.1)');
       ctx.strokeStyle = g;
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -725,7 +725,7 @@ function renderScene2Capabilities(
       ctx.stroke();
     }
 
-    ctx.fillStyle = isHighlight ? '#F5C451' : '#38BDF8';
+    ctx.fillStyle = isHighlight ? '#F5C451' : '#F472B6';
     ctx.font = '700 19px "JetBrains Mono", ui-monospace, monospace';
     ctx.fillText(item.num, x + 28, y + 46);
 
@@ -748,7 +748,7 @@ function renderScene2Capabilities(
       5.5,
       3
     );
-    ctx.fillStyle = isHighlight ? '#F5C451' : 'rgba(56, 189, 248, 0.55)';
+    ctx.fillStyle = isHighlight ? '#F5C451' : 'rgba(244, 114, 182, 0.55)';
     ctx.fill();
 
     ctx.restore();
@@ -767,14 +767,14 @@ function renderScene3Craft(
   ctx.save();
   ctx.globalAlpha = alpha;
 
-  ctx.fillStyle = '#38BDF8';
+  ctx.fillStyle = '#F472B6';
   ctx.font = '700 19px "JetBrains Mono", ui-monospace, monospace';
   drawMaskedLine(ctx, '03. PRODUCT ARCHITECTURE & UX', 110, 212, 28, localT / 0.7);
 
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '800 58px "Plus Jakarta Sans", system-ui, sans-serif';
   drawMaskedLine(ctx, 'Engineered for Speed,', 110, 290, 70, (localT - 0.15) / 0.85);
-  ctx.fillStyle = '#BAE6FD';
+  ctx.fillStyle = '#FBCFE8';
   drawMaskedLine(ctx, 'Security & Conversion.', 110, 360, 70, (localT - 0.3) / 0.85);
 
   const subP = easeOutCubic((localT - 0.45) / 0.8);
@@ -799,7 +799,7 @@ function renderScene3Craft(
     ctx.save();
     ctx.globalAlpha = alpha * hp;
     drawRoundedRect(ctx, 110, y - 24, 34, 34, 9);
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.18)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(245, 196, 81, 0.65)';
     ctx.lineWidth = 1.5;
@@ -834,18 +834,18 @@ function renderScene3Craft(
   ctx.fillStyle = 'rgba(7, 20, 40, 0.94)';
   ctx.fill();
   ctx.lineWidth = 2;
-  ctx.strokeStyle = 'rgba(186, 230, 253, 0.25)';
+  ctx.strokeStyle = 'rgba(251, 207, 232, 0.25)';
   ctx.stroke();
 
   // Browser bar
   drawRoundedRect(ctx, 0, 0, 824, 52, 24);
-  ctx.fillStyle = 'rgba(15, 76, 129, 0.38)';
+  ctx.fillStyle = 'rgba(154, 20, 74, 0.38)';
   ctx.fill();
   [28, 52, 76].forEach((dotX, idx) => {
     ctx.beginPath();
     ctx.arc(dotX, 26, 6, 0, Math.PI * 2);
     ctx.fillStyle =
-      idx === 0 ? '#BAE6FD' : idx === 1 ? '#38BDF8' : '#F5C451';
+      idx === 0 ? '#FBCFE8' : idx === 1 ? '#F472B6' : '#F5C451';
     ctx.fill();
   });
   ctx.fillStyle = 'rgba(224, 242, 254, 0.8)';
@@ -859,19 +859,19 @@ function renderScene3Craft(
   for (let i = 0; i < 6; i++) {
     drawRoundedRect(ctx, 42, 102 + i * 50, 138, 28, 8);
     ctx.fillStyle =
-      i === 1 ? 'rgba(56, 189, 248, 0.28)' : 'rgba(255, 255, 255, 0.07)';
+      i === 1 ? 'rgba(244, 114, 182, 0.28)' : 'rgba(255, 255, 255, 0.07)';
     ctx.fill();
   }
 
   // Growth Curve Card
   drawRoundedRect(ctx, 222, 74, 574, 232, 16);
-  ctx.fillStyle = 'rgba(15, 76, 129, 0.22)';
+  ctx.fillStyle = 'rgba(154, 20, 74, 0.22)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+  ctx.strokeStyle = 'rgba(244, 114, 182, 0.24)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  ctx.fillStyle = '#BAE6FD';
+  ctx.fillStyle = '#FBCFE8';
   ctx.font = '600 15px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText('PRODUCTION SCALABILITY & CLIENT GROWTH', 248, 110);
 
@@ -897,14 +897,14 @@ function renderScene3Craft(
   ctx.lineTo(pts[pts.length - 1][0], 288);
   ctx.closePath();
   const areaGrad = ctx.createLinearGradient(0, 126, 0, 290);
-  areaGrad.addColorStop(0, 'rgba(56, 189, 248, 0.38)');
-  areaGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  areaGrad.addColorStop(0, 'rgba(244, 114, 182, 0.38)');
+  areaGrad.addColorStop(1, 'rgba(244, 114, 182, 0)');
   ctx.fillStyle = areaGrad;
   ctx.fill();
 
   ctx.beginPath();
   pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
-  ctx.strokeStyle = '#38BDF8';
+  ctx.strokeStyle = '#F472B6';
   ctx.lineWidth = 4;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -924,10 +924,10 @@ function renderScene3Craft(
     drawRoundedRect(ctx, tx, 326, 178, 176, 14);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.14)';
+    ctx.strokeStyle = 'rgba(251, 207, 232, 0.14)';
     ctx.stroke();
 
-    ctx.fillStyle = '#38BDF8';
+    ctx.fillStyle = '#F472B6';
     ctx.font = '700 15px "JetBrains Mono", ui-monospace, monospace';
     ctx.fillText(`0${idx + 1}`, tx + 20, 362);
     ctx.fillStyle = '#FFFFFF';
@@ -935,7 +935,7 @@ function renderScene3Craft(
     ctx.fillText(lbl, tx + 20, 402);
 
     drawRoundedRect(ctx, tx + 20, 434, 138, 9, 5);
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.28)';
     ctx.fill();
     drawRoundedRect(ctx, tx + 20, 456, 98, 9, 5);
     ctx.fillStyle = 'rgba(245, 196, 81, 0.42)';
@@ -954,13 +954,13 @@ function renderScene3Craft(
   ctx.stroke();
 
   drawRoundedRect(ctx, 82, 16, 70, 8, 4);
-  ctx.fillStyle = 'rgba(186, 230, 253, 0.3)';
+  ctx.fillStyle = 'rgba(251, 207, 232, 0.3)';
   ctx.fill();
 
   drawRoundedRect(ctx, 18, 42, 198, 102, 18);
   const mGrad = ctx.createLinearGradient(18, 42, 216, 144);
-  mGrad.addColorStop(0, '#0F4C81');
-  mGrad.addColorStop(1, '#1D6FA5');
+  mGrad.addColorStop(0, '#9A144A');
+  mGrad.addColorStop(1, '#C2185B');
   ctx.fillStyle = mGrad;
   ctx.fill();
   ctx.fillStyle = '#FEF08A';
@@ -975,7 +975,7 @@ function renderScene3Craft(
     drawRoundedRect(ctx, 18, ry, 198, 42, 12);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
     ctx.fill();
-    ctx.fillStyle = r === 0 ? '#F5C451' : '#38BDF8';
+    ctx.fillStyle = r === 0 ? '#F5C451' : '#F472B6';
     ctx.beginPath();
     ctx.arc(38, ry + 21, 6, 0, Math.PI * 2);
     ctx.fill();
@@ -1001,7 +1001,7 @@ function renderScene4Global(
   ctx.save();
   ctx.globalAlpha = alpha;
 
-  ctx.fillStyle = '#38BDF8';
+  ctx.fillStyle = '#F472B6';
   ctx.font = '700 19px "JetBrains Mono", ui-monospace, monospace';
   drawMaskedLine(ctx, '04. GLOBAL DELIVERY NETWORK', 110, 174, 28, localT / 0.7);
 
@@ -1025,7 +1025,7 @@ function renderScene4Global(
   drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 24);
   ctx.fillStyle = '#FFFFFF';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+  ctx.strokeStyle = 'rgba(244, 114, 182, 0.45)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
@@ -1080,7 +1080,7 @@ function renderScene4Global(
     const ctrlY = Math.min(hq.y, hub.y) - 66 - (idx % 3) * 18;
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(2, 132, 199, 0.65)';
+    ctx.strokeStyle = 'rgba(154, 20, 74, 0.65)';
     ctx.lineWidth = 2.4;
     ctx.setLineDash([7, 6]);
     ctx.lineDashOffset = -t * 38;
@@ -1105,7 +1105,7 @@ function renderScene4Global(
     ctx.globalAlpha = alpha * arcP;
     ctx.beginPath();
     ctx.arc(hub.x, hub.y, 6, 0, Math.PI * 2);
-    ctx.fillStyle = '#0F4C81';
+    ctx.fillStyle = '#9A144A';
     ctx.fill();
     ctx.strokeStyle = '#FFFFFF';
     ctx.lineWidth = 2;
@@ -1121,7 +1121,7 @@ function renderScene4Global(
   ctx.fill();
   ctx.beginPath();
   ctx.arc(hq.x, hq.y, 8, 0, Math.PI * 2);
-  ctx.fillStyle = '#0F4C81';
+  ctx.fillStyle = '#9A144A';
   ctx.fill();
   ctx.strokeStyle = '#FFFFFF';
   ctx.lineWidth = 2.5;
@@ -1129,15 +1129,15 @@ function renderScene4Global(
 
   // Left & Right clean editorial legend callouts inside white map canvas
   drawRoundedRect(ctx, boxX + 26, boxY + 26, 320, 128, 16);
-  ctx.fillStyle = '#06101F';
+  ctx.fillStyle = '#0B0D19';
   ctx.fill();
-  ctx.fillStyle = '#38BDF8';
+  ctx.fillStyle = '#F472B6';
   ctx.font = '700 14px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText('HEADQUARTERS', boxX + 48, boxY + 58);
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '800 22px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText('Kanchipuram, India', boxX + 48, boxY + 92);
-  ctx.fillStyle = '#BAE6FD';
+  ctx.fillStyle = '#FBCFE8';
   ctx.font = '500 16px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillText('Global Delivery Center', boxX + 48, boxY + 124);
 
@@ -1147,7 +1147,7 @@ function renderScene4Global(
   ctx.strokeStyle = '#CBD5E1';
   ctx.lineWidth = 1.2;
   ctx.stroke();
-  ctx.fillStyle = '#0F4C81';
+  ctx.fillStyle = '#9A144A';
   ctx.font = '700 14px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText('ACTIVE CLIENT MARKETS', boxX + boxW - 334, boxY + 58);
   ctx.fillStyle = '#0D1326';
@@ -1173,13 +1173,13 @@ function renderScene4Global(
     const mx = 110 + i * 432;
     const my = 770;
     drawRoundedRect(ctx, mx, my, 404, 118, 16);
-    ctx.fillStyle = 'rgba(15, 76, 129, 0.28)';
+    ctx.fillStyle = 'rgba(154, 20, 74, 0.28)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.2)';
+    ctx.strokeStyle = 'rgba(251, 207, 232, 0.2)';
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
-    ctx.fillStyle = i === 3 ? '#F5C451' : '#38BDF8';
+    ctx.fillStyle = i === 3 ? '#F5C451' : '#F472B6';
     ctx.font = '800 44px "Plus Jakarta Sans", system-ui, sans-serif';
     ctx.fillText(m.val, mx + 26, my + 60);
 
@@ -1222,7 +1222,7 @@ function renderScene5Trust(
       title: 'MSME Registered',
       detail: CODEX_ENTERPRISE.udyamNumber,
       body: 'Officially registered Micro Enterprise operating with verified compliance and transparent client engagement.',
-      accent: '#38BDF8',
+      accent: '#F472B6',
       logo: assets.msmeLogo,
     },
     {
@@ -1238,7 +1238,7 @@ function renderScene5Trust(
       title: 'Public QR Registry',
       detail: 'Offer Letters · Certificates · LORs',
       body: 'Every certificate and recommendation record is instantly verifiable online through our public QR registry.',
-      accent: '#BAE6FD',
+      accent: '#FBCFE8',
       logo: null,
     },
   ];
@@ -1254,7 +1254,7 @@ function renderScene5Trust(
     drawRoundedRect(ctx, x, y, 544, 540, 24);
     ctx.fillStyle = 'rgba(10, 28, 54, 0.86)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.22)';
+    ctx.strokeStyle = 'rgba(251, 207, 232, 0.22)';
     ctx.lineWidth = 1.8;
     ctx.stroke();
 
@@ -1273,7 +1273,7 @@ function renderScene5Trust(
 
     // Logo plaque (real MSME / StartupTN image or crisp QR icon matrix)
     drawRoundedRect(ctx, x + 32, y + 158, 480, 120, 16);
-    ctx.fillStyle = c.logo ? '#FFFFFF' : 'rgba(15, 76, 129, 0.28)';
+    ctx.fillStyle = c.logo ? '#FFFFFF' : 'rgba(154, 20, 74, 0.28)';
     ctx.fill();
 
     if (c.logo) {
@@ -1293,7 +1293,7 @@ function renderScene5Trust(
       // Crisp stylized QR emblem graphic
       const qx = x + 232;
       const qy = y + 178;
-      ctx.strokeStyle = '#38BDF8';
+      ctx.strokeStyle = '#F472B6';
       ctx.lineWidth = 4;
       drawRoundedRect(ctx, qx, qy, 80, 80, 10);
       ctx.stroke();
@@ -1301,14 +1301,14 @@ function renderScene5Trust(
       ctx.fillRect(qx + 12, qy + 12, 20, 20);
       ctx.fillRect(qx + 48, qy + 12, 20, 20);
       ctx.fillRect(qx + 12, qy + 48, 20, 20);
-      ctx.fillStyle = '#BAE6FD';
+      ctx.fillStyle = '#FBCFE8';
       ctx.fillRect(qx + 46, qy + 46, 22, 22);
     }
 
     drawRoundedRect(ctx, x + 32, y + 300, 480, 52, 12);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
     ctx.fill();
-    ctx.fillStyle = '#BAE6FD';
+    ctx.fillStyle = '#FBCFE8';
     ctx.font = '600 19px "JetBrains Mono", ui-monospace, monospace';
     ctx.fillText(c.detail, x + 52, y + 333);
 
@@ -1337,7 +1337,7 @@ function renderScene6Action(
   ctx.save();
   ctx.translate(REEL_WIDTH * 0.5, 440);
   const halo = ctx.createRadialGradient(0, 0, 40, 0, 0, 540 * ringScale);
-  halo.addColorStop(0, 'rgba(56, 189, 248, 0.24)');
+  halo.addColorStop(0, 'rgba(244, 114, 182, 0.24)');
   halo.addColorStop(0.55, 'rgba(245, 196, 81, 0.12)');
   halo.addColorStop(1, 'rgba(3, 9, 20, 0)');
   ctx.fillStyle = halo;
@@ -1393,7 +1393,7 @@ function renderScene6Action(
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  ctx.fillStyle = '#38BDF8';
+  ctx.fillStyle = '#F472B6';
   ctx.font = '700 28px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText(CODEX_ENTERPRISE.website, REEL_WIDTH * 0.5, 668);
 

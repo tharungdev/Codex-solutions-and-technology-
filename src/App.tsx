@@ -76,7 +76,6 @@ import { GuidedTourOverlay } from './components/GuidedTourOverlay';
 import { LiveRegistrationPopup } from './components/LiveRegistrationPopup';
 import { AutomaticRewardsPopup } from './components/AutomaticRewardsPopup';
 import { FloatingEmailButton } from './components/FloatingEmailButton';
-import { RealisticSnowfall } from './components/RealisticSnowfall';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
 import {
   cloneDefaultRewardsPopupSettings,
@@ -826,7 +825,7 @@ function AppShell() {
 
       {initializing && view === 'portal' ? (
         <div className="min-h-[65vh] flex flex-col items-center justify-center gap-3 text-sm text-[#475569] px-4 text-center">
-          <Loader2 className="w-6 h-6 animate-spin text-[#0F4C81]" />
+          <Loader2 className="w-6 h-6 animate-spin text-[#9A144A]" />
           <div className="font-medium text-[#0D1326]">
             Restoring your Student Workspace session...
           </div>
@@ -838,7 +837,7 @@ function AppShell() {
         <Suspense
           fallback={
             <div className="min-h-[60vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
-              <Loader2 className="w-5 h-5 animate-spin text-[#0F4C81]" />
+              <Loader2 className="w-5 h-5 animate-spin text-[#9A144A]" />
               <span>Loading Certificate Verification Registry...</span>
             </div>
           }
@@ -867,7 +866,7 @@ function AppShell() {
         <Suspense
           fallback={
             <div className="min-h-[70vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
-              <Loader2 className="w-5 h-5 animate-spin text-[#0F4C81]" />
+              <Loader2 className="w-5 h-5 animate-spin text-[#9A144A]" />
               <span>Loading Student Workspace...</span>
             </div>
           }
@@ -908,7 +907,7 @@ function AppShell() {
         </Suspense>
       ) : view === 'portal' && restoreNetworkError ? (
         <div className="min-h-[65vh] flex items-center justify-center px-4 py-12">
-          <div className="max-w-md w-full bg-white border border-[#DCE7F2] rounded-2xl p-6 text-center shadow-sm space-y-4">
+          <div className="max-w-md w-full bg-white border border-[#E2E8F0] rounded-2xl p-6 text-center shadow-sm space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
               <WifiOff className="w-6 h-6" />
             </div>
@@ -925,7 +924,7 @@ function AppShell() {
                 type="button"
                 disabled={retryingRestore}
                 onClick={handleRetrySessionRestore}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
               >
                 <RefreshCw
                   className={`w-4 h-4 ${retryingRestore ? 'animate-spin' : ''}`}
@@ -946,7 +945,7 @@ function AppShell() {
         <Suspense
           fallback={
             <div className="min-h-[65vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
-              <Loader2 className="w-5 h-5 animate-spin text-[#0F4C81]" />
+              <Loader2 className="w-5 h-5 animate-spin text-[#9A144A]" />
               <span>Loading Student Login...</span>
             </div>
           }
@@ -1017,7 +1016,7 @@ function AppShell() {
         <Suspense
           fallback={
             <div className="min-h-[60vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
-              <Loader2 className="w-5 h-5 animate-spin text-[#0F4C81]" />
+              <Loader2 className="w-5 h-5 animate-spin text-[#9A144A]" />
               <span>Loading {activeTrack.shortName} Internship Track...</span>
             </div>
           }
@@ -1099,15 +1098,7 @@ function AppShell() {
       />
 
       {view !== 'portal' && view !== 'team-verify' && !isStudentAuthView(view) && (
-        <>
-          <ScrollProgressBar />
-          <div
-            className="pointer-events-none fixed inset-0 z-30 overflow-hidden"
-            aria-hidden="true"
-          >
-            <RealisticSnowfall density="rich" tone="mixed" className="opacity-75" />
-          </div>
-        </>
+        <ScrollProgressBar />
       )}
 
       <AutomaticRewardsPopup
@@ -1145,9 +1136,9 @@ function AppShell() {
       {toastMsg && (
         <div
           role="status"
-          className="fixed bottom-20 right-4 sm:bottom-20 sm:right-5 z-50 flex items-center gap-2.5 bg-[#06101F] text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium border border-[#1D6FA5]/45 max-w-[calc(100vw-2rem)]"
+          className="fixed bottom-20 right-4 sm:bottom-20 sm:right-5 z-50 flex items-center gap-2.5 bg-[#0B0D19] text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium border border-[#C2185B]/45 max-w-[calc(100vw-2rem)]"
         >
-          <CheckCircle2 className="w-4 h-4 text-[#38BDF8] shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#F472B6] shrink-0" />
           <span>{toastMsg}</span>
         </div>
       )}

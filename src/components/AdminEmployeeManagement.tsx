@@ -402,7 +402,7 @@ export function AdminEmployeeManagement({
       )}
 
       {/* Toolbar */}
-      <div className="bg-white border border-[#DCE7F2] rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex flex-col sm:flex-row gap-2.5 flex-1">
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -411,7 +411,7 @@ export function AdminEmployeeManagement({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by name, employee ID, or designation..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#CBD5E1] text-sm focus:outline-none focus:border-[#0F4C81]"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#CBD5E1] text-sm focus:outline-none focus:border-[#9A144A]"
             />
           </div>
           <select
@@ -419,7 +419,7 @@ export function AdminEmployeeManagement({
             onChange={(e) =>
               setStatusFilter(e.target.value as 'all' | EmployeeStatus)
             }
-            className="px-3 py-2 rounded-xl border border-[#CBD5E1] text-sm bg-white text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
+            className="px-3 py-2 rounded-xl border border-[#CBD5E1] text-sm bg-white text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
             aria-label="Filter employees by status"
           >
             <option value="all">All Statuses</option>
@@ -433,7 +433,7 @@ export function AdminEmployeeManagement({
             type="button"
             onClick={() => void loadEmployees()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#DCE7F2] text-xs font-semibold text-[#475569] hover:bg-[#EAF4FC] cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:bg-[#FCE7F3] cursor-pointer"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
@@ -460,12 +460,12 @@ export function AdminEmployeeManagement({
 
       {/* Employee Cards Grid */}
       {loading ? (
-        <div className="bg-white border border-[#DCE7F2] rounded-2xl p-10 flex items-center justify-center gap-2.5 text-sm text-[#475569]">
-          <Loader2 className="w-5 h-5 animate-spin text-[#0F4C81]" />
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-10 flex items-center justify-center gap-2.5 text-sm text-[#475569]">
+          <Loader2 className="w-5 h-5 animate-spin text-[#9A144A]" />
           <span>Loading employee registry...</span>
         </div>
       ) : filteredEmployees.length === 0 ? (
-        <div className="bg-white border border-[#DCE7F2] rounded-2xl p-10 text-center space-y-2">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl p-10 text-center space-y-2">
           <IdCard className="w-10 h-10 text-[#94A3B8] mx-auto" />
           <div className="font-semibold text-[#0D1326]">
             {employees.length === 0
@@ -488,7 +488,7 @@ export function AdminEmployeeManagement({
             return (
               <div
                 key={emp.employeeId}
-                className="bg-white border border-[#DCE7F2] rounded-2xl p-5 shadow-2xs flex flex-col justify-between gap-4 hover:border-[#D4AF37]/60 transition-colors"
+                className="bg-white border border-[#E2E8F0] rounded-2xl p-5 shadow-2xs flex flex-col justify-between gap-4 hover:border-[#D4AF37]/60 transition-colors"
               >
                 <div className="flex items-start gap-4">
                   <CodexEmployeeEmblem employeeId={emp.employeeId} size={64} />
@@ -517,7 +517,7 @@ export function AdminEmployeeManagement({
                       {emp.designation}
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#475569]">
-                      <span className="font-mono font-bold text-[#0D1326] bg-[#F8FAFC] border border-[#DCE7F2] px-2 py-0.5 rounded">
+                      <span className="font-mono font-bold text-[#0D1326] bg-[#F8FAFC] border border-[#E2E8F0] px-2 py-0.5 rounded">
                         {emp.employeeId}
                       </span>
                       <span>Age: {emp.age}</span>
@@ -569,7 +569,7 @@ export function AdminEmployeeManagement({
                     href={`/team/${encodeURIComponent(emp.employeeId)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] text-[#0F4C81] text-xs font-semibold hover:bg-[#EAF4FC]"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#CBD5E1] text-[#9A144A] text-xs font-semibold hover:bg-[#FCE7F3]"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>Verify Page</span>
@@ -627,7 +627,7 @@ export function AdminEmployeeManagement({
           aria-modal="true"
           aria-label={editingEmployee ? 'Edit Employee' : 'Add New Employee'}
         >
-          <div className="bg-white rounded-2xl border border-[#DCE7F2] shadow-2xl max-w-lg w-full overflow-hidden my-auto">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl max-w-lg w-full overflow-hidden my-auto">
             <div className="bg-[#0A0D12] px-6 py-4 flex items-center justify-between border-b border-[#D4AF37]/40">
               <div>
                 <h2 className="font-display font-bold text-lg text-white">
@@ -683,7 +683,7 @@ export function AdminEmployeeManagement({
                       setForm((prev) => ({ ...prev, fullName: e.target.value }))
                     }
                     placeholder="e.g. S. JAGENNATHAN"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm focus:outline-none focus:border-[#0F4C81]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm focus:outline-none focus:border-[#9A144A]"
                   />
                 </div>
 
@@ -704,7 +704,7 @@ export function AdminEmployeeManagement({
                       }))
                     }
                     placeholder="e.g. BUSINESS DEVELOPMENT MANAGER"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm focus:outline-none focus:border-[#0F4C81]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm focus:outline-none focus:border-[#9A144A]"
                   />
                 </div>
 
@@ -721,7 +721,7 @@ export function AdminEmployeeManagement({
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, age: e.target.value }))
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm focus:outline-none focus:border-[#0F4C81]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm focus:outline-none focus:border-[#9A144A]"
                   />
                 </div>
 
@@ -742,7 +742,7 @@ export function AdminEmployeeManagement({
                       }))
                     }
                     placeholder="Staff"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm focus:outline-none focus:border-[#0F4C81]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm focus:outline-none focus:border-[#9A144A]"
                   />
                 </div>
 
@@ -762,7 +762,7 @@ export function AdminEmployeeManagement({
                         companyName: e.target.value,
                       }))
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm focus:outline-none focus:border-[#0F4C81]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm focus:outline-none focus:border-[#9A144A]"
                   />
                 </div>
 
@@ -778,7 +778,7 @@ export function AdminEmployeeManagement({
                         status: e.target.value as EmployeeStatus,
                       }))
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm bg-white focus:outline-none focus:border-[#0F4C81]"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#CBD5E1] text-sm bg-white focus:outline-none focus:border-[#9A144A]"
                   >
                     <option value="active">Active</option>
                     <option value="inactive">Inactive</option>
@@ -893,7 +893,7 @@ export function AdminEmployeeManagement({
           aria-modal="true"
           aria-label="Confirm delete employee"
         >
-          <div className="bg-white rounded-2xl border border-[#DCE7F2] shadow-2xl max-w-sm w-full p-6 space-y-4">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl max-w-sm w-full p-6 space-y-4">
             <h3 className="font-display font-bold text-lg text-[#0D1326]">
               Delete Employee Record?
             </h3>

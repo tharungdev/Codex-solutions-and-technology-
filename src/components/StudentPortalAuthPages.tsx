@@ -51,7 +51,7 @@ function PortalSubNav({
   onNavigatePath,
 }: PortalBrandStripProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#DCE7F2]">
+    <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#E2E8F0]">
       <button
         type="button"
         onClick={() => onNavigatePath(backHref)}
@@ -92,7 +92,7 @@ export function StudentPortalLandingPage({
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-[#F4F7FB]">
       {/* Top Navy & Royal Blue Hero Header */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#06101F] via-[#0B1F44] to-[#163F9E] text-white">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B0D19] via-[#0B1F44] to-[#163F9E] text-white">
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.12]"
           aria-hidden="true"
@@ -114,7 +114,7 @@ export function StudentPortalLandingPage({
             <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.12] text-balance">
               Your Internship Portal
             </h1>
-            <p className="mt-4 text-base sm:text-lg text-[#DBEAFE] leading-relaxed max-w-xl">
+            <p className="mt-4 text-base sm:text-lg text-[#FCE7F3] leading-relaxed max-w-xl">
               Register as a new intern or sign in to access your assigned modules, submit projects, and download verified credentials.
             </p>
           </div>
@@ -124,7 +124,7 @@ export function StudentPortalLandingPage({
       {/* Two Visually Distinct Option Cards */}
       <section className="max-w-6xl mx-auto px-5 sm:px-8 -mt-14 pb-16 sm:pb-24 relative z-10">
         {student && (
-          <div className="mb-6 bg-white border border-[#DCE7F2] rounded-xl px-5 py-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 codex-modal-enter">
+          <div className="mb-6 bg-white border border-[#E2E8F0] rounded-xl px-5 py-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 codex-modal-enter">
             <div className="min-w-0">
               <p className="text-sm font-semibold text-[#0B1F44]">
                 Signed in as {student.fullName}
@@ -162,17 +162,17 @@ export function StudentPortalLandingPage({
                 Start your internship journey by registering as a new student.
               </p>
 
-              <ul className="mt-7 pt-6 border-t border-white/15 space-y-3 text-sm text-[#DBEAFE]">
+              <ul className="mt-7 pt-6 border-t border-white/15 space-y-3 text-sm text-[#FCE7F3]">
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#93C5FD] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#F9A8D4] shrink-0 mt-0.5" />
                   <span>Zero registration fee to enroll in your chosen track</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#93C5FD] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#F9A8D4] shrink-0 mt-0.5" />
                   <span>Instant official Offer Letter PDF upon registration</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#93C5FD] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#F9A8D4] shrink-0 mt-0.5" />
                   <span>
                     Optional QR-verified certificate (₹{certificateFeeInr}) after task completion
                   </span>
@@ -193,7 +193,7 @@ export function StudentPortalLandingPage({
           </article>
 
           {/* Card 2: Student Login (Crisp White Elevated Card) */}
-          <article className="group flex flex-col justify-between rounded-2xl bg-white border border-[#DCE7F2] text-[#0B1F44] p-7 sm:p-10 shadow-lg transition-transform duration-200 hover:-translate-y-1 codex-modal-enter">
+          <article className="group flex flex-col justify-between rounded-2xl bg-white border border-[#E2E8F0] text-[#0B1F44] p-7 sm:p-10 shadow-lg transition-transform duration-200 hover:-translate-y-1 codex-modal-enter">
             <div>
               <div className="w-14 h-14 rounded-xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center mb-7">
                 <LogIn className="w-7 h-7" />
@@ -239,7 +239,7 @@ export function StudentPortalLandingPage({
         </div>
 
         {/* Quiet Footer Utility Row */}
-        <div className="mt-10 pt-6 border-t border-[#DCE7F2] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs sm:text-sm text-[#475569]">
+        <div className="mt-10 pt-6 border-t border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs sm:text-sm text-[#475569]">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <button
               type="button"
@@ -421,7 +421,7 @@ export function StudentRegisterPage({
 
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch codex-modal-enter">
           {/* Left Navy Overview Panel */}
-          <aside className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#06101F] via-[#0B1F44] to-[#163F9E] text-white p-7 sm:p-9 flex flex-col justify-between shadow-lg">
+          <aside className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#0B0D19] via-[#0B1F44] to-[#163F9E] text-white p-7 sm:p-9 flex flex-col justify-between shadow-lg">
             <div>
               <div className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center mb-6">
                 <GraduationCap className="w-6 h-6 text-white" />
@@ -432,13 +432,13 @@ export function StudentRegisterPage({
               <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight text-balance">
                 New Student Registration
               </h1>
-              <p className="mt-3 text-sm text-[#DBEAFE] leading-relaxed">
+              <p className="mt-3 text-sm text-[#FCE7F3] leading-relaxed">
                 Enroll in a structured 30-day online virtual internship with guided tasks, project review, and verifiable completion credentials.
               </p>
 
               <div className="mt-8 pt-6 border-t border-white/15 space-y-5">
                 <div className="flex items-start gap-3">
-                  <FileText className="w-5 h-5 text-[#93C5FD] shrink-0 mt-0.5" />
+                  <FileText className="w-5 h-5 text-[#F9A8D4] shrink-0 mt-0.5" />
                   <div>
                     <h2 className="text-sm font-semibold text-white">
                       100% Free Registration
@@ -450,7 +450,7 @@ export function StudentRegisterPage({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <Award className="w-5 h-5 text-[#93C5FD] shrink-0 mt-0.5" />
+                  <Award className="w-5 h-5 text-[#F9A8D4] shrink-0 mt-0.5" />
                   <div>
                     <h2 className="text-sm font-semibold text-white">
                       Optional Verified Certificate
@@ -462,7 +462,7 @@ export function StudentRegisterPage({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <ShieldCheck className="w-5 h-5 text-[#93C5FD] shrink-0 mt-0.5" />
+                  <ShieldCheck className="w-5 h-5 text-[#F9A8D4] shrink-0 mt-0.5" />
                   <div>
                     <h2 className="text-sm font-semibold text-white">
                       Authorized Student Verification
@@ -476,11 +476,11 @@ export function StudentRegisterPage({
             </div>
 
             <div className="mt-8 pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-sm">
-              <span className="text-[#DBEAFE]">Already registered?</span>
+              <span className="text-[#FCE7F3]">Already registered?</span>
               <button
                 type="button"
                 onClick={() => onNavigatePath('/student-login')}
-                className="inline-flex items-center gap-1.5 font-semibold text-white hover:text-[#93C5FD] transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 font-semibold text-white hover:text-[#F9A8D4] transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Login Now</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
@@ -489,7 +489,7 @@ export function StudentRegisterPage({
           </aside>
 
           {/* Right Crisp White Registration Form Card */}
-          <section className="lg:col-span-7 rounded-2xl bg-white border border-[#DCE7F2] p-6 sm:p-9 shadow-sm">
+          <section className="lg:col-span-7 rounded-2xl bg-white border border-[#E2E8F0] p-6 sm:p-9 shadow-sm">
             <div className="mb-6">
               <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B1F44] tracking-tight">
                 Complete Your Student Profile
@@ -826,7 +826,7 @@ export function StudentLoginPage({
 
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch codex-modal-enter">
           {/* Left Navy Branding Panel */}
-          <aside className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#06101F] via-[#0B1F44] to-[#163F9E] text-white p-7 sm:p-9 flex flex-col justify-between shadow-lg">
+          <aside className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#0B0D19] via-[#0B1F44] to-[#163F9E] text-white p-7 sm:p-9 flex flex-col justify-between shadow-lg">
             <div>
               <div className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center mb-6">
                 <Lock className="w-6 h-6 text-white" />
@@ -837,32 +837,32 @@ export function StudentLoginPage({
               <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight text-balance">
                 Student Login
               </h1>
-              <p className="mt-3 text-sm text-[#DBEAFE] leading-relaxed">
+              <p className="mt-3 text-sm text-[#FCE7F3] leading-relaxed">
                 Sign in securely using the email address and mobile number you registered with to continue your internship journey.
               </p>
 
-              <ul className="mt-8 pt-6 border-t border-white/15 space-y-3 text-sm text-[#DBEAFE]">
+              <ul className="mt-8 pt-6 border-t border-white/15 space-y-3 text-sm text-[#FCE7F3]">
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#93C5FD] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#F9A8D4] shrink-0 mt-0.5" />
                   <span>No password or OTP required</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#93C5FD] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#F9A8D4] shrink-0 mt-0.5" />
                   <span>Submit tasks and check completion status</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#93C5FD] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#F9A8D4] shrink-0 mt-0.5" />
                   <span>Download Offer Letter, LOR, and certificates</span>
                 </li>
               </ul>
             </div>
 
             <div className="mt-8 pt-6 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-sm">
-              <span className="text-[#DBEAFE]">New to Codex?</span>
+              <span className="text-[#FCE7F3]">New to Codex?</span>
               <button
                 type="button"
                 onClick={() => onNavigatePath('/student-register')}
-                className="inline-flex items-center gap-1.5 font-semibold text-white hover:text-[#93C5FD] transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 font-semibold text-white hover:text-[#F9A8D4] transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Register Now</span>
                 <ArrowRight className="w-4 h-4 shrink-0" />
@@ -871,7 +871,7 @@ export function StudentLoginPage({
           </aside>
 
           {/* Right Crisp White Login Form Card */}
-          <section className="lg:col-span-7 rounded-2xl bg-white border border-[#DCE7F2] p-6 sm:p-10 shadow-sm flex flex-col justify-center">
+          <section className="lg:col-span-7 rounded-2xl bg-white border border-[#E2E8F0] p-6 sm:p-10 shadow-sm flex flex-col justify-center">
             <div className="mb-6">
               <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B1F44] tracking-tight">
                 Access Your Internship Dashboard
@@ -955,7 +955,7 @@ export function StudentLoginPage({
 
               <label
                 htmlFor="login-remember-me"
-                className="flex items-start gap-3 rounded-xl border border-[#DCE7F2] bg-[#F8FAFC] px-3.5 py-3 cursor-pointer select-none hover:border-[#93C5FD] transition-colors min-h-[44px]"
+                className="flex items-start gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-3 cursor-pointer select-none hover:border-[#F9A8D4] transition-colors min-h-[44px]"
               >
                 <input
                   id="login-remember-me"

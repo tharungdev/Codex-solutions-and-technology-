@@ -787,8 +787,8 @@ export function AdminDashboard() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen bg-[#06101F] text-white flex items-center justify-center gap-3 text-sm">
-        <Loader2 className="w-5 h-5 animate-spin text-[#38BDF8]" />
+      <div className="min-h-screen bg-[#0B0D19] text-white flex items-center justify-center gap-3 text-sm">
+        <Loader2 className="w-5 h-5 animate-spin text-[#F472B6]" />
         <span>Verifying Firebase Administrator session...</span>
       </div>
     );
@@ -797,10 +797,10 @@ export function AdminDashboard() {
   // Gate 1: Signed out -> Firebase Email/Password Admin Login Form
   if (!user) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] flex items-center justify-center p-5">
-        <div className="bg-white border border-[#DCE7F2] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
-          <div className="bg-gradient-to-r from-[#06101F] via-[#0E2A47] to-[#0F4C81] px-7 py-6 text-white border-b border-[#1D6FA5]/40">
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.16em] text-[#BAE6FD] font-semibold mb-1.5">
+      <div className="min-h-screen bg-gradient-to-br from-[#0B0D19] via-[#1A1025] to-[#2E0B22] flex items-center justify-center p-5">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+          <div className="bg-gradient-to-r from-[#0B0D19] via-[#2E0B22] to-[#9A144A] px-7 py-6 text-white border-b border-[#C2185B]/40">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-[0.16em] text-[#FBCFE8] font-semibold mb-1.5">
               <ShieldCheck className="w-3.5 h-3.5" />
               CODEX SOLUTIONS AND TECHNOLOGIES
             </div>
@@ -809,7 +809,7 @@ export function AdminDashboard() {
             </h1>
             <p className="text-xs text-slate-200 mt-1">
               Firebase Email &amp; Password authentication locked to{' '}
-              <span className="text-[#BAE6FD] font-mono">
+              <span className="text-[#FBCFE8] font-mono">
                 {CODEX_ENTERPRISE.adminEmail}
               </span>
             </p>
@@ -837,7 +837,7 @@ export function AdminDashboard() {
                 required
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
-                className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
+                className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
               />
             </div>
 
@@ -851,14 +851,14 @@ export function AdminDashboard() {
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
                 placeholder="Enter your admin password"
-                className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
+                className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
               />
             </div>
 
             <button
               type="submit"
               disabled={signingIn}
-              className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 transition-opacity cursor-pointer"
             >
               {signingIn ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -868,18 +868,18 @@ export function AdminDashboard() {
               {signingIn ? 'Authenticating...' : 'Unlock Admin Dashboard'}
             </button>
 
-            <div className="flex items-center justify-between pt-2 border-t border-[#DCE7F2] text-xs">
+            <div className="flex items-center justify-between pt-2 border-t border-[#E2E8F0] text-xs">
               <button
                 type="button"
                 onClick={handleForgotPassword}
-                className="text-[#0F4C81] font-semibold hover:underline cursor-pointer inline-flex items-center gap-1"
+                className="text-[#9A144A] font-semibold hover:underline cursor-pointer inline-flex items-center gap-1"
               >
                 <KeyRound className="w-3.5 h-3.5" />
                 Reset Password
               </button>
               <a
                 href="/"
-                className="text-[#475569] hover:text-[#0F4C81] inline-flex items-center gap-1"
+                className="text-[#475569] hover:text-[#9A144A] inline-flex items-center gap-1"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Main Website
@@ -897,8 +897,8 @@ export function AdminDashboard() {
       user.email?.toLowerCase() === CODEX_ENTERPRISE.adminEmail.toLowerCase();
 
     return (
-      <div className="min-h-screen bg-[#06101F] flex items-center justify-center p-5">
-        <div className="bg-white border border-[#DCE7F2] rounded-2xl max-w-md w-full p-8 text-center shadow-2xl space-y-4">
+      <div className="min-h-screen bg-[#0B0D19] flex items-center justify-center p-5">
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl max-w-md w-full p-8 text-center shadow-2xl space-y-4">
           <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
             {isTargetEmail && !user.emailVerified ? (
               <MailCheck className="w-6 h-6" />
@@ -945,7 +945,7 @@ export function AdminDashboard() {
                     );
                   }
                 }}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#0F4C81] text-white text-sm font-semibold hover:bg-[#1D6FA5] cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#9A144A] text-white text-sm font-semibold hover:bg-[#C2185B] cursor-pointer"
               >
                 Send Verification Email
               </button>
@@ -962,7 +962,7 @@ export function AdminDashboard() {
                     setVerifyingReload(false);
                   }
                 }}
-                className="w-full py-2.5 px-4 rounded-xl border border-[#D2E5F5] bg-[#F4F9FD] text-[#0F4C81] text-sm font-semibold cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl border border-[#F2C6D8] bg-[#FDF2F7] text-[#9A144A] text-sm font-semibold cursor-pointer"
               >
                 {verifyingReload
                   ? 'Checking Verification...'
@@ -975,14 +975,14 @@ export function AdminDashboard() {
             <button
               type="button"
               onClick={() => signOutUser()}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border border-[#CBD5E1] text-sm font-semibold text-[#0D1326] hover:bg-[#EAF4FC] cursor-pointer"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl border border-[#CBD5E1] text-sm font-semibold text-[#0D1326] hover:bg-[#FCE7F3] cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
               Sign Out
             </button>
             <a
               href="/"
-              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-[#F4F9FD] border border-[#D2E5F5] text-sm font-semibold text-[#0F4C81]"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-[#FDF2F7] border border-[#F2C6D8] text-sm font-semibold text-[#9A144A]"
             >
               Website
             </a>
@@ -1048,17 +1048,17 @@ export function AdminDashboard() {
     navTabs.find((n) => n.id === tab)?.label || 'Admin Console';
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white text-[#0D1326] border-r border-[#DCE7F2]">
-      <div className="px-5 h-16 flex items-center justify-between border-b border-[#DCE7F2]">
+    <div className="flex flex-col h-full bg-white text-[#0D1326] border-r border-[#E2E8F0]">
+      <div className="px-5 h-16 flex items-center justify-between border-b border-[#E2E8F0]">
         <div className="flex items-center gap-2.5">
-          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#1D6FA5] to-[#0F4C81] text-white font-display font-extrabold text-sm flex items-center justify-center shadow-xs">
+          <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#C2185B] to-[#9A144A] text-white font-display font-extrabold text-sm flex items-center justify-center shadow-xs">
             C
           </span>
           <div>
             <div className="font-display font-extrabold text-[14px] leading-tight text-[#0D1326]">
               CODEX ADMIN
             </div>
-            <div className="text-[10px] font-mono text-[#0F4C81] font-semibold truncate max-w-[140px]">
+            <div className="text-[10px] font-mono text-[#9A144A] font-semibold truncate max-w-[140px]">
               {user.email}
             </div>
           </div>
@@ -1066,7 +1066,7 @@ export function AdminDashboard() {
         <button
           type="button"
           onClick={() => setMobileSidebarOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg text-[#475569] hover:bg-[#EAF4FC]"
+          className="lg:hidden p-1.5 rounded-lg text-[#475569] hover:bg-[#FCE7F3]"
           aria-label="Close sidebar"
         >
           <X className="w-4 h-4" />
@@ -1087,8 +1087,8 @@ export function AdminDashboard() {
               }}
               className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all text-left cursor-pointer ${
                 active
-                  ? 'bg-[#0F4C81] text-white shadow-sm'
-                  : 'text-[#475569] hover:bg-[#EAF4FC] hover:text-[#0F4C81]'
+                  ? 'bg-[#9A144A] text-white shadow-sm'
+                  : 'text-[#475569] hover:bg-[#FCE7F3] hover:text-[#9A144A]'
               }`}
             >
               <span className="flex items-center gap-3 truncate">
@@ -1100,7 +1100,7 @@ export function AdminDashboard() {
                   className={`px-2 py-0.5 rounded-full text-[11px] font-mono tabular-nums ${
                     active
                       ? 'bg-white/20 text-white'
-                      : 'bg-[#EAF4FC] text-[#0F4C81]'
+                      : 'bg-[#FCE7F3] text-[#9A144A]'
                   }`}
                 >
                   {item.badge}
@@ -1111,10 +1111,10 @@ export function AdminDashboard() {
         })}
       </nav>
 
-      <div className="p-3 border-t border-[#DCE7F2] space-y-1.5">
+      <div className="p-3 border-t border-[#E2E8F0] space-y-1.5">
         <a
           href="/"
-          className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#475569] hover:bg-[#EAF4FC] hover:text-[#0F4C81] transition-colors"
+          className="w-full flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-[#475569] hover:bg-[#FCE7F3] hover:text-[#9A144A] transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Public Website
@@ -1149,13 +1149,13 @@ export function AdminDashboard() {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Admin Header */}
-        <header className="bg-white border-b border-[#DCE7F2] h-16 px-5 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
+        <header className="bg-white border-b border-[#E2E8F0] h-16 px-5 sm:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
               aria-label="Open admin sidebar"
-              className="lg:hidden p-2 rounded-lg border border-[#DCE7F2] text-[#0D1326]"
+              className="lg:hidden p-2 rounded-lg border border-[#E2E8F0] text-[#0D1326]"
             >
               <Menu className="w-4 h-4" />
             </button>
@@ -1171,7 +1171,7 @@ export function AdminDashboard() {
               type="button"
               disabled={loading}
               onClick={loadAdminData}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EAF4FC] border border-[#D2E5F5] text-xs font-semibold text-[#0F4C81] hover:bg-[#F9E4EE] cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FCE7F3] border border-[#F2C6D8] text-xs font-semibold text-[#9A144A] hover:bg-[#F9E4EE] cursor-pointer"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
@@ -1181,7 +1181,7 @@ export function AdminDashboard() {
             <button
               type="button"
               onClick={() => signOutUser()}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#DCE7F2] text-xs font-semibold text-[#475569] hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E2E8F0] text-xs font-semibold text-[#475569] hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               Sign Out
@@ -1200,7 +1200,7 @@ export function AdminDashboard() {
           {tab === 'overview' && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
                   <div className="text-xs font-mono text-[#64748B]">
                     Total Registered Students
                   </div>
@@ -1208,15 +1208,15 @@ export function AdminDashboard() {
                     {kpis.totalStudents}
                   </div>
                 </div>
-                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
                   <div className="text-xs font-mono text-[#64748B]">
                     Active Interns
                   </div>
-                  <div className="font-mono text-3xl font-bold text-[#0F4C81] mt-1 tabular-nums">
+                  <div className="font-mono text-3xl font-bold text-[#9A144A] mt-1 tabular-nums">
                     {kpis.activeInterns}
                   </div>
                 </div>
-                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
                   <div className="text-xs font-mono text-[#64748B]">
                     Completed Internships
                   </div>
@@ -1224,7 +1224,7 @@ export function AdminDashboard() {
                     {kpis.completedInternships}
                   </div>
                 </div>
-                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
                   <div className="text-xs font-mono text-[#64748B]">
                     Pending Task Submissions
                   </div>
@@ -1232,7 +1232,7 @@ export function AdminDashboard() {
                     {kpis.pendingTasks}
                   </div>
                 </div>
-                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
                   <div className="text-xs font-mono text-[#64748B]">
                     Approved Task Submissions
                   </div>
@@ -1240,15 +1240,15 @@ export function AdminDashboard() {
                     {kpis.approvedTasks}
                   </div>
                 </div>
-                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
                   <div className="text-xs font-mono text-[#64748B]">
                     Certificate Requests
                   </div>
-                  <div className="font-mono text-3xl font-bold text-[#0F4C81] mt-1 tabular-nums">
+                  <div className="font-mono text-3xl font-bold text-[#9A144A] mt-1 tabular-nums">
                     {kpis.certificateRequests}
                   </div>
                 </div>
-                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
                   <div className="text-xs font-mono text-[#64748B]">
                     Successful Certificate Payments
                   </div>
@@ -1259,7 +1259,7 @@ export function AdminDashboard() {
                     Total verified: ₹{kpis.totalRevenueInr}
                   </div>
                 </div>
-                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
                   <div className="text-xs font-mono text-[#64748B]">
                     Pending Certificate Payments
                   </div>
@@ -1297,7 +1297,7 @@ export function AdminDashboard() {
                 </div>
               )}
 
-              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6">
+              <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-lg font-bold text-[#0D1326]">
                     Recent Registrations
@@ -1305,7 +1305,7 @@ export function AdminDashboard() {
                   <button
                     type="button"
                     onClick={() => setTab('students')}
-                    className="text-xs font-semibold text-[#0F4C81] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#9A144A] hover:underline cursor-pointer"
                   >
                     Open Student Management →
                   </button>
@@ -1317,7 +1317,7 @@ export function AdminDashboard() {
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
-                      <thead className="text-xs font-mono uppercase text-[#64748B] border-b border-[#DCE7F2]">
+                      <thead className="text-xs font-mono uppercase text-[#64748B] border-b border-[#E2E8F0]">
                         <tr>
                           <th className="py-2.5 pr-4">Student</th>
                           <th className="py-2.5 pr-4">Domain</th>
@@ -1326,7 +1326,7 @@ export function AdminDashboard() {
                           <th className="py-2.5">Payment</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#DCE7F2]">
+                      <tbody className="divide-y divide-[#E2E8F0]">
                         {students.slice(0, 8).map((s) => (
                           <tr key={s.studentId}>
                             <td className="py-3 pr-4">
@@ -1356,9 +1356,9 @@ export function AdminDashboard() {
               </div>
 
               {/* Support Tickets Desk */}
-              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-4">
+              <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-4">
                 <div className="flex items-center gap-2">
-                  <HelpCircle className="w-5 h-5 text-[#0F4C81]" />
+                  <HelpCircle className="w-5 h-5 text-[#9A144A]" />
                   <h2 className="text-lg font-bold text-[#0D1326]">
                     Student Support Tickets
                   </h2>
@@ -1372,7 +1372,7 @@ export function AdminDashboard() {
                     {tickets.map((tkt) => (
                       <div
                         key={tkt.ticketId}
-                        className="rounded-xl border border-[#DCE7F2] p-4 space-y-2.5"
+                        className="rounded-xl border border-[#E2E8F0] p-4 space-y-2.5"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
@@ -1383,7 +1383,7 @@ export function AdminDashboard() {
                               {tkt.subject}
                             </div>
                           </div>
-                          <span className="text-xs font-mono uppercase px-2.5 py-1 rounded-md border border-[#DCE7F2] bg-[#F8FAFC]">
+                          <span className="text-xs font-mono uppercase px-2.5 py-1 rounded-md border border-[#E2E8F0] bg-[#F8FAFC]">
                             {tkt.status}
                           </span>
                         </div>
@@ -1399,7 +1399,7 @@ export function AdminDashboard() {
                               }))
                             }
                             placeholder="Write reply to student..."
-                            className="flex-1 rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:outline-none focus:border-[#0F4C81]"
+                            className="flex-1 rounded-lg border border-[#CBD5E1] px-3 py-2 text-sm focus:outline-none focus:border-[#9A144A]"
                           />
                           <button
                             type="button"
@@ -1422,7 +1422,7 @@ export function AdminDashboard() {
                                 );
                               }
                             }}
-                            className="px-4 py-2 rounded-lg bg-[#0F4C81] text-white text-xs font-semibold hover:bg-[#1D6FA5] cursor-pointer"
+                            className="px-4 py-2 rounded-lg bg-[#9A144A] text-white text-xs font-semibold hover:bg-[#C2185B] cursor-pointer"
                           >
                             Reply &amp; Resolve
                           </button>
@@ -1437,7 +1437,7 @@ export function AdminDashboard() {
 
           {/* TAB 2: STUDENT MANAGEMENT */}
           {tab === 'students' && (
-            <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-5">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-bold text-[#0D1326]">
@@ -1455,7 +1455,7 @@ export function AdminDashboard() {
                       value={studentQuery}
                       onChange={(e) => setStudentQuery(e.target.value)}
                       placeholder="Search name, email, mobile, code"
-                      className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#0F4C81]"
+                      className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#9A144A]"
                     />
                   </div>
                   <select
@@ -1495,7 +1495,7 @@ export function AdminDashboard() {
                     return (
                       <div
                         key={s.studentId}
-                        className="rounded-xl border border-[#DCE7F2] p-4 sm:p-5 space-y-3"
+                        className="rounded-xl border border-[#E2E8F0] p-4 sm:p-5 space-y-3"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div>
@@ -1503,7 +1503,7 @@ export function AdminDashboard() {
                               <span className="font-bold text-base text-[#0D1326]">
                                 {s.fullName}
                               </span>
-                              <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#EAF4FC] text-[#0F4C81]">
+                              <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#FCE7F3] text-[#9A144A]">
                                 {s.studentCode}
                               </span>
                               <span
@@ -1539,7 +1539,7 @@ export function AdminDashboard() {
                               {s.internshipStartDate} → {s.internshipEndDate}
                             </div>
                             <div className="flex flex-wrap justify-end gap-1.5">
-                              <span className="px-2 py-0.5 rounded bg-[#F4F9FD] border border-[#D2E5F5] text-[#0F4C81] font-semibold uppercase">
+                              <span className="px-2 py-0.5 rounded bg-[#FDF2F7] border border-[#F2C6D8] text-[#9A144A] font-semibold uppercase">
                                 Tasks: {approvedCount}/{stuTasks.length || 5}
                               </span>
                               <span className="px-2 py-0.5 rounded bg-slate-100 text-[#0D1326] font-semibold uppercase">
@@ -1553,7 +1553,7 @@ export function AdminDashboard() {
                         </div>
 
                         {/* Admin Account & Completion Controls */}
-                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#DCE7F2]">
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E2E8F0]">
                           <div className="text-[11px] font-mono text-[#64748B]">
                             Student ID: {s.studentId}
                           </div>
@@ -1586,7 +1586,7 @@ export function AdminDashboard() {
                                   setBusyId(null);
                                 }
                               }}
-                              className="px-3 py-1.5 rounded-lg border border-[#D2E5F5] bg-[#F4F9FD] text-[#0F4C81] text-xs font-semibold hover:bg-[#F9E4EE] cursor-pointer"
+                              className="px-3 py-1.5 rounded-lg border border-[#F2C6D8] bg-[#FDF2F7] text-[#9A144A] text-xs font-semibold hover:bg-[#F9E4EE] cursor-pointer"
                             >
                               {isCompleted
                                 ? 'Reopen Internship (Active)'
@@ -1630,7 +1630,7 @@ export function AdminDashboard() {
                           </div>
                         </div>
 
-                        <div className="pt-2 border-t border-[#DCE7F2]">
+                        <div className="pt-2 border-t border-[#E2E8F0]">
                           <div className="text-[11px] font-mono uppercase text-[#64748B] font-semibold mb-2">
                             Submitted Task Links ({submittedTasks.length} /{' '}
                             {stuTasks.length})
@@ -1648,7 +1648,7 @@ export function AdminDashboard() {
                                 return (
                                   <div
                                     key={t.submissionId}
-                                    className="rounded-lg bg-[#F8FAFC] border border-[#DCE7F2] px-3 py-2 text-xs flex items-center justify-between gap-2"
+                                    className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] px-3 py-2 text-xs flex items-center justify-between gap-2"
                                   >
                                     <div className="min-w-0">
                                       <div className="font-semibold text-[#0D1326] truncate">
@@ -1663,7 +1663,7 @@ export function AdminDashboard() {
                                         href={href}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-[#0F4C81] hover:text-[#1D6FA5] shrink-0"
+                                        className="text-[#9A144A] hover:text-[#C2185B] shrink-0"
                                         aria-label="Open submitted link"
                                       >
                                         <ExternalLink className="w-3.5 h-3.5" />
@@ -1685,7 +1685,7 @@ export function AdminDashboard() {
 
           {/* TAB 3: TASK MANAGEMENT */}
           {tab === 'tasks' && (
-            <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-5">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-bold text-[#0D1326]">
@@ -1703,7 +1703,7 @@ export function AdminDashboard() {
                       value={taskQuery}
                       onChange={(e) => setTaskQuery(e.target.value)}
                       placeholder="Search student, task, or link"
-                      className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#0F4C81]"
+                      className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#9A144A]"
                     />
                   </div>
                   <select
@@ -1759,7 +1759,7 @@ export function AdminDashboard() {
                     return (
                       <div
                         key={t.submissionId}
-                        className="rounded-xl border border-[#DCE7F2] p-4 space-y-2.5"
+                        className="rounded-xl border border-[#E2E8F0] p-4 space-y-2.5"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
@@ -1775,7 +1775,7 @@ export function AdminDashboard() {
                             </div>
                           </div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="px-2 py-0.5 rounded bg-[#F4F9FD] border border-[#D2E5F5] text-[11px] font-mono text-[#0F4C81]">
+                            <span className="px-2 py-0.5 rounded bg-[#FDF2F7] border border-[#F2C6D8] text-[11px] font-mono text-[#9A144A]">
                               {t.approvalMode}
                             </span>
                             <span
@@ -1801,7 +1801,7 @@ export function AdminDashboard() {
                               href={href}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[#0F4C81] font-semibold underline"
+                              className="inline-flex items-center gap-1 text-[#9A144A] font-semibold underline"
                             >
                               Open Link <ExternalLink className="w-3 h-3" />
                             </a>
@@ -1822,7 +1822,7 @@ export function AdminDashboard() {
                               }))
                             }
                             placeholder="Optional admin feedback..."
-                            className="flex-1 rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs focus:outline-none focus:border-[#0F4C81]"
+                            className="flex-1 rounded-lg border border-[#CBD5E1] px-3 py-1.5 text-xs focus:outline-none focus:border-[#9A144A]"
                           />
                           <button
                             type="button"
@@ -1851,7 +1851,7 @@ export function AdminDashboard() {
 
           {/* TAB 4: CERTIFICATE MANAGEMENT */}
           {tab === 'certificates' && (
-            <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-5">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-bold text-[#0D1326]">
@@ -1869,7 +1869,7 @@ export function AdminDashboard() {
                       value={certQuery}
                       onChange={(e) => setCertQuery(e.target.value)}
                       placeholder="Search Certificate ID or Student"
-                      className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#0F4C81]"
+                      className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#9A144A]"
                     />
                   </div>
                   <select
@@ -1906,7 +1906,7 @@ export function AdminDashboard() {
               )}
 
               {/* Eligible Completed Students Ready for Direct Issuance */}
-              <div className="rounded-xl border border-[#D2E5F5] bg-[#F4F9FD] p-4 sm:p-5 space-y-3">
+              <div className="rounded-xl border border-[#F2C6D8] bg-[#FDF2F7] p-4 sm:p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="text-sm font-bold text-[#0D1326]">
@@ -1928,14 +1928,14 @@ export function AdminDashboard() {
                       ({ student: s, approvedCount, totalCount, allTasksApproved }) => (
                         <div
                           key={s.studentId}
-                          className="rounded-xl border border-[#DCE7F2] bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                          className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 flex flex-wrap items-center justify-between gap-3"
                         >
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-bold text-sm text-[#0D1326]">
                                 {s.fullName}
                               </span>
-                              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#EAF4FC] text-[#0F4C81]">
+                              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#FCE7F3] text-[#9A144A]">
                                 {s.studentCode}
                               </span>
                               <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -2042,7 +2042,7 @@ export function AdminDashboard() {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-left">
-                    <thead className="text-xs font-mono uppercase text-[#64748B] border-b border-[#DCE7F2]">
+                    <thead className="text-xs font-mono uppercase text-[#64748B] border-b border-[#E2E8F0]">
                       <tr>
                         <th className="py-2.5 pr-4">Certificate ID</th>
                         <th className="py-2.5 pr-4">Student</th>
@@ -2051,7 +2051,7 @@ export function AdminDashboard() {
                         <th className="py-2.5">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#DCE7F2]">
+                    <tbody className="divide-y divide-[#E2E8F0]">
                       {filteredCertificates.map((c) => {
                         const displayId = formatCertificateIdDisplay(
                           c.certificateId
@@ -2176,7 +2176,7 @@ export function AdminDashboard() {
                                     );
                                     notify(`Downloaded ${displayId}.pdf`);
                                   }}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#0F4C81] text-white text-xs font-semibold hover:bg-[#1D6FA5] cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#9A144A] text-white text-xs font-semibold hover:bg-[#C2185B] cursor-pointer"
                                 >
                                   <Download className="w-3.5 h-3.5" />
                                   PDF
@@ -2185,7 +2185,7 @@ export function AdminDashboard() {
                                   href={`/verify-certificate?id=${encodeURIComponent(displayId)}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DCE7F2] bg-[#F8FAFC] text-[#0B1F44] text-xs font-semibold hover:bg-slate-100"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#0B1F44] text-xs font-semibold hover:bg-slate-100"
                                 >
                                   <ExternalLink className="w-3 h-3" />
                                   Verify
@@ -2211,7 +2211,7 @@ export function AdminDashboard() {
                                       setBusyId(null);
                                     }
                                   }}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D2E5F5] bg-[#F4F9FD] text-[#0F4C81] text-xs font-semibold hover:bg-[#F9E4EE] cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#F2C6D8] bg-[#FDF2F7] text-[#9A144A] text-xs font-semibold hover:bg-[#F9E4EE] cursor-pointer"
                                 >
                                   <RotateCcw className="w-3 h-3" />
                                   Reissue
@@ -2260,7 +2260,7 @@ export function AdminDashboard() {
 
           {/* TAB 4B: CERTIFICATE NAME CORRECTION REQUESTS */}
           {tab === 'nameCorrections' && (
-            <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-5">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-bold text-[#0D1326]">
@@ -2278,7 +2278,7 @@ export function AdminDashboard() {
                       value={nameCorrectionQuery}
                       onChange={(e) => setNameCorrectionQuery(e.target.value)}
                       placeholder="Search student, ID, old/new name"
-                      className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#0F4C81]"
+                      className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#9A144A]"
                     />
                   </div>
                   <select
@@ -2303,7 +2303,7 @@ export function AdminDashboard() {
               </div>
 
               {filteredNameCorrections.length === 0 ? (
-                <div className="rounded-xl border border-[#DCE7F2] bg-[#F8FAFC] p-6 text-center text-sm text-[#64748B]">
+                <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 text-center text-sm text-[#64748B]">
                   No certificate name correction requests match this filter.
                 </div>
               ) : (
@@ -2357,7 +2357,7 @@ export function AdminDashboard() {
                         className={`rounded-xl border p-4 sm:p-5 space-y-3 ${
                           req.status === 'pending'
                             ? 'border-amber-300 bg-amber-50/30'
-                            : 'border-[#DCE7F2] bg-white'
+                            : 'border-[#E2E8F0] bg-white'
                         }`}
                       >
                         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -2366,7 +2366,7 @@ export function AdminDashboard() {
                               <span className="font-bold text-sm text-[#0D1326]">
                                 {matchedStudent?.fullName || req.studentName}
                               </span>
-                              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#EAF4FC] text-[#0F4C81]">
+                              <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-[#FCE7F3] text-[#9A144A]">
                                 {req.studentCode}
                               </span>
                               <span className="font-mono text-[11px] text-[#64748B]">
@@ -2409,7 +2409,7 @@ export function AdminDashboard() {
                         </div>
 
                         <div className="grid sm:grid-cols-2 gap-3 text-xs">
-                          <div className="rounded-lg border border-[#DCE7F2] bg-white px-3.5 py-2.5">
+                          <div className="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5">
                             <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                               Original / Previous Certificate Name
                             </div>
@@ -2427,7 +2427,7 @@ export function AdminDashboard() {
                           </div>
                         </div>
 
-                        <div className="rounded-lg border border-[#DCE7F2] bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#334155]">
+                        <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#334155]">
                           <strong className="text-[#0D1326]">Student Reason:</strong>{' '}
                           {req.reason}
                         </div>
@@ -2445,7 +2445,7 @@ export function AdminDashboard() {
                                 }))
                               }
                               placeholder="Admin note (required for rejection explanation, optional for approval)..."
-                              className="flex-1 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#0F4C81]"
+                              className="flex-1 rounded-lg border border-[#CBD5E1] bg-white px-3 py-2 text-xs focus:outline-none focus:border-[#9A144A]"
                             />
                             <div className="flex flex-wrap gap-2 shrink-0">
                               <button
@@ -2494,7 +2494,7 @@ export function AdminDashboard() {
           {tab === 'consultations' && (
             <div className="space-y-6">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
                   <div className="text-xs font-mono text-[#64748B]">
                     Total Inquiries
                   </div>
@@ -2502,15 +2502,15 @@ export function AdminDashboard() {
                     {consultationStats.total}
                   </div>
                 </div>
-                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
                   <div className="text-xs font-mono text-[#64748B]">
                     New Inquiries
                   </div>
-                  <div className="font-mono text-3xl font-bold text-[#0F4C81] mt-1 tabular-nums">
+                  <div className="font-mono text-3xl font-bold text-[#9A144A] mt-1 tabular-nums">
                     {consultationStats.newCount}
                   </div>
                 </div>
-                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
                   <div className="text-xs font-mono text-[#64748B]">
                     In-Progress Inquiries
                   </div>
@@ -2518,7 +2518,7 @@ export function AdminDashboard() {
                     {consultationStats.inProgressCount}
                   </div>
                 </div>
-                <div className="bg-white border border-[#DCE7F2] rounded-2xl p-5">
+                <div className="bg-white border border-[#E2E8F0] rounded-2xl p-5">
                   <div className="text-xs font-mono text-[#64748B]">
                     Completed Inquiries
                   </div>
@@ -2528,7 +2528,7 @@ export function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-5">
+              <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <h2 className="text-lg font-bold text-[#0D1326]">
@@ -2546,7 +2546,7 @@ export function AdminDashboard() {
                         value={consultationQuery}
                         onChange={(e) => setConsultationQuery(e.target.value)}
                         placeholder="Search ID, name, email, company..."
-                        className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#0F4C81]"
+                        className="rounded-lg border border-[#CBD5E1] pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-[#9A144A]"
                       />
                     </div>
                     <select
@@ -2575,13 +2575,13 @@ export function AdminDashboard() {
                 </div>
 
                 {filteredConsultations.length === 0 ? (
-                  <div className="rounded-xl border border-[#DCE7F2] bg-[#F8FAFC] p-6 text-center text-sm text-[#64748B]">
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 text-center text-sm text-[#64748B]">
                     No consultation inquiries match the selected search or status filter.
                   </div>
                 ) : (
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm text-left">
-                      <thead className="text-xs font-mono uppercase text-[#64748B] border-b border-[#DCE7F2]">
+                      <thead className="text-xs font-mono uppercase text-[#64748B] border-b border-[#E2E8F0]">
                         <tr>
                           <th className="py-2.5 pr-4">Request ID</th>
                           <th className="py-2.5 pr-4">Name</th>
@@ -2593,7 +2593,7 @@ export function AdminDashboard() {
                           <th className="py-2.5">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#DCE7F2]">
+                      <tbody className="divide-y divide-[#E2E8F0]">
                         {filteredConsultations.map((item) => {
                           const isBusy = busyId === `con_${item.requestId}`;
                           const statusLabel =
@@ -2607,7 +2607,7 @@ export function AdminDashboard() {
                               ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                               : item.status === 'IN_PROGRESS'
                               ? 'bg-amber-50 text-amber-800 border-amber-200'
-                              : 'bg-sky-50 text-[#0F4C81] border-sky-200';
+                              : 'bg-rose-50 text-[#9A144A] border-rose-200';
 
                           const handleQuickStatus = async (
                             nextStatus: ConsultationStatus
@@ -2642,7 +2642,7 @@ export function AdminDashboard() {
 
                           return (
                             <tr key={item.requestId} className="align-top">
-                              <td className="py-3 pr-4 font-mono text-xs font-semibold text-[#0F4C81] whitespace-nowrap">
+                              <td className="py-3 pr-4 font-mono text-xs font-semibold text-[#9A144A] whitespace-nowrap">
                                 {item.requestId}
                               </td>
                               <td className="py-3 pr-4 font-semibold text-[#0D1326] whitespace-nowrap">
@@ -2651,7 +2651,7 @@ export function AdminDashboard() {
                               <td className="py-3 pr-4 text-xs text-[#475569]">
                                 <a
                                   href={`mailto:${item.email}`}
-                                  className="hover:text-[#0F4C81] underline decoration-dotted"
+                                  className="hover:text-[#9A144A] underline decoration-dotted"
                                 >
                                   {item.email}
                                 </a>
@@ -2664,7 +2664,7 @@ export function AdminDashboard() {
                                   {item.details || 'No project details supplied.'}
                                 </div>
                                 {item.adminNotes && (
-                                  <div className="mt-1 text-[11px] text-[#0F4C81] font-medium line-clamp-1">
+                                  <div className="mt-1 text-[11px] text-[#9A144A] font-medium line-clamp-1">
                                     Note: {item.adminNotes}
                                   </div>
                                 )}
@@ -2689,7 +2689,7 @@ export function AdminDashboard() {
                                         item.adminNotes || ''
                                       );
                                     }}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#D2E5F5] bg-[#F4F9FD] text-[#0F4C81] text-xs font-semibold hover:bg-[#EAF4FC] cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#F2C6D8] bg-[#FDF2F7] text-[#9A144A] text-xs font-semibold hover:bg-[#FCE7F3] cursor-pointer"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
                                     View
@@ -2744,7 +2744,7 @@ export function AdminDashboard() {
 
           {/* TAB 5: PAYMENT MANAGEMENT */}
           {tab === 'payments' && (
-            <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-5">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-bold text-[#0D1326]">
@@ -2773,7 +2773,7 @@ export function AdminDashboard() {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm text-left">
-                    <thead className="text-xs font-mono uppercase text-[#64748B] border-b border-[#DCE7F2]">
+                    <thead className="text-xs font-mono uppercase text-[#64748B] border-b border-[#E2E8F0]">
                       <tr>
                         <th className="py-2.5 pr-4">Student Name &amp; ID</th>
                         <th className="py-2.5 pr-4">Payment Status</th>
@@ -2784,7 +2784,7 @@ export function AdminDashboard() {
                         <th className="py-2.5">Unlock Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#DCE7F2]">
+                    <tbody className="divide-y divide-[#E2E8F0]">
                       {filteredPayments.map((p) => {
                         const matchedStudent = students.find(
                           (s) => s.studentId === p.studentId
@@ -2890,7 +2890,7 @@ export function AdminDashboard() {
           {/* TAB 6: SETTINGS & BRANDING */}
           {tab === 'settings' && (
             <>
-            <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 max-w-3xl">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 max-w-3xl">
               <h2 className="text-lg font-bold text-[#0D1326] mb-1">
                 Website, Fee &amp; Certificate Branding Settings
               </h2>
@@ -2994,7 +2994,7 @@ export function AdminDashboard() {
                   />
                 </div>
 
-                <div className="pt-2 border-t border-[#DCE7F2] grid sm:grid-cols-2 gap-4">
+                <div className="pt-2 border-t border-[#E2E8F0] grid sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-[#0D1326] mb-1.5">
                       Authorized Signatory Name
@@ -3060,7 +3060,7 @@ export function AdminDashboard() {
                     {settingsForm.domains.map((dom) => (
                       <span
                         key={dom}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F4F9FD] border border-[#D2E5F5] text-xs font-semibold text-[#0F4C81]"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FDF2F7] border border-[#F2C6D8] text-xs font-semibold text-[#9A144A]"
                       >
                         <span>{dom}</span>
                         <button
@@ -3100,7 +3100,7 @@ export function AdminDashboard() {
                         }
                         setNewDomainInput('');
                       }}
-                      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#EAF4FC] border border-[#D2E5F5] text-xs font-bold text-[#0F4C81] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#FCE7F3] border border-[#F2C6D8] text-xs font-bold text-[#9A144A] cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Add Domain
@@ -3111,7 +3111,7 @@ export function AdminDashboard() {
                 <button
                   type="submit"
                   disabled={savingSettings}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
                 >
                   {savingSettings && (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -3121,7 +3121,7 @@ export function AdminDashboard() {
               </form>
             </div>
 
-            <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 max-w-3xl mt-6">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 max-w-3xl mt-6">
               <div className="flex items-start justify-between gap-4 mb-1">
                 <div className="flex items-center gap-2.5">
                   <div className="w-9 h-9 rounded-xl bg-[#0D1E44] text-[#EBA816] flex items-center justify-center shrink-0">
@@ -3526,10 +3526,10 @@ export function AdminDashboard() {
             </div>
 
             {/* AUTHORIZED EMAILS & MOBILE NUMBERS */}
-            <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 max-w-3xl mt-6">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 max-w-3xl mt-6">
               <div className="flex items-start justify-between gap-4 mb-1">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-[#0F4C81] text-white flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#9A144A] text-white flex items-center justify-center shrink-0">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div>
@@ -3566,7 +3566,7 @@ export function AdminDashboard() {
                           enabled: e.target.checked,
                         }))
                       }
-                      className="mt-0.5 h-4 w-4 accent-[#0F4C81]"
+                      className="mt-0.5 h-4 w-4 accent-[#9A144A]"
                     />
                     <div>
                       <div className="text-xs font-bold text-[#0D1326]">
@@ -3593,13 +3593,13 @@ export function AdminDashboard() {
                   )}
 
                 {/* Authorized Emails Manager */}
-                <div className="rounded-xl border border-[#DCE7F2] p-4 space-y-3">
+                <div className="rounded-xl border border-[#E2E8F0] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-[#0D1326]">
                       Authorized Email Addresses ({accessControlForm.authorizedEmails.length})
                     </h3>
                     {accessControlEnvCounts.emailsCount > 0 && (
-                      <span className="text-[11px] font-mono text-[#0F4C81]">
+                      <span className="text-[11px] font-mono text-[#9A144A]">
                         +{accessControlEnvCounts.emailsCount} via env
                       </span>
                     )}
@@ -3615,7 +3615,7 @@ export function AdminDashboard() {
                     <button
                       type="button"
                       onClick={handleAddAuthorizedEmail}
-                      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#EAF4FC] border border-[#D2E5F5] text-xs font-bold text-[#0F4C81] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#FCE7F3] border border-[#F2C6D8] text-xs font-bold text-[#9A144A] cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Add Email
@@ -3625,7 +3625,7 @@ export function AdminDashboard() {
                     {accessControlForm.authorizedEmails.map((em) => (
                       <span
                         key={em}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F4F9FD] border border-[#D2E5F5] text-xs font-mono text-[#0D1326]"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FDF2F7] border border-[#F2C6D8] text-xs font-mono text-[#0D1326]"
                       >
                         <span>{em}</span>
                         <button
@@ -3657,7 +3657,7 @@ export function AdminDashboard() {
                     <button
                       type="button"
                       onClick={handleAddBulkAuthorizedEmails}
-                      className="px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F4C81] shrink-0 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#9A144A] shrink-0 cursor-pointer"
                     >
                       Add Bulk
                     </button>
@@ -3665,13 +3665,13 @@ export function AdminDashboard() {
                 </div>
 
                 {/* Authorized Mobile Numbers Manager */}
-                <div className="rounded-xl border border-[#DCE7F2] p-4 space-y-3">
+                <div className="rounded-xl border border-[#E2E8F0] p-4 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-bold text-[#0D1326]">
                       Authorized Mobile Numbers ({accessControlForm.authorizedPhones.length})
                     </h3>
                     {accessControlEnvCounts.phonesCount > 0 && (
-                      <span className="text-[11px] font-mono text-[#0F4C81]">
+                      <span className="text-[11px] font-mono text-[#9A144A]">
                         +{accessControlEnvCounts.phonesCount} via env
                       </span>
                     )}
@@ -3687,7 +3687,7 @@ export function AdminDashboard() {
                     <button
                       type="button"
                       onClick={handleAddAuthorizedPhone}
-                      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#EAF4FC] border border-[#D2E5F5] text-xs font-bold text-[#0F4C81] cursor-pointer"
+                      className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#FCE7F3] border border-[#F2C6D8] text-xs font-bold text-[#9A144A] cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       Add Number
@@ -3697,7 +3697,7 @@ export function AdminDashboard() {
                     {accessControlForm.authorizedPhones.map((ph) => (
                       <span
                         key={ph}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#F4F9FD] border border-[#D2E5F5] text-xs font-mono text-[#0D1326]"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FDF2F7] border border-[#F2C6D8] text-xs font-mono text-[#0D1326]"
                       >
                         <span>{ph}</span>
                         <button
@@ -3729,7 +3729,7 @@ export function AdminDashboard() {
                     <button
                       type="button"
                       onClick={handleAddBulkAuthorizedPhones}
-                      className="px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F4C81] shrink-0 cursor-pointer"
+                      className="px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#9A144A] shrink-0 cursor-pointer"
                     >
                       Add Bulk
                     </button>
@@ -3740,7 +3740,7 @@ export function AdminDashboard() {
                   <button
                     type="submit"
                     disabled={savingAccessControl}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold disabled:opacity-60 cursor-pointer"
                   >
                     {savingAccessControl && (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -3766,7 +3766,7 @@ export function AdminDashboard() {
 
           {/* TAB 7: IMMUTABLE ACTIVITY LOG */}
           {tab === 'logs' && (
-            <div className="bg-white border border-[#DCE7F2] rounded-2xl p-6 space-y-4">
+            <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-4">
               <div>
                 <h2 className="text-lg font-bold text-[#0D1326]">
                   Administrator Activity Audit Log
@@ -3784,11 +3784,11 @@ export function AdminDashboard() {
                   {logs.map((entry) => (
                     <div
                       key={entry.logId}
-                      className="rounded-xl border border-[#DCE7F2] bg-[#F8FAFC] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                      className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                     >
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="px-2 py-0.5 rounded bg-[#0F4C81] text-white font-mono text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-[#9A144A] text-white font-mono text-[10px] font-bold">
                             {entry.action}
                           </span>
                           <span className="font-mono text-[#0D1326] font-semibold">
@@ -3814,12 +3814,12 @@ export function AdminDashboard() {
 
       {previewModalData && (
         <div
-          className="fixed inset-0 z-50 bg-[#06101F]/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#0B0D19]/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Certificate Preview Modal"
         >
-          <div className="bg-white rounded-2xl border border-[#DCE7F2] shadow-2xl max-w-4xl w-full p-5 sm:p-6 space-y-4 my-auto">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl max-w-4xl w-full p-5 sm:p-6 space-y-4 my-auto">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h3 className="font-display text-lg font-bold text-[#0D1326]">
@@ -3838,7 +3838,7 @@ export function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => setPreviewModalData(null)}
-                className="p-2 rounded-lg border border-[#DCE7F2] hover:bg-slate-50 text-[#475569] cursor-pointer"
+                className="p-2 rounded-lg border border-[#E2E8F0] hover:bg-slate-50 text-[#475569] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3868,7 +3868,7 @@ export function AdminDashboard() {
               />
             ) : null}
 
-            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[#DCE7F2]">
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[#E2E8F0]">
               <button
                 type="button"
                 onClick={() => setPreviewModalData(null)}
@@ -3938,7 +3938,7 @@ export function AdminDashboard() {
                       );
                       notify('Certificate PDF downloaded.');
                     }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#9A144A] hover:bg-[#C2185B] text-white text-xs font-semibold cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Download A4 PDF
@@ -3952,15 +3952,15 @@ export function AdminDashboard() {
 
       {selectedConsultation && (
         <div
-          className="fixed inset-0 z-50 bg-[#06101F]/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-[#0B0D19]/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label="Consultation Inquiry Details"
         >
-          <div className="bg-white rounded-2xl border border-[#DCE7F2] shadow-2xl max-w-2xl w-full p-6 space-y-5 my-auto">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl max-w-2xl w-full p-6 space-y-5 my-auto">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="text-xs font-mono font-semibold text-[#0F4C81]">
+                <div className="text-xs font-mono font-semibold text-[#9A144A]">
                   {selectedConsultation.requestId}
                 </div>
                 <h3 className="font-display text-lg font-bold text-[#0D1326] mt-0.5">
@@ -3977,14 +3977,14 @@ export function AdminDashboard() {
               <button
                 type="button"
                 onClick={() => setSelectedConsultation(null)}
-                className="p-2 rounded-lg border border-[#DCE7F2] hover:bg-slate-50 text-[#475569] cursor-pointer"
+                className="p-2 rounded-lg border border-[#E2E8F0] hover:bg-slate-50 text-[#475569] cursor-pointer"
                 aria-label="Close inquiry modal"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="rounded-xl border border-[#DCE7F2] bg-[#F8FAFC] p-4 space-y-1.5">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-1.5">
               <div className="text-[11px] font-mono uppercase tracking-wider text-[#64748B] font-semibold">
                 Project Details / Customer Requirements ({selectedConsultation.sourcePage})
               </div>
@@ -4007,11 +4007,11 @@ export function AdminDashboard() {
                 value={consultationNotesDraft}
                 onChange={(e) => setConsultationNotesDraft(e.target.value)}
                 placeholder="Add internal follow-up notes, pricing discussions, or call summary..."
-                className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
+                className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#DCE7F2]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E2E8F0]">
               <button
                 type="button"
                 onClick={() => {
@@ -4091,12 +4091,12 @@ export function AdminDashboard() {
 
       {confirmDeleteConsultation && (
         <div
-          className="fixed inset-0 z-50 bg-[#06101F]/75 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#0B0D19]/75 backdrop-blur-xs flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
           aria-label="Confirm Consultation Deletion"
         >
-          <div className="bg-white rounded-2xl border border-[#DCE7F2] shadow-2xl max-w-md w-full p-6 space-y-4">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center shrink-0">
                 <Trash2 className="w-5 h-5" />
@@ -4161,9 +4161,9 @@ export function AdminDashboard() {
       {toastMsg && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-[#06101F] text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium border border-[#1D6FA5]/45"
+          className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 bg-[#0B0D19] text-white px-4 py-3 rounded-xl shadow-xl text-sm font-medium border border-[#C2185B]/45"
         >
-          <CheckCircle2 className="w-4 h-4 text-[#38BDF8] shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#F472B6] shrink-0" />
           <span>{toastMsg}</span>
         </div>
       )}

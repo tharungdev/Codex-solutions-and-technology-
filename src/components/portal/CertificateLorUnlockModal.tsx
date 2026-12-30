@@ -127,7 +127,7 @@ export function CertificateLorUnlockModal({
               </p>
               {isUnlocked && formattedCertId && (
                 <div className="mt-auto pt-2.5 w-full">
-                  <div className="rounded-lg bg-[#081228] border border-[#2C4786]/60 px-2 py-1 font-mono text-[10px] text-[#93C5FD] truncate">
+                  <div className="rounded-lg bg-[#081228] border border-[#2C4786]/60 px-2 py-1 font-mono text-[10px] text-[#F9A8D4] truncate">
                     {formattedCertId}
                   </div>
                 </div>

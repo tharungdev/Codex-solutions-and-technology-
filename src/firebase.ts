@@ -2337,16 +2337,19 @@ export async function adminLinkExistingCertificateToStudent(
         );
         if (!lorSnap.exists()) {
           await setDoc(lorRef, {
+            lorId: student.studentId,
+            lorCode: student.lorCode || lorCode,
             studentId: student.studentId,
-            studentName: student.fullName,
             studentCode: student.studentCode,
+            studentName: student.fullName,
             studentEmail: student.email,
             college: student.college || cert.college || 'Academic Institution',
             internshipDomain: student.internshipDomain,
-            startDate: cert.startDate || period.startIso,
-            endDate: cert.endDate || period.endIso,
+            internshipStartDate: cert.startDate || period.startIso,
+            internshipEndDate: cert.endDate || period.endIso,
+            purpose: 'Internship Completion & Career Opportunities',
+            studentNotes: '',
             status: 'approved',
-            lorCode: student.lorCode || lorCode,
             adminRemarks: 'Unlocked alongside verified completion certificate.',
             performanceSummary: `${student.fullName} successfully completed the structured ${student.internshipDomain} internship program at Codex Solutions and Technologies, fulfilling all assigned project submissions and completion milestones.`,
             issuedDate: student.lorIssuedDate || issueDate,
@@ -2356,7 +2359,7 @@ export async function adminLinkExistingCertificateToStudent(
             approvedTasksCount: 5,
             approvedTaskTitles: [],
             autoUnlocked: true,
-            createdAt: serverTimestamp(),
+            requestedAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
         }

@@ -5,6 +5,7 @@ import express from 'express';
 import { createApiApp } from './server/apiApp.ts';
 import { resolveCanonicalRedirectPath, resolvePublicRoute } from './src/seo.ts';
 import {
+  buildLlmsFullTxt,
   buildLlmsTxt,
   buildRobotsTxt,
   buildSitemapXml,
@@ -20,6 +21,10 @@ function isPrivateNoIndexPath(pathname: string): boolean {
     clean.startsWith('/dashboard/') ||
     clean === '/student-portal' ||
     clean.startsWith('/student-portal/') ||
+    clean === '/student-dashboard' ||
+    clean.startsWith('/student-dashboard/') ||
+    clean === '/student-register' ||
+    clean === '/student-login' ||
     clean === '/login' ||
     clean === '/register' ||
     clean === '/account' ||
@@ -67,6 +72,11 @@ async function startServer() {
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.send(buildLlmsTxt());
   });
+  app.get('/llms-full.txt', (_req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(buildLlmsFullTxt());
+  });
 
   // Private /admin route rewrite and SPA fallback in both dev and production
   if (!isProd) {
@@ -80,7 +90,7 @@ async function startServer() {
       const queryIdx = req.url.indexOf('?');
       const query = queryIdx !== -1 ? req.url.slice(queryIdx) : '';
 
-      if (urlPath === '/admin' || urlPath === '/admin/') {
+      if (urlPath === '/admin' || urlPath === '/admin/' || urlPath === '/admin.html') {
         req.url = '/admin.html';
       } else if (
         urlPath === '/portal' ||
@@ -89,6 +99,22 @@ async function startServer() {
         urlPath.startsWith('/dashboard/') ||
         urlPath === '/student-portal' ||
         urlPath.startsWith('/student-portal/') ||
+        urlPath === '/student-dashboard' ||
+        urlPath.startsWith('/student-dashboard/') ||
+        urlPath === '/student-register' ||
+        urlPath === '/student-login' ||
+        urlPath === '/login' ||
+        urlPath === '/register' ||
+        urlPath === '/account' ||
+        urlPath.startsWith('/account/') ||
+        urlPath === '/payment' ||
+        urlPath.startsWith('/payment/') ||
+        urlPath === '/payments' ||
+        urlPath.startsWith('/payments/') ||
+        urlPath === '/checkout' ||
+        urlPath.startsWith('/checkout/') ||
+        urlPath === '/team' ||
+        urlPath.startsWith('/team/') ||
         urlPath === '/company-profile' ||
         urlPath === '/services' ||
         urlPath === '/services/web-development' ||

@@ -666,21 +666,21 @@ export function CompanyProfileVideo({
       aria-label="Codex Solutions and Technologies Animated Company Profile Video"
       className={
         variant === 'homepage'
-          ? 'py-18 sm:py-22 bg-gradient-to-b from-[#06101F] via-[#091A32] to-[#06101F] text-white border-y border-[#1D6FA5]/30'
-          : 'py-14 sm:py-16 bg-gradient-to-b from-[#06101F] via-[#0A1D37] to-[#071426] text-white border-b border-[#1D6FA5]/30'
+          ? 'py-18 sm:py-22 bg-gradient-to-b from-[#0B0D19] via-[#091A32] to-[#0B0D19] text-white border-y border-[#C2185B]/30'
+          : 'py-14 sm:py-16 bg-gradient-to-b from-[#0B0D19] via-[#1A1025] to-[#071426] text-white border-b border-[#C2185B]/30'
       }
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
         {/* Editorial Section Header */}
         <ScrollReveal className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-9">
           <div className="max-w-3xl">
-            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[#38BDF8] font-semibold mb-2.5">
+            <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-[0.18em] text-[#F472B6] font-semibold mb-2.5">
               <Film className="w-3.5 h-3.5 text-[#F5C451]" />
               <span>Animated Company Profile Film · 60 FPS HD Showreel</span>
             </div>
             <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-[1.12] [text-wrap:balance]">
               See how Codex engineers{' '}
-              <span className="text-[#BAE6FD]">client-ready digital systems.</span>
+              <span className="text-[#FBCFE8]">client-ready digital systems.</span>
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
               Watch our 60-second studio-narrated corporate profile covering our 8 technology services, global delivery footprint, MSME &amp; StartupTN credentials, and product engineering standards.
@@ -692,7 +692,7 @@ export function CompanyProfileVideo({
               <button
                 type="button"
                 onClick={handleCancelExport}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#38BDF8]/60 bg-[#0F4C81]/35 text-[#BAE6FD] text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#F472B6]/60 bg-[#9A144A]/35 text-[#FBCFE8] text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Loader2 className="w-4 h-4 animate-spin" />
                 <span>Preparing Studio Voice…</span>
@@ -710,16 +710,16 @@ export function CompanyProfileVideo({
               <button
                 type="button"
                 onClick={() => void handleExportVideo()}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#BAE6FD]/30 bg-white/[0.06] hover:bg-white/[0.12] hover:border-[#38BDF8]/70 text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#FBCFE8]/30 bg-white/[0.06] hover:bg-white/[0.12] hover:border-[#F472B6]/70 text-white text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap"
               >
-                <Download className="w-4 h-4 text-[#38BDF8]" />
+                <Download className="w-4 h-4 text-[#F472B6]" />
                 <span>Download HD Video</span>
               </button>
             )}
             <button
               type="button"
               onClick={onStartProject}
-              className="codex-cta-sheen inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] hover:brightness-110 text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#0284C7]/25 transition-all cursor-pointer whitespace-nowrap"
+              className="codex-cta-sheen inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:brightness-110 text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#C2185B]/25 transition-all cursor-pointer whitespace-nowrap"
             >
               <span>Start a Project</span>
               <ArrowRight className="w-4 h-4" />
@@ -730,7 +730,7 @@ export function CompanyProfileVideo({
         {/* Cinema 16:9 Video Theater Shell */}
         <div
           ref={playerShellRef}
-          className="relative rounded-2xl overflow-hidden border border-[#38BDF8]/30 bg-[#040B16] shadow-[0_28px_70px_rgba(2,12,27,0.72)]"
+          className="relative rounded-2xl overflow-hidden border border-[#F472B6]/30 bg-[#040B16] shadow-[0_28px_70px_rgba(2,12,27,0.72)]"
         >
           {/* Real-time 1920x1080 Canvas Stage */}
           <div className="relative w-full aspect-video bg-[#040B16]">
@@ -749,7 +749,7 @@ export function CompanyProfileVideo({
               <button
                 type="button"
                 onClick={handleEnableFullExperience}
-                className="absolute right-3.5 top-3.5 sm:right-5 sm:top-5 z-20 inline-flex items-center gap-2 rounded-xl border border-[#F5C451]/65 bg-[#06101F]/90 hover:bg-[#0F274A] px-3.5 py-2 text-xs sm:text-sm font-bold text-[#FEF08A] shadow-[0_10px_28px_rgba(2,8,23,0.65)] backdrop-blur-md transition-all hover:scale-[1.02] cursor-pointer"
+                className="absolute right-3.5 top-3.5 sm:right-5 sm:top-5 z-20 inline-flex items-center gap-2 rounded-xl border border-[#F5C451]/65 bg-[#0B0D19]/90 hover:bg-[#0F274A] px-3.5 py-2 text-xs sm:text-sm font-bold text-[#FEF08A] shadow-[0_10px_28px_rgba(2,8,23,0.65)] backdrop-blur-md transition-all hover:scale-[1.02] cursor-pointer"
               >
                 <Mic className="w-4 h-4 text-[#F5C451] shrink-0" />
                 <span>Enable Voice &amp; Sound</span>
@@ -764,7 +764,7 @@ export function CompanyProfileVideo({
                 aria-label="Play company profile video"
                 className="absolute inset-0 flex items-center justify-center bg-[#040B16]/35 hover:bg-[#040B16]/25 transition-colors cursor-pointer group"
               >
-                <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#0F4C81]/90 border border-[#BAE6FD]/60 text-white flex items-center justify-center shadow-[0_12px_36px_rgba(2,132,199,0.5)] transition-transform duration-200 group-hover:scale-105">
+                <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#9A144A]/90 border border-[#FBCFE8]/60 text-white flex items-center justify-center shadow-[0_12px_36px_rgba(154, 20, 74,0.5)] transition-transform duration-200 group-hover:scale-105">
                   <Play className="w-7 h-7 sm:w-8 sm:h-8 ml-1 fill-white" />
                 </span>
               </button>
@@ -783,9 +783,9 @@ export function CompanyProfileVideo({
                   disabled={isExporting}
                   onChange={(e) => handleSeek(Number(e.target.value))}
                   aria-label="Seek company profile video timeline"
-                  className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-[#38BDF8] bg-white/20"
+                  className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-[#F472B6] bg-white/20"
                   style={{
-                    background: `linear-gradient(to right, #38BDF8 0%, #F5C451 ${progressPct}%, rgba(255,255,255,0.2) ${progressPct}%, rgba(255,255,255,0.2) 100%)`,
+                    background: `linear-gradient(to right, #F472B6 0%, #F5C451 ${progressPct}%, rgba(255,255,255,0.2) ${progressPct}%, rgba(255,255,255,0.2) 100%)`,
                   }}
                 />
               </div>
@@ -857,12 +857,12 @@ export function CompanyProfileVideo({
                     }
                     className={`inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border text-xs font-semibold transition-colors cursor-pointer ${
                       musicEnabled
-                        ? 'bg-[#38BDF8]/20 border-[#38BDF8]/55 text-[#BAE6FD]'
+                        ? 'bg-[#F472B6]/20 border-[#F472B6]/55 text-[#FBCFE8]'
                         : 'bg-white/10 hover:bg-white/20 border-white/15 text-white'
                     }`}
                   >
                     {musicEnabled ? (
-                      <Volume2 className="w-4 h-4 text-[#38BDF8]" />
+                      <Volume2 className="w-4 h-4 text-[#F472B6]" />
                     ) : (
                       <VolumeX className="w-4 h-4 text-slate-300" />
                     )}
@@ -962,14 +962,14 @@ export function CompanyProfileVideo({
                 onClick={() => handleSeek(chap.startSec + 0.05)}
                 className={`text-left rounded-xl p-3 border transition-all cursor-pointer disabled:opacity-60 ${
                   isActive
-                    ? 'bg-[#0F4C81]/35 border-[#38BDF8]/70 text-white'
+                    ? 'bg-[#9A144A]/35 border-[#F472B6]/70 text-white'
                     : 'bg-white/[0.03] border-white/10 text-slate-300 hover:bg-white/[0.07] hover:border-white/20'
                 }`}
               >
                 <div className="flex items-center justify-between text-[11px] font-mono mb-1">
                   <span
                     className={
-                      isActive ? 'text-[#F5C451] font-bold' : 'text-[#38BDF8]'
+                      isActive ? 'text-[#F5C451] font-bold' : 'text-[#F472B6]'
                     }
                   >
                     {chap.number}
@@ -983,7 +983,7 @@ export function CompanyProfileVideo({
                 </div>
                 <div className="mt-2 h-0.5 w-full rounded-full bg-white/10 overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-[#38BDF8] to-[#F5C451] transition-transform duration-150 origin-left"
+                    className="h-full bg-gradient-to-r from-[#F472B6] to-[#F5C451] transition-transform duration-150 origin-left"
                     style={{ transform: `scaleX(${localFill / 100})` }}
                   />
                 </div>
@@ -1001,10 +1001,10 @@ export function CompanyProfileVideo({
             <button
               type="button"
               onClick={onOpenCompanyProfile}
-              className="inline-flex items-center gap-1.5 font-semibold text-[#BAE6FD] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 font-semibold text-[#FBCFE8] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
             >
               <span>Open Full Company Profile</span>
-              <ArrowRight className="w-4 h-4 text-[#38BDF8]" />
+              <ArrowRight className="w-4 h-4 text-[#F472B6]" />
             </button>
           </div>
         )}

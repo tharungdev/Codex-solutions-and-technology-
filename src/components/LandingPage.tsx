@@ -49,8 +49,6 @@ import {
 import { LinkedInIcon } from './LinkedInIcon';
 import { PUBLIC_FAQ_ITEMS } from '../seo';
 import { PublicFooter } from './PublicInfoPages';
-import { RealisticSnowfall } from './RealisticSnowfall';
-import { WinterInternshipNote } from './WinterInternshipNote';
 import { AnimatedCounter, ScrollReveal } from './ScrollReveal';
 import { FlagshipShowcaseSection } from './FlagshipShowcaseSection';
 import { SpotlightCard } from './SpotlightCard';
@@ -302,7 +300,7 @@ export function LandingPage({
     '100% Free Internship Registration — Complete All 5 Assigned Modules for Eligibility',
     'Passwordless Student Portal Login via Registered Email & Mobile Number',
     `Registered Enterprise: ${CODEX_ENTERPRISE.legalName} · MSME ${CODEX_ENTERPRISE.udyamNumber}`,
-    `Winter Christmas Offer: Regular Certificate Fee ₹249 — Now Available for ₹${settings.certificateFeeInr} via Razorpay`,
+    `Optional Official Certificate + LOR Processing Fee: ₹${settings.certificateFeeInr} via Razorpay After Approval`,
   ];
 
   const handleVerifySubmit = async (e: React.FormEvent) => {
@@ -386,13 +384,13 @@ export function LandingPage({
 
   return (
     <main>
-      {/* 1. Arctic Midnight & Glacier Frost Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white border-b border-[#1D6FA5]/25">
+      {/* 1. Midnight Slate & Burgundy Hero Section */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B0D19] via-[#1A1025] to-[#2E0B22] text-white border-b border-[#C2185B]/25">
         <div
           className="codex-aurora-glow pointer-events-none absolute -top-28 right-0 w-[520px] h-[520px] rounded-full blur-3xl"
           style={{
             background:
-              'radial-gradient(circle, rgba(56,189,248,0.5) 0%, rgba(14,42,71,0) 70%)',
+              'radial-gradient(circle, rgba(244, 114, 182,0.5) 0%, rgba(46, 11, 34,0) 70%)',
           }}
           aria-hidden="true"
         />
@@ -400,17 +398,16 @@ export function LandingPage({
           className="codex-aurora-glow pointer-events-none absolute -bottom-32 -left-16 w-[440px] h-[440px] rounded-full blur-3xl"
           style={{
             background:
-              'radial-gradient(circle, rgba(29,111,165,0.42) 0%, rgba(6,16,31,0) 72%)',
+              'radial-gradient(circle, rgba(194, 24, 91,0.42) 0%, rgba(11, 13, 25,0) 72%)',
             animationDelay: '-6s',
           }}
           aria-hidden="true"
         />
-        <RealisticSnowfall density="abundant" className="z-0 opacity-95" />
 
         <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 py-16 lg:py-24 grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           <div className="lg:col-span-6" data-tour="tour-home">
-            <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#38BDF8]/40 bg-[#1D6FA5]/15 text-[11px] font-mono uppercase tracking-[0.14em] text-[#BAE6FD] font-semibold mb-5">
-              <Sparkles className="w-3.5 h-3.5 text-[#38BDF8]" />
+            <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#F472B6]/40 bg-[#C2185B]/15 text-[11px] font-mono uppercase tracking-[0.14em] text-[#FBCFE8] font-semibold mb-5">
+              <Sparkles className="w-3.5 h-3.5 text-[#F472B6]" />
               <span>{CODEX_ENTERPRISE.brand}</span>
               <span className="text-white/40" aria-hidden="true">·</span>
               <span className="text-white">{CODEX_ENTERPRISE.tagline}</span>
@@ -418,16 +415,16 @@ export function LandingPage({
 
             <h1 className="font-display text-4xl sm:text-5xl lg:text-[50px] font-extrabold tracking-tight leading-[1.08] text-white mb-4">
               Build Skills. Gain Experience.{' '}
-              <span className="text-[#38BDF8]">Shape Your Future.</span>
+              <span className="text-[#F472B6]">Shape Your Future.</span>
             </h1>
 
-            <div className="mb-5 flex flex-wrap items-center gap-2 text-sm text-sky-100/90">
+            <div className="mb-5 flex flex-wrap items-center gap-2 text-sm text-rose-100/90">
               <span className="text-slate-300 font-medium">
                 Focused on
               </span>
               <span
                 key={specialtyIdx}
-                className="codex-word-rotate font-display font-bold text-[#F5C451] underline decoration-[#38BDF8]/60 underline-offset-4"
+                className="codex-word-rotate font-display font-bold text-[#F5C451] underline decoration-[#F472B6]/60 underline-offset-4"
               >
                 {ROTATING_CLIENT_SPECIALTIES[specialtyIdx]}
               </span>
@@ -445,7 +442,7 @@ export function LandingPage({
                 'QR-Verified A4 Completion Certificate',
               ].map((item) => (
                 <div key={item} className="flex items-center gap-2.5">
-                  <span className="w-5 h-5 rounded-full bg-[#1D6FA5]/25 border border-[#38BDF8]/60 text-[#BAE6FD] flex items-center justify-center shrink-0">
+                  <span className="w-5 h-5 rounded-full bg-[#C2185B]/25 border border-[#F472B6]/60 text-[#FBCFE8] flex items-center justify-center shrink-0">
                     <Check className="w-3 h-3" />
                   </span>
                   <span className="font-medium">{item}</span>
@@ -463,7 +460,7 @@ export function LandingPage({
                     onNavigatePath('/internships');
                   }
                 }}
-                className="codex-cta-sheen inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] hover:brightness-110 text-white text-sm font-extrabold transition-all shadow-lg shadow-[#0F4C81]/45 border border-sky-300/25"
+                className="codex-cta-sheen inline-flex items-center gap-2 px-5 py-3.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:brightness-110 text-white text-sm font-extrabold transition-all shadow-lg shadow-[#9A144A]/45 border border-rose-300/25"
               >
                 Explore Internships
                 <ArrowRight className="w-4 h-4" />
@@ -476,7 +473,7 @@ export function LandingPage({
                     onNavigatePath('/services');
                   }
                 }}
-                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-[#BAE6FD]/40 bg-[#0F4C81]/40 hover:bg-[#0F4C81]/65 text-white text-sm font-semibold transition-all hover:-translate-y-0.5"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-[#FBCFE8]/40 bg-[#9A144A]/40 hover:bg-[#9A144A]/65 text-white text-sm font-semibold transition-all hover:-translate-y-0.5"
               >
                 Explore IT Services
               </a>
@@ -490,7 +487,7 @@ export function LandingPage({
                 }}
                 className="inline-flex items-center gap-2 px-4 py-3.5 rounded-xl border border-white/25 bg-white/5 hover:bg-white/12 text-white text-sm font-semibold transition-all hover:-translate-y-0.5"
               >
-                <Award className="w-4 h-4 text-[#BAE6FD]" />
+                <Award className="w-4 h-4 text-[#FBCFE8]" />
                 Verify Certificate
               </a>
               <a
@@ -512,7 +509,7 @@ export function LandingPage({
                 type="button"
                 data-tour="tour-register-cta"
                 onClick={() => onStartRegistration(selectedTrack)}
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#06B6D4] text-white text-sm font-bold tracking-wide border border-cyan-200/35 shadow-[0_10px_28px_-6px_rgba(14,165,233,0.55)] hover:shadow-[0_14px_34px_-4px_rgba(56,189,248,0.68)] hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A1D37]"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#C2185B] via-[#E11D62] to-[#9A144A] text-white text-sm font-bold tracking-wide border border-rose-200/35 shadow-[0_10px_28px_-6px_rgba(194, 24, 91,0.55)] hover:shadow-[0_14px_34px_-4px_rgba(244, 114, 182,0.68)] hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F472B6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1025]"
               >
                 <GraduationCap className="w-4.5 h-4.5 shrink-0 text-white transition-transform duration-200 group-hover:scale-110" />
                 <span>Register Free for 30-Day Internship</span>
@@ -520,9 +517,9 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onOpenLogin}
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] backdrop-blur-md text-white text-sm font-semibold tracking-wide border border-sky-200/35 hover:border-sky-200/65 shadow-[0_8px_24px_-8px_rgba(6,16,31,0.55)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#BAE6FD] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A1D37]"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] backdrop-blur-md text-white text-sm font-semibold tracking-wide border border-rose-200/35 hover:border-rose-200/65 shadow-[0_8px_24px_-8px_rgba(11, 13, 25,0.55)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBCFE8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1025]"
               >
-                <LogIn className="w-4 h-4 shrink-0 text-[#BAE6FD] transition-transform duration-200 group-hover:translate-x-0.5" />
+                <LogIn className="w-4 h-4 shrink-0 text-[#FBCFE8] transition-transform duration-200 group-hover:translate-x-0.5" />
                 <span>Student Portal Login</span>
               </button>
             </div>
@@ -540,7 +537,7 @@ export function LandingPage({
                   <div className="text-[10px] font-bold uppercase tracking-wider text-[#0D1326]">
                     MSME Registered
                   </div>
-                  <div className="text-[10px] font-mono font-semibold text-[#0F4C81]">
+                  <div className="text-[10px] font-mono font-semibold text-[#9A144A]">
                     {CODEX_ENTERPRISE.udyamNumber}
                   </div>
                 </div>
@@ -561,8 +558,8 @@ export function LandingPage({
               {HERO_FEATURED_TRACKS.map((card, idx) => (
                 <ScrollReveal key={card.title} delayMs={idx * 75} direction="up">
                   <SpotlightCard
-                    spotlightColor="rgba(56, 189, 248, 0.24)"
-                    className="h-full rounded-2xl border border-white/15 bg-white/[0.06] backdrop-blur-md hover:border-[#38BDF8]/75 hover:bg-white/[0.11] hover:-translate-y-1 hover:shadow-[0_18px_38px_rgba(2,132,199,0.22)] transition-all duration-200"
+                    spotlightColor="rgba(244, 114, 182, 0.24)"
+                    className="h-full rounded-2xl border border-white/15 bg-white/[0.06] backdrop-blur-md hover:border-[#F472B6]/75 hover:bg-white/[0.11] hover:-translate-y-1 hover:shadow-[0_18px_38px_rgba(154, 20, 74,0.22)] transition-all duration-200"
                   >
                     <button
                       type="button"
@@ -573,16 +570,16 @@ export function LandingPage({
                       className="w-full h-full text-left p-6 flex flex-col justify-between min-h-[154px] cursor-pointer group"
                     >
                       <div>
-                        <div className="text-[11px] font-mono uppercase tracking-[0.12em] font-semibold mb-2 text-[#BAE6FD]">
+                        <div className="text-[11px] font-mono uppercase tracking-[0.12em] font-semibold mb-2 text-[#FBCFE8]">
                           {card.tag}
                         </div>
-                        <h2 className="font-display text-lg font-bold text-white group-hover:text-[#BAE6FD] transition-colors">
+                        <h2 className="font-display text-lg font-bold text-white group-hover:text-[#FBCFE8] transition-colors">
                           {card.title}
                         </h2>
                       </div>
                       <div className="mt-6 flex items-center justify-between text-xs">
                         <span className="text-slate-300">{card.meta}</span>
-                        <span className="font-semibold text-[#38BDF8] transition-transform duration-200 group-hover:translate-x-1">
+                        <span className="font-semibold text-[#F472B6] transition-transform duration-200 group-hover:translate-x-1">
                           Explore →
                         </span>
                       </div>
@@ -597,7 +594,7 @@ export function LandingPage({
 
       {/* Rolling Announcements Marquee */}
       <div
-        className="codex-marquee-wrap bg-[#0E2A47] text-white overflow-hidden whitespace-nowrap border-b border-[#1D6FA5]/35 py-2.5 text-[11px] font-mono font-semibold tracking-[0.12em] uppercase"
+        className="codex-marquee-wrap bg-[#2E0B22] text-white overflow-hidden whitespace-nowrap border-b border-[#C2185B]/35 py-2.5 text-[11px] font-mono font-semibold tracking-[0.12em] uppercase"
         aria-label="Codex Solutions updates"
       >
         <div className="codex-marquee-track items-center">
@@ -612,9 +609,9 @@ export function LandingPage({
                   key={`${dup}-${msg}`}
                   className="inline-flex items-center gap-3 px-6"
                 >
-                  <Megaphone className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+                  <Megaphone className="w-3.5 h-3.5 text-[#F472B6] shrink-0" />
                   <span>{msg}</span>
-                  <span className="text-[#BAE6FD]/50" aria-hidden="true">
+                  <span className="text-[#FBCFE8]/50" aria-hidden="true">
                     ·
                   </span>
                 </span>
@@ -624,15 +621,6 @@ export function LandingPage({
         </div>
       </div>
 
-      {/* Winter Christmas Offer — ₹249 Now Available for ₹100 with Christmas Tree & Snow Play Characters */}
-      <WinterInternshipNote
-        domainCount={domains.length}
-        selectedTrack={selectedTrack}
-        certificateFeeInr={settings.certificateFeeInr}
-        onApply={() => onStartRegistration(selectedTrack)}
-        onExploreTracks={() => scrollToSection('academy')}
-      />
-
       {/* Verified Company Transparency Band */}
       <section
         id="transparency"
@@ -640,10 +628,10 @@ export function LandingPage({
         className="bg-white pt-12 pb-6"
       >
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
-          <div className="rounded-2xl border border-[#DCE7F2] bg-[#F4F9FD] p-6 sm:p-8">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#D2E5F5]">
+          <div className="rounded-2xl border border-[#E2E8F0] bg-[#FDF2F7] p-6 sm:p-8">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-[#F2C6D8]">
               <div className="max-w-3xl">
-                <p className="text-xs font-mono uppercase tracking-[0.16em] text-[#0F4C81] font-semibold mb-1.5">
+                <p className="text-xs font-mono uppercase tracking-[0.16em] text-[#9A144A] font-semibold mb-1.5">
                   Company Transparency &amp; Registered Identity
                 </p>
                 <h2
@@ -666,10 +654,10 @@ export function LandingPage({
                       onNavigatePath('/company-profile');
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#DCE7F2] hover:border-[#0F4C81] text-xs sm:text-sm font-semibold text-[#0D1326]"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:border-[#9A144A] text-xs sm:text-sm font-semibold text-[#0D1326]"
                 >
                   Company Profile
-                  <ArrowRight className="w-4 h-4 text-[#0F4C81]" />
+                  <ArrowRight className="w-4 h-4 text-[#9A144A]" />
                 </a>
                 <a
                   href="/verify-certificate"
@@ -679,7 +667,7 @@ export function LandingPage({
                       onNavigatePath('/verify-certificate');
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-xs sm:text-sm font-semibold text-white"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-xs sm:text-sm font-semibold text-white"
                 >
                   <ShieldCheck className="w-4 h-4" />
                   Verify Certificate
@@ -706,13 +694,13 @@ export function LandingPage({
                 <dd className="mt-1 font-bold text-[#0D1326]">
                   Founder &amp; CEO: {CODEX_ENTERPRISE.signatory}
                 </dd>
-                <dd className="text-xs font-mono text-[#0F4C81] font-semibold mt-0.5">
+                <dd className="text-xs font-mono text-[#9A144A] font-semibold mt-0.5">
                   {CODEX_ENTERPRISE.udyamNumber}{' '}
                   <a
                     href="https://udyamregistration.gov.in/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-sans font-medium underline hover:text-[#1D6FA5]"
+                    className="font-sans font-medium underline hover:text-[#C2185B]"
                   >
                     (Udyam Portal)
                   </a>
@@ -725,13 +713,13 @@ export function LandingPage({
                 <dd className="mt-1">
                   <a
                     href={`mailto:${settings.companyEmail}`}
-                    className="font-semibold text-[#0F4C81] hover:underline break-all"
+                    className="font-semibold text-[#9A144A] hover:underline break-all"
                   >
                     {settings.companyEmail}
                   </a>
                 </dd>
                 <dd className="text-xs text-[#475569] mt-0.5">
-                  <a href={`tel:${settings.companyPhone.replace(/\s+/g, '')}`} className="hover:text-[#0F4C81]">
+                  <a href={`tel:${settings.companyPhone.replace(/\s+/g, '')}`} className="hover:text-[#9A144A]">
                     {settings.companyPhone}
                   </a>
                 </dd>
@@ -753,9 +741,9 @@ export function LandingPage({
       <section className="bg-white pt-4 pb-2" aria-label="Program and service overview">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <ScrollReveal direction="up">
-            <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#DCE7F2] rounded-2xl bg-[#F4F9FD] divide-y lg:divide-y-0 lg:divide-x divide-[#DCE7F2] overflow-hidden">
+            <div className="grid grid-cols-2 lg:grid-cols-4 border border-[#E2E8F0] rounded-2xl bg-[#FDF2F7] divide-y lg:divide-y-0 lg:divide-x divide-[#E2E8F0] overflow-hidden">
               <div className="p-5 sm:p-6">
-                <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F4C81]">
+                <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#9A144A]">
                   <AnimatedCounter target={8} suffix=" Services" />
                 </div>
                 <div className="mt-1 text-xs sm:text-sm font-semibold text-[#0D1326]">
@@ -765,8 +753,8 @@ export function LandingPage({
                   Web, Mobile, Software &amp; AI
                 </div>
               </div>
-              <div className="p-5 sm:p-6 border-l lg:border-l-0 border-[#DCE7F2]">
-                <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F4C81]">
+              <div className="p-5 sm:p-6 border-l lg:border-l-0 border-[#E2E8F0]">
+                <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#9A144A]">
                   <AnimatedCounter target={30} suffix=" Days" />
                 </div>
                 <div className="mt-1 text-xs sm:text-sm font-semibold text-[#0D1326]">
@@ -777,7 +765,7 @@ export function LandingPage({
                 </div>
               </div>
               <div className="p-5 sm:p-6">
-                <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F4C81]">
+                <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#9A144A]">
                   <AnimatedCounter target={domains.length} suffix=" Tracks" />
                 </div>
                 <div className="mt-1 text-xs sm:text-sm font-semibold text-[#0D1326]">
@@ -787,8 +775,8 @@ export function LandingPage({
                   Offer Letter &amp; QR Verification
                 </div>
               </div>
-              <div className="p-5 sm:p-6 border-l lg:border-l-0 border-[#DCE7F2]">
-                <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F4C81]">
+              <div className="p-5 sm:p-6 border-l lg:border-l-0 border-[#E2E8F0]">
+                <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#9A144A]">
                   <AnimatedCounter target={100} suffix="% Free" />
                 </div>
                 <div className="mt-1 text-xs sm:text-sm font-semibold text-[#0D1326]">
@@ -807,7 +795,7 @@ export function LandingPage({
       <section id="services" className="py-16 sm:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <ScrollReveal className="text-center max-w-2xl mx-auto mb-14">
-            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#0F4C81] font-semibold mb-2">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#9A144A] font-semibold mb-2">
               Enterprise Solutions
             </p>
             <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0D1326] mb-3">
@@ -824,13 +812,13 @@ export function LandingPage({
               return (
                 <ScrollReveal key={srv.title} delayMs={(idx % 4) * 70}>
                   <SpotlightCard
-                    spotlightColor="rgba(29, 111, 165, 0.14)"
-                    className="group h-full rounded-2xl border border-[#DCE7F2] bg-white p-6 hover:border-[#1D6FA5]/60 hover:shadow-lg hover:shadow-sky-900/5 hover:-translate-y-1 transition-all duration-200"
+                    spotlightColor="rgba(194, 24, 91, 0.14)"
+                    className="group h-full rounded-2xl border border-[#E2E8F0] bg-white p-6 hover:border-[#C2185B]/60 hover:shadow-lg hover:shadow-rose-900/5 hover:-translate-y-1 transition-all duration-200"
                   >
                     <article className="h-full flex flex-col justify-between">
                       <div>
-                        <div className="w-11 h-11 rounded-xl bg-[#EAF4FC] border border-[#D2E5F5] text-[#0F4C81] flex items-center justify-center mb-5 transition-transform duration-200 group-hover:scale-105 group-hover:bg-[#0F4C81] group-hover:text-white">
-                          <Icon className="w-5 h-5 text-[#1D6FA5] group-hover:text-white transition-colors" />
+                        <div className="w-11 h-11 rounded-xl bg-[#FCE7F3] border border-[#F2C6D8] text-[#9A144A] flex items-center justify-center mb-5 transition-transform duration-200 group-hover:scale-105 group-hover:bg-[#9A144A] group-hover:text-white">
+                          <Icon className="w-5 h-5 text-[#C2185B] group-hover:text-white transition-colors" />
                         </div>
                         <h3 className="font-display text-lg font-bold text-[#0D1326] mb-2.5">
                           {srv.title}
@@ -848,19 +836,19 @@ export function LandingPage({
                               onNavigatePath(srv.detailPath!);
                             }
                           }}
-                          className="inline-flex items-center gap-1 text-sm font-semibold text-[#0F4C81] hover:text-[#1D6FA5] transition-colors self-start"
+                          className="inline-flex items-center gap-1 text-sm font-semibold text-[#9A144A] hover:text-[#C2185B] transition-colors self-start"
                         >
                           Explore service
-                          <ChevronRight className="w-4 h-4 text-[#0284C7] transition-transform duration-200 group-hover:translate-x-1" />
+                          <ChevronRight className="w-4 h-4 text-[#C2185B] transition-transform duration-200 group-hover:translate-x-1" />
                         </a>
                       ) : (
                         <button
                           type="button"
                           onClick={() => scrollToSection('contact')}
-                          className="inline-flex items-center gap-1 text-sm font-semibold text-[#0F4C81] hover:text-[#1D6FA5] transition-colors cursor-pointer self-start"
+                          className="inline-flex items-center gap-1 text-sm font-semibold text-[#9A144A] hover:text-[#C2185B] transition-colors cursor-pointer self-start"
                         >
                           Request details
-                          <ChevronRight className="w-4 h-4 text-[#0284C7] transition-transform duration-200 group-hover:translate-x-1" />
+                          <ChevronRight className="w-4 h-4 text-[#C2185B] transition-transform duration-200 group-hover:translate-x-1" />
                         </button>
                       )}
                     </article>
@@ -871,9 +859,9 @@ export function LandingPage({
           </div>
 
           <div className="mt-10 grid md:grid-cols-2 gap-5">
-            <div className="rounded-2xl border border-[#D2E5F5] bg-[#F4F9FD] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="rounded-2xl border border-[#F2C6D8] bg-[#FDF2F7] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-semibold mb-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#9A144A] font-semibold mb-1">
                   <BookOpen className="w-3.5 h-3.5" />
                   IT Training &amp; Workshops
                 </div>
@@ -892,16 +880,16 @@ export function LandingPage({
                     onNavigatePath('/training');
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#DCE7F2] hover:border-[#1D6FA5] text-sm font-semibold text-[#0D1326] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:border-[#C2185B] text-sm font-semibold text-[#0D1326] whitespace-nowrap shrink-0"
               >
                 Explore Training
-                <ArrowRight className="w-4 h-4 text-[#1D6FA5]" />
+                <ArrowRight className="w-4 h-4 text-[#C2185B]" />
               </a>
             </div>
 
-            <div className="rounded-2xl border border-[#D2E5F5] bg-[#F4F9FD] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="rounded-2xl border border-[#F2C6D8] bg-[#FDF2F7] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#0F4C81] font-semibold mb-1">
+                <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-[#9A144A] font-semibold mb-1">
                   <FolderGit2 className="w-3.5 h-3.5" />
                   Live Architecture Showcase
                 </div>
@@ -920,10 +908,10 @@ export function LandingPage({
                     onNavigatePath('/projects');
                   }
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#DCE7F2] hover:border-[#1D6FA5] text-sm font-semibold text-[#0D1326] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-[#E2E8F0] hover:border-[#C2185B] text-sm font-semibold text-[#0D1326] whitespace-nowrap shrink-0"
               >
                 View Projects
-                <ArrowRight className="w-4 h-4 text-[#1D6FA5]" />
+                <ArrowRight className="w-4 h-4 text-[#C2185B]" />
               </a>
             </div>
           </div>
@@ -937,15 +925,15 @@ export function LandingPage({
       />
 
       {/* 3. SEO & Content Authority Split Section */}
-      <section className="py-20 bg-[#F4F9FD] border-y border-[#D2E5F5]">
+      <section className="py-20 bg-[#FDF2F7] border-y border-[#F2C6D8]">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 grid lg:grid-cols-12 gap-12 items-center">
           <div className="lg:col-span-5">
-            <div className="inline-block px-3.5 py-1.5 rounded-lg border border-[#D2E5F5] bg-white text-xs font-semibold text-[#0F4C81] mb-5">
+            <div className="inline-block px-3.5 py-1.5 rounded-lg border border-[#F2C6D8] bg-white text-xs font-semibold text-[#9A144A] mb-5">
               Digital Marketing &amp; SEO Authority
             </div>
             <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0D1326] leading-[1.12] mb-5">
               Dominate Search Rankings with Our{' '}
-              <span className="text-[#1D6FA5]">SEO &amp; Content Framework</span>
+              <span className="text-[#C2185B]">SEO &amp; Content Framework</span>
             </h2>
             <p className="text-[#475569] text-base leading-relaxed mb-8">
               We implement cutting-edge keyword strategies and optimize code structure to place your business at the top of search engine results. More visibility means more targeted traffic, higher authority, and increased leads.
@@ -953,7 +941,7 @@ export function LandingPage({
             <button
               type="button"
               onClick={() => scrollToSection('contact')}
-              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold transition-opacity cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold transition-opacity cursor-pointer"
             >
               Audit My Website Ranking
               <ArrowRight className="w-4 h-4" />
@@ -981,8 +969,8 @@ export function LandingPage({
               const Icon = item.icon;
               return (
                 <ScrollReveal key={item.title} delayMs={idx * 80} direction="right">
-                  <div className="rounded-2xl border border-[#DCE7F2] bg-white p-6 flex items-start gap-4 hover:border-[#1D6FA5]/60 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-                    <div className="w-11 h-11 rounded-xl bg-[#0F4C81] text-white flex items-center justify-center shrink-0">
+                  <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 flex items-start gap-4 hover:border-[#C2185B]/60 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                    <div className="w-11 h-11 rounded-xl bg-[#9A144A] text-white flex items-center justify-center shrink-0">
                       <Icon className="w-5 h-5" />
                     </div>
                     <div>
@@ -1005,18 +993,18 @@ export function LandingPage({
       <section id="about" className="py-20 bg-white">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 grid lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-5 lg:sticky lg:top-24">
-            <div className="inline-block px-3.5 py-1.5 rounded-lg border border-[#D2E5F5] bg-[#EAF4FC] text-xs font-semibold text-[#0F4C81] mb-5">
+            <div className="inline-block px-3.5 py-1.5 rounded-lg border border-[#F2C6D8] bg-[#FCE7F3] text-xs font-semibold text-[#9A144A] mb-5">
               Why Work With Us
             </div>
             <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0D1326] leading-[1.1] mb-4">
               Your Success is{' '}
-              <span className="text-[#1D6FA5]">Our Commitment</span>
+              <span className="text-[#C2185B]">Our Commitment</span>
             </h2>
             <p className="text-[#475569] text-base leading-relaxed mb-6">
               We go beyond delivering services — we build long-term partnerships that help your business grow, scale, and succeed.
             </p>
 
-            <div className="rounded-xl border border-dashed border-[#1D6FA5]/50 bg-[#F4F9FD] p-5 mb-5">
+            <div className="rounded-xl border border-dashed border-[#C2185B]/50 bg-[#FDF2F7] p-5 mb-5">
               <div className="text-sm font-bold text-[#0D1326] mb-1">
                 Our Core Philosophy · {CODEX_ENTERPRISE.tagline}
               </div>
@@ -1025,9 +1013,9 @@ export function LandingPage({
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#DCE7F2] bg-white p-4 mb-7 flex items-center justify-between gap-4">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 mb-7 flex items-center justify-between gap-4">
               <div>
-                <div className="text-[11px] font-mono uppercase tracking-wider text-[#0F4C81] font-semibold">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-[#9A144A] font-semibold">
                   Founder &amp; CEO
                 </div>
                 <div className="font-display text-base font-bold text-[#0D1326]">
@@ -1046,7 +1034,7 @@ export function LandingPage({
                       onNavigatePath('/company-profile');
                     }
                   }}
-                  className="text-xs font-semibold text-[#0F4C81] hover:underline whitespace-nowrap"
+                  className="text-xs font-semibold text-[#9A144A] hover:underline whitespace-nowrap"
                 >
                   Company Profile →
                 </a>
@@ -1058,7 +1046,7 @@ export function LandingPage({
                       onNavigatePath('/about');
                     }
                   }}
-                  className="text-[11px] font-medium text-[#475569] hover:text-[#0F4C81] whitespace-nowrap"
+                  className="text-[11px] font-medium text-[#475569] hover:text-[#9A144A] whitespace-nowrap"
                 >
                   About Us →
                 </a>
@@ -1069,7 +1057,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={() => scrollToSection('services')}
-                className="px-6 py-3 rounded-xl bg-[#0D1326] hover:bg-[#0E2A47] text-white text-sm font-semibold transition-colors cursor-pointer"
+                className="px-6 py-3 rounded-xl bg-[#0D1326] hover:bg-[#2E0B22] text-white text-sm font-semibold transition-colors cursor-pointer"
               >
                 Discover Our Services
               </button>
@@ -1081,7 +1069,7 @@ export function LandingPage({
                     onNavigatePath('/services');
                   }
                 }}
-                className="px-5 py-3 rounded-xl border border-[#DCE7F2] hover:border-[#1D6FA5] bg-white text-sm font-semibold text-[#0D1326] transition-colors"
+                className="px-5 py-3 rounded-xl border border-[#E2E8F0] hover:border-[#C2185B] bg-white text-sm font-semibold text-[#0D1326] transition-colors"
               >
                 Full Services Page
               </a>
@@ -1091,8 +1079,8 @@ export function LandingPage({
           <div className="lg:col-span-7 grid sm:grid-cols-2 gap-5">
             {COMMITMENT_ITEMS.map((item, idx) => (
               <ScrollReveal key={item.num} delayMs={(idx % 2) * 80}>
-                <div className="h-full rounded-2xl border border-[#DCE7F2] border-t-2 border-t-[#1D6FA5] bg-white p-6 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
-                  <div className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#0F4C81] text-white font-mono text-xs font-bold mb-4 tabular-nums">
+                <div className="h-full rounded-2xl border border-[#E2E8F0] border-t-2 border-t-[#C2185B] bg-white p-6 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+                  <div className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#9A144A] text-white font-mono text-xs font-bold mb-4 tabular-nums">
                     {item.num}
                   </div>
                   <h3 className="font-display text-lg font-bold text-[#0D1326] mb-2">
@@ -1131,7 +1119,7 @@ export function LandingPage({
       {/* 6. Industries We Serve + Registered Enterprise Accreditation */}
       <section
         id="industries"
-        className="py-16 bg-white border-t border-[#DCE7F2]"
+        className="py-16 bg-white border-t border-[#E2E8F0]"
       >
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
@@ -1150,9 +1138,9 @@ export function LandingPage({
             ].map((industry) => (
               <div
                 key={industry}
-                className="rounded-xl border border-[#DCE7F2] bg-white px-5 py-4 flex items-center gap-3 hover:border-[#1D6FA5]/50 transition-colors"
+                className="rounded-xl border border-[#E2E8F0] bg-white px-5 py-4 flex items-center gap-3 hover:border-[#C2185B]/50 transition-colors"
               >
-                <span className="w-2 h-2 rounded-full bg-[#1D6FA5] shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-[#C2185B] shrink-0" />
                 <span className="text-sm font-semibold text-[#0D1326]">
                   {industry}
                 </span>
@@ -1164,18 +1152,18 @@ export function LandingPage({
             <button
               type="button"
               onClick={() => setShowMoreIndustries((prev) => !prev)}
-              className="px-6 py-2.5 rounded-full border border-[#DCE7F2] bg-white hover:bg-[#EAF4FC] text-sm font-semibold text-[#0D1326] transition-colors cursor-pointer"
+              className="px-6 py-2.5 rounded-full border border-[#E2E8F0] bg-white hover:bg-[#FCE7F3] text-sm font-semibold text-[#0D1326] transition-colors cursor-pointer"
             >
               {showMoreIndustries ? 'Show Less' : 'See More'}
             </button>
           </div>
 
-          <div className="mt-16 pt-12 border-t border-[#DCE7F2] text-center">
-            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#0F4C81] font-semibold mb-7">
+          <div className="mt-16 pt-12 border-t border-[#E2E8F0] text-center">
+            <p className="text-xs font-mono uppercase tracking-[0.2em] text-[#9A144A] font-semibold mb-7">
               Government Recognition, Enterprise Registration &amp; Signatory Details
             </p>
             <div className="grid sm:grid-cols-3 gap-5 max-w-5xl mx-auto">
-              <div className="px-6 py-5 rounded-xl border border-[#DCE7F2] bg-white shadow-2xs flex flex-col items-center justify-center text-center">
+              <div className="px-6 py-5 rounded-xl border border-[#E2E8F0] bg-white shadow-2xs flex flex-col items-center justify-center text-center">
                 <img
                   src={BRAND_ASSETS.msmeOfficial}
                   alt="MSME — Micro, Small & Medium Enterprises Government of India"
@@ -1186,12 +1174,12 @@ export function LandingPage({
                 <div className="font-display text-sm sm:text-base font-extrabold tracking-tight text-[#0D1326]">
                   MSME / Udyam Registered Enterprise
                 </div>
-                <div className="text-xs font-mono text-[#0F4C81] font-semibold mt-1">
+                <div className="text-xs font-mono text-[#9A144A] font-semibold mt-1">
                   {CODEX_ENTERPRISE.udyamNumber}
                 </div>
               </div>
 
-              <div className="px-6 py-5 rounded-xl border border-[#DCE7F2] bg-white shadow-2xs flex flex-col items-center justify-center text-center">
+              <div className="px-6 py-5 rounded-xl border border-[#E2E8F0] bg-white shadow-2xs flex flex-col items-center justify-center text-center">
                 <img
                   src={BRAND_ASSETS.startupTn}
                   alt="StartupTN — Government of Tamil Nadu"
@@ -1207,8 +1195,8 @@ export function LandingPage({
                 </div>
               </div>
 
-              <div className="px-6 py-5 rounded-xl border border-[#D2E5F5] bg-[#EAF4FC] flex flex-col items-center justify-center text-center">
-                <div className="text-[11px] font-mono uppercase tracking-widest text-[#0F4C81] font-bold mb-1.5">
+              <div className="px-6 py-5 rounded-xl border border-[#F2C6D8] bg-[#FCE7F3] flex flex-col items-center justify-center text-center">
+                <div className="text-[11px] font-mono uppercase tracking-widest text-[#9A144A] font-bold mb-1.5">
                   Authorized Enterprise
                 </div>
                 <div className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-[#0D1326]">
@@ -1227,12 +1215,12 @@ export function LandingPage({
       <section
         id="academy"
         data-tour="tour-domains"
-        className="py-20 bg-[#F4F9FD] border-y border-[#D2E5F5]"
+        className="py-20 bg-[#FDF2F7] border-y border-[#F2C6D8]"
       >
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-6 mb-8">
             <div>
-              <p className="text-xs font-mono uppercase tracking-[0.16em] text-[#0F4C81] font-semibold mb-2">
+              <p className="text-xs font-mono uppercase tracking-[0.16em] text-[#9A144A] font-semibold mb-2">
                 Codex Academy Curriculum
               </p>
               <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0D1326]">
@@ -1242,14 +1230,14 @@ export function LandingPage({
             <button
               type="button"
               onClick={() => onStartRegistration(selectedTrack)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#1D6FA5] to-[#0F4C81] hover:opacity-95 text-white text-sm font-semibold transition-opacity cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-semibold transition-opacity cursor-pointer"
             >
               Enroll Free in {selectedTrack}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="flex flex-wrap gap-2 pb-6 border-b border-[#DCE7F2]">
+          <div className="flex flex-wrap gap-2 pb-6 border-b border-[#E2E8F0]">
             {domains.map((domain) => {
               const active = selectedTrack === domain;
               return (
@@ -1259,8 +1247,8 @@ export function LandingPage({
                   onClick={() => setSelectedTrack(domain)}
                   className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
                     active
-                      ? 'bg-[#0F4C81] text-white shadow-xs'
-                      : 'bg-white text-[#475569] border border-[#DCE7F2] hover:text-[#0F4C81]'
+                      ? 'bg-[#9A144A] text-white shadow-xs'
+                      : 'bg-white text-[#475569] border border-[#E2E8F0] hover:text-[#9A144A]'
                   }`}
                 >
                   {domain}
@@ -1276,11 +1264,11 @@ export function LandingPage({
             {trackModules.map((mod) => (
               <SpotlightCard
                 key={mod.order}
-                spotlightColor="rgba(29, 111, 165, 0.12)"
-                className="h-full rounded-xl p-5 border border-[#DCE7F2] bg-white hover:border-[#1D6FA5]/55 hover:-translate-y-0.5 hover:shadow-md hover:shadow-sky-900/5 transition-all duration-200"
+                spotlightColor="rgba(194, 24, 91, 0.12)"
+                className="h-full rounded-xl p-5 border border-[#E2E8F0] bg-white hover:border-[#C2185B]/55 hover:-translate-y-0.5 hover:shadow-md hover:shadow-rose-900/5 transition-all duration-200"
               >
                 <div>
-                  <div className="flex items-center justify-between text-xs font-mono text-[#0F4C81] font-semibold mb-2">
+                  <div className="flex items-center justify-between text-xs font-mono text-[#9A144A] font-semibold mb-2">
                     <span>{mod.kind}</span>
                     <span className="text-[#64748B] tabular-nums">
                       0{mod.order} / 05
@@ -1303,7 +1291,7 @@ export function LandingPage({
       <section id="verify" className="py-20 bg-white">
         <div className="max-w-3xl mx-auto px-5 sm:px-8">
           <div className="text-center mb-8">
-            <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.16em] text-[#0F4C81] font-semibold mb-2">
+            <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-[0.16em] text-[#9A144A] font-semibold mb-2">
               <QrCode className="w-3.5 h-3.5" />
               Credential Registry
             </div>
@@ -1321,22 +1309,22 @@ export function LandingPage({
 
           <form
             onSubmit={handleVerifySubmit}
-            className="bg-[#F4F9FD] border border-[#D2E5F5] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-3"
+            className="bg-[#FDF2F7] border border-[#F2C6D8] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row gap-3"
           >
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#0F4C81] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#9A144A] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={certQuery}
                 onChange={(e) => setCertQuery(e.target.value)}
                 placeholder="Enter Certificate ID (e.g. CODEX-INT-2026-00001)"
-                className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-sm font-mono text-[#0D1326] focus:outline-none focus:border-[#0F4C81]"
+                className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-[#CBD5E1] bg-white text-sm font-mono text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
               />
             </div>
             <button
               type="submit"
               disabled={verifying || !certQuery.trim()}
-              className="px-5 py-2.5 rounded-lg bg-[#0F4C81] text-white text-sm font-semibold hover:bg-[#1D6FA5] disabled:opacity-50 transition-colors whitespace-nowrap cursor-pointer"
+              className="px-5 py-2.5 rounded-lg bg-[#9A144A] text-white text-sm font-semibold hover:bg-[#C2185B] disabled:opacity-50 transition-colors whitespace-nowrap cursor-pointer"
             >
               {verifying ? 'Checking Registry...' : 'Verify Credential'}
             </button>
@@ -1399,7 +1387,7 @@ export function LandingPage({
                     <div>Issued: {formattedIssue}</div>
                     <a
                       href={`/verify-certificate?id=${encodeURIComponent(normalizedCertId)}`}
-                      className="inline-block text-[#0F4C81] underline font-sans font-semibold pt-1"
+                      className="inline-block text-[#9A144A] underline font-sans font-semibold pt-1"
                     >
                       Open Full Verification Record →
                     </a>
@@ -1422,10 +1410,9 @@ export function LandingPage({
       {/* Internship Cohort Banner */}
       <section id="internships" className="pb-20 bg-white">
         <div className="max-w-7xl mx-auto px-5 sm:px-8">
-          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#06101F] via-[#0E2A47] to-[#0F4C81] border border-[#1D6FA5]/40 text-white p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-            <RealisticSnowfall density="rich" className="z-0 opacity-90" />
+          <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0B0D19] via-[#2E0B22] to-[#9A144A] border border-[#C2185B]/40 text-white p-8 sm:p-12 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div className="relative z-10 max-w-2xl">
-              <p className="text-xs font-mono uppercase tracking-[0.16em] text-[#BAE6FD] font-semibold mb-2">
+              <p className="text-xs font-mono uppercase tracking-[0.16em] text-[#FBCFE8] font-semibold mb-2">
                 CODEX SOLUTIONS AND TECHNOLOGIES · STUDENT PORTAL
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight mb-3">
@@ -1439,7 +1426,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={() => onStartRegistration(selectedTrack)}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white text-[#0F4C81] hover:bg-[#EAF4FC] text-sm font-extrabold whitespace-nowrap transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white text-[#9A144A] hover:bg-[#FCE7F3] text-sm font-extrabold whitespace-nowrap transition-colors cursor-pointer"
               >
                 Register Free Now
                 <ArrowRight className="w-4 h-4" />
@@ -1456,7 +1443,7 @@ export function LandingPage({
 
           <nav
             aria-label="All virtual internship tracks"
-            className="mt-8 rounded-2xl border border-[#DCE7F2] bg-[#F8FBFE] p-6 sm:p-7"
+            className="mt-8 rounded-2xl border border-[#E2E8F0] bg-[#FCF7FA] p-6 sm:p-7"
           >
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <h3 className="font-display text-sm sm:text-base font-bold text-[#0D1326]">
@@ -1470,7 +1457,7 @@ export function LandingPage({
                     onNavigatePath('/internships');
                   }
                 }}
-                className="text-xs font-semibold text-[#0F4C81] hover:underline inline-flex items-center gap-1"
+                className="text-xs font-semibold text-[#9A144A] hover:underline inline-flex items-center gap-1"
               >
                 View full catalog
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1487,7 +1474,7 @@ export function LandingPage({
                       onNavigatePath(track.path);
                     }
                   }}
-                  className="text-[#334155] hover:text-[#0F4C81] hover:underline py-0.5 truncate"
+                  className="text-[#334155] hover:text-[#9A144A] hover:underline py-0.5 truncate"
                 >
                   {track.shortName}
                 </a>
@@ -1500,12 +1487,12 @@ export function LandingPage({
       {/* Factual Frequently Asked Questions (Matches FAQPage Schema.org JSON-LD) */}
       <section
         id="faq"
-        className="py-20 bg-[#F4F9FD] border-t border-[#D2E5F5]"
+        className="py-20 bg-[#FDF2F7] border-t border-[#F2C6D8]"
         aria-labelledby="faq-section-heading"
       >
         <div className="max-w-5xl mx-auto px-5 sm:px-8">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#0F4C81] font-semibold mb-2">
+            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#9A144A] font-semibold mb-2">
               Questions &amp; Answers
             </p>
             <h2
@@ -1523,9 +1510,9 @@ export function LandingPage({
             {PUBLIC_FAQ_ITEMS.map((item) => (
               <article
                 key={item.question}
-                className="rounded-2xl border border-[#DCE7F2] bg-white p-6"
+                className="rounded-2xl border border-[#E2E8F0] bg-white p-6"
               >
-                <div className="text-[10px] font-mono uppercase tracking-wider text-[#0F4C81] font-bold mb-1.5">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#9A144A] font-bold mb-1.5">
                   {item.category}
                 </div>
                 <h3 className="font-display text-base font-bold text-[#0D1326] mb-2">
@@ -1547,7 +1534,7 @@ export function LandingPage({
                   onNavigatePath('/faq');
                 }
               }}
-              className="px-5 py-2.5 rounded-xl border border-[#DCE7F2] bg-white hover:bg-[#EAF4FC] text-sm font-semibold text-[#0D1326] transition-colors"
+              className="px-5 py-2.5 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#FCE7F3] text-sm font-semibold text-[#0D1326] transition-colors"
             >
               View Dedicated FAQ Page
             </a>
@@ -1559,7 +1546,7 @@ export function LandingPage({
                   onNavigatePath('/verify-certificate');
                 }
               }}
-              className="px-5 py-2.5 rounded-xl bg-[#0F4C81] hover:bg-[#1D6FA5] text-white text-sm font-semibold transition-colors"
+              className="px-5 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold transition-colors"
             >
               Open Certificate Verification
             </a>
@@ -1567,15 +1554,14 @@ export function LandingPage({
         </div>
       </section>
 
-      {/* 9. Arctic Midnight Corporate Consultation Section */}
+      {/* 9. Midnight Slate & Burgundy Corporate Consultation Section */}
       <section
         id="contact"
-        className="relative overflow-hidden py-20 bg-gradient-to-br from-[#06101F] via-[#0A1D37] to-[#0E2A47] text-white border-t border-[#1D6FA5]/25"
+        className="relative overflow-hidden py-20 bg-gradient-to-br from-[#0B0D19] via-[#1A1025] to-[#2E0B22] text-white border-t border-[#C2185B]/25"
       >
-        <RealisticSnowfall density="abundant" className="z-0 opacity-90" />
         <div className="relative z-10 max-w-7xl mx-auto px-5 sm:px-8 grid lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-6">
-            <div className="inline-block px-3.5 py-1.5 rounded-lg bg-[#1D6FA5] text-white text-xs font-bold mb-6">
+            <div className="inline-block px-3.5 py-1.5 rounded-lg bg-[#C2185B] text-white text-xs font-bold mb-6">
               Let&apos;s Collaborate
             </div>
             <h2 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.08] mb-5">
@@ -1596,7 +1582,7 @@ export function LandingPage({
                 },
               ].map((item) => (
                 <div key={item.title} className="flex items-start gap-3">
-                  <span className="w-6 h-6 rounded-full border border-[#38BDF8]/60 bg-[#1D6FA5]/20 text-[#BAE6FD] flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-6 h-6 rounded-full border border-[#F472B6]/60 bg-[#C2185B]/20 text-[#FBCFE8] flex items-center justify-center shrink-0 mt-0.5">
                     <Check className="w-3.5 h-3.5" />
                   </span>
                   <div>
@@ -1612,16 +1598,16 @@ export function LandingPage({
             <div className="mt-8 pt-6 border-t border-white/15 grid sm:grid-cols-2 gap-3.5 max-w-xl">
               <a
                 href={`mailto:${settings.companyEmail}`}
-                className="rounded-xl border border-white/15 bg-white/[0.05] hover:border-[#38BDF8]/60 hover:bg-white/[0.08] px-4 py-3 flex items-center gap-3 transition-colors group"
+                className="rounded-xl border border-white/15 bg-white/[0.05] hover:border-[#F472B6]/60 hover:bg-white/[0.08] px-4 py-3 flex items-center gap-3 transition-colors group"
               >
-                <span className="w-9 h-9 rounded-lg bg-[#1D6FA5]/25 border border-[#38BDF8]/40 text-[#BAE6FD] flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-lg bg-[#C2185B]/25 border border-[#F472B6]/40 text-[#FBCFE8] flex items-center justify-center shrink-0">
                   <Mail className="w-4 h-4" />
                 </span>
                 <span className="min-w-0">
                   <span className="block text-[10px] font-mono uppercase tracking-wider text-slate-400">
                     Official Email
                   </span>
-                  <span className="block text-xs sm:text-sm font-semibold text-white group-hover:text-[#BAE6FD] truncate">
+                  <span className="block text-xs sm:text-sm font-semibold text-white group-hover:text-[#FBCFE8] truncate">
                     {settings.companyEmail}
                   </span>
                 </span>
@@ -1631,29 +1617,29 @@ export function LandingPage({
                 href={CODEX_ENTERPRISE.linkedinUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-xl border border-white/15 bg-white/[0.05] hover:border-[#38BDF8]/60 hover:bg-white/[0.08] px-4 py-3 flex items-center justify-between gap-3 transition-colors group"
+                className="rounded-xl border border-white/15 bg-white/[0.05] hover:border-[#F472B6]/60 hover:bg-white/[0.08] px-4 py-3 flex items-center justify-between gap-3 transition-colors group"
               >
                 <span className="flex items-center gap-3 min-w-0">
-                  <span className="w-9 h-9 rounded-lg bg-[#0A66C2]/25 border border-[#38BDF8]/30 text-[#BAE6FD] group-hover:text-white flex items-center justify-center shrink-0">
+                  <span className="w-9 h-9 rounded-lg bg-[#0A66C2]/25 border border-[#F472B6]/30 text-[#FBCFE8] group-hover:text-white flex items-center justify-center shrink-0">
                     <LinkedInIcon className="w-4 h-4" />
                   </span>
                   <span className="min-w-0">
                     <span className="block text-[10px] font-mono uppercase tracking-wider text-slate-400">
                       Official LinkedIn
                     </span>
-                    <span className="block text-xs sm:text-sm font-semibold text-white group-hover:text-[#BAE6FD] truncate">
+                    <span className="block text-xs sm:text-sm font-semibold text-white group-hover:text-[#FBCFE8] truncate">
                       Connect on LinkedIn
                     </span>
                   </span>
                 </span>
-                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#BAE6FD] shrink-0" />
+                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-[#FBCFE8] shrink-0" />
               </a>
 
               <a
                 href={`tel:${settings.companyPhone.replace(/\s+/g, '')}`}
-                className="sm:col-span-2 rounded-xl border border-white/10 bg-white/[0.03] hover:border-[#38BDF8]/50 px-4 py-2.5 flex items-center gap-2.5 text-xs text-slate-300 hover:text-white transition-colors"
+                className="sm:col-span-2 rounded-xl border border-white/10 bg-white/[0.03] hover:border-[#F472B6]/50 px-4 py-2.5 flex items-center gap-2.5 text-xs text-slate-300 hover:text-white transition-colors"
               >
-                <Phone className="w-3.5 h-3.5 text-[#BAE6FD] shrink-0" />
+                <Phone className="w-3.5 h-3.5 text-[#FBCFE8] shrink-0" />
                 <span>Direct Support Phone:</span>
                 <span className="font-mono font-semibold text-white">
                   {settings.companyPhone}
@@ -1696,7 +1682,7 @@ export function LandingPage({
                     setConsultForm((p) => ({ ...p, fullName: e.target.value }))
                   }
                   placeholder="Student Full Name"
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#38BDF8]"
+                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F472B6]"
                 />
               </div>
               <div>
@@ -1711,7 +1697,7 @@ export function LandingPage({
                     setConsultForm((p) => ({ ...p, email: e.target.value }))
                   }
                   placeholder="name@company.com"
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#38BDF8]"
+                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F472B6]"
                 />
               </div>
               <div>
@@ -1725,7 +1711,7 @@ export function LandingPage({
                     setConsultForm((p) => ({ ...p, company: e.target.value }))
                   }
                   placeholder="Your Company Ltd"
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#38BDF8]"
+                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F472B6]"
                 />
               </div>
               <div>
@@ -1739,7 +1725,7 @@ export function LandingPage({
                     setConsultForm((p) => ({ ...p, details: e.target.value }))
                   }
                   placeholder="Tell us about your project requirements..."
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#38BDF8]"
+                  className="w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-[#F472B6]"
                 />
               </div>
               {consultError && (
@@ -1771,7 +1757,7 @@ export function LandingPage({
               <button
                 type="submit"
                 disabled={consultSubmitting}
-                className="codex-cta-sheen w-full py-3.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] hover:brightness-110 disabled:opacity-60 text-white text-sm font-extrabold transition-all cursor-pointer shadow-lg shadow-sky-950/40 inline-flex items-center justify-center gap-2"
+                className="codex-cta-sheen w-full py-3.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:brightness-110 disabled:opacity-60 text-white text-sm font-extrabold transition-all cursor-pointer shadow-lg shadow-rose-950/40 inline-flex items-center justify-center gap-2"
               >
                 {consultSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
                 {consultSubmitting

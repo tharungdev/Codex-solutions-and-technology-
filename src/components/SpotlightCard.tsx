@@ -13,7 +13,7 @@ interface SpotlightCardProps {
 export function SpotlightCard({
   children,
   className = '',
-  spotlightColor = 'rgba(29, 111, 165, 0.14)',
+  spotlightColor = 'rgba(194, 24, 91, 0.14)',
 }: SpotlightCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
 

@@ -12,7 +12,6 @@ import {
   Smartphone,
   Workflow,
 } from 'lucide-react';
-import { RealisticSnowfall } from './RealisticSnowfall';
 import { ScrollReveal } from './ScrollReveal';
 
 interface FlagshipShowcaseSectionProps {
@@ -104,7 +103,7 @@ function FullStackBlueprintStage() {
 
   return (
     <div className="codex-stage-enter relative flex flex-col justify-between h-full gap-6">
-      <div className="flex items-center justify-between text-xs text-sky-200/85 border-b border-white/10 pb-3">
+      <div className="flex items-center justify-between text-xs text-rose-200/85 border-b border-white/10 pb-3">
         <span className="font-semibold text-white">Architecture Blueprint</span>
         <span>End-to-End Delivery Flow</span>
       </div>
@@ -119,7 +118,7 @@ function FullStackBlueprintStage() {
         >
           <path
             d="M 125 60 H 375 C 405 60 405 160 375 160 H 125"
-            stroke="rgba(186,230,253,0.18)"
+            stroke="rgba(251, 207, 232,0.18)"
             strokeWidth="2"
           />
           <path
@@ -131,7 +130,7 @@ function FullStackBlueprintStage() {
           />
           <defs>
             <linearGradient id="codexBlueBeam" x1="0" y1="0" x2="500" y2="220" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#38BDF8" />
+              <stop stopColor="#F472B6" />
               <stop offset="1" stopColor="#F5C451" />
             </linearGradient>
           </defs>
@@ -144,16 +143,16 @@ function FullStackBlueprintStage() {
               <div
                 key={node.title}
                 style={{ animationDelay: `${idx * 0.45}s` }}
-                className="codex-float-slow rounded-xl border border-sky-200/20 bg-[#0A1C36]/90 backdrop-blur-md p-4 flex items-center gap-3.5 shadow-[0_12px_28px_rgba(3,9,22,0.45)]"
+                className="codex-float-slow rounded-xl border border-rose-200/20 bg-[#1C1026]/90 backdrop-blur-md p-4 flex items-center gap-3.5 shadow-[0_12px_28px_rgba(11, 13, 25,0.45)]"
               >
-                <div className="w-10 h-10 rounded-lg bg-[#0F4C81]/70 border border-sky-300/35 text-sky-200 flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-[#9A144A]/70 border border-rose-300/35 text-rose-200 flex items-center justify-center shrink-0">
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-bold text-white truncate">
                     {node.title}
                   </div>
-                  <div className="text-xs text-sky-200/80 truncate">
+                  <div className="text-xs text-rose-200/80 truncate">
                     {node.sub}
                   </div>
                 </div>
@@ -192,7 +191,7 @@ function AiPipelineStage() {
 
   return (
     <div className="codex-stage-enter flex flex-col justify-between h-full gap-5">
-      <div className="flex items-center justify-between text-xs text-sky-200/85 border-b border-white/10 pb-3">
+      <div className="flex items-center justify-between text-xs text-rose-200/85 border-b border-white/10 pb-3">
         <span className="font-semibold text-white">Intelligent Automation Flow</span>
         <span>Zero Manual Bottlenecks</span>
       </div>
@@ -201,17 +200,17 @@ function AiPipelineStage() {
         {steps.map((item, idx) => (
           <div key={item.step} className="relative flex items-start gap-4">
             <div className="flex flex-col items-center shrink-0">
-              <div className="w-9 h-9 rounded-lg border border-sky-300/40 bg-[#0F4C81]/65 text-[#F5C451] font-mono text-xs font-bold flex items-center justify-center tabular-nums">
+              <div className="w-9 h-9 rounded-lg border border-rose-300/40 bg-[#9A144A]/65 text-[#F5C451] font-mono text-xs font-bold flex items-center justify-center tabular-nums">
                 {item.step}
               </div>
               {idx < steps.length - 1 && (
-                <div className="w-px h-7 bg-gradient-to-b from-sky-300/60 to-transparent mt-1" />
+                <div className="w-px h-7 bg-gradient-to-b from-rose-300/60 to-transparent mt-1" />
               )}
             </div>
             <div className="flex-1 rounded-xl border border-white/12 bg-white/[0.04] px-4 py-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="text-sm font-bold text-white">{item.title}</div>
-                <Workflow className="w-4 h-4 text-sky-300/80 shrink-0" />
+                <Workflow className="w-4 h-4 text-rose-300/80 shrink-0" />
               </div>
               <p className="text-xs text-slate-300 mt-1 leading-relaxed">
                 {item.detail}
@@ -232,27 +231,27 @@ function AiPipelineStage() {
 function MobileUiStage() {
   return (
     <div className="codex-stage-enter flex flex-col justify-between h-full gap-5">
-      <div className="flex items-center justify-between text-xs text-sky-200/85 border-b border-white/10 pb-3">
+      <div className="flex items-center justify-between text-xs text-rose-200/85 border-b border-white/10 pb-3">
         <span className="font-semibold text-white">Multi-Device Responsive Sync</span>
         <span>Desktop · Tablet · Mobile</span>
       </div>
 
       <div className="relative flex items-end justify-center gap-4 py-3 my-auto">
         {/* Desktop wireframe */}
-        <div className="w-full max-w-[290px] rounded-xl border border-sky-200/20 bg-[#0A1C36]/90 p-3.5 shadow-xl">
+        <div className="w-full max-w-[290px] rounded-xl border border-rose-200/20 bg-[#1C1026]/90 p-3.5 shadow-xl">
           <div className="flex items-center gap-1.5 mb-3 pb-2 border-b border-white/10">
-            <span className="w-2 h-2 rounded-full bg-sky-300/60" />
+            <span className="w-2 h-2 rounded-full bg-rose-300/60" />
             <span className="w-2 h-2 rounded-full bg-amber-300/60" />
             <span className="w-2 h-2 rounded-full bg-white/30" />
-            <span className="ml-2 text-[10px] font-mono text-sky-200/75 truncate">
+            <span className="ml-2 text-[10px] font-mono text-rose-200/75 truncate">
               codex-workspace
             </span>
           </div>
           <div className="space-y-2.5">
-            <div className="h-3 w-3/4 rounded bg-sky-200/25" />
+            <div className="h-3 w-3/4 rounded bg-rose-200/25" />
             <div className="grid grid-cols-2 gap-2">
-              <div className="h-14 rounded-lg border border-sky-300/25 bg-[#0F4C81]/35 p-2 flex flex-col justify-between">
-                <Code2 className="w-3.5 h-3.5 text-sky-200" />
+              <div className="h-14 rounded-lg border border-rose-300/25 bg-[#9A144A]/35 p-2 flex flex-col justify-between">
+                <Code2 className="w-3.5 h-3.5 text-rose-200" />
                 <div className="h-2 w-2/3 rounded bg-white/35" />
               </div>
               <div className="h-14 rounded-lg border border-amber-300/25 bg-amber-400/10 p-2 flex flex-col justify-between">
@@ -266,13 +265,13 @@ function MobileUiStage() {
         </div>
 
         {/* Floating Mobile companion wireframe */}
-        <div className="codex-float-slow w-[112px] shrink-0 rounded-2xl border border-sky-300/40 bg-[#061326] p-2.5 shadow-[0_16px_38px_rgba(2,132,199,0.3)]">
+        <div className="codex-float-slow w-[112px] shrink-0 rounded-2xl border border-rose-300/40 bg-[#120B1F] p-2.5 shadow-[0_16px_38px_rgba(154, 20, 74,0.3)]">
           <div className="mx-auto w-8 h-1 rounded-full bg-white/25 mb-2.5" />
           <div className="space-y-2">
-            <div className="h-11 rounded-lg bg-gradient-to-br from-[#0284C7]/60 to-[#0F4C81]/80 p-2 flex items-end">
+            <div className="h-11 rounded-lg bg-gradient-to-br from-[#C2185B]/60 to-[#9A144A]/80 p-2 flex items-end">
               <Smartphone className="w-3.5 h-3.5 text-white" />
             </div>
-            <div className="h-2 w-4/5 rounded bg-sky-200/35" />
+            <div className="h-2 w-4/5 rounded bg-rose-200/35" />
             <div className="h-2 w-2/3 rounded bg-white/20" />
             <div className="h-6 w-full rounded-md bg-[#F5C451]/25 border border-[#F5C451]/45" />
           </div>
@@ -297,7 +296,7 @@ function AcademyCredentialStage() {
 
   return (
     <div className="codex-stage-enter flex flex-col justify-between h-full gap-5">
-      <div className="flex items-center justify-between text-xs text-sky-200/85 border-b border-white/10 pb-3">
+      <div className="flex items-center justify-between text-xs text-rose-200/85 border-b border-white/10 pb-3">
         <span className="font-semibold text-white">Verified Credential Journey</span>
         <span>MSME &amp; StartupTN Recognized</span>
       </div>
@@ -306,13 +305,13 @@ function AcademyCredentialStage() {
         {milestones.map((m, idx) => (
           <div
             key={m.label}
-            className="rounded-xl border border-sky-200/20 bg-white/[0.04] p-3.5 flex flex-col justify-between gap-2"
+            className="rounded-xl border border-rose-200/20 bg-white/[0.04] p-3.5 flex flex-col justify-between gap-2"
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-mono font-bold text-[#F5C451] tabular-nums">
                 STEP 0{idx + 1}
               </span>
-              <Award className="w-4 h-4 text-sky-300" />
+              <Award className="w-4 h-4 text-rose-300" />
             </div>
             <div>
               <div className="text-sm font-bold text-white">{m.label}</div>
@@ -365,13 +364,12 @@ export function FlagshipShowcaseSection({
           <div
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
-            className="relative overflow-hidden rounded-3xl border border-sky-200/25 bg-[radial-gradient(circle_at_12%_0%,rgba(56,189,248,0.18),transparent_42%),radial-gradient(circle_at_90%_100%,rgba(245,196,81,0.12),transparent_45%),linear-gradient(145deg,#06101F_0%,#0A1D37_55%,#0E2A47_100%)] text-white shadow-[0_26px_70px_rgba(6,16,31,0.22)]"
+            className="relative overflow-hidden rounded-3xl border border-rose-200/25 bg-[radial-gradient(circle_at_12%_0%,rgba(244, 114, 182,0.18),transparent_42%),radial-gradient(circle_at_90%_100%,rgba(245,196,81,0.12),transparent_45%),linear-gradient(145deg,#0B0D19_0%,#1A1025_55%,#2E0B22_100%)] text-white shadow-[0_26px_70px_rgba(11, 13, 25,0.22)]"
           >
-            <RealisticSnowfall density="rich" className="z-0 opacity-75" />
 
             <div className="relative z-10 p-6 sm:p-10 lg:p-12">
               <div className="max-w-2xl mb-8 sm:mb-10">
-                <p className="text-xs font-mono uppercase tracking-[0.2em] text-sky-300 font-semibold mb-2">
+                <p className="text-xs font-mono uppercase tracking-[0.2em] text-rose-300 font-semibold mb-2">
                   How Codex Engineers Outcomes
                 </p>
                 <h2
@@ -392,22 +390,22 @@ export function FlagshipShowcaseSection({
                         key={pillar.id}
                         type="button"
                         onClick={() => setActiveIndex(idx)}
-                        className={`relative text-left rounded-2xl p-4 sm:p-5 border transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 ${
+                        className={`relative text-left rounded-2xl p-4 sm:p-5 border transition-all duration-200 cursor-pointer overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${
                           isSelected
-                            ? 'border-sky-300/45 bg-white/[0.08] shadow-lg shadow-sky-950/35'
+                            ? 'border-rose-300/45 bg-white/[0.08] shadow-lg shadow-rose-950/35'
                             : 'border-white/10 bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/20'
                         }`}
                       >
                         <div className="flex items-baseline gap-3">
                           <span
                             className={`font-mono text-xs font-bold tabular-nums ${
-                              isSelected ? 'text-[#F5C451]' : 'text-sky-300/70'
+                              isSelected ? 'text-[#F5C451]' : 'text-rose-300/70'
                             }`}
                           >
                             {pillar.number}.
                           </span>
                           <div className="min-w-0 flex-1">
-                            <div className="text-[11px] font-medium text-sky-200/80">
+                            <div className="text-[11px] font-medium text-rose-200/80">
                               {pillar.label}
                             </div>
                             <div
@@ -425,7 +423,7 @@ export function FlagshipShowcaseSection({
                             <p className="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
                               {pillar.summary}
                             </p>
-                            <ul className="space-y-1.5 text-xs text-sky-100/95">
+                            <ul className="space-y-1.5 text-xs text-rose-100/95">
                               {pillar.outcomes.map((outcome) => (
                                 <li
                                   key={outcome}
@@ -443,13 +441,13 @@ export function FlagshipShowcaseSection({
                         {isSelected && !paused && (
                           <div
                             key={`progress-${activeIndex}`}
-                            className="codex-tab-progress-bar absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#38BDF8] to-[#F5C451]"
+                            className="codex-tab-progress-bar absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#F472B6] to-[#F5C451]"
                             aria-hidden="true"
                           />
                         )}
                         {isSelected && paused && (
                           <div
-                            className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#38BDF8] to-[#F5C451]"
+                            className="absolute inset-x-0 bottom-0 h-[2px] bg-gradient-to-r from-[#F472B6] to-[#F5C451]"
                             aria-hidden="true"
                           />
                         )}
@@ -459,7 +457,7 @@ export function FlagshipShowcaseSection({
                 </div>
 
                 {/* Right Live Animated Stage */}
-                <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-sky-200/20 bg-[#050E1E]/85 backdrop-blur-md p-6 sm:p-8 min-h-[360px]">
+                <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-rose-200/20 bg-[#050E1E]/85 backdrop-blur-md p-6 sm:p-8 min-h-[360px]">
                   <div className="flex-1">
                     {active.id === 'fullstack' && <FullStackBlueprintStage />}
                     {active.id === 'ai' && <AiPipelineStage />}
@@ -478,7 +476,7 @@ export function FlagshipShowcaseSection({
                           ? onExploreInternships()
                           : onRequestConsultation()
                       }
-                      className="codex-cta-sheen min-h-[42px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#0284C7] to-[#0F4C81] hover:brightness-110 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer border border-sky-300/25 whitespace-nowrap"
+                      className="codex-cta-sheen min-h-[42px] inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:brightness-110 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer border border-rose-300/25 whitespace-nowrap"
                     >
                       <span>{active.ctaLabel}</span>
                       <ArrowRight className="w-4 h-4 shrink-0" />

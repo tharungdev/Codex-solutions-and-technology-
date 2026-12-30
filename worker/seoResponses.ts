@@ -536,13 +536,13 @@ export function buildCrawlerHtmlSnapshot(
 
   return `<main style="max-width:860px;margin:32px auto;padding:0 20px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;color:#0D1326;">
   <header>
-    <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#0F4C81;font-weight:700;">${escapeHtmlText(CODEX_ENTERPRISE.brand)} · ${escapeHtmlText(CODEX_ENTERPRISE.tagline)}</p>
+    <p style="font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#9A144A;font-weight:700;">${escapeHtmlText(CODEX_ENTERPRISE.brand)} · ${escapeHtmlText(CODEX_ENTERPRISE.tagline)}</p>
     <nav aria-label="Primary navigation">${navLinks}</nav>
   </header>
   <h1>${escapeHtmlText(meta.title)}</h1>
   <p>${escapeHtmlText(meta.description)}</p>
   ${specificSection}
-  <footer style="margin-top:32px;padding-top:16px;border-top:1px solid #DCE7F2;font-size:13px;color:#475569;">
+  <footer style="margin-top:32px;padding-top:16px;border-top:1px solid #E2E8F0;font-size:13px;color:#475569;">
     <p>Service Guides: <a href="/services/web-development">Web Development</a> · <a href="/services/software-development">Software Development</a> · <a href="/services/mobile-app-development">Mobile App Development</a> · <a href="/services/ai-automation">AI &amp; Automation</a></p>
     <p>Founder &amp; CEO: Tharun G · Email: ${escapeHtmlText(CODEX_ENTERPRISE.email)} · Phone: ${escapeHtmlText(CODEX_ENTERPRISE.phone)} · LinkedIn: <a href="${escapeHtmlAttr(CODEX_ENTERPRISE.linkedinUrl)}">${escapeHtmlText(CODEX_ENTERPRISE.linkedinUrl)}</a></p>
     <p><a href="/privacy-policy">Privacy Policy</a> · <a href="/terms">Terms &amp; Conditions</a></p>
