@@ -104,7 +104,7 @@ export function InternshipTrackPage({
               <button
                 type="button"
                 onClick={() => onStartRegistration(track.domain)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#C2185B] via-[#E11D62] to-[#9A144A] hover:brightness-105 text-white text-sm font-bold border border-rose-200/35 shadow-[0_10px_28px_-6px_rgba(194, 24, 91,0.5)] transition-all cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#C2185B] via-[#E11D62] to-[#9A144A] hover:brightness-105 text-white text-sm font-bold border border-rose-200/35 shadow-[0_10px_28px_-6px_rgba(194,24,91,0.5)] transition-all cursor-pointer"
               >
                 <GraduationCap className="w-4.5 h-4.5 shrink-0" />
                 <span>Register Free for {track.shortName}</span>

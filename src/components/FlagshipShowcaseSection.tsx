@@ -118,7 +118,7 @@ function FullStackBlueprintStage() {
         >
           <path
             d="M 125 60 H 375 C 405 60 405 160 375 160 H 125"
-            stroke="rgba(251, 207, 232,0.18)"
+            stroke="rgba(251,207,232,0.18)"
             strokeWidth="2"
           />
           <path
@@ -143,7 +143,7 @@ function FullStackBlueprintStage() {
               <div
                 key={node.title}
                 style={{ animationDelay: `${idx * 0.45}s` }}
-                className="codex-float-slow rounded-xl border border-rose-200/20 bg-[#1C1026]/90 backdrop-blur-md p-4 flex items-center gap-3.5 shadow-[0_12px_28px_rgba(11, 13, 25,0.45)]"
+                className="codex-float-slow rounded-xl border border-rose-200/20 bg-[#1C1026]/90 backdrop-blur-md p-4 flex items-center gap-3.5 shadow-[0_12px_28px_rgba(11,13,25,0.45)]"
               >
                 <div className="w-10 h-10 rounded-lg bg-[#9A144A]/70 border border-rose-300/35 text-rose-200 flex items-center justify-center shrink-0">
                   <Icon className="w-5 h-5" />
@@ -265,7 +265,7 @@ function MobileUiStage() {
         </div>
 
         {/* Floating Mobile companion wireframe */}
-        <div className="codex-float-slow w-[112px] shrink-0 rounded-2xl border border-rose-300/40 bg-[#120B1F] p-2.5 shadow-[0_16px_38px_rgba(154, 20, 74,0.3)]">
+        <div className="codex-float-slow w-[112px] shrink-0 rounded-2xl border border-rose-300/40 bg-[#120B1F] p-2.5 shadow-[0_16px_38px_rgba(154,20,74,0.3)]">
           <div className="mx-auto w-8 h-1 rounded-full bg-white/25 mb-2.5" />
           <div className="space-y-2">
             <div className="h-11 rounded-lg bg-gradient-to-br from-[#C2185B]/60 to-[#9A144A]/80 p-2 flex items-end">
@@ -364,7 +364,7 @@ export function FlagshipShowcaseSection({
           <div
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
-            className="relative overflow-hidden rounded-3xl border border-rose-200/25 bg-[radial-gradient(circle_at_12%_0%,rgba(244, 114, 182,0.18),transparent_42%),radial-gradient(circle_at_90%_100%,rgba(245,196,81,0.12),transparent_45%),linear-gradient(145deg,#0B0D19_0%,#1A1025_55%,#2E0B22_100%)] text-white shadow-[0_26px_70px_rgba(11, 13, 25,0.22)]"
+            className="relative overflow-hidden rounded-3xl border border-rose-200/25 bg-[radial-gradient(circle_at_12%_0%,rgba(244,114,182,0.18),transparent_42%),radial-gradient(circle_at_90%_100%,rgba(245,196,81,0.12),transparent_45%),linear-gradient(145deg,#0B0D19_0%,#1A1025_55%,#2E0B22_100%)] text-white shadow-[0_26px_70px_rgba(11,13,25,0.22)]"
           >
 
             <div className="relative z-10 p-6 sm:p-10 lg:p-12">

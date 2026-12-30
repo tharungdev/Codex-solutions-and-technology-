@@ -764,7 +764,7 @@ export function CompanyProfileVideo({
                 aria-label="Play company profile video"
                 className="absolute inset-0 flex items-center justify-center bg-[#040B16]/35 hover:bg-[#040B16]/25 transition-colors cursor-pointer group"
               >
-                <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#9A144A]/90 border border-[#FBCFE8]/60 text-white flex items-center justify-center shadow-[0_12px_36px_rgba(154, 20, 74,0.5)] transition-transform duration-200 group-hover:scale-105">
+                <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#9A144A]/90 border border-[#FBCFE8]/60 text-white flex items-center justify-center shadow-[0_12px_36px_rgba(154,20,74,0.5)] transition-transform duration-200 group-hover:scale-105">
                   <Play className="w-7 h-7 sm:w-8 sm:h-8 ml-1 fill-white" />
                 </span>
               </button>

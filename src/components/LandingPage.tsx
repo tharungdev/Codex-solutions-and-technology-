@@ -509,7 +509,7 @@ export function LandingPage({
                 type="button"
                 data-tour="tour-register-cta"
                 onClick={() => onStartRegistration(selectedTrack)}
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#C2185B] via-[#E11D62] to-[#9A144A] text-white text-sm font-bold tracking-wide border border-rose-200/35 shadow-[0_10px_28px_-6px_rgba(194, 24, 91,0.55)] hover:shadow-[0_14px_34px_-4px_rgba(244, 114, 182,0.68)] hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F472B6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1025]"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#C2185B] via-[#E11D62] to-[#9A144A] text-white text-sm font-bold tracking-wide border border-rose-200/35 shadow-[0_10px_28px_-6px_rgba(194,24,91,0.55)] hover:shadow-[0_14px_34px_-4px_rgba(244,114,182,0.68)] hover:brightness-105 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F472B6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1025]"
               >
                 <GraduationCap className="w-4.5 h-4.5 shrink-0 text-white transition-transform duration-200 group-hover:scale-110" />
                 <span>Register Free for 30-Day Internship</span>
@@ -517,7 +517,7 @@ export function LandingPage({
               <button
                 type="button"
                 onClick={onOpenLogin}
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] backdrop-blur-md text-white text-sm font-semibold tracking-wide border border-rose-200/35 hover:border-rose-200/65 shadow-[0_8px_24px_-8px_rgba(11, 13, 25,0.55)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBCFE8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1025]"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] backdrop-blur-md text-white text-sm font-semibold tracking-wide border border-rose-200/35 hover:border-rose-200/65 shadow-[0_8px_24px_-8px_rgba(11,13,25,0.55)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FBCFE8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#1A1025]"
               >
                 <LogIn className="w-4 h-4 shrink-0 text-[#FBCFE8] transition-transform duration-200 group-hover:translate-x-0.5" />
                 <span>Student Portal Login</span>
@@ -559,7 +559,7 @@ export function LandingPage({
                 <ScrollReveal key={card.title} delayMs={idx * 75} direction="up">
                   <SpotlightCard
                     spotlightColor="rgba(244, 114, 182, 0.24)"
-                    className="h-full rounded-2xl border border-white/15 bg-white/[0.06] backdrop-blur-md hover:border-[#F472B6]/75 hover:bg-white/[0.11] hover:-translate-y-1 hover:shadow-[0_18px_38px_rgba(154, 20, 74,0.22)] transition-all duration-200"
+                    className="h-full rounded-2xl border border-white/15 bg-white/[0.06] backdrop-blur-md hover:border-[#F472B6]/75 hover:bg-white/[0.11] hover:-translate-y-1 hover:shadow-[0_18px_38px_rgba(154,20,74,0.22)] transition-all duration-200"
                   >
                     <button
                       type="button"

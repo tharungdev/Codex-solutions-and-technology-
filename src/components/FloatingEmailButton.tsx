@@ -84,7 +84,7 @@ export function FloatingEmailButton({
         <div
           role="dialog"
           aria-label="Email Codex Solutions and Technologies"
-          className="codex-modal-enter w-[min(296px,calc(100vw-2rem))] rounded-2xl border border-[#E2E8F0] bg-white p-4 text-[#0D1326] shadow-[0_18px_42px_rgba(11, 13, 25,0.22)]"
+          className="codex-modal-enter w-[min(296px,calc(100vw-2rem))] rounded-2xl border border-[#E2E8F0] bg-white p-4 text-[#0D1326] shadow-[0_18px_42px_rgba(11,13,25,0.22)]"
         >
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -144,7 +144,7 @@ export function FloatingEmailButton({
         aria-label={open ? 'Close quick email button' : `Email us at ${safeEmail}`}
         aria-expanded={open}
         title={`Email ${safeEmail}`}
-        className="group inline-flex h-12 w-12 items-center justify-center rounded-full border border-rose-200/35 bg-gradient-to-br from-[#9A144A] to-[#1C112B] text-white shadow-[0_10px_28px_rgba(11, 13, 25,0.34)] transition-transform duration-150 hover:scale-105 hover:from-[#C2185B] hover:to-[#9A144A] active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F472B6] focus-visible:ring-offset-2"
+        className="group inline-flex h-12 w-12 items-center justify-center rounded-full border border-rose-200/35 bg-gradient-to-br from-[#9A144A] to-[#1C112B] text-white shadow-[0_10px_28px_rgba(11,13,25,0.34)] transition-transform duration-150 hover:scale-105 hover:from-[#C2185B] hover:to-[#9A144A] active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F472B6] focus-visible:ring-offset-2"
       >
         {open ? (
           <X className="h-5 w-5" />
