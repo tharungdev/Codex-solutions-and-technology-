@@ -122,7 +122,7 @@ export function CertificateVerificationPage({
             onClick={onNavigateHome}
             className="flex items-center gap-3 cursor-pointer text-left group"
           >
-            <span className="w-8 h-8 rounded-lg bg-[#0B1F44] text-white font-display font-extrabold text-sm flex items-center justify-center shadow-xs">
+            <span className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#C2185B] to-[#9A144A] text-white font-display font-extrabold text-sm flex items-center justify-center shadow-xs">
               C
             </span>
             <div>
@@ -363,7 +363,7 @@ export function CertificateVerificationPage({
                     type="button"
                     onClick={handleDownloadPdf}
                     disabled={downloading}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0B1F44] hover:bg-[#132A5B] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
                   >
                     {downloading ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />

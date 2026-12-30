@@ -457,7 +457,7 @@ export function FlagshipShowcaseSection({
                 </div>
 
                 {/* Right Live Animated Stage */}
-                <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-rose-200/20 bg-[#050E1E]/85 backdrop-blur-md p-6 sm:p-8 min-h-[360px]">
+                <div className="lg:col-span-7 flex flex-col justify-between rounded-2xl border border-rose-200/20 bg-[#0B0D19]/85 backdrop-blur-md p-6 sm:p-8 min-h-[360px]">
                   <div className="flex-1">
                     {active.id === 'fullstack' && <FullStackBlueprintStage />}
                     {active.id === 'ai' && <AiPipelineStage />}

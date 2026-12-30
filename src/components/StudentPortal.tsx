@@ -307,7 +307,7 @@ function CredentialStatusPill({ status }: { status: CredentialBadgeStatus }) {
   }
   if (status === 'Unlocked') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#D4A024] bg-[#FDF8EC] text-[#0B1F44] text-xs font-bold whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#D4A024] bg-[#FDF8EC] text-[#0D1326] text-xs font-bold whitespace-nowrap">
         <Sparkles className="w-3.5 h-3.5 text-[#B5831A]" />
         Pay to Unlock
       </span>
@@ -1579,7 +1579,7 @@ export function StudentPortal({
       return 'bg-amber-100 text-amber-900 border border-amber-200';
     }
     if (status === 'Unlocked') {
-      return 'bg-[#FDF8EC] text-[#0B1F44] border border-[#D4A024]/70';
+      return 'bg-[#FDF8EC] text-[#0D1326] border border-[#D4A024]/70';
     }
     return 'bg-slate-100 text-slate-600';
   };
@@ -1615,7 +1615,7 @@ export function StudentPortal({
             : isUnlockedHighlight
             ? 'bg-emerald-50/90 border border-emerald-200 text-emerald-800 hover:bg-emerald-100/70'
             : badgeStatus === 'Unlocked'
-            ? 'bg-[#FDF8EC] border border-[#E2D3AA] text-[#0B1F44] hover:bg-[#FAF1D7]'
+            ? 'bg-[#FDF8EC] border border-[#E2D3AA] text-[#0D1326] hover:bg-[#FAF1D7]'
             : badgeStatus === 'Processing'
             ? 'bg-amber-50/80 border border-amber-200 text-amber-900 hover:bg-amber-100/70'
             : 'text-[#475569] hover:bg-[#FCE7F3] hover:text-[#9A144A]'
@@ -1836,7 +1836,7 @@ export function StudentPortal({
                 aria-expanded={notificationsOpen}
                 className="relative w-9 h-9 rounded-xl border border-[#E2E8F0] bg-white hover:bg-[#FCE7F3] text-[#0D1326] flex items-center justify-center transition-colors cursor-pointer"
               >
-                <Bell className="w-4 h-4 text-[#0B1F44]" />
+                <Bell className="w-4 h-4 text-[#0D1326]" />
                 {portalNotifications.length > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shadow-xs tabular-nums">
                     {portalNotifications.length}
@@ -1847,7 +1847,7 @@ export function StudentPortal({
               {notificationsOpen && (
                 <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#E2E8F0] bg-white shadow-xl z-40 overflow-hidden">
                   <div className="px-4 py-3 border-b border-[#E2E8F0] bg-[#FAF9FC] flex items-center justify-between">
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#0B1F44]">
+                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-[#0D1326]">
                       Portal Notifications
                     </span>
                     <span className="text-[11px] font-semibold text-[#64748B]">
@@ -1940,7 +1940,7 @@ export function StudentPortal({
                       : unlockedDot
                       ? 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100/70'
                       : pillBadge === 'Unlocked'
-                      ? 'bg-[#FDF8EC] border-[#D4A024]/70 text-[#0B1F44]'
+                      ? 'bg-[#FDF8EC] border-[#D4A024]/70 text-[#0D1326]'
                       : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#334155] hover:border-[#C2185B]/40 hover:text-[#9A144A]'
                   }`}
                 >
@@ -1962,7 +1962,7 @@ export function StudentPortal({
                           : pillBadge === 'Processing'
                           ? 'bg-amber-100 text-amber-900'
                           : pillBadge === 'Unlocked'
-                          ? 'bg-[#F5E6BF] text-[#0B1F44]'
+                          ? 'bg-[#F5E6BF] text-[#0D1326]'
                           : 'bg-slate-200/80 text-slate-600'
                       }`}
                     >
@@ -2087,7 +2087,7 @@ export function StudentPortal({
                           <button
                             type="button"
                             onClick={() => setTab('lor')}
-                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B1F44] hover:bg-[#132D5E] border border-[#C9A23F]/60 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-xs"
+                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B0D19] hover:bg-[#2E0B22] border border-[#C9A23F]/60 text-white text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-xs"
                           >
                             <FileBadge2 className="w-4 h-4 text-[#E2BE5B]" />
                             Open LOR
@@ -2184,7 +2184,7 @@ export function StudentPortal({
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 space-y-1">
-                    <h3 className="text-sm font-bold text-[#0B1F44] tracking-tight leading-snug">
+                    <h3 className="text-sm font-bold text-[#0D1326] tracking-tight leading-snug">
                       Project Submission &amp; Verification
                     </h3>
                     <p className="text-xs sm:text-[13px] text-[#475569] leading-relaxed">
@@ -2606,7 +2606,7 @@ export function StudentPortal({
                       Official Credentials · Codex Solutions &amp; Technologies
                     </span>
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <h2 className="font-display text-2xl font-extrabold text-[#0B1F44]">
+                      <h2 className="font-display text-2xl font-extrabold text-[#0D1326]">
                         Your Credentials
                       </h2>
                       <CredentialStatusPill status={certNavBadge} />
@@ -2628,7 +2628,7 @@ export function StudentPortal({
                         PROCESSING PAYMENT
                       </span>
                     ) : paymentPaid ? (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#C9A23F] bg-[#FDF8EC] text-[#0B1F44] text-xs font-mono font-bold uppercase tracking-wider">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#C9A23F] bg-[#FDF8EC] text-[#0D1326] text-xs font-mono font-bold uppercase tracking-wider">
                         <ShieldCheck className="w-3.5 h-3.5 text-[#B5831A]" />
                         VERIFIED CREDENTIAL READY
                       </span>
@@ -2638,7 +2638,7 @@ export function StudentPortal({
                         PAYMENT FAILED – TRY AGAIN
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#CBD5E1] bg-[#F8FAFC] text-[#0B1F44] text-xs font-mono font-bold uppercase tracking-wider">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#CBD5E1] bg-[#F8FAFC] text-[#0D1326] text-xs font-mono font-bold uppercase tracking-wider">
                         <Lock className="w-3.5 h-3.5 text-[#9A144A]" />
                         {internshipCompleted ? 'UNLOCKED FOR PROCESSING' : 'LOCKED – TASKS PENDING'}
                       </span>
@@ -2652,7 +2652,7 @@ export function StudentPortal({
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                       Student Full Name
                     </div>
-                    <div className="mt-0.5 font-bold text-[#0B1F44] truncate">
+                    <div className="mt-0.5 font-bold text-[#0D1326] truncate">
                       {verifiedCertificateName || student.fullName}
                     </div>
                   </div>
@@ -2660,7 +2660,7 @@ export function StudentPortal({
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                       Student ID
                     </div>
-                    <div className="mt-0.5 font-mono font-bold text-[#0B1F44] truncate">
+                    <div className="mt-0.5 font-mono font-bold text-[#0D1326] truncate">
                       {student.studentCode}
                     </div>
                   </div>
@@ -2668,7 +2668,7 @@ export function StudentPortal({
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                       Internship ID
                     </div>
-                    <div className="mt-0.5 font-mono font-bold text-[#0B1F44] truncate">
+                    <div className="mt-0.5 font-mono font-bold text-[#0D1326] truncate">
                       {internshipProgramId}
                     </div>
                   </div>
@@ -2676,7 +2676,7 @@ export function StudentPortal({
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                       Internship Domain
                     </div>
-                    <div className="mt-0.5 font-bold text-[#0B1F44] truncate">
+                    <div className="mt-0.5 font-bold text-[#0D1326] truncate">
                       {(paymentPaid && certificate?.internshipDomain) || student.internshipDomain}
                     </div>
                   </div>
@@ -2684,7 +2684,7 @@ export function StudentPortal({
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                       Internship Start Date
                     </div>
-                    <div className="mt-0.5 font-semibold text-[#0B1F44]">
+                    <div className="mt-0.5 font-semibold text-[#0D1326]">
                       {(paymentPaid && certificate?.startDate) || student.internshipStartDate}
                     </div>
                   </div>
@@ -2692,7 +2692,7 @@ export function StudentPortal({
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                       Internship Completion Date
                     </div>
-                    <div className="mt-0.5 font-semibold text-[#0B1F44]">
+                    <div className="mt-0.5 font-semibold text-[#0D1326]">
                       {(paymentPaid && certificate?.endDate) || student.internshipEndDate}
                     </div>
                   </div>
@@ -2710,7 +2710,7 @@ export function StudentPortal({
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-[#9B7421]">
                       Certificate Issue Date
                     </div>
-                    <div className="mt-0.5 font-semibold text-[#0B1F44] truncate">
+                    <div className="mt-0.5 font-semibold text-[#0D1326] truncate">
                       {paymentPaid && certificate
                         ? certificate.issueDate || 'Issued'
                         : 'Pending Verification'}
@@ -2823,7 +2823,7 @@ export function StudentPortal({
                             type="button"
                             disabled={downloadingPng || certificate.status === 'REVOKED'}
                             onClick={handleDownloadCertificatePng}
-                            className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-md border border-[#C9A23F]/60"
+                            className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 disabled:opacity-50 text-white text-xs sm:text-sm font-bold cursor-pointer shadow-md border border-[#C9A23F]/60"
                           >
                             {downloadingPng ? (
                               <Loader2 className="w-4 h-4 animate-spin text-[#E2BE5B]" />
@@ -2864,18 +2864,18 @@ export function StudentPortal({
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               All {totalCount} Assigned Tasks Completed &amp; Approved
                             </span>
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDF8EC] border border-[#E2D3AA] text-xs font-mono font-bold text-[#0B1F44] tabular-nums">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FDF8EC] border border-[#E2D3AA] text-xs font-mono font-bold text-[#0D1326] tabular-nums">
                               <Lock className="w-3.5 h-3.5 text-[#B5831A]" />
                               Certificate + LOR Processing Fee: ₹{settings.certificateFeeInr}
                             </span>
                           </div>
-                          <h3 className="font-display text-xl sm:text-2xl font-extrabold text-[#0B1F44]">
+                          <h3 className="font-display text-xl sm:text-2xl font-extrabold text-[#0D1326]">
                             Internship Completed Successfully!
                           </h3>
                           <div className="text-xs sm:text-sm text-[#334155] leading-relaxed rounded-xl border border-[#E2D3AA] bg-[#FDF8EC] px-4 py-3.5">
                             Internship participation is 100% free. Your Completion Certificate and Recommendation Letter are currently{' '}
-                            <strong className="text-[#0B1F44] font-bold">LOCKED</strong>. Complete the{' '}
-                            <strong className="text-[#0B1F44] font-extrabold tabular-nums">
+                            <strong className="text-[#0D1326] font-bold">LOCKED</strong>. Complete the{' '}
+                            <strong className="text-[#0D1326] font-extrabold tabular-nums">
                               ₹{settings.certificateFeeInr}
                             </strong>{' '}
                             processing fee via Razorpay to automatically unlock both your official A4 Completion Certificate (with unique Certificate ID and QR verification) and signed Recommendation Letter.
@@ -2888,7 +2888,7 @@ export function StudentPortal({
                           type="button"
                           disabled={paying}
                           onClick={handlePayNow}
-                          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 text-white text-sm font-bold disabled:opacity-60 cursor-pointer shadow-lg border border-[#C9A23F]/50"
+                          className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-sm font-bold disabled:opacity-60 cursor-pointer shadow-lg border border-[#C9A23F]/50"
                         >
                           {paying ? (
                             <Loader2 className="w-4 h-4 animate-spin text-[#E2BE5B]" />
@@ -2907,7 +2907,7 @@ export function StudentPortal({
                 {/* Responsive Certificate Preview */}
                 <div data-tour="tour-portal-cert-download" className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-mono uppercase tracking-wider font-bold text-[#0B1F44] inline-flex items-center gap-1.5">
+                    <span className="font-mono uppercase tracking-wider font-bold text-[#0D1326] inline-flex items-center gap-1.5">
                       {paymentPaid && certificate ? (
                         <>
                           <ShieldCheck className="w-4 h-4 text-emerald-600" />
@@ -2972,9 +2972,9 @@ export function StudentPortal({
                     </div>
 
                     {(!paymentPaid || !certificate) && (
-                      <div className="absolute inset-0 bg-[#07142B]/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+                      <div className="absolute inset-0 bg-[#0B0D19]/60 backdrop-blur-[2px] flex items-center justify-center p-4">
                         <div className="bg-white/95 border-2 border-[#C9A23F] rounded-2xl max-w-md w-full p-5 sm:p-6 text-center shadow-2xl space-y-3">
-                          <div className="w-12 h-12 rounded-2xl bg-[#0B1F44] border border-[#C9A23F] text-[#E2BE5B] flex items-center justify-center mx-auto shadow-md">
+                          <div className="w-12 h-12 rounded-2xl bg-[#1A1025] border border-[#C9A23F] text-[#E2BE5B] flex items-center justify-center mx-auto shadow-md">
                             <Lock className="w-6 h-6" />
                           </div>
                           <div className="text-[11px] font-mono uppercase tracking-[0.16em] font-bold text-[#9A144A]">
@@ -2984,7 +2984,7 @@ export function StudentPortal({
                               ? 'PAYMENT FAILED – TRY AGAIN'
                               : 'LOCKED – PAYMENT REQUIRED'}
                           </div>
-                          <h4 className="font-display text-lg font-extrabold text-[#0B1F44]">
+                          <h4 className="font-display text-lg font-extrabold text-[#0D1326]">
                             {internshipCompleted
                               ? 'Internship Completed Successfully!'
                               : `Complete All ${totalCount} Required Tasks First`}
@@ -2999,7 +2999,7 @@ export function StudentPortal({
                               type="button"
                               disabled={paying}
                               onClick={handlePayNow}
-                              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#0B1F44] to-[#132D5E] hover:opacity-95 text-white text-xs sm:text-sm font-bold disabled:opacity-60 cursor-pointer shadow-lg border border-[#C9A23F]/60"
+                              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-[#C2185B] to-[#9A144A] hover:opacity-95 text-white text-xs sm:text-sm font-bold disabled:opacity-60 cursor-pointer shadow-lg border border-[#C9A23F]/60"
                             >
                               {paying ? (
                                 <Loader2 className="w-4 h-4 animate-spin text-[#E2BE5B]" />
@@ -3025,7 +3025,7 @@ export function StudentPortal({
                         <FileEdit className="w-3.5 h-3.5" />
                         Certificate Name Verification
                       </span>
-                      <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0B1F44]">
+                      <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0D1326]">
                         Wrong name on certificate?
                       </h3>
                       <p className="text-xs sm:text-sm text-[#475569]">
@@ -3036,7 +3036,7 @@ export function StudentPortal({
                       <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
                         Current certificate name
                       </div>
-                      <div className="mt-0.5 text-sm font-extrabold text-[#0B1F44]">
+                      <div className="mt-0.5 text-sm font-extrabold text-[#0D1326]">
                         {verifiedCertificateName || student.fullName}
                       </div>
                     </div>
@@ -3081,7 +3081,7 @@ export function StudentPortal({
                     <form onSubmit={handleNameCorrectionSubmit} className="space-y-3.5">
                       <div className="grid sm:grid-cols-2 gap-3.5">
                         <div>
-                          <label className="block text-xs font-bold text-[#0B1F44] mb-1">
+                          <label className="block text-xs font-bold text-[#0D1326] mb-1">
                             Correct name for certificate
                           </label>
                           <input
@@ -3092,11 +3092,11 @@ export function StudentPortal({
                             value={requestedCertName}
                             onChange={(e) => setRequestedCertName(e.target.value)}
                             placeholder="Enter exact full name as it should appear"
-                            className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0B1F44] focus:outline-none focus:border-[#9A144A]"
+                            className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-bold text-[#0B1F44] mb-1">
+                          <label className="block text-xs font-bold text-[#0D1326] mb-1">
                             Reason for correction
                           </label>
                           <input
@@ -3107,7 +3107,7 @@ export function StudentPortal({
                             value={correctionReason}
                             onChange={(e) => setCorrectionReason(e.target.value)}
                             placeholder="e.g. Spelling typo in surname during registration"
-                            className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0B1F44] focus:outline-none focus:border-[#9A144A]"
+                            className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A]"
                           />
                         </div>
                       </div>
@@ -3133,7 +3133,7 @@ export function StudentPortal({
 
                   {sortedNameCorrections.length > 0 && (
                     <div className="pt-3 border-t border-[#E5DCE6] space-y-2.5">
-                      <div className="text-[11px] font-mono uppercase tracking-wider font-bold text-[#0B1F44]">
+                      <div className="text-[11px] font-mono uppercase tracking-wider font-bold text-[#0D1326]">
                         Name Correction Request History ({sortedNameCorrections.length})
                       </div>
                       <div className="space-y-2">
@@ -3143,7 +3143,7 @@ export function StudentPortal({
                             className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-3 text-xs space-y-1.5"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="font-bold text-[#0B1F44]">
+                              <div className="font-bold text-[#0D1326]">
                                 {req.previousName}{' '}
                                 <span className="text-[#94A3B8] font-normal">→</span>{' '}
                                 <span className="text-[#9A144A]">{req.requestedName}</span>
@@ -3652,7 +3652,7 @@ export function StudentPortal({
                                     className={`text-[11px] font-mono font-semibold ${
                                       msg.sender === 'admin'
                                         ? 'text-[#9A144A]'
-                                        : 'text-[#0B1F44]'
+                                        : 'text-[#0D1326]'
                                     }`}
                                   >
                                     {msg.sender === 'admin'
@@ -3696,7 +3696,7 @@ export function StudentPortal({
                                 type="button"
                                 disabled={replyingTicketId === tkt.ticketId}
                                 onClick={() => handleTicketReply(tkt.ticketId)}
-                                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#0B1F44] hover:opacity-95 text-white text-xs font-semibold disabled:opacity-60 cursor-pointer shrink-0"
+                                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#9A144A] hover:bg-[#C2185B] text-white text-xs font-semibold disabled:opacity-60 cursor-pointer shrink-0"
                               >
                                 {replyingTicketId === tkt.ticketId ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />

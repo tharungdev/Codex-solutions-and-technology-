@@ -43,14 +43,14 @@ export function CertificateLorUnlockModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#040917]/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0D19]/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-labelledby="codex-cert-lor-modal-title"
     >
-      <div className="relative w-full max-w-[460px] rounded-[26px] bg-gradient-to-b from-[#0A1530] via-[#071024] to-[#050B1A] p-[1.5px] shadow-[0_24px_80px_rgba(0,0,0,0.65)] my-auto">
+      <div className="relative w-full max-w-[460px] rounded-[26px] bg-gradient-to-b from-[#2E0B22] via-[#1A1025] to-[#0B0D19] p-[1.5px] shadow-[0_24px_80px_rgba(0,0,0,0.65)] my-auto">
         {/* Outer gold rim highlight */}
-        <div className="relative rounded-[25px] border border-[#D4A024]/65 bg-gradient-to-b from-[#0C1938] via-[#081228] to-[#050C1D] px-5 pt-7 pb-6 sm:px-7 sm:pt-8 sm:pb-7 overflow-hidden">
+        <div className="relative rounded-[25px] border border-[#D4A024]/65 bg-gradient-to-b from-[#1C1026] via-[#120B1F] to-[#0B0D19] px-5 pt-7 pb-6 sm:px-7 sm:pt-8 sm:pb-7 overflow-hidden">
           {/* Subtle top golden radial glow */}
           <div
             className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-44 rounded-full blur-3xl opacity-35"
@@ -69,7 +69,7 @@ export function CertificateLorUnlockModal({
             type="button"
             onClick={onClose}
             aria-label="Close popup"
-            className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-white text-[#0B1835] hover:bg-[#F8FAFC] shadow-md flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+            className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-white text-[#0D1326] hover:bg-[#FDF2F7] shadow-md flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
           >
             <X className="w-4 h-4 stroke-[2.5]" />
           </button>
@@ -90,7 +90,7 @@ export function CertificateLorUnlockModal({
               CERTIFICATE
             </h2>
             <div className="mt-1 flex items-center justify-center gap-2.5">
-              <span className="w-8 h-8 rounded-full border-2 border-[#E7B53E] bg-[#162244] text-[#F5C451] flex items-center justify-center shadow-[0_0_16px_rgba(245,196,81,0.35)]">
+              <span className="w-8 h-8 rounded-full border-2 border-[#E7B53E] bg-[#2E0B22] text-[#F5C451] flex items-center justify-center shadow-[0_0_16px_rgba(245,196,81,0.35)]">
                 <Plus className="w-4 h-4 stroke-[3]" />
               </span>
               <span className="font-display text-[32px] sm:text-[36px] font-black tracking-[0.08em] bg-gradient-to-b from-[#FCE18A] via-[#EAB73D] to-[#C88B14] bg-clip-text text-transparent leading-none">
@@ -99,7 +99,7 @@ export function CertificateLorUnlockModal({
             </div>
 
             {/* Banner Strip */}
-            <div className="mt-3.5 mx-auto inline-flex items-center justify-center rounded-xl border border-[#3B5998]/60 bg-[#132652]/85 px-3.5 py-2 text-[11px] sm:text-[12px] font-bold tracking-[0.08em] text-white shadow-inner">
+            <div className="mt-3.5 mx-auto inline-flex items-center justify-center rounded-xl border border-[#F472B6]/45 bg-[#2E0B22]/85 px-3.5 py-2 text-[11px] sm:text-[12px] font-bold tracking-[0.08em] text-white shadow-inner">
               {isUnlocked
                 ? 'YOUR CERTIFICATE & LETTER OF RECOMMENDATION ARE READY!'
                 : `UNLOCK BOTH WITH ₹${feeInr} PROCESSING FEE`}
@@ -115,11 +115,11 @@ export function CertificateLorUnlockModal({
           {/* Two Separate Feature Panels with + Connector */}
           <div className="relative z-10 mt-5 grid grid-cols-2 gap-3 sm:gap-3.5 items-stretch">
             {/* Certificate Panel */}
-            <div className="rounded-2xl border border-[#3B5CA8]/55 bg-gradient-to-b from-[#10204A]/90 to-[#09132B]/95 p-3.5 sm:p-4 text-center flex flex-col items-center">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-b from-[#2B4EA2] to-[#162B66] border border-[#6C93EA]/60 flex items-center justify-center text-white shadow-[0_0_20px_rgba(79,129,240,0.45)]">
+            <div className="rounded-2xl border border-[#F472B6]/45 bg-gradient-to-b from-[#2E0B22]/90 to-[#120B1F]/95 p-3.5 sm:p-4 text-center flex flex-col items-center">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-b from-[#C2185B] to-[#9A144A] border border-[#FBCFE8]/60 flex items-center justify-center text-white shadow-[0_0_20px_rgba(244,114,182,0.4)]">
                 <Award className="w-6 h-6" />
               </div>
-              <div className="mt-3 text-xs sm:text-[13px] font-extrabold tracking-[0.08em] text-[#7DA8FF] uppercase">
+              <div className="mt-3 text-xs sm:text-[13px] font-extrabold tracking-[0.08em] text-[#FBCFE8] uppercase">
                 CERTIFICATE
               </div>
               <p className="mt-1.5 text-[11px] leading-relaxed text-[#CBD5E1]">
@@ -127,7 +127,7 @@ export function CertificateLorUnlockModal({
               </p>
               {isUnlocked && formattedCertId && (
                 <div className="mt-auto pt-2.5 w-full">
-                  <div className="rounded-lg bg-[#081228] border border-[#2C4786]/60 px-2 py-1 font-mono text-[10px] text-[#F9A8D4] truncate">
+                  <div className="rounded-lg bg-[#0B0D19] border border-[#C2185B]/45 px-2 py-1 font-mono text-[10px] text-[#F9A8D4] truncate">
                     {formattedCertId}
                   </div>
                 </div>
@@ -135,13 +135,13 @@ export function CertificateLorUnlockModal({
             </div>
 
             {/* Center Plus Connector */}
-            <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#09132A] border-2 border-[#E5B23A] text-[#F5C451] flex items-center justify-center shadow-[0_0_18px_rgba(245,196,81,0.45)]">
+            <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#120B1F] border-2 border-[#E5B23A] text-[#F5C451] flex items-center justify-center shadow-[0_0_18px_rgba(245,196,81,0.45)]">
               <Plus className="w-4 h-4 stroke-[3]" />
             </div>
 
             {/* LOR Panel */}
-            <div className="rounded-2xl border border-[#D4A024]/55 bg-gradient-to-b from-[#261F14]/85 to-[#0D1324]/95 p-3.5 sm:p-4 text-center flex flex-col items-center">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-b from-[#F5C451] to-[#C68A13] border border-[#FCE69B] flex items-center justify-center text-[#0A142D] shadow-[0_0_20px_rgba(245,196,81,0.45)]">
+            <div className="rounded-2xl border border-[#D4A024]/55 bg-gradient-to-b from-[#261F14]/85 to-[#0B0D19]/95 p-3.5 sm:p-4 text-center flex flex-col items-center">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-b from-[#F5C451] to-[#C68A13] border border-[#FCE69B] flex items-center justify-center text-[#0B0D19] shadow-[0_0_20px_rgba(245,196,81,0.45)]">
                 <FileText className="w-6 h-6" />
               </div>
               <div className="mt-3 text-xs sm:text-[13px] font-extrabold tracking-[0.06em] text-[#F5C451] uppercase leading-tight">
@@ -152,7 +152,7 @@ export function CertificateLorUnlockModal({
               </p>
               {isUnlocked && lorCode && (
                 <div className="mt-auto pt-2.5 w-full">
-                  <div className="rounded-lg bg-[#0A1120] border border-[#D4A024]/45 px-2 py-1 font-mono text-[10px] text-[#FDE68A] truncate">
+                  <div className="rounded-lg bg-[#0B0D19] border border-[#D4A024]/45 px-2 py-1 font-mono text-[10px] text-[#FDE68A] truncate">
                     {lorCode}
                   </div>
                 </div>
@@ -161,7 +161,7 @@ export function CertificateLorUnlockModal({
           </div>
 
           {/* Highlight Status Bar */}
-          <div className="relative z-10 mt-4 rounded-xl border border-[#D4A024]/40 bg-[#0D1936]/90 px-3.5 py-2.5 flex items-center gap-3">
+          <div className="relative z-10 mt-4 rounded-xl border border-[#D4A024]/40 bg-[#1A1025]/90 px-3.5 py-2.5 flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-[#E5A92A]/20 border border-[#E5A92A]/60 text-[#F5C451] flex items-center justify-center shrink-0">
               <ShieldCheck className="w-4 h-4" />
             </div>
@@ -196,7 +196,7 @@ export function CertificateLorUnlockModal({
             <button
               type="button"
               onClick={onOpenCertificate}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E5A01D] via-[#F2B830] to-[#DF9312] hover:from-[#F2B129] hover:to-[#E89F1B] text-[#0B162E] font-extrabold text-sm py-3.5 px-5 shadow-[0_10px_28px_rgba(232,165,24,0.38)] transition-all cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#E5A01D] via-[#F2B830] to-[#DF9312] hover:from-[#F2B129] hover:to-[#E89F1B] text-[#0B0D19] font-extrabold text-sm py-3.5 px-5 shadow-[0_10px_28px_rgba(232,165,24,0.38)] transition-all cursor-pointer"
             >
               {isUnlocked ? 'Open Certificate & LOR' : 'Open Certificate Tab'}
               <ArrowRight className="w-4 h-4 stroke-[2.5]" />

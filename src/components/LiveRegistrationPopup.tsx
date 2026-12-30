@@ -224,19 +224,19 @@ export function LiveRegistrationPopup({
             }`
       }`}
     >
-      <div className="relative overflow-hidden bg-white rounded-2xl border border-[#DCE3EF] shadow-[0_16px_40px_-12px_rgba(13,30,68,0.24)]">
+      <div className="relative overflow-hidden bg-white rounded-2xl border border-[#E2E8F0] shadow-[0_16px_40px_-12px_rgba(11,13,25,0.24)]">
         {/* Top Navy & Gold Brand Accent Strip */}
-        <div className="h-[3px] w-full bg-gradient-to-r from-[#0D1E44] via-[#EBA816] to-[#0D1E44]" />
+        <div className="h-[3px] w-full bg-gradient-to-r from-[#0B0D19] via-[#EBA816] to-[#9A144A]" />
 
         <div className="p-3.5 pr-3 flex items-start gap-3">
           {/* Navy Badge with Gold Notification Bell */}
-          <div className="w-10 h-10 rounded-xl bg-[#0D1E44] text-[#EBA816] flex items-center justify-center shrink-0 shadow-xs ring-1 ring-[#EBA816]/35 mt-0.5">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#1A1025] to-[#2E0B22] text-[#EBA816] flex items-center justify-center shrink-0 shadow-xs ring-1 ring-[#EBA816]/35 mt-0.5">
             <Bell className="w-[18px] h-[18px]" aria-hidden="true" />
           </div>
 
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2 mb-1">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#0D1E44]">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#9A144A]">
                 <span
                   className={`w-1.5 h-1.5 rounded-full bg-[#EBA816] ${
                     reducedMotion ? '' : 'animate-pulse'
@@ -250,7 +250,7 @@ export function LiveRegistrationPopup({
               </span>
             </div>
 
-            <p className="text-[13.5px] font-bold text-[#0D1E44] leading-snug truncate">
+            <p className="text-[13.5px] font-bold text-[#0D1326] leading-snug truncate">
               {displayHeadline}
             </p>
 
@@ -266,7 +266,7 @@ export function LiveRegistrationPopup({
             type="button"
             onClick={handleDismiss}
             aria-label="Dismiss registration notification"
-            className="w-7 h-7 rounded-lg text-[#64748B] hover:text-[#0D1E44] hover:bg-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer -mt-0.5"
+            className="w-7 h-7 rounded-lg text-[#64748B] hover:text-[#0D1326] hover:bg-slate-100 flex items-center justify-center shrink-0 transition-colors cursor-pointer -mt-0.5"
           >
             <X className="w-4 h-4" />
           </button>

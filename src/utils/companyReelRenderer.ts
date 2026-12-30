@@ -262,9 +262,9 @@ function drawBackdrop(
 ) {
   // Deep Obsidian-to-Royal-Midnight studio backdrop
   const bg = ctx.createLinearGradient(0, 0, REEL_WIDTH, REEL_HEIGHT);
-  bg.addColorStop(0, '#030914');
-  bg.addColorStop(0.48, '#07172F');
-  bg.addColorStop(1, '#0B2347');
+  bg.addColorStop(0, '#0B0D19');
+  bg.addColorStop(0.48, '#1A1025');
+  bg.addColorStop(1, '#2E0B22');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, REEL_WIDTH, REEL_HEIGHT);
 
@@ -282,7 +282,7 @@ function drawBackdrop(
   );
   orb1.addColorStop(0, 'rgba(244, 114, 182, 0.24)');
   orb1.addColorStop(0.5, 'rgba(154, 20, 74, 0.13)');
-  orb1.addColorStop(1, 'rgba(3, 9, 20, 0)');
+  orb1.addColorStop(1, 'rgba(11, 13, 25, 0)');
   ctx.fillStyle = orb1;
   ctx.fillRect(0, 0, REEL_WIDTH, REEL_HEIGHT);
 
@@ -296,7 +296,7 @@ function drawBackdrop(
   );
   orb2.addColorStop(0, 'rgba(245, 196, 81, 0.14)');
   orb2.addColorStop(0.48, 'rgba(194, 24, 91, 0.11)');
-  orb2.addColorStop(1, 'rgba(3, 9, 20, 0)');
+  orb2.addColorStop(1, 'rgba(11, 13, 25, 0)');
   ctx.fillStyle = orb2;
   ctx.fillRect(0, 0, REEL_WIDTH, REEL_HEIGHT);
 
@@ -351,7 +351,7 @@ function drawBackdrop(
     ctx.arc(px, py, p.r, 0, Math.PI * 2);
     ctx.fillStyle = p.gold
       ? `rgba(245, 196, 81, ${p.alpha * 0.8})`
-      : `rgba(224, 242, 254, ${p.alpha})`;
+      : `rgba(251, 207, 232, ${p.alpha})`;
     ctx.fill();
   }
   ctx.restore();
@@ -377,8 +377,8 @@ function drawBackdrop(
     REEL_HEIGHT * 0.5,
     REEL_WIDTH * 0.68
   );
-  vignette.addColorStop(0, 'rgba(3, 9, 20, 0)');
-  vignette.addColorStop(1, 'rgba(2, 6, 16, 0.55)');
+  vignette.addColorStop(0, 'rgba(11, 13, 25, 0)');
+  vignette.addColorStop(1, 'rgba(11, 13, 25, 0.55)');
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, REEL_WIDTH, REEL_HEIGHT);
 }
@@ -392,7 +392,7 @@ function drawFrameChrome(
 
   ctx.save();
   // Subtle top editorial brand bar
-  ctx.fillStyle = 'rgba(224, 242, 254, 0.8)';
+  ctx.fillStyle = 'rgba(251, 207, 232, 0.8)';
   ctx.font = '700 17px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText('CODEX SOLUTIONS AND TECHNOLOGIES', 96, 68);
 
@@ -459,7 +459,7 @@ function drawBroadcastCaptions(
   const boxY = REEL_HEIGHT - (needsWrap ? 182 : 166);
 
   drawRoundedRect(ctx, boxX, boxY, boxW, boxH, 14);
-  ctx.fillStyle = 'rgba(4, 11, 24, 0.82)';
+  ctx.fillStyle = 'rgba(26, 16, 37, 0.82)';
   ctx.fill();
   ctx.strokeStyle = 'rgba(251, 207, 232, 0.2)';
   ctx.lineWidth = 1.2;
@@ -491,7 +491,7 @@ function drawCodexEmblem(
   const halo = ctx.createRadialGradient(0, 0, size * 0.2, 0, 0, size * 1.4);
   halo.addColorStop(0, 'rgba(244, 114, 182, 0.24)');
   halo.addColorStop(0.6, 'rgba(245, 196, 81, 0.08)');
-  halo.addColorStop(1, 'rgba(3, 9, 20, 0)');
+  halo.addColorStop(1, 'rgba(11, 13, 25, 0)');
   ctx.fillStyle = halo;
   ctx.beginPath();
   ctx.arc(0, 0, size * 1.4 * easeOutExpo(progress), 0, Math.PI * 2);
@@ -529,7 +529,7 @@ function drawCodexEmblem(
   ctx.fillStyle = grad;
   ctx.fill();
   ctx.lineWidth = 2.5;
-  ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+  ctx.strokeStyle = 'rgba(251, 207, 232, 0.65)';
   ctx.stroke();
 
   // Stylized geometric "C" + gold spark
@@ -590,7 +590,7 @@ function renderScene1Vision(
   );
 
   const titleGrad = ctx.createLinearGradient(520, 580, 1400, 640);
-  titleGrad.addColorStop(0, '#E0F2FE');
+  titleGrad.addColorStop(0, '#FBCFE8');
   titleGrad.addColorStop(0.5, '#F472B6');
   titleGrad.addColorStop(1, '#F5C451');
   ctx.fillStyle = titleGrad;
@@ -702,7 +702,7 @@ function renderScene2Capabilities(
     drawRoundedRect(ctx, x, y, cardW, cardH, 20);
     ctx.fillStyle = isHighlight
       ? 'rgba(154, 20, 74, 0.58)'
-      : 'rgba(10, 28, 54, 0.76)';
+      : 'rgba(28, 16, 38, 0.76)';
     ctx.fill();
     ctx.lineWidth = isHighlight ? 2.4 : 1.4;
     ctx.strokeStyle = isHighlight
@@ -831,7 +831,7 @@ function renderScene3Craft(
 
   // Desktop App Frame
   drawRoundedRect(ctx, 0, 0, 824, 530, 24);
-  ctx.fillStyle = 'rgba(7, 20, 40, 0.94)';
+  ctx.fillStyle = 'rgba(26, 16, 37, 0.94)';
   ctx.fill();
   ctx.lineWidth = 2;
   ctx.strokeStyle = 'rgba(251, 207, 232, 0.25)';
@@ -848,7 +848,7 @@ function renderScene3Craft(
       idx === 0 ? '#FBCFE8' : idx === 1 ? '#F472B6' : '#F5C451';
     ctx.fill();
   });
-  ctx.fillStyle = 'rgba(224, 242, 254, 0.8)';
+  ctx.fillStyle = 'rgba(251, 207, 232, 0.8)';
   ctx.font = '600 15px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText('codexskillsandtechnologies.in  ·  Production Platform', 112, 31);
 
@@ -1252,7 +1252,7 @@ function renderScene5Trust(
     ctx.translate(0, (1 - p) * 32);
 
     drawRoundedRect(ctx, x, y, 544, 540, 24);
-    ctx.fillStyle = 'rgba(10, 28, 54, 0.86)';
+    ctx.fillStyle = 'rgba(28, 16, 38, 0.86)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(251, 207, 232, 0.22)';
     ctx.lineWidth = 1.8;
@@ -1339,7 +1339,7 @@ function renderScene6Action(
   const halo = ctx.createRadialGradient(0, 0, 40, 0, 0, 540 * ringScale);
   halo.addColorStop(0, 'rgba(244, 114, 182, 0.24)');
   halo.addColorStop(0.55, 'rgba(245, 196, 81, 0.12)');
-  halo.addColorStop(1, 'rgba(3, 9, 20, 0)');
+  halo.addColorStop(1, 'rgba(11, 13, 25, 0)');
   ctx.fillStyle = halo;
   ctx.beginPath();
   ctx.arc(0, 0, 540 * ringScale, 0, Math.PI * 2);
@@ -1387,7 +1387,7 @@ function renderScene6Action(
   const p3 = easeOutExpo((localT - 1.0) / 0.85);
   ctx.globalAlpha = alpha * p3;
   drawRoundedRect(ctx, 310, 616, 1300, 124, 22);
-  ctx.fillStyle = 'rgba(9, 25, 49, 0.9)';
+  ctx.fillStyle = 'rgba(26, 16, 37, 0.9)';
   ctx.fill();
   ctx.strokeStyle = 'rgba(245, 196, 81, 0.52)';
   ctx.lineWidth = 2;

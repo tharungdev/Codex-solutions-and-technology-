@@ -65,7 +65,7 @@ function LorStatusPill({ status }: { status: CredentialBadgeStatus }) {
   }
   if (status === 'Unlocked') {
     return (
-      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FDF8EC] text-[#0B1F44] border border-[#D4A024]">
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FDF8EC] text-[#0D1326] border border-[#D4A024]">
         <Sparkles className="w-3.5 h-3.5 text-[#B5831A]" />
         Pay to Unlock
       </span>
@@ -225,7 +225,7 @@ export function LorSection({
               Official Credential · Codex Solutions &amp; Technologies
             </span>
             <div className="flex flex-wrap items-center gap-2.5">
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B1F44]">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D1326]">
                 Recommendation Letter
               </h2>
               <LorStatusPill status={lorBadgeStatus} />
@@ -253,7 +253,7 @@ export function LorSection({
                 type="button"
                 onClick={handleDownloadPdf}
                 disabled={downloadingPdf || downloadingPng}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B1F44] hover:bg-[#132D5E] text-white text-sm font-semibold shadow-sm transition-colors disabled:opacity-60 cursor-pointer border border-[#D4A024]/60"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold shadow-sm transition-colors disabled:opacity-60 cursor-pointer border border-[#D4A024]/60"
               >
                 {downloadingPdf ? (
                   <Loader2 className="w-4 h-4 animate-spin text-[#E2BE5B]" />
@@ -266,7 +266,7 @@ export function LorSection({
                 type="button"
                 onClick={handleDownloadPng}
                 disabled={downloadingPng || downloadingPdf}
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#FCE7F3] text-[#0B1F44] text-sm font-semibold shadow-2xs transition-colors disabled:opacity-60 cursor-pointer"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#FCE7F3] text-[#0D1326] text-sm font-semibold shadow-2xs transition-colors disabled:opacity-60 cursor-pointer"
               >
                 {downloadingPng ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -285,7 +285,7 @@ export function LorSection({
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
               Student Name
             </div>
-            <div className="mt-0.5 font-bold text-[#0B1F44] truncate">
+            <div className="mt-0.5 font-bold text-[#0D1326] truncate">
               {effectiveLor?.studentName || student.fullName}
             </div>
           </div>
@@ -293,7 +293,7 @@ export function LorSection({
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
               Internship Domain
             </div>
-            <div className="mt-0.5 font-bold text-[#0B1F44] truncate">
+            <div className="mt-0.5 font-bold text-[#0D1326] truncate">
               {effectiveLor?.internshipDomain || student.internshipDomain}
             </div>
           </div>
@@ -301,7 +301,7 @@ export function LorSection({
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
               Internship Duration
             </div>
-            <div className="mt-0.5 font-semibold text-[#0B1F44]">
+            <div className="mt-0.5 font-semibold text-[#0D1326]">
               {period.durationLabel} ({period.startDisplay} – {period.endDisplay})
             </div>
           </div>
@@ -309,7 +309,7 @@ export function LorSection({
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">
               Tasks Completed
             </div>
-            <div className="mt-0.5 font-bold text-[#0B1F44]">
+            <div className="mt-0.5 font-bold text-[#0D1326]">
               {approvedTasksCount} of {totalTasksCount} Approved Milestones
             </div>
           </div>
@@ -327,7 +327,7 @@ export function LorSection({
             <div className="text-[10px] font-semibold uppercase tracking-wider text-[#9B7421]">
               Issue Date
             </div>
-            <div className="mt-0.5 font-semibold text-[#0B1F44] inline-flex items-center gap-1.5">
+            <div className="mt-0.5 font-semibold text-[#0D1326] inline-flex items-center gap-1.5">
               {isUnlocked && effectiveLor ? (
                 <>
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
@@ -360,7 +360,7 @@ export function LorSection({
                 {approvedTaskTitles.map((title, idx) => (
                   <span
                     key={`${title}-${idx}`}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] text-[11px] font-medium text-[#0B1F44]"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#E2E8F0] text-[11px] font-medium text-[#0D1326]"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-[#D4A024]" />
                     {title}

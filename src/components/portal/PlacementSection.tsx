@@ -104,7 +104,7 @@ export function PlacementSection({ student }: PlacementSectionProps) {
     <div className="space-y-6" data-tour="tour-portal-placement">
       {/* Honest Disclaimer Banner */}
       <div className="rounded-2xl border border-[#CBD5E1] bg-white p-5 flex items-start gap-3.5">
-        <Info className="w-5 h-5 text-[#0B1F44] shrink-0 mt-0.5" />
+        <Info className="w-5 h-5 text-[#9A144A] shrink-0 mt-0.5" />
         <div className="text-xs sm:text-sm text-[#334155] leading-relaxed">
           <strong className="text-[#0D1326]">Career Readiness &amp; Transparency Notice: </strong>
           Codex Solutions and Technologies provides structured resume guidance, interview preparation resources, and curated opportunity listings to support your job search. We do not guarantee job placement or specific salary packages; hiring outcomes depend on each candidate&apos;s skills, portfolio, and employer assessments.
@@ -143,7 +143,7 @@ export function PlacementSection({ student }: PlacementSectionProps) {
 
         <div className="bg-white border border-[#E2E8F0] rounded-2xl p-6 space-y-4">
           <div className="flex items-center gap-2.5">
-            <span className="w-9 h-9 rounded-xl bg-[#0B1F44]/10 text-[#0B1F44] flex items-center justify-center shrink-0">
+            <span className="w-9 h-9 rounded-xl bg-[#FCE7F3] text-[#9A144A] flex items-center justify-center shrink-0">
               <MessageSquare className="w-4 h-4" />
             </span>
             <div>
@@ -232,7 +232,7 @@ export function PlacementSection({ student }: PlacementSectionProps) {
                           {opp.title}
                         </h3>
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#0B1F44]/8 text-[#0B1F44] text-[11px] font-semibold shrink-0">
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#FDF2F7] text-[#9A144A] text-[11px] font-semibold shrink-0">
                         {TYPE_LABELS[opp.opportunityType] || opp.opportunityType}
                       </span>
                     </div>

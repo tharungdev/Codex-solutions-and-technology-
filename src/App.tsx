@@ -959,7 +959,7 @@ function AppShell() {
         <Suspense
           fallback={
             <div className="min-h-[65vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
-              <Loader2 className="w-5 h-5 animate-spin text-[#1D4ED8]" />
+              <Loader2 className="w-5 h-5 animate-spin text-[#9A144A]" />
               <span>Loading Student Portal...</span>
             </div>
           }
@@ -974,7 +974,7 @@ function AppShell() {
         <Suspense
           fallback={
             <div className="min-h-[65vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
-              <Loader2 className="w-5 h-5 animate-spin text-[#1D4ED8]" />
+              <Loader2 className="w-5 h-5 animate-spin text-[#9A144A]" />
               <span>Loading Student Registration...</span>
             </div>
           }
@@ -991,7 +991,7 @@ function AppShell() {
         <Suspense
           fallback={
             <div className="min-h-[65vh] flex items-center justify-center gap-2.5 text-sm text-[#475569]">
-              <Loader2 className="w-5 h-5 animate-spin text-[#1D4ED8]" />
+              <Loader2 className="w-5 h-5 animate-spin text-[#9A144A]" />
               <span>Loading Student Login...</span>
             </div>
           }

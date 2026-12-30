@@ -147,7 +147,7 @@ export function StudentDashboardTour({
       aria-label="Student Dashboard Tour"
     >
       <div className="rounded-2xl bg-white border border-[#9A144A]/35 shadow-2xl overflow-hidden">
-        <div className="bg-gradient-to-r from-[#0B1F44] via-[#132D5E] to-[#9A144A] px-5 py-3.5 text-white flex items-center justify-between gap-3">
+        <div className="bg-gradient-to-r from-[#0B0D19] via-[#2E0B22] to-[#9A144A] px-5 py-3.5 text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <Compass className="w-4 h-4 text-[#E2BE5B] shrink-0" />
             <span className="text-[11px] font-mono uppercase tracking-[0.14em] text-[#E2BE5B] font-bold truncate">
@@ -166,7 +166,7 @@ export function StudentDashboardTour({
 
         <div className="w-full h-1 bg-[#E2E8F0]">
           <div
-            className="h-full bg-gradient-to-r from-[#C2185B] to-emerald-500 transition-all duration-300"
+            className="h-full bg-gradient-to-r from-[#C2185B] via-[#9A144A] to-[#F5C451] transition-all duration-300"
             style={{ width: `${pct}%` }}
           />
         </div>

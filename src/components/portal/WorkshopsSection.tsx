@@ -293,7 +293,7 @@ export function WorkshopsSection({
                         href={meetHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B1F44] hover:opacity-95 text-white text-xs font-semibold"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-xs font-semibold"
                       >
                         <ExternalLink className="w-3.5 h-3.5 text-[#E2BE5B]" />
                         Join Live Session
@@ -305,7 +305,7 @@ export function WorkshopsSection({
                         href={recHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0B1F44] hover:opacity-95 text-white text-xs font-semibold"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#9A144A] hover:bg-[#C2185B] text-white text-xs font-semibold"
                       >
                         <PlayCircle className="w-3.5 h-3.5 text-[#E2BE5B]" />
                         Watch Session Recording

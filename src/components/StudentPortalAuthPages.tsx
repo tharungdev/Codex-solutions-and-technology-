@@ -55,14 +55,14 @@ function PortalSubNav({
       <button
         type="button"
         onClick={() => onNavigatePath(backHref)}
-        className="inline-flex items-center gap-2 text-sm font-medium text-[#1E3A5F] hover:text-[#1D4ED8] transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] rounded-md"
+        className="inline-flex items-center gap-2 text-sm font-medium text-[#1E3A5F] hover:text-[#9A144A] transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A144A] rounded-md"
       >
         <ArrowLeft className="w-4 h-4 shrink-0" />
         <span>{backLabel}</span>
       </button>
 
       <div className="flex items-center gap-3 text-xs text-[#475569]">
-        <span className="font-semibold text-[#0B1F44] tracking-wide whitespace-nowrap">
+        <span className="font-semibold text-[#0D1326] tracking-wide whitespace-nowrap">
           CODEX SKILLS
         </span>
         <span aria-hidden="true" className="text-[#94A3B8]">
@@ -90,9 +90,9 @@ export function StudentPortalLandingPage({
   onNavigatePath,
 }: StudentPortalLandingPageProps) {
   return (
-    <main className="min-h-[calc(100vh-4rem)] bg-[#F4F7FB]">
+    <main className="min-h-[calc(100vh-4rem)] bg-[#FDF2F7]">
       {/* Top Navy & Royal Blue Hero Header */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B0D19] via-[#0B1F44] to-[#163F9E] text-white">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#0B0D19] via-[#1A1025] to-[#2E0B22] text-white">
         <div
           className="pointer-events-none absolute inset-0 opacity-[0.12]"
           aria-hidden="true"
@@ -126,7 +126,7 @@ export function StudentPortalLandingPage({
         {student && (
           <div className="mb-6 bg-white border border-[#E2E8F0] rounded-xl px-5 py-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 codex-modal-enter">
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-[#0B1F44]">
+              <p className="text-sm font-semibold text-[#0D1326]">
                 Signed in as {student.fullName}
               </p>
               <p className="text-xs text-[#475569] mt-0.5 truncate">
@@ -136,7 +136,7 @@ export function StudentPortalLandingPage({
             <button
               type="button"
               onClick={() => onNavigatePath('/student-dashboard')}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B1F44] hover:bg-[#1D4ED8] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[44px]"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#9A144A] hover:bg-[#C2185B] text-white text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[44px]"
             >
               <span>Open Dashboard</span>
               <ArrowRight className="w-4 h-4 shrink-0" />
@@ -146,7 +146,7 @@ export function StudentPortalLandingPage({
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 items-stretch">
           {/* Card 1: New Student Registration (Deep Navy / Royal Blue Focal Card) */}
-          <article className="group flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#0B1F44] via-[#12316B] to-[#1D4ED8] text-white p-7 sm:p-10 shadow-xl transition-transform duration-200 hover:-translate-y-1 codex-modal-enter">
+          <article className="group flex flex-col justify-between rounded-2xl bg-gradient-to-br from-[#C2185B] via-[#9A144A] to-[#6B0F36] text-white p-7 sm:p-10 shadow-xl transition-transform duration-200 hover:-translate-y-1 codex-modal-enter">
             <div>
               <div className="w-14 h-14 rounded-xl bg-white/15 flex items-center justify-center mb-7">
                 <UserPlus className="w-7 h-7 text-white" />
@@ -184,7 +184,7 @@ export function StudentPortalLandingPage({
               <button
                 type="button"
                 onClick={() => onNavigatePath('/student-register')}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-white hover:bg-[#EFF6FF] text-[#0B1F44] text-sm font-bold shadow-md transition-colors cursor-pointer min-h-[48px] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#12316B]"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-white hover:bg-[#FDF2F7] text-[#0D1326] text-sm font-bold shadow-md transition-colors cursor-pointer min-h-[48px] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#9A144A]"
               >
                 <span>Register Now</span>
                 <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -193,16 +193,16 @@ export function StudentPortalLandingPage({
           </article>
 
           {/* Card 2: Student Login (Crisp White Elevated Card) */}
-          <article className="group flex flex-col justify-between rounded-2xl bg-white border border-[#E2E8F0] text-[#0B1F44] p-7 sm:p-10 shadow-lg transition-transform duration-200 hover:-translate-y-1 codex-modal-enter">
+          <article className="group flex flex-col justify-between rounded-2xl bg-white border border-[#E2E8F0] text-[#0D1326] p-7 sm:p-10 shadow-lg transition-transform duration-200 hover:-translate-y-1 codex-modal-enter">
             <div>
-              <div className="w-14 h-14 rounded-xl bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center mb-7">
+              <div className="w-14 h-14 rounded-xl bg-[#FCE7F3] text-[#9A144A] flex items-center justify-center mb-7">
                 <LogIn className="w-7 h-7" />
               </div>
 
-              <div className="text-xs font-medium text-[#1D4ED8] mb-2">
+              <div className="text-xs font-medium text-[#9A144A] mb-2">
                 Returning Interns · Direct Access
               </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0B1F44] leading-snug">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#0D1326] leading-snug">
                 Student Login
               </h2>
               <p className="mt-3 text-sm sm:text-base text-[#475569] leading-relaxed max-w-md">
@@ -211,15 +211,15 @@ export function StudentPortalLandingPage({
 
               <ul className="mt-7 pt-6 border-t border-[#E2E8F0] space-y-3 text-sm text-[#334155]">
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
                   <span>Sign in with your registered email and mobile number</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
                   <span>Track progress, submit projects, and view task feedback</span>
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#9A144A] shrink-0 mt-0.5" />
                   <span>Access Offer Letter, LOR, and verified completion certificate</span>
                 </li>
               </ul>
@@ -229,7 +229,7 @@ export function StudentPortalLandingPage({
               <button
                 type="button"
                 onClick={() => onNavigatePath('/student-login')}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-sm font-bold shadow-md transition-colors cursor-pointer min-h-[48px] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-2"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-xl bg-[#9A144A] hover:bg-[#6B0F36] text-white text-sm font-bold shadow-md transition-colors cursor-pointer min-h-[48px] whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A144A] focus-visible:ring-offset-2"
               >
                 <span>Login Now</span>
                 <ArrowRight className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -244,7 +244,7 @@ export function StudentPortalLandingPage({
             <button
               type="button"
               onClick={() => onNavigatePath('/verify-certificate')}
-              className="hover:text-[#1D4ED8] font-medium transition-colors cursor-pointer whitespace-nowrap"
+              className="hover:text-[#9A144A] font-medium transition-colors cursor-pointer whitespace-nowrap"
             >
               Verify a Certificate
             </button>
@@ -254,7 +254,7 @@ export function StudentPortalLandingPage({
             <button
               type="button"
               onClick={() => onNavigatePath('/internships')}
-              className="hover:text-[#1D4ED8] font-medium transition-colors cursor-pointer whitespace-nowrap"
+              className="hover:text-[#9A144A] font-medium transition-colors cursor-pointer whitespace-nowrap"
             >
               Explore Internship Tracks
             </button>
@@ -264,7 +264,7 @@ export function StudentPortalLandingPage({
             <button
               type="button"
               onClick={() => onNavigatePath('/')}
-              className="hover:text-[#1D4ED8] font-medium transition-colors cursor-pointer whitespace-nowrap"
+              className="hover:text-[#9A144A] font-medium transition-colors cursor-pointer whitespace-nowrap"
             >
               Back to Home
             </button>
@@ -273,7 +273,7 @@ export function StudentPortalLandingPage({
             Support:{' '}
             <a
               href={`mailto:${CODEX_ENTERPRISE.email}`}
-              className="font-semibold text-[#0B1F44] hover:text-[#1D4ED8] hover:underline"
+              className="font-semibold text-[#0D1326] hover:text-[#9A144A] hover:underline"
             >
               {CODEX_ENTERPRISE.email}
             </a>
@@ -411,7 +411,7 @@ export function StudentRegisterPage({
   };
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] bg-[#F4F7FB] py-8 sm:py-12 px-4 sm:px-8">
+    <main className="min-h-[calc(100vh-4rem)] bg-[#FDF2F7] py-8 sm:py-12 px-4 sm:px-8">
       <div className="max-w-6xl mx-auto">
         <PortalSubNav
           backHref="/student-portal"
@@ -421,7 +421,7 @@ export function StudentRegisterPage({
 
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch codex-modal-enter">
           {/* Left Navy Overview Panel */}
-          <aside className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#0B0D19] via-[#0B1F44] to-[#163F9E] text-white p-7 sm:p-9 flex flex-col justify-between shadow-lg">
+          <aside className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#0B0D19] via-[#1A1025] to-[#2E0B22] text-white p-7 sm:p-9 flex flex-col justify-between shadow-lg">
             <div>
               <div className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center mb-6">
                 <GraduationCap className="w-6 h-6 text-white" />
@@ -491,7 +491,7 @@ export function StudentRegisterPage({
           {/* Right Crisp White Registration Form Card */}
           <section className="lg:col-span-7 rounded-2xl bg-white border border-[#E2E8F0] p-6 sm:p-9 shadow-sm">
             <div className="mb-6">
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B1F44] tracking-tight">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D1326] tracking-tight">
                 Complete Your Student Profile
               </h2>
               <p className="mt-1 text-sm text-[#475569]">
@@ -523,7 +523,7 @@ export function StudentRegisterPage({
                 <div>
                   <label
                     htmlFor="reg-full-name"
-                    className="block text-xs font-semibold text-[#0B1F44] mb-1.5"
+                    className="block text-xs font-semibold text-[#0D1326] mb-1.5"
                   >
                     Full Name *
                   </label>
@@ -538,20 +538,20 @@ export function StudentRegisterPage({
                       setRegForm((p) => ({ ...p, fullName: e.target.value }))
                     }
                     placeholder="Enter your official full name"
-                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-colors min-h-[44px]"
+                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#9A144A] focus:ring-2 focus:ring-[#9A144A]/15 transition-colors min-h-[44px]"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="reg-mobile"
-                    className="block text-xs font-semibold text-[#0B1F44] mb-1.5"
+                    className="block text-xs font-semibold text-[#0D1326] mb-1.5"
                   >
                     Mobile Number *
                   </label>
-                  <div className="flex items-center rounded-xl border border-[#CBD5E1] bg-white focus-within:border-[#1D4ED8] focus-within:ring-2 focus-within:ring-[#1D4ED8]/15 overflow-hidden transition-colors min-h-[44px]">
+                  <div className="flex items-center rounded-xl border border-[#CBD5E1] bg-white focus-within:border-[#9A144A] focus-within:ring-2 focus-within:ring-[#9A144A]/15 overflow-hidden transition-colors min-h-[44px]">
                     <span
-                      className="inline-flex items-center px-3 py-2.5 bg-[#F4F7FB] border-r border-[#CBD5E1] text-xs font-mono font-semibold text-[#0B1F44] shrink-0 select-none self-stretch"
+                      className="inline-flex items-center px-3 py-2.5 bg-[#FDF2F7] border-r border-[#CBD5E1] text-xs font-mono font-semibold text-[#0D1326] shrink-0 select-none self-stretch"
                       aria-label="Country code +91"
                     >
                       +91
@@ -575,7 +575,7 @@ export function StudentRegisterPage({
               <div>
                 <label
                   htmlFor="reg-email"
-                  className="block text-xs font-semibold text-[#0B1F44] mb-1.5"
+                  className="block text-xs font-semibold text-[#0D1326] mb-1.5"
                 >
                   Email Address *
                 </label>
@@ -592,7 +592,7 @@ export function StudentRegisterPage({
                       setRegForm((p) => ({ ...p, email: e.target.value }))
                     }
                     placeholder="student@college.edu"
-                    className="w-full rounded-xl border border-[#CBD5E1] pl-10 pr-4 py-2.5 text-sm text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-colors min-h-[44px]"
+                    className="w-full rounded-xl border border-[#CBD5E1] pl-10 pr-4 py-2.5 text-sm text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#9A144A] focus:ring-2 focus:ring-[#9A144A]/15 transition-colors min-h-[44px]"
                   />
                 </div>
               </div>
@@ -601,7 +601,7 @@ export function StudentRegisterPage({
                 <div>
                   <label
                     htmlFor="reg-college"
-                    className="block text-xs font-semibold text-[#0B1F44] mb-1.5"
+                    className="block text-xs font-semibold text-[#0D1326] mb-1.5"
                   >
                     College / Institution Name *
                   </label>
@@ -616,14 +616,14 @@ export function StudentRegisterPage({
                       setRegForm((p) => ({ ...p, college: e.target.value }))
                     }
                     placeholder="Engineering College / University"
-                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-colors min-h-[44px]"
+                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#9A144A] focus:ring-2 focus:ring-[#9A144A]/15 transition-colors min-h-[44px]"
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="reg-degree"
-                    className="block text-xs font-semibold text-[#0B1F44] mb-1.5"
+                    className="block text-xs font-semibold text-[#0D1326] mb-1.5"
                   >
                     Degree / Department
                   </label>
@@ -636,7 +636,7 @@ export function StudentRegisterPage({
                       setRegForm((p) => ({ ...p, degree: e.target.value }))
                     }
                     placeholder="B.E. CSE / B.Tech IT / MCA"
-                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-colors min-h-[44px]"
+                    className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#9A144A] focus:ring-2 focus:ring-[#9A144A]/15 transition-colors min-h-[44px]"
                   />
                 </div>
               </div>
@@ -644,7 +644,7 @@ export function StudentRegisterPage({
               <div>
                 <label
                   htmlFor="reg-domain"
-                  className="block text-xs font-semibold text-[#0B1F44] mb-1.5"
+                  className="block text-xs font-semibold text-[#0D1326] mb-1.5"
                 >
                   Internship Domain *
                 </label>
@@ -658,7 +658,7 @@ export function StudentRegisterPage({
                       internshipDomain: e.target.value,
                     }))
                   }
-                  className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-colors min-h-[44px]"
+                  className="w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#0D1326] focus:outline-none focus:border-[#9A144A] focus:ring-2 focus:ring-[#9A144A]/15 transition-colors min-h-[44px]"
                 >
                   {domains.map((dom) => (
                     <option key={dom} value={dom}>
@@ -671,7 +671,7 @@ export function StudentRegisterPage({
               <div>
                 <label
                   htmlFor="reg-details"
-                  className="block text-xs font-semibold text-[#0B1F44] mb-1.5"
+                  className="block text-xs font-semibold text-[#0D1326] mb-1.5"
                 >
                   Registration Details (Year / Semester / Goals)
                 </label>
@@ -687,14 +687,14 @@ export function StudentRegisterPage({
                     }))
                   }
                   placeholder="Current year, semester, or learning objectives..."
-                  className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-colors"
+                  className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#9A144A] focus:ring-2 focus:ring-[#9A144A]/15 transition-colors"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="reg-referral"
-                  className="block text-xs font-semibold text-[#0B1F44] mb-1.5"
+                  className="block text-xs font-semibold text-[#0D1326] mb-1.5"
                 >
                   Referral Code (Optional)
                 </label>
@@ -710,14 +710,14 @@ export function StudentRegisterPage({
                     }))
                   }
                   placeholder="e.g. COD-XXXXXXXX"
-                  className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-colors min-h-[44px]"
+                  className="w-full rounded-xl border border-[#CBD5E1] px-3.5 py-2.5 text-sm font-mono text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#9A144A] focus:ring-2 focus:ring-[#9A144A]/15 transition-colors min-h-[44px]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#0B1F44] via-[#12316B] to-[#1D4ED8] hover:opacity-95 text-white text-sm font-bold disabled:opacity-60 disabled:cursor-not-allowed transition-opacity cursor-pointer shadow-md min-h-[48px]"
+                className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#C2185B] via-[#9A144A] to-[#6B0F36] hover:opacity-95 text-white text-sm font-bold disabled:opacity-60 disabled:cursor-not-allowed transition-opacity cursor-pointer shadow-md min-h-[48px]"
               >
                 {loading ? (
                   <>
@@ -736,7 +736,7 @@ export function StudentRegisterPage({
                 Need help with registration?{' '}
                 <a
                   href={`mailto:${CODEX_ENTERPRISE.email}`}
-                  className="font-semibold text-[#1D4ED8] hover:underline"
+                  className="font-semibold text-[#9A144A] hover:underline"
                 >
                   {CODEX_ENTERPRISE.email}
                 </a>
@@ -816,7 +816,7 @@ export function StudentLoginPage({
   };
 
   return (
-    <main className="min-h-[calc(100vh-4rem)] bg-[#F4F7FB] py-8 sm:py-12 px-4 sm:px-8">
+    <main className="min-h-[calc(100vh-4rem)] bg-[#FDF2F7] py-8 sm:py-12 px-4 sm:px-8">
       <div className="max-w-5xl mx-auto">
         <PortalSubNav
           backHref="/student-portal"
@@ -826,7 +826,7 @@ export function StudentLoginPage({
 
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch codex-modal-enter">
           {/* Left Navy Branding Panel */}
-          <aside className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#0B0D19] via-[#0B1F44] to-[#163F9E] text-white p-7 sm:p-9 flex flex-col justify-between shadow-lg">
+          <aside className="lg:col-span-5 rounded-2xl bg-gradient-to-br from-[#0B0D19] via-[#1A1025] to-[#2E0B22] text-white p-7 sm:p-9 flex flex-col justify-between shadow-lg">
             <div>
               <div className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center mb-6">
                 <Lock className="w-6 h-6 text-white" />
@@ -873,7 +873,7 @@ export function StudentLoginPage({
           {/* Right Crisp White Login Form Card */}
           <section className="lg:col-span-7 rounded-2xl bg-white border border-[#E2E8F0] p-6 sm:p-10 shadow-sm flex flex-col justify-center">
             <div className="mb-6">
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0B1F44] tracking-tight">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#0D1326] tracking-tight">
                 Access Your Internship Dashboard
               </h2>
               <p className="mt-1.5 text-sm text-[#475569] leading-relaxed">
@@ -905,7 +905,7 @@ export function StudentLoginPage({
               <div>
                 <label
                   htmlFor="login-email"
-                  className="block text-xs font-semibold text-[#0B1F44] mb-1.5"
+                  className="block text-xs font-semibold text-[#0D1326] mb-1.5"
                 >
                   Registered Email Address *
                 </label>
@@ -919,7 +919,7 @@ export function StudentLoginPage({
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     placeholder="student@college.edu"
-                    className="w-full rounded-xl border border-[#CBD5E1] pl-10 pr-4 py-2.5 text-sm text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-[#1D4ED8]/15 transition-colors min-h-[44px]"
+                    className="w-full rounded-xl border border-[#CBD5E1] pl-10 pr-4 py-2.5 text-sm text-[#0D1326] placeholder-[#94A3B8] focus:outline-none focus:border-[#9A144A] focus:ring-2 focus:ring-[#9A144A]/15 transition-colors min-h-[44px]"
                   />
                 </div>
               </div>
@@ -927,13 +927,13 @@ export function StudentLoginPage({
               <div>
                 <label
                   htmlFor="login-mobile"
-                  className="block text-xs font-semibold text-[#0B1F44] mb-1.5"
+                  className="block text-xs font-semibold text-[#0D1326] mb-1.5"
                 >
                   Registered Mobile Number *
                 </label>
-                <div className="flex items-center rounded-xl border border-[#CBD5E1] bg-white focus-within:border-[#1D4ED8] focus-within:ring-2 focus-within:ring-[#1D4ED8]/15 overflow-hidden transition-colors min-h-[44px]">
+                <div className="flex items-center rounded-xl border border-[#CBD5E1] bg-white focus-within:border-[#9A144A] focus-within:ring-2 focus-within:ring-[#9A144A]/15 overflow-hidden transition-colors min-h-[44px]">
                   <span
-                    className="inline-flex items-center px-3 py-2.5 bg-[#F4F7FB] border-r border-[#CBD5E1] text-xs font-mono font-semibold text-[#0B1F44] shrink-0 select-none self-stretch"
+                    className="inline-flex items-center px-3 py-2.5 bg-[#FDF2F7] border-r border-[#CBD5E1] text-xs font-mono font-semibold text-[#0D1326] shrink-0 select-none self-stretch"
                     aria-label="Country code +91"
                   >
                     +91
@@ -962,10 +962,10 @@ export function StudentLoginPage({
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#94A3B8] text-[#1D4ED8] accent-[#1D4ED8] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]/40"
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#94A3B8] text-[#9A144A] accent-[#9A144A] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#9A144A]/40"
                 />
                 <span className="leading-snug">
-                  <span className="block text-sm font-semibold text-[#0B1F44]">
+                  <span className="block text-sm font-semibold text-[#0D1326]">
                     Keep me signed in for 30 days
                   </span>
                   <span className="block text-xs text-[#64748B] mt-0.5">
@@ -977,7 +977,7 @@ export function StudentLoginPage({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#0B1F44] via-[#12316B] to-[#1D4ED8] hover:opacity-95 text-white text-sm font-bold disabled:opacity-60 disabled:cursor-not-allowed transition-opacity cursor-pointer shadow-md min-h-[48px]"
+                className="w-full flex items-center justify-center gap-2 py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#C2185B] via-[#9A144A] to-[#6B0F36] hover:opacity-95 text-white text-sm font-bold disabled:opacity-60 disabled:cursor-not-allowed transition-opacity cursor-pointer shadow-md min-h-[48px]"
               >
                 {loading ? (
                   <>
@@ -998,7 +998,7 @@ export function StudentLoginPage({
                 Need assistance?{' '}
                 <a
                   href={`mailto:${CODEX_ENTERPRISE.email}`}
-                  className="font-semibold text-[#1D4ED8] hover:underline"
+                  className="font-semibold text-[#9A144A] hover:underline"
                 >
                   {CODEX_ENTERPRISE.email}
                 </a>
@@ -1006,7 +1006,7 @@ export function StudentLoginPage({
               <button
                 type="button"
                 onClick={() => onNavigatePath('/student-register')}
-                className="font-semibold text-[#0B1F44] hover:text-[#1D4ED8] transition-colors cursor-pointer"
+                className="font-semibold text-[#0D1326] hover:text-[#9A144A] transition-colors cursor-pointer"
               >
                 Create new account
               </button>

@@ -390,7 +390,7 @@ export function LandingPage({
           className="codex-aurora-glow pointer-events-none absolute -top-28 right-0 w-[520px] h-[520px] rounded-full blur-3xl"
           style={{
             background:
-              'radial-gradient(circle, rgba(244, 114, 182,0.5) 0%, rgba(46, 11, 34,0) 70%)',
+              'radial-gradient(circle, rgba(244,114,182,0.5) 0%, rgba(46,11,34,0) 70%)',
           }}
           aria-hidden="true"
         />
@@ -398,7 +398,7 @@ export function LandingPage({
           className="codex-aurora-glow pointer-events-none absolute -bottom-32 -left-16 w-[440px] h-[440px] rounded-full blur-3xl"
           style={{
             background:
-              'radial-gradient(circle, rgba(194, 24, 91,0.42) 0%, rgba(11, 13, 25,0) 72%)',
+              'radial-gradient(circle, rgba(194,24,91,0.42) 0%, rgba(11,13,25,0) 72%)',
             animationDelay: '-6s',
           }}
           aria-hidden="true"

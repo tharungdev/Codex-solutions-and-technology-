@@ -666,8 +666,8 @@ export function CompanyProfileVideo({
       aria-label="Codex Solutions and Technologies Animated Company Profile Video"
       className={
         variant === 'homepage'
-          ? 'py-18 sm:py-22 bg-gradient-to-b from-[#0B0D19] via-[#091A32] to-[#0B0D19] text-white border-y border-[#C2185B]/30'
-          : 'py-14 sm:py-16 bg-gradient-to-b from-[#0B0D19] via-[#1A1025] to-[#071426] text-white border-b border-[#C2185B]/30'
+          ? 'py-18 sm:py-22 bg-gradient-to-b from-[#0B0D19] via-[#1A1025] to-[#0B0D19] text-white border-y border-[#C2185B]/30'
+          : 'py-14 sm:py-16 bg-gradient-to-b from-[#0B0D19] via-[#1A1025] to-[#2E0B22] text-white border-b border-[#C2185B]/30'
       }
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8">
@@ -730,10 +730,10 @@ export function CompanyProfileVideo({
         {/* Cinema 16:9 Video Theater Shell */}
         <div
           ref={playerShellRef}
-          className="relative rounded-2xl overflow-hidden border border-[#F472B6]/30 bg-[#040B16] shadow-[0_28px_70px_rgba(2,12,27,0.72)]"
+          className="relative rounded-2xl overflow-hidden border border-[#F472B6]/30 bg-[#0B0D19] shadow-[0_28px_70px_rgba(11,13,25,0.72)]"
         >
           {/* Real-time 1920x1080 Canvas Stage */}
-          <div className="relative w-full aspect-video bg-[#040B16]">
+          <div className="relative w-full aspect-video bg-[#0B0D19]">
             <canvas
               ref={canvasRef}
               width={REEL_WIDTH}
@@ -749,7 +749,7 @@ export function CompanyProfileVideo({
               <button
                 type="button"
                 onClick={handleEnableFullExperience}
-                className="absolute right-3.5 top-3.5 sm:right-5 sm:top-5 z-20 inline-flex items-center gap-2 rounded-xl border border-[#F5C451]/65 bg-[#0B0D19]/90 hover:bg-[#0F274A] px-3.5 py-2 text-xs sm:text-sm font-bold text-[#FEF08A] shadow-[0_10px_28px_rgba(2,8,23,0.65)] backdrop-blur-md transition-all hover:scale-[1.02] cursor-pointer"
+                className="absolute right-3.5 top-3.5 sm:right-5 sm:top-5 z-20 inline-flex items-center gap-2 rounded-xl border border-[#F5C451]/65 bg-[#0B0D19]/90 hover:bg-[#2E0B22] px-3.5 py-2 text-xs sm:text-sm font-bold text-[#FEF08A] shadow-[0_10px_28px_rgba(11,13,25,0.65)] backdrop-blur-md transition-all hover:scale-[1.02] cursor-pointer"
               >
                 <Mic className="w-4 h-4 text-[#F5C451] shrink-0" />
                 <span>Enable Voice &amp; Sound</span>
@@ -762,7 +762,7 @@ export function CompanyProfileVideo({
                 type="button"
                 onClick={togglePlay}
                 aria-label="Play company profile video"
-                className="absolute inset-0 flex items-center justify-center bg-[#040B16]/35 hover:bg-[#040B16]/25 transition-colors cursor-pointer group"
+                className="absolute inset-0 flex items-center justify-center bg-[#0B0D19]/35 hover:bg-[#0B0D19]/25 transition-colors cursor-pointer group"
               >
                 <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-[#9A144A]/90 border border-[#FBCFE8]/60 text-white flex items-center justify-center shadow-[0_12px_36px_rgba(154,20,74,0.5)] transition-transform duration-200 group-hover:scale-105">
                   <Play className="w-7 h-7 sm:w-8 sm:h-8 ml-1 fill-white" />
@@ -771,7 +771,7 @@ export function CompanyProfileVideo({
             )}
 
             {/* Measured Bottom Gradient Scrim & Interactive Player Controls */}
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#030914]/95 via-[#030914]/75 to-transparent pt-8 pb-3 px-4 sm:px-6">
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0B0D19]/95 via-[#0B0D19]/75 to-transparent pt-8 pb-3 px-4 sm:px-6">
               {/* Interactive Scrubbing Bar */}
               <div className="mb-2.5">
                 <input

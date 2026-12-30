@@ -122,7 +122,7 @@ export function ReferEarnSection({
 
         {/* Code & Link Box */}
         <div className="grid lg:grid-cols-12 gap-4">
-          <div className="lg:col-span-4 rounded-2xl bg-gradient-to-br from-[#0B1F44] to-[#132D5E] text-white p-5 border border-[#C9A23F]/40 flex flex-col justify-between gap-3">
+          <div className="lg:col-span-4 rounded-2xl bg-gradient-to-br from-[#0B0D19] via-[#1A1025] to-[#2E0B22] text-white p-5 border border-[#C9A23F]/40 flex flex-col justify-between gap-3">
             <div>
               <div className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#E2BE5B] font-semibold">
                 Your Unique Referral Code
@@ -278,7 +278,7 @@ export function ReferEarnSection({
                           ref.status === 'approved'
                             ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                             : ref.status === 'eligible'
-                            ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                            ? 'bg-[#FDF2F7] text-[#9A144A] border border-[#F2C6D8]'
                             : ref.status === 'rejected'
                             ? 'bg-rose-50 text-rose-700 border border-rose-200'
                             : 'bg-amber-50 text-amber-800 border border-amber-200'
