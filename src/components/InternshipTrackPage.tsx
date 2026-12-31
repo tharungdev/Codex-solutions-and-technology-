@@ -26,6 +26,7 @@ import {
 } from '../data/internshipTracks';
 import type { WebsiteSettings } from '../types';
 import { PublicFooter } from './PublicInfoPages';
+import { NewYearCelebrationBanner } from './NewYearCelebrationBanner';
 
 interface InternshipTrackPageProps {
   track: InternshipTrackSpec;
@@ -159,6 +160,13 @@ export function InternshipTrackPage({
             ))}
           </div>
         </section>
+
+        <NewYearCelebrationBanner
+          variant="compact"
+          certificateFeeInr={settings.certificateFeeInr}
+          onStartRegistration={() => onStartRegistration(track.domain)}
+          onOpenLogin={onOpenLogin}
+        />
 
         {/* Weekly Assignments / Curriculum */}
         <section className="py-14 sm:py-16 bg-white border-b border-[#E2E8F0]">

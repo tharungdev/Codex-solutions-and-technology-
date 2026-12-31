@@ -28,6 +28,7 @@ import {
   Workflow,
 } from 'lucide-react';
 import { LinkedInIcon } from './LinkedInIcon';
+import { NewYearCelebrationBanner } from './NewYearCelebrationBanner';
 import {
   BRAND_ASSETS,
   BUSINESS_DIVISIONS,
@@ -551,6 +552,13 @@ export function InternshipsPage({
             </div>
           </div>
         </section>
+
+        <NewYearCelebrationBanner
+          variant="compact"
+          certificateFeeInr={settings.certificateFeeInr}
+          onStartRegistration={() => onStartRegistration(selectedTrack)}
+          onOpenLogin={onOpenLogin}
+        />
 
         <section className="py-12 sm:py-16 bg-white">
           <div className="max-w-7xl mx-auto px-5 sm:px-8">

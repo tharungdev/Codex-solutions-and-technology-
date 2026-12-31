@@ -39,6 +39,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { NewYearCelebrationBanner } from './NewYearCelebrationBanner';
 import {
   CODEX_ENTERPRISE,
   computeInclusive30DayPeriod,
@@ -2017,6 +2018,11 @@ export function StudentPortal({
           )}
           {tab === 'dashboard' && (
             <>
+              <NewYearCelebrationBanner
+                variant="portal"
+                certificateFeeInr={settings.certificateFeeInr}
+                onOpenCertificateTab={() => setTab('certificates')}
+              />
               <div className="grid lg:grid-cols-12 gap-5">
                 <div data-tour="tour-portal-dashboard" className="lg:col-span-8 rounded-2xl border border-[#E2E8F0] bg-gradient-to-br from-white via-[#FDF2F7] to-[#FCE7F3] p-6 sm:p-7 shadow-xs">
                   <div className="flex flex-wrap items-center gap-3 mb-4">

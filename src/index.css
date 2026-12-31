@@ -235,6 +235,50 @@
   animation: codex-beam-slide 2.2s linear infinite;
 }
 
+@keyframes codex-ny-gold-shimmer {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes codex-ny-glow-pulse {
+  0%, 100% {
+    filter: drop-shadow(0 0 12px rgba(245, 196, 81, 0.42));
+  }
+  50% {
+    filter: drop-shadow(0 0 24px rgba(253, 230, 138, 0.72));
+  }
+}
+
+@keyframes codex-ny-badge-float {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.03);
+  }
+}
+
+.codex-ny-gold-text {
+  background: linear-gradient(95deg, #FDE68A 0%, #F5C451 35%, #67E8F9 68%, #FDE68A 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: codex-ny-gold-shimmer 5.5s ease-in-out infinite;
+}
+
+.codex-ny-price-glow {
+  animation: codex-ny-glow-pulse 2.8s ease-in-out infinite;
+}
+
+.codex-ny-badge {
+  animation: codex-ny-badge-float 2.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .codex-marquee-track,
   .codex-marquee-track-reverse,
@@ -246,7 +290,10 @@
   .codex-tab-progress-bar,
   .codex-stage-enter,
   .codex-float-slow,
-  .codex-beam-slide {
+  .codex-beam-slide,
+  .codex-ny-gold-text,
+  .codex-ny-price-glow,
+  .codex-ny-badge {
     animation: none;
   }
 

@@ -518,6 +518,13 @@ export function buildCrawlerHtmlSnapshot(
         <p><a href="/">Home</a> · <a href="/services">Services</a> · <a href="/internships">Internships (${INTERNSHIP_TRACKS.length} Tracks)</a> · <a href="/verify-certificate">Verify Certificate</a> · <a href="/contact">Contact Us</a></p>
       </section>`;
   } else {
+    const serviceLinkMap: Record<string, string> = {
+      'Web Development': '/services/web-development',
+      'Mobile Application Development': '/services/mobile-app-development',
+      'Software Development': '/services/software-development',
+      'AI Integration': '/services/ai-automation',
+      Automation: '/services/ai-automation',
+    };
     specificSection = `
       <section>
         <h2>Build Skills. Gain Experience. Shape Your Future.</h2>
@@ -525,7 +532,14 @@ export function buildCrawlerHtmlSnapshot(
         <h2>Three Core Business Divisions</h2>
         <ul>${BUSINESS_DIVISIONS.map((d) => `<li><strong>${escapeHtmlText(d.name)}</strong>: ${escapeHtmlText(d.summary)}</li>`).join('')}</ul>
         <h2>8 Core Services</h2>
-        <ul>${SERVICE_OFFERINGS.slice(0, 8).map((s) => `<li><strong>${escapeHtmlText(s.title)}</strong>: ${escapeHtmlText(s.description)}</li>`).join('')}</ul>
+        <ul>${SERVICE_OFFERINGS.slice(0, 8).map((s) => {
+          const href = serviceLinkMap[s.title];
+          const label = href
+            ? `<a href="${href}">${escapeHtmlText(s.title)}</a>`
+            : `<strong>${escapeHtmlText(s.title)}</strong>`;
+          return `<li>${label}: ${escapeHtmlText(s.description)}</li>`;
+        }).join('')}</ul>
+        <p>Explore Legal &amp; Policies: <a href="/privacy-policy">Privacy Policy</a> · <a href="/terms">Terms &amp; Conditions</a></p>
         <h2>All ${INTERNSHIP_TRACKS.length} Virtual Internship Tracks</h2>
         <ul>${INTERNSHIP_TRACKS.map((t) => `<li><a href="${t.path}">${escapeHtmlText(t.domain)}</a></li>`).join('')}</ul>
         <p><a href="/internships">Browse All ${INTERNSHIP_TRACKS.length} Tracks</a></p>

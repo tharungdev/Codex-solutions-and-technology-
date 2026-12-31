@@ -20,6 +20,8 @@ import type {
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Navbar, type AppView } from './components/Navbar';
 import { LandingPage } from './components/LandingPage';
+import { NewYearOfferPopup } from './components/NewYearOfferPopup';
+import { NewYearFireworksCanvas } from './components/NewYearFireworksCanvas';
 import type { PortalTab } from './components/StudentPortal';
 
 const StudentPortalLandingPage = lazy(() =>
@@ -218,8 +220,56 @@ function AppShell() {
     useState<RewardsPopupSettings>(() => cloneDefaultRewardsPopupSettings());
   const [rewardsPopupOpen, setRewardsPopupOpen] = useState(false);
 
+  // New Year 2027 Offer Popup (shows once per session on public pages, never on login/register/portal/admin)
+  const [newYearPopupOpen, setNewYearPopupOpen] = useState(false);
+  const [newYearFireworksActive, setNewYearFireworksActive] = useState(false);
+
   const viewRef = useRef<AppView>(view);
   viewRef.current = view;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (initializing) return;
+    if (
+      view === 'portal' ||
+      view === 'team-verify' ||
+      isStudentAuthView(view) ||
+      rewardsPopupOpen ||
+      tourActive ||
+      tourWelcomeOpen ||
+      tourCompletionOpen
+    ) {
+      return;
+    }
+
+    const storageKey = 'codex_newyear_2027_popup_seen';
+    let alreadySeen = false;
+    try {
+      alreadySeen = window.sessionStorage.getItem(storageKey) === '1';
+    } catch {
+      alreadySeen = false;
+    }
+    if (alreadySeen) return;
+
+    const timer = window.setTimeout(() => {
+      if (
+        viewRef.current === 'portal' ||
+        viewRef.current === 'team-verify' ||
+        isStudentAuthView(viewRef.current)
+      ) {
+        return;
+      }
+      try {
+        window.sessionStorage.setItem(storageKey, '1');
+      } catch {
+        // ignore storage errors
+      }
+      setNewYearPopupOpen(true);
+      setNewYearFireworksActive(true);
+    }, 1800);
+
+    return () => window.clearTimeout(timer);
+  }, [initializing, view, rewardsPopupOpen, tourActive, tourWelcomeOpen, tourCompletionOpen]);
 
   const notify = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -1107,6 +1157,21 @@ function AppShell() {
         onClose={handleCloseRewardsPopup}
       />
 
+      <NewYearFireworksCanvas
+        active={newYearFireworksActive}
+        mode="fixed"
+        durationMs={6500}
+        onComplete={() => setNewYearFireworksActive(false)}
+      />
+
+      <NewYearOfferPopup
+        open={newYearPopupOpen}
+        certificateFeeInr={settings.certificateFeeInr}
+        onClose={() => setNewYearPopupOpen(false)}
+        onStartRegistration={() => handleStartRegistration()}
+        onOpenLogin={handleOpenLogin}
+      />
+
       <LiveRegistrationPopup
         suppressed={
           initializing ||
@@ -1114,6 +1179,7 @@ function AppShell() {
           view === 'team-verify' ||
           isStudentAuthView(view) ||
           rewardsPopupOpen ||
+          newYearPopupOpen ||
           tourActive ||
           tourWelcomeOpen ||
           tourCompletionOpen
@@ -1127,6 +1193,7 @@ function AppShell() {
           view === 'portal' ||
           view === 'team-verify' ||
           rewardsPopupOpen ||
+          newYearPopupOpen ||
           tourActive ||
           tourWelcomeOpen ||
           tourCompletionOpen

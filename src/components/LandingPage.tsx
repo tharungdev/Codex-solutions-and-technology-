@@ -38,6 +38,7 @@ import {
   getModulesForDomain,
 } from '../data/curriculum';
 import { INTERNSHIP_TRACKS } from '../data/internshipTracks';
+import { NewYearCelebrationBanner } from './NewYearCelebrationBanner';
 import {
   submitConsultationRequest,
   verifyCertificateById,
@@ -591,6 +592,14 @@ export function LandingPage({
           </div>
         </div>
       </section>
+
+      {/* Happy New Year 2027 Celebration & Special Offer Banner */}
+      <NewYearCelebrationBanner
+        variant="full"
+        certificateFeeInr={settings.certificateFeeInr}
+        onStartRegistration={() => onStartRegistration(selectedTrack)}
+        onOpenLogin={onOpenLogin}
+      />
 
       {/* Rolling Announcements Marquee */}
       <div
