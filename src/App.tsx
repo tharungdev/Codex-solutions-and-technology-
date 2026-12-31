@@ -1169,6 +1169,8 @@ function AppShell() {
         active={newYearFireworksActive}
         replayKey={newYearFireworksKey}
         mode="fixed"
+        persistent
+        interactiveTap
         density={
           view === 'portal' || view === 'team-verify' || isStudentAuthView(view)
             ? 'subtle'
@@ -1179,7 +1181,6 @@ function AppShell() {
             ? 5500
             : 9500
         }
-        onComplete={() => setNewYearFireworksActive(false)}
       />
 
       <NewYearOfferPopup
