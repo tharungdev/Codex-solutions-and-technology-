@@ -222,10 +222,19 @@ function AppShell() {
 
   // New Year 2027 Offer Popup (shows once per session on public pages, never on login/register/portal/admin)
   const [newYearPopupOpen, setNewYearPopupOpen] = useState(false);
+  // Site-wide New Year 2027 crackers (blow across the entire website on load & page navigation, independent of popup)
   const [newYearFireworksActive, setNewYearFireworksActive] = useState(false);
+  const [newYearFireworksKey, setNewYearFireworksKey] = useState(0);
 
   const viewRef = useRef<AppView>(view);
   viewRef.current = view;
+
+  // Trigger a fresh cracker volley across the entire website on load and when changing pages
+  useEffect(() => {
+    if (typeof window === 'undefined' || initializing) return;
+    setNewYearFireworksActive(true);
+    setNewYearFireworksKey((k) => k + 1);
+  }, [initializing, view]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -265,7 +274,6 @@ function AppShell() {
         // ignore storage errors
       }
       setNewYearPopupOpen(true);
-      setNewYearFireworksActive(true);
     }, 1800);
 
     return () => window.clearTimeout(timer);
@@ -1159,8 +1167,18 @@ function AppShell() {
 
       <NewYearFireworksCanvas
         active={newYearFireworksActive}
+        replayKey={newYearFireworksKey}
         mode="fixed"
-        durationMs={6500}
+        density={
+          view === 'portal' || view === 'team-verify' || isStudentAuthView(view)
+            ? 'subtle'
+            : 'normal'
+        }
+        durationMs={
+          view === 'portal' || view === 'team-verify' || isStudentAuthView(view)
+            ? 5500
+            : 9500
+        }
         onComplete={() => setNewYearFireworksActive(false)}
       />
 
