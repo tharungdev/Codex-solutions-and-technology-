@@ -1101,11 +1101,12 @@ export async function downloadCompletionCertificatePdf(
 
   const verifyUrl = `${origin}/verify-certificate?id=${encodeURIComponent(formattedCertId)}`;
 
-  const [templateAsset, medalAsset, signatureAsset, qrDataUrl] =
+  const [templateAsset, medalAsset, signatureAsset, sealAsset, qrDataUrl] =
     await Promise.all([
       loadImageAsset(BRAND_ASSETS.certificateTemplate),
       loadImageAsset(BRAND_ASSETS.certificateMedal),
       loadImageAsset(BRAND_ASSETS.signature),
+      loadImageAsset(BRAND_ASSETS.certificateSeal),
       QRCode.toDataURL(verifyUrl, {
         margin: 2,
         width: 800,
@@ -1557,13 +1558,35 @@ export async function downloadCompletionCertificatePdf(
     charSpace: sigTitleCS,
   });
 
-  // Official Premium Corporate Seal (exact 25mm diameter, royal navy #102A56, scalable PDF vectors)
-  drawCorporateCertificateSeal(
-    doc,
-    pxX(L.seal.centerX),
-    pxY(L.seal.centerY),
-    L.seal.diameterMm
-  );
+  // Official Corporate Seal (uploaded transparent PNG, exact 25mm diameter)
+  if (sealAsset) {
+    const sealSizeMm = L.seal.diameterMm;
+    const sealW =
+      sealAsset.width >= sealAsset.height
+        ? sealSizeMm
+        : sealSizeMm * (sealAsset.width / Math.max(1, sealAsset.height));
+    const sealH =
+      sealAsset.height >= sealAsset.width
+        ? sealSizeMm
+        : sealSizeMm * (sealAsset.height / Math.max(1, sealAsset.width));
+    doc.addImage(
+      sealAsset.dataUrl,
+      sealAsset.format,
+      pxX(L.seal.centerX) - sealW / 2,
+      pxY(L.seal.centerY) - sealH / 2,
+      sealW,
+      sealH,
+      undefined,
+      'NONE'
+    );
+  } else {
+    drawCorporateCertificateSeal(
+      doc,
+      pxX(L.seal.centerX),
+      pxY(L.seal.centerY),
+      L.seal.diameterMm
+    );
+  }
 
   const safeName = studentName
     .replace(/[^a-zA-Z0-9]+/g, '_')
@@ -1788,17 +1811,19 @@ export async function downloadCompletionCertificatePng(
       : CODEX_ENTERPRISE.officialUrl;
   const verifyUrl = `${origin}/verify-certificate?id=${encodeURIComponent(formattedCertId)}`;
 
-  const [templateImg, medalImg, signatureImg, qrDataUrl] = await Promise.all([
-    loadHtmlImage(BRAND_ASSETS.certificateTemplate),
-    loadHtmlImage(BRAND_ASSETS.certificateMedal),
-    loadHtmlImage(BRAND_ASSETS.signature),
-    QRCode.toDataURL(verifyUrl, {
-      margin: 2,
-      width: 800,
-      errorCorrectionLevel: 'M',
-      color: { dark: '#0B1E45', light: '#FFFFFF' },
-    }).catch(() => ''),
-  ]);
+  const [templateImg, medalImg, signatureImg, uploadedSealImg, qrDataUrl] =
+    await Promise.all([
+      loadHtmlImage(BRAND_ASSETS.certificateTemplate),
+      loadHtmlImage(BRAND_ASSETS.certificateMedal),
+      loadHtmlImage(BRAND_ASSETS.signature),
+      loadHtmlImage(BRAND_ASSETS.certificateSeal),
+      QRCode.toDataURL(verifyUrl, {
+        margin: 2,
+        width: 800,
+        errorCorrectionLevel: 'M',
+        color: { dark: '#0B1E45', light: '#FFFFFF' },
+      }).catch(() => ''),
+    ]);
   const qrImg = qrDataUrl ? await loadHtmlImage(qrDataUrl) : null;
 
   const L = CERT_LAYOUT;
@@ -2210,15 +2235,19 @@ export async function downloadCompletionCertificatePng(
     L.signatory.titleLetterSpacingPx * SCALE
   );
 
-  // Official Premium Corporate Seal (25mm diameter = 94.5px, royal navy #102A56, exact SVG parity)
+  // Official Corporate Seal (uploaded transparent PNG, 25mm diameter = 94.5px)
   const sealDrawSize = sx(L.seal.size);
   const sealX = sx(L.seal.left);
   const sealY = sy(L.seal.top);
-  const sealSvgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
-    buildCorporateSealSvgString('pngCertCorpSeal')
-  )}`;
-  const sealSvgImg = await loadHtmlImage(sealSvgDataUrl);
-  if (sealSvgImg) {
+  const sealSvgDataUrl = uploadedSealImg
+    ? null
+    : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+        buildCorporateSealSvgString('pngCertCorpSeal')
+      )}`;
+  const sealSvgImg = sealSvgDataUrl ? await loadHtmlImage(sealSvgDataUrl) : null;
+  if (uploadedSealImg) {
+    ctx.drawImage(uploadedSealImg, sealX, sealY, sealDrawSize, sealDrawSize);
+  } else if (sealSvgImg) {
     ctx.drawImage(sealSvgImg, sealX, sealY, sealDrawSize, sealDrawSize);
   } else {
     // Crisp Canvas 2D fallback using exact same CorporateSealSvg geometry

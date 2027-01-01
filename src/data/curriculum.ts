@@ -37,6 +37,7 @@ export function normalizeCompanyEmail(value: unknown): string {
 export const BRAND_ASSETS = {
   certificateTemplate: '/assets/certificate-template-v4.jpg?v=4',
   certificateMedal: '/assets/certificate-medal.png',
+  certificateSeal: '/assets/aistudio/file_000000006d0c92118f762494d8a560e4_46258769.png',
   msmeOfficial: '/assets/msme-official.png',
   startupTn:
     '/assets/aistudio/WhatsApp_Image_2026-12-06_at_4.35.24_PM_c7d46809.jpeg',

@@ -17,7 +17,6 @@ import {
   getDescBaseFontPx,
   getNameLetterSpacingPx,
 } from '../data/certificateLayout';
-import { CorporateSealSvg } from './CorporateSealSvg';
 
 export interface CertificatePreviewProps {
   studentName: string;
@@ -888,17 +887,22 @@ export function CertificatePreview({
           </div>
         </div>
 
-        {/* Official Premium Corporate Seal (25mm diameter = 94.5px, royal navy #102A56, scalable SVG) */}
-        <CorporateSealSvg
+        {/* Official Corporate Seal (uploaded transparent PNG, 25mm diameter = 94.5px) */}
+        <img
+          src={BRAND_ASSETS.certificateSeal}
+          alt="Codex Skills & Technologies Official Corporate Seal"
           style={{
             position: 'absolute',
             left: `${L.seal.left}px`,
             top: `${L.seal.top}px`,
             width: `${L.seal.size}px`,
             height: `${L.seal.size}px`,
+            objectFit: 'contain',
             pointerEvents: 'none',
             userSelect: 'none',
+            display: 'block',
           }}
+          draggable={false}
         />
       </div>
     </div>
