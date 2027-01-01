@@ -3,10 +3,9 @@ import QRCode from 'qrcode';
 import {
   BRAND_ASSETS,
   CODEX_ENTERPRISE,
-  computeInclusive30DayPeriod,
   formatCertificateIdDisplay,
-  formatInternshipDateDisplay,
-  getCertificateDomainWording,
+  getCertificateDomainContent,
+  resolveSafeCertificateDates,
 } from '../data/curriculum';
 
 export interface CertificatePreviewProps {
@@ -22,38 +21,34 @@ export interface CertificatePreviewProps {
   className?: string;
 }
 
-const DESIGN_WIDTH = 1020;
-const DESIGN_HEIGHT = 686; // Exact 1529:1029 aspect ratio of certificate-template.png
+const DESIGN_WIDTH = 1491;
+const DESIGN_HEIGHT = 1055; // Exact A4 landscape aspect ratio of certificate-template-v3.jpg
+const CENTER_X = 746; // Visual center of template gold diamond line & medal
 
-function toTitleCaseName(raw: string): string {
-  const trimmed = (raw || '').trim().replace(/\s+/g, ' ');
-  if (!trimmed) return 'Student Name';
-  // If user typed all uppercase or all lowercase, convert to graceful Title Case for cursive script
-  if (trimmed === trimmed.toUpperCase() || trimmed === trimmed.toLowerCase()) {
-    return trimmed
-      .toLowerCase()
-      .split(/\s+/)
-      .map((part) =>
-        part.length > 0 ? part[0].toUpperCase() + part.slice(1) : ''
-      )
-      .join(' ');
-  }
-  return trimmed;
+const NAME_BOX_MAX_WIDTH = 1060;
+
+function formatUpperStudentName(raw: string): string {
+  const cleaned = (raw || '').trim().replace(/\s+/g, ' ');
+  return (cleaned || 'STUDENT NAME').toUpperCase();
 }
 
-function getDynamicNameFontSizePx(name: string): number {
+function getBaseUpperNameFontPx(name: string): number {
   const len = name.length;
-  if (len <= 14) return 45;
-  if (len <= 20) return 39;
-  if (len <= 26) return 34;
-  if (len <= 33) return 30;
-  if (len <= 42) return 26;
-  if (len <= 52) return 22;
-  return 19;
+  if (len <= 14) return 40;
+  if (len <= 20) return 37;
+  if (len <= 28) return 33;
+  if (len <= 36) return 29;
+  if (len <= 46) return 25;
+  if (len <= 58) return 21;
+  return 18;
 }
 
-const NAME_BOX_MAX_TEXT_WIDTH = 640;
-const NAME_BOX_MAX_HEIGHT = 82;
+function getDescBaseFontPx(fullLength: number): number {
+  if (fullLength <= 150) return 20.5;
+  if (fullLength <= 185) return 19.2;
+  if (fullLength <= 220) return 18;
+  return 16.8;
+}
 
 export function CertificatePreview({
   studentName,
@@ -68,124 +63,104 @@ export function CertificatePreview({
 }: CertificatePreviewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const nameRef = useRef<HTMLDivElement | null>(null);
+  const descRef = useRef<HTMLParagraphElement | null>(null);
+
   const [scale, setScale] = useState(1);
   const [qrDataUrl, setQrDataUrl] = useState('');
 
   const displayCertId = formatCertificateIdDisplay(certificateId);
-  const period = computeInclusive30DayPeriod(startDate);
-  const formattedStart = period.startDisplay;
-  const formattedEnd = endDate
-    ? formatInternshipDateDisplay(endDate)
-    : period.endDisplay;
-  const formattedIssue = formatInternshipDateDisplay(issueDate);
-  const durationLabel = period.durationLabel;
-  const domainDescription = getCertificateDomainWording(internshipDomain);
-  const displayName = toTitleCaseName(studentName);
-  const baseFontSize = getDynamicNameFontSizePx(displayName);
-  const [nameFit, setNameFit] = useState<{ fontSize: number; wrap: boolean }>({
-    fontSize: baseFontSize,
-    wrap: false,
-  });
+  const displayInternId = (studentCode || 'PENDING').trim().toUpperCase();
+  const safeDates = resolveSafeCertificateDates(startDate, endDate, issueDate);
+  const domainContent = getCertificateDomainContent(internshipDomain);
+  const upperName = formatUpperStudentName(studentName);
+  const baseNameFont = getBaseUpperNameFontPx(upperName);
+  const baseDescFont = getDescBaseFontPx(domainContent.fullText.length);
+
+  const [nameFontPx, setNameFontPx] = useState(baseNameFont);
+  const [descFontPx, setDescFontPx] = useState(baseDescFont);
 
   useEffect(() => {
-    setNameFit({ fontSize: baseFontSize, wrap: false });
-  }, [baseFontSize, displayName]);
+    setNameFontPx(baseNameFont);
+  }, [baseNameFont, upperName]);
 
-  // Measure rendered cursive glyphs in a single pass and scale/wrap cleanly inside the dedicated lower name zone
+  useEffect(() => {
+    setDescFontPx(baseDescFont);
+  }, [baseDescFont, domainContent.fullText]);
+
+  // Fit student name precisely on a single balanced line between "Presented to" and the gold line
   useEffect(() => {
     let cancelled = false;
-
-    const fitNameInBox = () => {
+    const fitName = () => {
       const el = nameRef.current;
       if (!el || cancelled) return;
-
-      const prevFontSize = el.style.fontSize;
-      const prevWhiteSpace = el.style.whiteSpace;
-      const prevLineHeight = el.style.lineHeight;
-      const prevMaxWidth = el.style.maxWidth;
-
-      let chosenSize = baseFontSize;
-      let chosenWrap = false;
-
-      el.style.whiteSpace = 'nowrap';
-      el.style.maxWidth = 'none';
-      el.style.lineHeight = '1.22';
-      el.style.fontSize = `${chosenSize}px`;
-
-      while (chosenSize > 21 && el.scrollWidth > NAME_BOX_MAX_TEXT_WIDTH) {
-        chosenSize = Math.max(21, chosenSize - 1);
-        el.style.fontSize = `${chosenSize}px`;
+      const prevSize = el.style.fontSize;
+      const prevSpacing = el.style.letterSpacing;
+      let size = baseNameFont;
+      const letterSpacing = upperName.length > 34 ? '0.04em' : '0.08em';
+      el.style.letterSpacing = letterSpacing;
+      el.style.fontSize = `${size}px`;
+      while (size > 15 && el.scrollWidth > NAME_BOX_MAX_WIDTH) {
+        size -= 1;
+        el.style.fontSize = `${size}px`;
       }
-
-      if (el.scrollWidth > NAME_BOX_MAX_TEXT_WIDTH) {
-        if (displayName.includes(' ')) {
-          chosenWrap = true;
-          el.style.whiteSpace = 'normal';
-          el.style.maxWidth = `${NAME_BOX_MAX_TEXT_WIDTH}px`;
-          el.style.lineHeight = '1.14';
-          chosenSize = Math.min(25, chosenSize + 1);
-          el.style.fontSize = `${chosenSize}px`;
-
-          while (
-            chosenSize > 14 &&
-            (el.scrollHeight > NAME_BOX_MAX_HEIGHT ||
-              el.scrollWidth > NAME_BOX_MAX_TEXT_WIDTH)
-          ) {
-            chosenSize -= 1;
-            el.style.fontSize = `${chosenSize}px`;
-          }
-        } else {
-          while (chosenSize > 14 && el.scrollWidth > NAME_BOX_MAX_TEXT_WIDTH) {
-            chosenSize -= 1;
-            el.style.fontSize = `${chosenSize}px`;
-          }
-        }
-      }
-
-      el.style.fontSize = prevFontSize;
-      el.style.whiteSpace = prevWhiteSpace;
-      el.style.lineHeight = prevLineHeight;
-      el.style.maxWidth = prevMaxWidth;
-
+      el.style.fontSize = prevSize;
+      el.style.letterSpacing = prevSpacing;
       if (!cancelled) {
-        setNameFit((prev) =>
-          prev.fontSize === chosenSize && prev.wrap === chosenWrap
-            ? prev
-            : { fontSize: chosenSize, wrap: chosenWrap }
-        );
+        setNameFontPx((curr) => (curr === size ? curr : size));
       }
     };
 
-    fitNameInBox();
-
+    fitName();
     if (typeof document !== 'undefined' && document.fonts) {
+      document.fonts.ready?.then(fitName).catch(() => {});
       if (typeof document.fonts.load === 'function') {
         document.fonts
-          .load('48px "Great Vibes"')
-          .then(fitNameInBox)
+          .load('700 40px "Playfair Display"')
+          .then(fitName)
           .catch(() => {});
       }
-      if (document.fonts.ready) {
-        document.fonts.ready.then(fitNameInBox).catch(() => {});
-      }
     }
-
     return () => {
       cancelled = true;
     };
-  }, [baseFontSize, displayName]);
+  }, [baseNameFont, upperName]);
+
+  // Ensure description never grows taller than 76px (staying comfortably above the dates strip & golden medal)
+  useEffect(() => {
+    let cancelled = false;
+    const fitDesc = () => {
+      const el = descRef.current;
+      if (!el || cancelled) return;
+      const prevSize = el.style.fontSize;
+      let size = baseDescFont;
+      el.style.fontSize = `${size}px`;
+      while (size > 14 && el.scrollHeight > 74) {
+        size -= 0.6;
+        el.style.fontSize = `${size}px`;
+      }
+      el.style.fontSize = prevSize;
+      if (!cancelled) {
+        setDescFontPx((curr) => (Math.abs(curr - size) < 0.2 ? curr : size));
+      }
+    };
+    fitDesc();
+    if (typeof document !== 'undefined' && document.fonts) {
+      document.fonts.ready?.then(fitDesc).catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [baseDescFont, domainContent.fullText]);
 
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-
     const updateScale = () => {
       const width = el.clientWidth;
       if (width > 0) {
         setScale(width / DESIGN_WIDTH);
       }
     };
-
     updateScale();
     const observer = new ResizeObserver(updateScale);
     observer.observe(el);
@@ -197,14 +172,17 @@ export function CertificatePreview({
     const origin =
       typeof window !== 'undefined'
         ? window.location.origin
-        : `https://${CODEX_ENTERPRISE.website}`;
-    const verifyUrl = `${origin}/verify-certificate?id=${encodeURIComponent(displayCertId)}`;
+        : CODEX_ENTERPRISE.officialUrl;
+    const verifyUrl = `${origin}/verify-certificate?id=${encodeURIComponent(
+      displayCertId
+    )}`;
 
     QRCode.toDataURL(verifyUrl, {
       margin: 1,
-      width: 220,
+      width: 360,
+      errorCorrectionLevel: 'M',
       color: {
-        dark: '#0B2351',
+        dark: '#0B1E45',
         light: '#FFFFFF',
       },
     })
@@ -223,187 +201,117 @@ export function CertificatePreview({
   return (
     <div
       ref={containerRef}
-      className={`relative w-full overflow-hidden rounded-xl border border-[#D4AF37]/40 bg-white shadow-xl select-none ${className}`}
+      className={`relative w-full overflow-hidden rounded-xl border border-[#C8962E]/45 bg-[#FBFBFC] shadow-xl select-none ${className}`}
       style={{ height: `${Math.round(DESIGN_HEIGHT * scale)}px` }}
     >
       <div
-        className="relative origin-top-left bg-white"
+        className="relative origin-top-left bg-[#FBFBFC]"
         style={{
           width: `${DESIGN_WIDTH}px`,
           height: `${DESIGN_HEIGHT}px`,
           transform: `scale(${scale})`,
         }}
       >
-        {/* Exact Uploaded Blank Certificate Template (Untouched Background) */}
+        {/* Clean Uploaded A4 Landscape Certificate Template (MSME, Meta Tech Provider, StartupTN, Borders, Title, Presented to, Gold Line & Medal) */}
         <img
           src={BRAND_ASSETS.certificateTemplate}
-          alt="Codex Solutions and Technologies Internship Certificate Template"
+          alt="Codex Skills & Technologies Certificate of Internship Completion"
           className="absolute inset-0 w-full h-full object-fill pointer-events-none"
           draggable={false}
         />
 
-        {/* StartupTN Official Logo Placed Cleanly in Blank Top-Header Space */}
-        <div
-          className="absolute bg-[#C8962E]/75"
-          style={{
-            left: '646px',
-            top: '50px',
-            width: '1.5px',
-            height: '76px',
-          }}
-          aria-hidden="true"
-        />
-        <div
-          className="absolute flex items-center justify-center bg-white/95 rounded px-1.5 py-1"
-          style={{
-            left: '657px',
-            top: '63px',
-            width: '150px',
-            height: '46px',
-          }}
-        >
-          <img
-            src={BRAND_ASSETS.startupTn}
-            alt="StartupTN — Government of Tamil Nadu"
-            className="w-full h-full object-contain"
-            draggable={false}
-          />
-        </div>
-
-        {/* Dedicated Non-Overlapping Zones for Title, Subtitle, Student Name, and Description */}
-        {/* Zone 1: Certificate Title & Subtitle (Y: 130px to 194px) */}
-        <div
-          className="absolute flex flex-col items-center text-center"
-          style={{
-            left: '132px',
-            top: '130px',
-            width: '720px',
-          }}
-        >
-          <div
-            className="font-serif font-bold tracking-[0.14em] text-[#0B2351] leading-none"
-            style={{ fontSize: '37px' }}
-          >
-            CERTIFICATE
-          </div>
-
-          <div className="flex items-center justify-center gap-3.5 mt-2">
-            <span className="h-[1.5px] w-14 bg-gradient-to-r from-transparent to-[#D4A024]" />
-            <span
-              className="font-sans font-extrabold tracking-[0.32em] text-[#0B2351] uppercase"
-              style={{ fontSize: '13px' }}
-            >
-              OF INTERNSHIP
-            </span>
-            <span className="h-[1.5px] w-14 bg-gradient-to-l from-transparent to-[#D4A024]" />
-          </div>
-        </div>
-
-        {/* Zone 2: Presentation Line (Y: 214px to 238px — Clear 20px gap below title) */}
-        <div
-          className="absolute flex items-center justify-center text-center text-[#475569] italic font-serif"
-          style={{
-            left: '132px',
-            top: '214px',
-            width: '720px',
-            height: '24px',
-            fontSize: '15.5px',
-          }}
-        >
-          This certificate is proudly presented to
-        </div>
-
-        {/* Zone 3: Dedicated Student Name Box (Y: 262px to 350px — Strictly Isolated Lower Zone) */}
+        {/* Zone 2: Dynamic UPPERCASE Serif Student Name — Centered strictly between "Presented to" (y:502) and Gold Diamond Line (y:561) */}
         <div
           className="absolute flex items-center justify-center text-center overflow-hidden"
           style={{
-            left: '152px',
-            top: '262px',
-            width: '680px',
-            height: '88px',
+            left: `${CENTER_X - 550}px`,
+            top: '504px',
+            width: '1100px',
+            height: '56px',
           }}
         >
           <div
             ref={nameRef}
-            className={`px-3 py-1 text-center ${
-              nameFit.wrap ? 'whitespace-normal' : 'whitespace-nowrap'
-            }`}
+            className="whitespace-nowrap font-bold uppercase text-[#0B1E45] leading-none px-4"
             style={{
-              fontFamily: "'Great Vibes', 'Playfair Display', Georgia, serif",
-              fontSize: `${nameFit.fontSize}px`,
-              lineHeight: nameFit.wrap ? 1.14 : 1.22,
-              background:
-                'linear-gradient(180deg, #9A6B13 0%, #D9A528 45%, #8F5F0D 100%)',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent',
-              color: '#B5831A',
-              maxWidth: nameFit.wrap ? `${NAME_BOX_MAX_TEXT_WIDTH}px` : 'none',
+              fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif",
+              fontSize: `${nameFontPx}px`,
+              letterSpacing: upperName.length > 34 ? '0.04em' : '0.08em',
             }}
           >
-            {displayName}
+            {upperName}
           </div>
         </div>
 
-        {/* Zone 4: Subtle Gold Flourish Underline (Y: 356px to 364px) */}
+        {/* Zone 4: Dynamic Domain Description (Sentence Case + BOLD UPPERCASE Domain Name) & DD/MM/YYYY Dates Strip */}
         <div
-          className="absolute flex items-center justify-center gap-2"
+          className="absolute flex flex-col items-center justify-start text-center"
           style={{
-            left: '132px',
-            top: '356px',
-            width: '720px',
-            height: '8px',
+            left: '158px',
+            top: '600px',
+            width: '1176px',
+            height: '118px',
           }}
         >
-          <span className="h-[1.5px] w-44 bg-gradient-to-r from-transparent via-[#D4A024] to-[#D4A024]" />
-          <span className="w-1.5 h-1.5 rotate-45 bg-[#D4A024]" />
-          <span className="h-[1.5px] w-44 bg-gradient-to-l from-transparent via-[#D4A024] to-[#D4A024]" />
-        </div>
-
-        {/* Zone 5: Internship Completion Description & Duration Pill (Y: 378px to 492px) */}
-        <div
-          className="absolute flex flex-col items-center text-center"
-          style={{
-            left: '132px',
-            top: '378px',
-            width: '720px',
-          }}
-        >
-          <p
-            className="text-[#1E293B] font-sans leading-[1.5] max-w-[655px]"
-            style={{ fontSize: '13.5px' }}
+          <div
+            className="flex items-center justify-center w-full"
+            style={{ height: '76px' }}
           >
-            {domainDescription}
-          </p>
+            <p
+              ref={descRef}
+              className="text-[#12264A] max-w-[1110px] leading-[1.38]"
+              style={{
+                fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif",
+                fontSize: `${descFontPx}px`,
+              }}
+            >
+              {domainContent.prefix}
+              <strong className="font-bold text-[#0B1E45] tracking-[0.02em]">
+                {domainContent.domainLabel}
+              </strong>
+              {domainContent.suffix}
+            </p>
+          </div>
 
           <div
-            className="mt-3.5 inline-flex items-center gap-3 px-4 py-1.5 rounded-full bg-[#F8FAFC]/90 border border-[#D4A024]/40 text-[#0B2351] font-sans font-semibold"
-            style={{ fontSize: '12px' }}
+            className="mt-1.5 inline-flex items-center gap-3.5 px-5 py-1 rounded-full bg-[#F8FAFC]/95 border border-[#C8962E]/45 text-[#0B1E45] uppercase font-semibold tracking-[0.06em]"
+            style={{
+              fontFamily: "'DM Sans', system-ui, -apple-system, sans-serif",
+              fontSize: '12px',
+            }}
           >
             <span>
-              Duration: <strong className="text-[#0B2351]">{durationLabel}</strong>
+              DURATION: <strong>{safeDates.durationLabel.toUpperCase()}</strong>
             </span>
-            <span className="text-[#D4A024]">•</span>
+            <span className="text-[#C8962E]">•</span>
             <span>
-              Period: <strong className="tabular-nums">{formattedStart}</strong> to{' '}
-              <strong className="tabular-nums">{formattedEnd}</strong>
+              PERIOD:{' '}
+              <strong className="tabular-nums">
+                {safeDates.startDisplay} TO {safeDates.endDisplay}
+              </strong>
             </span>
-            <span className="text-[#D4A024]">•</span>
+            <span className="text-[#C8962E]">•</span>
             <span>
-              Issued: <strong className="tabular-nums">{formattedIssue}</strong>
+              ISSUED: <strong className="tabular-nums">{safeDates.issueDisplay}</strong>
             </span>
           </div>
         </div>
 
-        {/* Bottom-Left-Center QR Code & Certificate Verification Metadata (Clear of Corner Ribbon & Circular Stamp) */}
+        {/* Zone 5: Bottom-Left Real QR Code & Credential Verification Details (Aligned vertically with Medal Center y:843) */}
         <div
-          className="absolute flex items-center gap-3 bg-white/92 rounded-lg border border-[#D4A024]/50 px-2.5 py-2 shadow-xs"
+          className="absolute flex items-center"
           style={{
-            left: '254px',
-            top: '512px',
-            width: '282px',
+            left: '162px',
+            top: '785px',
+            width: '434px',
+            height: '116px',
           }}
         >
-          <div className="w-[82px] h-[82px] shrink-0 rounded border border-[#D4A024]/60 bg-white p-1 flex items-center justify-center">
+          {/* Scannable QR Code */}
+          <div
+            className="shrink-0 bg-white border-[1.8px] border-[#C8962E] p-1.5 flex items-center justify-center shadow-[0_1px_4px_rgba(11,30,69,0.08)]"
+            style={{ width: '112px', height: '112px' }}
+          >
             {qrDataUrl ? (
               <img
                 src={qrDataUrl}
@@ -412,42 +320,219 @@ export function CertificatePreview({
                 draggable={false}
               />
             ) : (
-              <div className="text-[9px] font-mono text-[#64748B] text-center">
+              <div className="text-[10px] font-mono text-[#64748B] text-center">
                 QR CODE
               </div>
             )}
           </div>
 
-          <div className="text-left min-w-0 flex-1 leading-tight space-y-1">
+          {/* Vertical Gold Divider */}
+          <div
+            className="mx-4 bg-[#C8962E]/85 shrink-0"
+            style={{ width: '1.8px', height: '98px' }}
+            aria-hidden="true"
+          />
+
+          {/* Credential Metadata (Zero SAMPLE text on legitimate certificates) */}
+          <div className="min-w-0 flex-1 text-left flex flex-col justify-center gap-1.5 leading-tight">
             <div
-              className="font-mono font-bold uppercase tracking-[0.12em] text-[#B5831A]"
-              style={{ fontSize: '9px' }}
+              className="font-semibold uppercase tracking-[0.14em] text-[#9A6F18]"
+              style={{
+                fontFamily: "'DM Sans', system-ui, sans-serif",
+                fontSize: '10px',
+              }}
             >
-              {isPreviewDraft ? 'PREVIEW CREDENTIAL' : 'VERIFIED CREDENTIAL'}
+              {isPreviewDraft ? 'PREVIEW DRAFT' : 'VERIFIED CREDENTIAL'}
             </div>
-            <div
-              className="font-mono font-bold text-[#0B2351] truncate"
-              style={{ fontSize: '11.5px' }}
-            >
-              {displayCertId}
+
+            <div>
+              <div
+                className="uppercase tracking-[0.12em] text-[#475569] font-semibold"
+                style={{
+                  fontFamily: "'DM Sans', system-ui, sans-serif",
+                  fontSize: '9.5px',
+                }}
+              >
+                CERTIFICATE ID
+              </div>
+              <div
+                className="font-mono font-bold text-[#0B1E45] truncate"
+                style={{ fontSize: '14px' }}
+              >
+                {displayCertId}
+              </div>
             </div>
-            <div
-              className="font-mono text-[#475569] truncate"
-              style={{ fontSize: '10px' }}
-            >
-              Intern ID: {studentCode}
+
+            <div>
+              <div
+                className="uppercase tracking-[0.12em] text-[#475569] font-semibold"
+                style={{
+                  fontFamily: "'DM Sans', system-ui, sans-serif",
+                  fontSize: '9.5px',
+                }}
+              >
+                INTERNSHIP ID
+              </div>
+              <div
+                className="font-mono font-bold text-[#0B1E45] truncate"
+                style={{ fontSize: '13.5px' }}
+              >
+                {displayInternId}
+              </div>
             </div>
+
             <div
-              className="font-mono text-[#475569]"
-              style={{ fontSize: '10px' }}
-            >
-              Issued: {formattedIssue}
-            </div>
-            <div
-              className="font-sans text-[#64748B]"
-              style={{ fontSize: '9px' }}
+              className="text-[#64748B]"
+              style={{
+                fontFamily: "'DM Sans', system-ui, sans-serif",
+                fontSize: '10px',
+              }}
             >
               Scan QR to verify online
+            </div>
+          </div>
+        </div>
+
+        {/* Zone 7: Bottom-Right Official Seal, Authorised Founder Signature, THARUN G & FOUNDER & CEO (Symmetrical with Left Block) */}
+        <div
+          className="absolute"
+          style={{
+            left: '910px',
+            top: '762px',
+            width: '416px',
+            height: '150px',
+          }}
+        >
+          {/* Official Circular Company Stamp (matches Offer Letter stamp) */}
+          <svg
+            viewBox="0 0 120 120"
+            className="absolute pointer-events-none opacity-90"
+            style={{
+              left: '296px',
+              top: '2px',
+              width: '74px',
+              height: '74px',
+            }}
+            aria-label="Codex Solutions Official Stamp"
+          >
+            <defs>
+              <path
+                id="certOfferStampArc"
+                d="M 16,60 A 44,44 0 1,1 104,60 A 44,44 0 1,1 16,60"
+              />
+            </defs>
+            <circle
+              cx="60"
+              cy="60"
+              r="56"
+              fill="none"
+              stroke="#0D1E44"
+              strokeWidth="2.2"
+            />
+            <circle
+              cx="60"
+              cy="60"
+              r="38"
+              fill="none"
+              stroke="#0D1E44"
+              strokeWidth="1.2"
+            />
+            <text
+              fill="#0D1E44"
+              fontSize="8.8"
+              fontWeight="700"
+              letterSpacing="1.35"
+              fontFamily="'DM Sans', system-ui, sans-serif"
+            >
+              <textPath href="#certOfferStampArc" startOffset="10%">
+                SOLUTIONS AND TECHNOLOGIES
+              </textPath>
+            </text>
+            <text
+              x="60"
+              y="108.5"
+              textAnchor="middle"
+              fill="#0D1E44"
+              fontSize="10"
+              fontWeight="700"
+            >
+              ★
+            </text>
+            <line x1="27" y1="47" x2="93" y2="47" stroke="#0D1E44" strokeWidth="1" />
+            <line x1="27" y1="71" x2="93" y2="71" stroke="#0D1E44" strokeWidth="1" />
+            <text
+              x="33"
+              y="63.5"
+              fill="#0D1E44"
+              fontFamily="system-ui, -apple-system, sans-serif"
+              fontWeight="900"
+              fontSize="13.5"
+            >
+              CODE
+            </text>
+            <polygon points="73,53 76,53 85,63.5 82,63.5" fill="#0D1E44" />
+            <polygon points="71.5,64 74.5,64 88,51 85,51" fill="#EBA816" />
+            <text
+              x="60"
+              y="83"
+              textAnchor="middle"
+              fill="#0D1E44"
+              fontSize="8.5"
+              fontWeight="500"
+              fontFamily="'DM Sans', system-ui, sans-serif"
+            >
+              Kanchipuram
+            </text>
+          </svg>
+
+          {/* Authorised Founder Handwritten Signature (Same asset & seated look as Offer Letter) */}
+          <img
+            src={BRAND_ASSETS.signature}
+            alt="Authorised Signature of Tharun G"
+            className="absolute object-contain object-left pointer-events-none select-none"
+            style={{
+              left: '58px',
+              top: '13px',
+              width: '204px',
+              height: '68px',
+            }}
+            draggable={false}
+          />
+
+          {/* Metallic Gold Signature Line */}
+          <div
+            className="absolute bg-[#C8962E]"
+            style={{
+              left: '26px',
+              top: '82px',
+              width: '364px',
+              height: '1.8px',
+            }}
+            aria-hidden="true"
+          />
+
+          {/* Signatory Name & Title in CAPITAL LETTERS */}
+          <div
+            className="absolute left-0 right-0 flex flex-col items-center text-center"
+            style={{ top: '92px' }}
+          >
+            <div
+              className="font-bold uppercase text-[#0B1E45] leading-tight tracking-[0.14em]"
+              style={{
+                fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif",
+                fontSize: '18.5px',
+              }}
+            >
+              {CODEX_ENTERPRISE.signatory}
+            </div>
+            <div
+              className="mt-1 font-bold uppercase text-[#9A6F18] leading-tight tracking-[0.2em]"
+              style={{
+                fontFamily: "'DM Sans', system-ui, sans-serif",
+                fontSize: '11.5px',
+              }}
+            >
+              FOUNDER &amp; CEO
             </div>
           </div>
         </div>

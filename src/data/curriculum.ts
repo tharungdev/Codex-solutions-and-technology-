@@ -35,7 +35,7 @@ export function normalizeCompanyEmail(value: unknown): string {
 }
 
 export const BRAND_ASSETS = {
-  certificateTemplate: '/assets/certificate-template.png?v=2',
+  certificateTemplate: '/assets/certificate-template-v3.jpg?v=3',
   msmeOfficial: '/assets/msme-official.png',
   startupTn:
     '/assets/aistudio/WhatsApp_Image_2026-12-06_at_4.35.24_PM_c7d46809.jpeg',
@@ -1247,141 +1247,298 @@ export function getModulesForDomain(domain: InternshipDomain): ModuleBlueprint[]
   ];
 }
 
-const DOMAIN_CERT_WORDING: Record<string, string> = {
-  'Full Stack Web Development':
-    'Successfully completed an internship in Full Stack Development, demonstrating practical knowledge of frontend technologies, backend development, database integration and application deployment.',
-  'Full Stack Development':
-    'Successfully completed an internship in Full Stack Development, demonstrating practical knowledge of frontend technologies, backend development, database integration and application deployment.',
-  'Web Development':
-    'Successfully completed an internship in Web Development, demonstrating practical knowledge of HTML, CSS, JavaScript, responsive web design, frontend development and website deployment.',
-  'Python Programming':
-    'Successfully completed an internship in Python Development, demonstrating practical knowledge of Python programming, problem-solving, application development and software implementation.',
-  'Python Development':
-    'Successfully completed an internship in Python Development, demonstrating practical knowledge of Python programming, problem-solving, application development and software implementation.',
-  'Java Development':
-    'Successfully completed an internship in Java Development, demonstrating practical knowledge of Java programming, object-oriented concepts, application development and programming fundamentals.',
-  'UI/UX Design':
-    'Successfully completed an internship in UI/UX Design, demonstrating practical knowledge of user interface design, user experience principles, wireframing, prototyping and design tools.',
-  'AI & Machine Learning':
-    'Successfully completed an internship in Artificial Intelligence and Machine Learning, demonstrating practical knowledge of AI concepts, machine learning fundamentals, data processing and model development.',
-  'Artificial Intelligence & Machine Learning':
-    'Successfully completed an internship in Artificial Intelligence and Machine Learning, demonstrating practical knowledge of AI concepts, machine learning fundamentals, data processing and model development.',
-  'Data Science':
-    'Successfully completed an internship in Data Science, demonstrating practical knowledge of data analysis, data visualization, Python libraries and analytical problem-solving.',
-  'Digital Marketing':
-    'Successfully completed an internship in Digital Marketing, demonstrating practical knowledge of audience research, technical SEO audits, multi-channel campaign planning and conversion analytics.',
-  'Frontend Development (React & TypeScript)':
-    'Successfully completed an internship in Frontend Development (React & TypeScript), demonstrating practical knowledge of component architecture, responsive design systems, state management and web performance optimization.',
-  'Backend & API Engineering':
-    'Successfully completed an internship in Backend & API Engineering, demonstrating practical knowledge of RESTful API design, authentication, database modeling, security hardening and cloud deployment.',
-  'Android & Mobile App Development':
-    'Successfully completed an internship in Android & Mobile App Development, demonstrating practical knowledge of mobile UI ergonomics, local persistence, API integration and cross-device application delivery.',
-  'C / C++ & Systems Programming':
-    'Successfully completed an internship in C / C++ & Systems Programming, demonstrating practical knowledge of memory management, core data structures, algorithms and modular systems development.',
-  'Data Analytics & Business Intelligence':
-    'Successfully completed an internship in Data Analytics & Business Intelligence, demonstrating practical knowledge of SQL data cleaning, KPI modeling, interactive BI dashboards and executive reporting.',
-  'Cloud Computing & DevOps':
-    'Successfully completed an internship in Cloud Computing & DevOps, demonstrating practical knowledge of containerization, CI/CD automation, cloud security practices and infrastructure deployment.',
-  'Cybersecurity & Ethical Hacking':
-    'Successfully completed an internship in Cybersecurity & Ethical Hacking, demonstrating practical knowledge of threat modeling, OWASP vulnerability assessment, system hardening and security auditing.',
-  'Graphic Design & Brand Identity':
-    'Successfully completed an internship in Graphic Design & Brand Identity, demonstrating practical knowledge of visual identity systems, typography, campaign creatives and brand guideline documentation.',
-  'Video Editing & Motion Graphics':
-    'Successfully completed an internship in Video Editing & Motion Graphics, demonstrating practical knowledge of narrative editing, color grading, sound mixing and kinetic brand animation.',
-  'Content Writing & Copywriting':
-    'Successfully completed an internship in Content Writing & Copywriting, demonstrating practical knowledge of brand voice strategy, SEO content production, conversion copywriting and editorial publishing.',
-  'Human Resources (HR) & Talent Acquisition':
-    'Successfully completed an internship in Human Resources (HR) & Talent Acquisition, demonstrating practical knowledge of candidate sourcing, screening rubrics, employee onboarding and HR operations.',
-  'Finance, Accounting & Financial Analysis':
-    'Successfully completed an internship in Finance, Accounting & Financial Analysis, demonstrating practical knowledge of financial statement analysis, budgeting, forecasting and corporate valuation principles.',
-  'Business Development & Sales Strategy':
-    'Successfully completed an internship in Business Development & Sales Strategy, demonstrating practical knowledge of market research, B2B outreach, client proposals and sales pipeline management.',
-  'Project Management & Operations':
-    'Successfully completed an internship in Project Management & Operations, demonstrating practical knowledge of sprint planning, milestone tracking, operational SOPs and risk management.',
-  'Embedded Systems & IoT':
-    'Successfully completed an internship in Embedded Systems & IoT, demonstrating practical knowledge of microcontroller interfacing, communication protocols, IoT cloud connectivity and hardware prototyping.',
-  'VLSI & Electronics Design':
-    'Successfully completed an internship in VLSI & Electronics Design, demonstrating practical knowledge of digital logic modeling, RTL design, finite state machines and functional verification.',
-  'AutoCAD & Mechanical Design':
-    'Successfully completed an internship in AutoCAD & Mechanical Design, demonstrating practical knowledge of 2D engineering drafting, 3D parametric modeling, mechanical assemblies and blueprint documentation.',
-  'Civil & Structural CAD Planning':
-    'Successfully completed an internship in Civil & Structural CAD Planning, demonstrating practical knowledge of architectural floor planning, structural layouts, elevations and quantity estimation.',
-  'Bioinformatics & Healthcare Analytics':
-    'Successfully completed an internship in Bioinformatics & Healthcare Analytics, demonstrating practical knowledge of biological databases, healthcare data processing, visualization and analytical reporting.',
-  'Clinical Research & Medical Documentation':
-    'Successfully completed an internship in Clinical Research & Medical Documentation, demonstrating practical knowledge of clinical trial standards, GCP protocols, case report forms and medical documentation.',
+export interface CertificateDomainContent {
+  domainLabel: string;
+  prefix: string;
+  suffix: string;
+  fullText: string;
+}
+
+interface DomainCertSpec {
+  label: string;
+  skills: string;
+}
+
+const DOMAIN_CERT_SPECS: Record<string, DomainCertSpec> = {
+  'Full Stack Web Development': {
+    label: 'FULL STACK DEVELOPMENT',
+    skills:
+      'frontend development, backend systems, database integration and application deployment',
+  },
+  'Full Stack Development': {
+    label: 'FULL STACK DEVELOPMENT',
+    skills:
+      'frontend development, backend systems, database integration and application deployment',
+  },
+  'Web Development': {
+    label: 'WEB DEVELOPMENT',
+    skills:
+      'responsive web design, interactive frontend interfaces, API integration and website deployment',
+  },
+  'Frontend Development (React & TypeScript)': {
+    label: 'FRONTEND DEVELOPMENT (REACT & TYPESCRIPT)',
+    skills:
+      'component architecture, state management, responsive dashboards and production optimisation',
+  },
+  'Backend & API Engineering': {
+    label: 'BACKEND & API ENGINEERING',
+    skills:
+      'RESTful API design, authentication, database modelling, security hardening and cloud deployment',
+  },
+  'Python Programming': {
+    label: 'PYTHON PROGRAMMING',
+    skills:
+      'Python programming, object-oriented design, database integration and application development',
+  },
+  'Python Development': {
+    label: 'PYTHON DEVELOPMENT',
+    skills:
+      'Python programming, object-oriented design, database integration and application development',
+  },
+  'Java Development': {
+    label: 'JAVA DEVELOPMENT',
+    skills:
+      'object-oriented programming, collections, exception handling and JDBC database applications',
+  },
+  'Android & Mobile App Development': {
+    label: 'ANDROID & MOBILE APP DEVELOPMENT',
+    skills:
+      'mobile UI navigation, local offline persistence, REST API integration and release packaging',
+  },
+  'C / C++ & Systems Programming': {
+    label: 'C / C++ & SYSTEMS PROGRAMMING',
+    skills:
+      'memory management, core data structures, file I/O, multithreading and systems benchmarking',
+  },
+  'AI & Machine Learning': {
+    label: 'ARTIFICIAL INTELLIGENCE & MACHINE LEARNING',
+    skills:
+      'data preprocessing, machine learning algorithms and model evaluation',
+  },
+  'Artificial Intelligence & Machine Learning': {
+    label: 'ARTIFICIAL INTELLIGENCE & MACHINE LEARNING',
+    skills:
+      'data preprocessing, machine learning algorithms and model evaluation',
+  },
+  'Data Science': {
+    label: 'DATA SCIENCE',
+    skills:
+      'exploratory data analysis, statistical modelling, SQL pipelines and interactive dashboards',
+  },
+  'Data Analytics & Business Intelligence': {
+    label: 'DATA ANALYTICS & BUSINESS INTELLIGENCE',
+    skills:
+      'data analysis, data visualisation, dashboard development and business insights',
+  },
+  'Cloud Computing & DevOps': {
+    label: 'CLOUD COMPUTING & DEVOPS',
+    skills:
+      'containerisation, CI/CD automation, cloud deployment, IAM hardening and monitoring',
+  },
+  'Cybersecurity & Ethical Hacking': {
+    label: 'CYBER SECURITY',
+    skills:
+      'network security, risk assessment and defensive security practices',
+  },
+  'Cyber Security': {
+    label: 'CYBER SECURITY',
+    skills:
+      'network security, risk assessment and defensive security practices',
+  },
+  'UI/UX Design': {
+    label: 'UI/UX DESIGN',
+    skills:
+      'user research, wireframing, interactive prototyping, design systems and usability testing',
+  },
+  'Graphic Design & Brand Identity': {
+    label: 'GRAPHIC DESIGN & BRAND IDENTITY',
+    skills:
+      'typography, visual identity systems, campaign creatives and brand guideline documentation',
+  },
+  'Video Editing & Motion Graphics': {
+    label: 'VIDEO EDITING & MOTION GRAPHICS',
+    skills:
+      'narrative editing, colour grading, sound design and kinetic brand animation',
+  },
+  'Content Writing & Copywriting': {
+    label: 'CONTENT WRITING & COPYWRITING',
+    skills:
+      'brand voice strategy, SEO article production, conversion copywriting and editorial publishing',
+  },
+  'Digital Marketing': {
+    label: 'DIGITAL MARKETING',
+    skills:
+      'audience research, technical SEO audits, multi-channel campaign planning and conversion analytics',
+  },
+  'Human Resources (HR) & Talent Acquisition': {
+    label: 'HUMAN RESOURCES (HR) & TALENT ACQUISITION',
+    skills:
+      'candidate sourcing, screening rubrics, employee onboarding and HR operations',
+  },
+  'Finance, Accounting & Financial Analysis': {
+    label: 'FINANCE, ACCOUNTING & FINANCIAL ANALYSIS',
+    skills:
+      'financial statement analysis, budgeting, forecasting, tax compliance and corporate valuation',
+  },
+  'Business Development & Sales Strategy': {
+    label: 'BUSINESS DEVELOPMENT & SALES STRATEGY',
+    skills:
+      'market mapping, B2B outreach, client proposals and sales pipeline management',
+  },
+  'Project Management & Operations': {
+    label: 'PROJECT MANAGEMENT & OPERATIONS',
+    skills:
+      'project charters, agile sprint planning, risk registers and operational SOPs',
+  },
+  'Embedded Systems & IoT': {
+    label: 'EMBEDDED SYSTEMS & IOT',
+    skills:
+      'microcontroller interfacing, serial protocols, IoT cloud connectivity and hardware prototyping',
+  },
+  'VLSI & Electronics Design': {
+    label: 'VLSI & ELECTRONICS DESIGN',
+    skills:
+      'digital logic modelling, RTL design, finite state machines and functional verification',
+  },
+  'AutoCAD & Mechanical Design': {
+    label: 'AUTOCAD & MECHANICAL DESIGN',
+    skills:
+      '2D orthographic drafting, 3D parametric modelling, mechanical assemblies and engineering blueprints',
+  },
+  'Civil & Structural CAD Planning': {
+    label: 'CIVIL & STRUCTURAL CAD PLANNING',
+    skills:
+      'architectural floor planning, structural grids, elevations and quantity estimation',
+  },
+  'Bioinformatics & Healthcare Analytics': {
+    label: 'BIOINFORMATICS & HEALTHCARE ANALYTICS',
+    skills:
+      'biological databases, healthcare data analysis, visual reporting and reproducible notebooks',
+  },
+  'Clinical Research & Medical Documentation': {
+    label: 'CLINICAL RESEARCH & MEDICAL DOCUMENTATION',
+    skills:
+      'clinical trial standards, GCP protocols, case report forms and pharmacovigilance documentation',
+  },
 };
 
-export function getCertificateDomainWording(domain: string): string {
+function resolveDomainCertSpec(domain: string): DomainCertSpec {
   const clean = (domain || '').trim();
-  if (DOMAIN_CERT_WORDING[clean]) {
-    return DOMAIN_CERT_WORDING[clean];
+  if (DOMAIN_CERT_SPECS[clean]) {
+    return DOMAIN_CERT_SPECS[clean];
   }
   const lower = clean.toLowerCase();
   if (lower.includes('full stack')) {
-    return DOMAIN_CERT_WORDING['Full Stack Development'];
+    return DOMAIN_CERT_SPECS['Full Stack Development'];
   }
   if (lower.includes('frontend')) {
-    return DOMAIN_CERT_WORDING['Frontend Development (React & TypeScript)'];
+    return DOMAIN_CERT_SPECS['Frontend Development (React & TypeScript)'];
   }
   if (lower.includes('backend') || lower.includes('api')) {
-    return DOMAIN_CERT_WORDING['Backend & API Engineering'];
+    return DOMAIN_CERT_SPECS['Backend & API Engineering'];
   }
   if (lower.includes('android') || lower.includes('mobile')) {
-    return DOMAIN_CERT_WORDING['Android & Mobile App Development'];
+    return DOMAIN_CERT_SPECS['Android & Mobile App Development'];
   }
   if (lower.includes('web')) {
-    return DOMAIN_CERT_WORDING['Web Development'];
+    return DOMAIN_CERT_SPECS['Web Development'];
   }
   if (lower.includes('python')) {
-    return DOMAIN_CERT_WORDING['Python Development'];
+    return DOMAIN_CERT_SPECS['Python Programming'];
   }
   if (lower.includes('java')) {
-    return DOMAIN_CERT_WORDING['Java Development'];
+    return DOMAIN_CERT_SPECS['Java Development'];
+  }
+  if (lower.includes('c++') || lower.includes('systems programming')) {
+    return DOMAIN_CERT_SPECS['C / C++ & Systems Programming'];
   }
   if (lower.includes('ui/ux') || lower.includes('ui ux')) {
-    return DOMAIN_CERT_WORDING['UI/UX Design'];
+    return DOMAIN_CERT_SPECS['UI/UX Design'];
   }
   if (lower.includes('graphic')) {
-    return DOMAIN_CERT_WORDING['Graphic Design & Brand Identity'];
+    return DOMAIN_CERT_SPECS['Graphic Design & Brand Identity'];
   }
-  if (lower.includes('machine learning') || lower.includes('artificial intelligence') || lower.includes('ai')) {
-    return DOMAIN_CERT_WORDING['AI & Machine Learning'];
+  if (lower.includes('video') || lower.includes('motion')) {
+    return DOMAIN_CERT_SPECS['Video Editing & Motion Graphics'];
+  }
+  if (lower.includes('content') || lower.includes('copywrit')) {
+    return DOMAIN_CERT_SPECS['Content Writing & Copywriting'];
+  }
+  if (
+    lower.includes('machine learning') ||
+    lower.includes('artificial intelligence') ||
+    /\bai\b/.test(lower)
+  ) {
+    return DOMAIN_CERT_SPECS['AI & Machine Learning'];
   }
   if (lower.includes('data analytics') || lower.includes('business intelligence')) {
-    return DOMAIN_CERT_WORDING['Data Analytics & Business Intelligence'];
+    return DOMAIN_CERT_SPECS['Data Analytics & Business Intelligence'];
   }
   if (lower.includes('data science')) {
-    return DOMAIN_CERT_WORDING['Data Science'];
+    return DOMAIN_CERT_SPECS['Data Science'];
   }
   if (lower.includes('cloud') || lower.includes('devops')) {
-    return DOMAIN_CERT_WORDING['Cloud Computing & DevOps'];
+    return DOMAIN_CERT_SPECS['Cloud Computing & DevOps'];
   }
   if (lower.includes('cyber') || lower.includes('hacking')) {
-    return DOMAIN_CERT_WORDING['Cybersecurity & Ethical Hacking'];
+    return DOMAIN_CERT_SPECS['Cybersecurity & Ethical Hacking'];
   }
   if (lower.includes('marketing')) {
-    return DOMAIN_CERT_WORDING['Digital Marketing'];
+    return DOMAIN_CERT_SPECS['Digital Marketing'];
   }
-  if (lower.includes('human resources') || lower.includes('hr')) {
-    return DOMAIN_CERT_WORDING['Human Resources (HR) & Talent Acquisition'];
+  if (lower.includes('human resources') || /\bhr\b/.test(lower)) {
+    return DOMAIN_CERT_SPECS['Human Resources (HR) & Talent Acquisition'];
   }
   if (lower.includes('finance') || lower.includes('accounting')) {
-    return DOMAIN_CERT_WORDING['Finance, Accounting & Financial Analysis'];
+    return DOMAIN_CERT_SPECS['Finance, Accounting & Financial Analysis'];
+  }
+  if (lower.includes('sales') || lower.includes('business development')) {
+    return DOMAIN_CERT_SPECS['Business Development & Sales Strategy'];
+  }
+  if (lower.includes('project management') || lower.includes('operations')) {
+    return DOMAIN_CERT_SPECS['Project Management & Operations'];
   }
   if (lower.includes('embedded') || lower.includes('iot')) {
-    return DOMAIN_CERT_WORDING['Embedded Systems & IoT'];
+    return DOMAIN_CERT_SPECS['Embedded Systems & IoT'];
   }
-  if (lower.includes('vlsi')) {
-    return DOMAIN_CERT_WORDING['VLSI & Electronics Design'];
+  if (lower.includes('vlsi') || lower.includes('electronics')) {
+    return DOMAIN_CERT_SPECS['VLSI & Electronics Design'];
   }
   if (lower.includes('mechanical') || lower.includes('autocad')) {
-    return DOMAIN_CERT_WORDING['AutoCAD & Mechanical Design'];
+    return DOMAIN_CERT_SPECS['AutoCAD & Mechanical Design'];
   }
   if (lower.includes('civil') || lower.includes('structural')) {
-    return DOMAIN_CERT_WORDING['Civil & Structural CAD Planning'];
+    return DOMAIN_CERT_SPECS['Civil & Structural CAD Planning'];
   }
-  return `Successfully completed an internship in ${clean || 'Professional Technology & Industry Practices'}, demonstrating practical knowledge of core domain concepts, structured project implementation, analytical problem-solving and professional delivery.`;
+  if (lower.includes('bioinformatics') || lower.includes('healthcare')) {
+    return DOMAIN_CERT_SPECS['Bioinformatics & Healthcare Analytics'];
+  }
+  if (lower.includes('clinical') || lower.includes('medical')) {
+    return DOMAIN_CERT_SPECS['Clinical Research & Medical Documentation'];
+  }
+  return {
+    label: (clean || 'TECHNOLOGY & INDUSTRY PRACTICES').toUpperCase(),
+    skills:
+      'core domain fundamentals, structured project implementation, analytical problem-solving and professional delivery',
+  };
+}
+
+export function getCertificateDomainContent(
+  domain: string
+): CertificateDomainContent {
+  const spec = resolveDomainCertSpec(domain);
+  const prefix = 'For successfully completing a 30-day internship in ';
+  const suffix = `, demonstrating practical knowledge of ${spec.skills}.`;
+  return {
+    domainLabel: spec.label.toUpperCase(),
+    prefix,
+    suffix,
+    fullText: `${prefix}${spec.label.toUpperCase()}${suffix}`,
+  };
+}
+
+export function getCertificateDomainWording(domain: string): string {
+  return getCertificateDomainContent(domain).fullText;
 }
 
 export function normalizeCertificateId(rawId?: string | null): string {
@@ -1526,3 +1683,34 @@ export function calculateInternshipDurationLabel(
   return '30 Days (1 Month)';
 }
 
+/**
+ * Resolves authoritative DD/MM/YYYY certificate dates and ensures the Issue Date
+ * is NEVER earlier than the internship completion (end) date.
+ */
+export function resolveSafeCertificateDates(
+  startInput?: string | Date | { toDate?: () => Date; seconds?: number } | null,
+  endInput?: string | Date | { toDate?: () => Date; seconds?: number } | null,
+  issueInput?: string | Date | { toDate?: () => Date; seconds?: number } | null
+): {
+  startDisplay: string;
+  endDisplay: string;
+  issueDisplay: string;
+  durationLabel: string;
+} {
+  const period = computeInclusive30DayPeriod(startInput);
+  const parsedEnd =
+    parseInternshipDate(endInput) || parseInternshipDate(period.endIso)!;
+  const parsedIssue = parseInternshipDate(issueInput) || (() => {
+    const now = new Date();
+    return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  })();
+  const safeIssue =
+    parsedIssue.getTime() < parsedEnd.getTime() ? parsedEnd : parsedIssue;
+
+  return {
+    startDisplay: period.startDisplay,
+    endDisplay: formatInternshipDateDisplay(parsedEnd),
+    issueDisplay: formatInternshipDateDisplay(safeIssue),
+    durationLabel: period.durationLabel,
+  };
+}
