@@ -319,6 +319,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Strict isolation for fixed 1123x794 A4 certificate canvas (prevents mobile font boosting & zoom reflow) */
+.codex-cert-scope,
+.codex-cert-scope * {
+  box-sizing: border-box;
+  -webkit-text-size-adjust: 100%;
+  -moz-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.codex-cert-scope {
+  font-size: 16px;
+  line-height: normal;
+  font-synthesis: weight style;
+}
+
+.codex-cert-scope p,
+.codex-cert-scope div,
+.codex-cert-scope span,
+.codex-cert-scope strong {
+  max-height: 1000000px;
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+
 @media print {
   @page {
     size: auto;

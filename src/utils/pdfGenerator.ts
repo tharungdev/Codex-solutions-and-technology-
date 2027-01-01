@@ -18,6 +18,25 @@ import type {
   WebsiteSettings,
 } from '../types';
 import { resolveLorDocument } from './lorContent';
+import {
+  CORPORATE_SEAL_LAUREL,
+  CORPORATE_SEAL_LEFT_STAR_POINTS,
+  CORPORATE_SEAL_RIGHT_STAR_POINTS,
+  buildCorporateSealSvgString,
+  type SealPoint,
+} from '../components/CorporateSealSvg';
+import {
+  CERT_CANVAS_H,
+  CERT_CANVAS_W,
+  CERT_CENTER_X,
+  CERT_LAYOUT,
+  CERT_PAGE_H_MM,
+  CERT_PAGE_W_MM,
+  getBaseUpperNameFontPx,
+  getCredentialIdFontPx,
+  getDescBaseFontPx,
+  getNameLetterSpacingPx,
+} from '../data/certificateLayout';
 
 interface LoadedImageAsset {
   dataUrl: string;
@@ -813,6 +832,155 @@ export interface CertificatePdfInput {
   certificateSubtitle?: string;
 }
 
+/**
+ * Draws the official royal navy-blue (#102A56) corporate circular seal
+ * strictly as scalable PDF vectors (sharp at 400%+ zoom & print).
+ * Matches CorporateSealSvg 1:1 on a 240x240 logical grid.
+ */
+function drawCorporateCertificateSeal(
+  doc: jsPDF,
+  cx: number,
+  cy: number,
+  diameterMm = 25.0
+): void {
+  const NAVY: [number, number, number] = [16, 42, 86]; // #102A56
+  const s = diameterMm / 240;
+  const px = (vx: number) => cx + (vx - 120) * s;
+  const py = (vy: number) => cy + (vy - 120) * s;
+
+  const drawFilledPolygon = (pts: SealPoint[]) => {
+    if (pts.length < 3) return;
+    const rel: number[][] = [];
+    for (let i = 1; i < pts.length; i++) {
+      rel.push([(pts[i].x - pts[i - 1].x) * s, (pts[i].y - pts[i - 1].y) * s]);
+    }
+    doc.lines(rel, px(pts[0].x), py(pts[0].y), [1, 1], 'F', true);
+  };
+
+  // Bold double-ring outer border
+  doc.setDrawColor(...NAVY);
+  doc.setLineWidth(6.4 * s);
+  doc.circle(cx, cy, 112 * s, 'S');
+  doc.setLineWidth(2.6 * s);
+  doc.circle(cx, cy, 102.5 * s, 'S');
+
+  // Fine inner circular border
+  doc.setLineWidth(2.3 * s);
+  doc.circle(cx, cy, 70 * s, 'S');
+  doc.setLineWidth(1.0 * s);
+  doc.circle(cx, cy, 64.5 * s, 'S');
+
+  // Curved outer text helper
+  const drawArcText = (
+    text: string,
+    radiusUnits: number,
+    startDeg: number,
+    endDeg: number,
+    fontPt: number,
+    isBottom: boolean
+  ) => {
+    const stepDeg = (endDeg - startDeg) / Math.max(1, text.length - 1);
+    const radiusMm = radiusUnits * s;
+    doc.setTextColor(...NAVY);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(fontPt);
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === ' ') continue;
+      const deg = startDeg + i * stepDeg;
+      const rad = (deg * Math.PI) / 180;
+      const tx = cx + Math.cos(rad) * radiusMm;
+      const ty = cy - Math.sin(rad) * radiusMm;
+      doc.text(ch, tx, ty, {
+        align: 'center',
+        baseline: 'middle',
+        angle: isBottom ? deg - 270 : deg - 90,
+      });
+    }
+  };
+
+  // Top curved text: CODEX SKILLS & TECHNOLOGIES (left -> right across top)
+  drawArcText('CODEX SKILLS & TECHNOLOGIES', 86.2, 162, 18, 4.05 * (diameterMm / 25), false);
+
+  // Bottom curved text: KANCHIPURAM • INDIA (left -> right upright across bottom)
+  drawArcText('KANCHIPURAM • INDIA', 86.2, 210, 330, 4.05 * (diameterMm / 25), true);
+
+  // Two symmetrical filled 5-point divider stars
+  doc.setFillColor(...NAVY);
+  drawFilledPolygon(CORPORATE_SEAL_LEFT_STAR_POINTS);
+  drawFilledPolygon(CORPORATE_SEAL_RIGHT_STAR_POINTS);
+
+  // Symmetrical laurel stems (quadratic Bezier sampled cleanly as polyline)
+  doc.setDrawColor(...NAVY);
+  doc.setLineCap('round');
+  doc.setLineJoin('round');
+  doc.setLineWidth(2.0 * s);
+  for (const st of CORPORATE_SEAL_LAUREL.stems) {
+    const segs: number[][] = [];
+    const steps = 16;
+    let prevX = st.p0.x;
+    let prevY = st.p0.y;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const mt = 1 - t;
+      const nx = mt * mt * st.p0.x + 2 * mt * t * st.ctrl.x + t * t * st.p1.x;
+      const ny = mt * mt * st.p0.y + 2 * mt * t * st.ctrl.y + t * t * st.p1.y;
+      segs.push([(nx - prevX) * s, (ny - prevY) * s]);
+      prevX = nx;
+      prevY = ny;
+    }
+    doc.lines(segs, px(st.p0.x), py(st.p0.y), [1, 1], 'S', false);
+  }
+
+  // Symmetrical sculpted laurel leaves (filled Bezier outlines)
+  doc.setFillColor(...NAVY);
+  for (const lf of CORPORATE_SEAL_LAUREL.leaves) {
+    const pts: SealPoint[] = [];
+    const steps = 6;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const mt = 1 - t;
+      pts.push({
+        x: mt * mt * lf.p0.x + 2 * mt * t * lf.cLeft.x + t * t * lf.tip.x,
+        y: mt * mt * lf.p0.y + 2 * mt * t * lf.cLeft.y + t * t * lf.tip.y,
+      });
+    }
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const mt = 1 - t;
+      pts.push({
+        x: mt * mt * lf.tip.x + 2 * mt * t * lf.cRight.x + t * t * lf.p0.x,
+        y: mt * mt * lf.tip.y + 2 * mt * t * lf.cRight.y + t * t * lf.p0.y,
+      });
+    }
+    drawFilledPolygon(pts);
+  }
+
+  // Bold custom </> programming symbol
+  doc.setDrawColor(...NAVY);
+  doc.setLineCap('round');
+  doc.setLineJoin('round');
+  doc.setLineWidth(5.6 * s);
+  doc.line(px(108), py(91), px(94), py(103));
+  doc.line(px(94), py(103), px(108), py(115));
+  doc.line(px(124.5), py(85), px(115.5), py(121));
+  doc.line(px(132), py(91), px(146), py(103));
+  doc.line(px(146), py(103), px(132), py(115));
+
+  // Bold uppercase CODEX center lettering
+  doc.setTextColor(...NAVY);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.2 * (diameterMm / 25));
+  const codexCS = 0.34 * (diameterMm / 25);
+  const codexText = 'CODEX';
+  const codexW =
+    doc.getTextWidth(codexText) + Math.max(0, codexText.length - 1) * codexCS;
+  doc.text(codexText, cx - codexW / 2, py(150), {
+    baseline: 'middle',
+    charSpace: codexCS,
+  });
+}
+
 interface RichWordToken {
   text: string;
   bold: boolean;
@@ -949,10 +1117,11 @@ export async function downloadCompletionCertificatePdf(
       }).catch(() => ''),
     ]);
 
-  // Exact single-page A4 Landscape (297mm x 210mm)
+  // Exact single-page A4 Landscape (297mm x 210mm) mapped directly from unscaled 1123x794 canvas
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-  const PAGE_W = 297;
-  const PAGE_H = 210;
+  const PAGE_W = CERT_PAGE_W_MM;
+  const PAGE_H = CERT_PAGE_H_MM;
+  const L = CERT_LAYOUT;
 
   doc.setFillColor(251, 251, 251);
   doc.rect(0, 0, PAGE_W, PAGE_H, 'F');
@@ -965,12 +1134,9 @@ export async function downloadCompletionCertificatePdf(
   const tplX = 0;
   const tplY = (PAGE_H - tplH) / 2;
 
-  const DESIGN_W = 1491;
-  const DESIGN_H = 1055;
-  const pxX = (px: number) => tplX + (px / DESIGN_W) * tplW;
-  const pxY = (px: number) => tplY + (px / DESIGN_H) * tplH;
-  const pxW = (px: number) => (px / DESIGN_W) * tplW;
-  const pxH = (px: number) => (px / DESIGN_H) * tplH;
+  const pxX = (px: number) => tplX + (px / CERT_CANVAS_W) * tplW;
+  const pxY = (px: number) => tplY + (px / CERT_CANVAS_H) * tplH;
+  const pxW = (px: number) => (px / CERT_CANVAS_W) * tplW;
 
   if (templateAsset) {
     doc.addImage(
@@ -992,25 +1158,25 @@ export async function downloadCompletionCertificatePdf(
   const GOLD_TEXT: [number, number, number] = [154, 111, 24];
   const MUTED: [number, number, number] = [71, 85, 105];
 
-  const centerX = pxX(746);
+  const centerX = pxX(CERT_CENTER_X);
 
   const measureSpaced = (text: string, cs: number) =>
     doc.getTextWidth(text) + Math.max(0, text.length - 1) * cs;
 
   // 3. Company Name: CODEX SKILLS & TECHNOLOGIES (centered, flanked by gold horizontal rules)
   doc.setFont('times', 'bold');
-  doc.setFontSize(15.6);
+  doc.setFontSize(L.company.fontSizePt);
   doc.setTextColor(...NAVY);
   const companyName = CODEX_ENTERPRISE.legalName.toUpperCase();
-  const companyCS = 0.88;
+  const companyCS = L.company.charSpaceMm;
   const companyW = measureSpaced(companyName, companyCS);
-  const companyY = pxY(240);
+  const companyY = pxY(L.company.centerY);
   doc.text(companyName, centerX - companyW / 2, companyY, {
     baseline: 'middle',
     charSpace: companyCS,
   });
-  const flankGap = pxW(28);
-  const companyRuleLen = pxW(132);
+  const flankGap = pxW(L.company.ruleGap);
+  const companyRuleLen = pxW(L.company.ruleWidth);
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.42);
   doc.line(
@@ -1026,31 +1192,31 @@ export async function downloadCompletionCertificatePdf(
     companyY
   );
 
-  // 4. Main Title: CERTIFICATE (refined ~20% smaller than original oversized heading)
+  // 4. Main Title: CERTIFICATE
   doc.setFont('times', 'bold');
-  doc.setFontSize(55);
+  doc.setFontSize(L.title.fontSizePt);
   doc.setTextColor(...NAVY);
   const mainTitle = 'CERTIFICATE';
-  const mainTitleCS = 2.6;
+  const mainTitleCS = L.title.charSpaceMm;
   const mainTitleW = measureSpaced(mainTitle, mainTitleCS);
-  doc.text(mainTitle, centerX - mainTitleW / 2, pxY(316), {
+  doc.text(mainTitle, centerX - mainTitleW / 2, pxY(L.title.centerY), {
     baseline: 'middle',
     charSpace: mainTitleCS,
   });
 
   // Subtitle: OF INTERNSHIP COMPLETION (centered, flanked by gold rules)
   doc.setFont('times', 'bold');
-  doc.setFontSize(16.2);
+  doc.setFontSize(L.subtitle.fontSizePt);
   doc.setTextColor(...NAVY);
   const subTitle = 'OF INTERNSHIP COMPLETION';
-  const subTitleCS = 0.82;
+  const subTitleCS = L.subtitle.charSpaceMm;
   const subTitleW = measureSpaced(subTitle, subTitleCS);
-  const subTitleY = pxY(383);
+  const subTitleY = pxY(L.subtitle.centerY);
   doc.text(subTitle, centerX - subTitleW / 2, subTitleY, {
     baseline: 'middle',
     charSpace: subTitleCS,
   });
-  const subRuleLen = pxW(132);
+  const subRuleLen = pxW(L.subtitle.ruleWidth);
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.42);
   doc.line(
@@ -1068,9 +1234,9 @@ export async function downloadCompletionCertificatePdf(
 
   // Lead-in: Presented to
   doc.setFont('times', 'bolditalic');
-  doc.setFontSize(17.5);
+  doc.setFontSize(L.presentedTo.fontSizePt);
   doc.setTextColor(...INK);
-  doc.text('Presented to', centerX, pxY(436), {
+  doc.text('Presented to', centerX, pxY(L.presentedTo.centerY), {
     align: 'center',
     baseline: 'middle',
   });
@@ -1094,26 +1260,39 @@ export async function downloadCompletionCertificatePdf(
       ? 19.5
       : 16.5;
   const nameCS = nameLen > 32 ? 0.38 : 0.78;
-  const maxNameW = pxW(1140);
+  const maxNameW = pxW(L.studentName.maxTextWidth);
 
   doc.setFontSize(nameFontPt);
-  while (nameFontPt > 12 && measureSpaced(studentName, nameCS) > maxNameW) {
+  while (
+    nameFontPt > L.studentName.minFontPt &&
+    measureSpaced(studentName, nameCS) > maxNameW
+  ) {
     nameFontPt -= 0.5;
     doc.setFontSize(nameFontPt);
   }
   const finalNameW = measureSpaced(studentName, nameCS);
-  doc.text(studentName, centerX - finalNameW / 2, pxY(503), {
+  doc.text(studentName, centerX - finalNameW / 2, pxY(L.studentName.centerY), {
     baseline: 'middle',
     charSpace: nameCS,
   });
 
   // Crisp Golden Diamond Underline Rule
-  const diamondY = pxY(557);
-  const diamondR = pxW(7.8);
+  const diamondY = pxY(L.diamondRule.centerY);
+  const diamondR = pxW(5.85);
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.46);
-  doc.line(pxX(196), diamondY, centerX - pxW(20), diamondY);
-  doc.line(centerX + pxW(20), diamondY, pxX(1296), diamondY);
+  doc.line(
+    pxX(L.diamondRule.left),
+    diamondY,
+    centerX - pxW(L.diamondRule.diamondGap),
+    diamondY
+  );
+  doc.line(
+    centerX + pxW(L.diamondRule.diamondGap),
+    diamondY,
+    pxX(L.diamondRule.right),
+    diamondY
+  );
   doc.setFillColor(...GOLD_DARK);
   doc.triangle(
     centerX,
@@ -1134,13 +1313,13 @@ export async function downloadCompletionCertificatePdf(
     'F'
   );
 
-  // 6. Dynamic Domain Description (13–14.5 pt sentence case + BOLD UPPERCASE Domain Name, up to 3 lines)
+  // 6. Dynamic Domain Description (exact 900px internal width mapped to unscaled A4, up to 3 lines)
   const descTokens = tokenizeRichWords(
     domainContent.prefix,
     domainContent.domainLabel,
     domainContent.suffix
   );
-  const descMaxW = pxW(1160);
+  const descMaxW = pxW(L.description.width);
   let descFontPt =
     domainContent.fullText.length <= 155
       ? 14.1
@@ -1149,28 +1328,28 @@ export async function downloadCompletionCertificatePdf(
       : 13.0;
   let descLineStepMm = descFontPt * 0.352778 * 1.44;
   while (
-    descFontPt > 10.8 &&
+    descFontPt > L.description.minFontPt &&
     drawCenteredRichPdfLines(
       doc,
       descTokens,
       centerX,
-      pxY(584),
+      pxY(L.description.top),
       descMaxW,
       descFontPt,
       descLineStepMm,
       INK,
       NAVY,
       true
-    ) > 3
+    ) > L.description.maxLines
   ) {
     descFontPt -= 0.4;
-    descLineStepMm = descFontPt * 0.352778 * 1.4;
+    descLineStepMm = descFontPt * 0.352778 * L.description.lineHeightRatio;
   }
   const descLineCount = drawCenteredRichPdfLines(
     doc,
     descTokens,
     centerX,
-    pxY(584),
+    pxY(L.description.top),
     descMaxW,
     descFontPt,
     descLineStepMm,
@@ -1179,7 +1358,7 @@ export async function downloadCompletionCertificatePdf(
     true
   );
   const totalDescH = descLineCount * descLineStepMm;
-  const descCenterY = pxY(620);
+  const descCenterY = pxY(L.description.centerY);
   const descStartY = descCenterY - totalDescH / 2;
   drawCenteredRichPdfLines(
     doc,
@@ -1194,19 +1373,22 @@ export async function downloadCompletionCertificatePdf(
     false
   );
 
-  // 7. Golden Outlined Rounded Rectangle: Duration, Period & Issue Date (10 pt)
-  const metaY = pxY(703);
+  // 7. Golden Outlined Rounded Rectangle: Duration, Period & Issue Date
+  const metaY = pxY(L.datesPill.centerY);
   const metaText = `DURATION: ${safeDates.durationLabel.toUpperCase()}   •   INTERNSHIP PERIOD: ${safeDates.startDisplay} – ${safeDates.endDisplay}   •   ISSUED ON: ${safeDates.issueDisplay}`;
   doc.setFont('helvetica', 'bold');
-  let metaFontPt = 9.4;
+  let metaFontPt: number = L.datesPill.fontSizePt;
   doc.setFontSize(metaFontPt);
-  const maxMetaInnerW = pxW(1180);
-  while (metaFontPt > 7.4 && doc.getTextWidth(metaText) > maxMetaInnerW) {
+  const maxMetaInnerW = pxW(L.datesPill.maxInnerTextWidth);
+  while (
+    metaFontPt > L.datesPill.minFontPt &&
+    doc.getTextWidth(metaText) > maxMetaInnerW
+  ) {
     metaFontPt -= 0.25;
     doc.setFontSize(metaFontPt);
   }
-  const metaW = Math.min(pxW(1220), doc.getTextWidth(metaText) + 14);
-  const pillH = 7.6;
+  const metaW = Math.min(pxW(L.datesPill.maxWidth), doc.getTextWidth(metaText) + 14);
+  const pillH = L.datesPill.pillHeightMm;
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.38);
@@ -1215,18 +1397,18 @@ export async function downloadCompletionCertificatePdf(
     metaY - pillH / 2,
     metaW,
     pillH,
-    3.8,
-    3.8,
+    pillH / 2,
+    pillH / 2,
     'FD'
   );
   doc.setTextColor(...NAVY);
   doc.text(metaText, centerX, metaY, { align: 'center', baseline: 'middle' });
 
-  // ================= BALANCED 3-SECTION FOOTER (35% LEFT / 30% CENTER / 35% RIGHT) =================
+  // ================= BALANCED 3-SECTION FOOTER =================
 
-  // 8. LEFT SECTION (~35%): 25mm x 25mm QR Code + Divider + Readable Non-Truncated Credential Details
-  const qrBoxX = pxX(138);
-  const qrBoxY = pxY(774);
+  // 8. LEFT SECTION: 25mm x 25mm QR Code + Divider + Readable Non-Truncated Credential Details
+  const qrBoxX = pxX(L.qr.left);
+  const qrBoxY = pxY(L.qr.top);
   const qrBoxSize = 25.0; // exact 25mm x 25mm
 
   doc.setFillColor(255, 255, 255);
@@ -1235,7 +1417,7 @@ export async function downloadCompletionCertificatePdf(
   doc.rect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 'FD');
 
   if (qrDataUrl) {
-    const pad = 1.0; // combined with QR margin: 2 provides clean white quiet zone
+    const pad = 1.0;
     doc.addImage(
       qrDataUrl,
       'PNG',
@@ -1249,22 +1431,22 @@ export async function downloadCompletionCertificatePdf(
   }
 
   // Vertical Gold Divider
-  const dividerX = pxX(280);
+  const dividerX = pxX(L.qr.dividerX);
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.42);
-  doc.line(dividerX, pxY(782), dividerX, pxY(892));
+  doc.line(dividerX, pxY(L.qr.dividerTop), dividerX, pxY(L.qr.dividerBottom));
 
-  const credX = pxX(296);
-  const credMaxW = pxW(280); // keeps clean gap before centered golden medal
+  const credX = pxX(L.qr.credLeft);
+  const credMaxW = pxW(L.qr.credWidth);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.8);
   doc.setTextColor(...GOLD_TEXT);
-  doc.text('VERIFIED CREDENTIAL', credX, pxY(792), { charSpace: 0.35 });
+  doc.text('VERIFIED CREDENTIAL', credX, pxY(596), { charSpace: 0.35 });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.6);
   doc.setTextColor(...MUTED);
-  doc.text('CERTIFICATE ID:', credX, pxY(812), { charSpace: 0.25 });
+  doc.text('CERTIFICATE ID:', credX, pxY(L.qr.certIdLabelY), { charSpace: 0.25 });
   doc.setFont('courier', 'bold');
   let certIdPt = formattedCertId.length <= 18 ? 9.5 : 8.6;
   doc.setFontSize(certIdPt);
@@ -1273,12 +1455,12 @@ export async function downloadCompletionCertificatePdf(
     doc.setFontSize(certIdPt);
   }
   doc.setTextColor(...NAVY);
-  doc.text(formattedCertId, credX, pxY(829));
+  doc.text(formattedCertId, credX, pxY(L.qr.certIdValueY));
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.6);
   doc.setTextColor(...MUTED);
-  doc.text('INTERNSHIP ID:', credX, pxY(851), { charSpace: 0.25 });
+  doc.text('INTERNSHIP ID:', credX, pxY(L.qr.internIdLabelY), { charSpace: 0.25 });
   doc.setFont('courier', 'bold');
   let internIdPt = studentCode.length <= 18 ? 9.5 : 8.6;
   doc.setFontSize(internIdPt);
@@ -1287,21 +1469,23 @@ export async function downloadCompletionCertificatePdf(
     doc.setFontSize(internIdPt);
   }
   doc.setTextColor(...NAVY);
-  doc.text(studentCode, credX, pxY(868));
+  doc.text(studentCode, credX, pxY(L.qr.internIdValueY));
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.2);
   doc.setTextColor(...MUTED);
-  doc.text('SCAN TO VERIFY AUTHENTICITY', credX, pxY(890), { charSpace: 0.18 });
+  doc.text('SCAN TO VERIFY AUTHENTICITY', credX, pxY(L.qr.captionY), {
+    charSpace: 0.18,
+  });
 
-  // 9. CENTER SECTION (~30%): Transparent Golden Coding Medal (reduced ~20%, moved clear of bottom border)
+  // 9. CENTER SECTION: Transparent Golden Coding Medal
   if (medalAsset) {
-    const medalSize = pxW(178); // ~35.5mm diameter (20% smaller than original 44.2mm)
+    const medalSize = pxW(L.medal.size);
     doc.addImage(
       medalAsset.dataUrl,
       medalAsset.format,
       centerX - medalSize / 2,
-      pxY(748),
+      pxY(L.medal.top),
       medalSize,
       medalSize,
       undefined,
@@ -1309,41 +1493,40 @@ export async function downloadCompletionCertificatePdf(
     );
   }
 
-  // 10–12. RIGHT SECTION (~35%): +25% Founder Signature Centered Over Gold Line, THARUN G (15.5pt), FOUNDER & CEO (10pt) & 23.9mm Circular Seal
-  const sigCenterX = pxX(1064);
-  const sigLineW = pxW(260);
+  // 10–12. RIGHT SECTION: Founder Signature, THARUN G, FOUNDER & CEO & 25mm Corporate Seal
+  const sigCenterX = pxX(L.signatory.centerX);
+  const sigLineW = pxW(L.signatory.lineWidth);
 
-  // Authorised founder signature (+25% larger, exact same transparent PNG asset & vector fallback as Offer Letter)
   if (signatureAsset) {
-    const sigW = pxW(256); // ~51mm
+    const sigW = pxW(L.signatory.sigWidth);
     const sigH = sigW * (signatureAsset.height / Math.max(1, signatureAsset.width));
     doc.addImage(
       signatureAsset.dataUrl,
       signatureAsset.format,
       sigCenterX - sigW / 2,
-      pxY(846) - sigH,
+      pxY(L.signatory.sigBottomY) - sigH,
       sigW,
       sigH,
       undefined,
       'NONE'
     );
   } else {
-    drawBlueHandwrittenSignature(doc, sigCenterX - 21.6, pxY(836));
+    drawBlueHandwrittenSignature(doc, sigCenterX - 21.6, pxY(629));
   }
 
-  // Gold horizontal signature line (exact same horizontal center as signature & name)
+  // Gold horizontal signature line
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.46);
   doc.line(
     sigCenterX - sigLineW / 2,
-    pxY(848),
+    pxY(L.signatory.lineY),
     sigCenterX + sigLineW / 2,
-    pxY(848)
+    pxY(L.signatory.lineY)
   );
 
-  // Signatory Name (15.5 pt bold uppercase) & Designation (10 pt bold uppercase)
+  // Signatory Name & Designation
   doc.setFont('times', 'bold');
-  doc.setFontSize(15.5);
+  doc.setFontSize(L.signatory.nameFontPt);
   doc.setTextColor(...NAVY);
   const sigName = (
     (isCertInput && input.signatoryName) ||
@@ -1351,15 +1534,15 @@ export async function downloadCompletionCertificatePdf(
   )
     .trim()
     .toUpperCase();
-  const sigNameCS = 0.72;
+  const sigNameCS = L.signatory.nameCharSpaceMm;
   const sigNameW = measureSpaced(sigName, sigNameCS);
-  doc.text(sigName, sigCenterX - sigNameW / 2, pxY(872), {
+  doc.text(sigName, sigCenterX - sigNameW / 2, pxY(L.signatory.nameCenterY), {
     baseline: 'middle',
     charSpace: sigNameCS,
   });
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.8);
+  doc.setFontSize(L.signatory.titleFontPt);
   doc.setTextColor(...GOLD_TEXT);
   const sigTitle = (
     (isCertInput && input.signatoryTitle) ||
@@ -1367,16 +1550,20 @@ export async function downloadCompletionCertificatePdf(
   )
     .trim()
     .toUpperCase();
-  const sigTitleCS = 0.65;
+  const sigTitleCS = L.signatory.titleCharSpaceMm;
   const sigTitleW = measureSpaced(sigTitle, sigTitleCS);
-  doc.text(sigTitle, sigCenterX - sigTitleW / 2, pxY(903), {
+  doc.text(sigTitle, sigCenterX - sigTitleW / 2, pxY(L.signatory.titleCenterY), {
     baseline: 'middle',
     charSpace: sigTitleCS,
   });
 
-  // Official circular company stamp (23.9mm diameter = 120px, exact match to Offer Letter stamp)
-  const sealRadiusMm = pxW(60); // 11.95mm radius => 23.9mm diameter (within 22–25mm spec)
-  drawCodexOfferStamp(doc, pxX(1278), pxY(826), sealRadiusMm / 14.2);
+  // Official Premium Corporate Seal (exact 25mm diameter, royal navy #102A56, scalable PDF vectors)
+  drawCorporateCertificateSeal(
+    doc,
+    pxX(L.seal.centerX),
+    pxY(L.seal.centerY),
+    L.seal.diameterMm
+  );
 
   const safeName = studentName
     .replace(/[^a-zA-Z0-9]+/g, '_')
@@ -1614,9 +1801,11 @@ export async function downloadCompletionCertificatePng(
   ]);
   const qrImg = qrDataUrl ? await loadHtmlImage(qrDataUrl) : null;
 
-  const SCALE = 2;
-  const W = 1491 * SCALE;
-  const H = 1055 * SCALE;
+  const L = CERT_LAYOUT;
+  // Render exact unscaled 1123x794 canvas at 2.65x (~2976x2104 print quality)
+  const SCALE = 2.65;
+  const W = Math.round(CERT_CANVAS_W * SCALE);
+  const H = Math.round(CERT_CANVAS_H * SCALE);
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
@@ -1633,166 +1822,162 @@ export async function downloadCompletionCertificatePng(
     ctx.drawImage(templateImg, 0, 0, W, H);
   }
 
-  const centerX = sx(746);
+  const centerX = sx(CERT_CENTER_X);
 
   // 3. Company Name: CODEX SKILLS & TECHNOLOGIES (flanked by gold horizontal rules)
   ctx.fillStyle = '#0B1E45';
-  ctx.font = `700 ${Math.round(28 * SCALE)}px "Playfair Display", Georgia, "Times New Roman", serif`;
+  ctx.font = `700 ${Math.round(L.company.fontSizePx * SCALE)}px "Playfair Display", Georgia, "Times New Roman", serif`;
   ctx.textBaseline = 'middle';
   const companyW = drawTrackedCenteredCanvasText(
     ctx,
     CODEX_ENTERPRISE.legalName.toUpperCase(),
     centerX,
-    sy(240),
-    4.5 * SCALE
+    sy(L.company.centerY),
+    L.company.letterSpacingPx * SCALE
   );
   ctx.strokeStyle = '#C8962E';
-  ctx.lineWidth = 2.0 * SCALE;
+  ctx.lineWidth = L.company.ruleThickness * SCALE;
   ctx.beginPath();
-  ctx.moveTo(centerX - companyW / 2 - sx(160), sy(240));
-  ctx.lineTo(centerX - companyW / 2 - sx(28), sy(240));
-  ctx.moveTo(centerX + companyW / 2 + sx(28), sy(240));
-  ctx.lineTo(centerX + companyW / 2 + sx(160), sy(240));
+  ctx.moveTo(centerX - companyW / 2 - sx(L.company.ruleGap + L.company.ruleWidth), sy(L.company.centerY));
+  ctx.lineTo(centerX - companyW / 2 - sx(L.company.ruleGap), sy(L.company.centerY));
+  ctx.moveTo(centerX + companyW / 2 + sx(L.company.ruleGap), sy(L.company.centerY));
+  ctx.lineTo(centerX + companyW / 2 + sx(L.company.ruleGap + L.company.ruleWidth), sy(L.company.centerY));
   ctx.stroke();
 
-  // 4. Main Title: CERTIFICATE (~20% smaller than original)
+  // 4. Main Title: CERTIFICATE
   ctx.fillStyle = '#0B1E45';
-  ctx.font = `700 ${Math.round(96 * SCALE)}px "Playfair Display", Georgia, "Times New Roman", serif`;
-  drawTrackedCenteredCanvasText(ctx, 'CERTIFICATE', centerX, sy(314), 11.5 * SCALE);
+  ctx.font = `700 ${Math.round(L.title.fontSizePx * SCALE)}px "Playfair Display", Georgia, "Times New Roman", serif`;
+  drawTrackedCenteredCanvasText(
+    ctx,
+    'CERTIFICATE',
+    centerX,
+    sy(L.title.centerY),
+    L.title.letterSpacingPx * SCALE
+  );
 
   // Subtitle: OF INTERNSHIP COMPLETION (flanked by gold rules)
-  ctx.font = `700 ${Math.round(29 * SCALE)}px "Playfair Display", Georgia, "Times New Roman", serif`;
+  ctx.font = `700 ${Math.round(L.subtitle.fontSizePx * SCALE)}px "Playfair Display", Georgia, "Times New Roman", serif`;
   const subW = drawTrackedCenteredCanvasText(
     ctx,
     'OF INTERNSHIP COMPLETION',
     centerX,
-    sy(383),
-    4.4 * SCALE
+    sy(L.subtitle.centerY),
+    L.subtitle.letterSpacingPx * SCALE
   );
   ctx.strokeStyle = '#C8962E';
-  ctx.lineWidth = 2.0 * SCALE;
+  ctx.lineWidth = L.subtitle.ruleThickness * SCALE;
   ctx.beginPath();
-  ctx.moveTo(centerX - subW / 2 - sx(160), sy(383));
-  ctx.lineTo(centerX - subW / 2 - sx(28), sy(383));
-  ctx.moveTo(centerX + subW / 2 + sx(28), sy(383));
-  ctx.lineTo(centerX + subW / 2 + sx(160), sy(383));
+  ctx.moveTo(centerX - subW / 2 - sx(L.subtitle.ruleGap + L.subtitle.ruleWidth), sy(L.subtitle.centerY));
+  ctx.lineTo(centerX - subW / 2 - sx(L.subtitle.ruleGap), sy(L.subtitle.centerY));
+  ctx.moveTo(centerX + subW / 2 + sx(L.subtitle.ruleGap), sy(L.subtitle.centerY));
+  ctx.lineTo(centerX + subW / 2 + sx(L.subtitle.ruleGap + L.subtitle.ruleWidth), sy(L.subtitle.centerY));
   ctx.stroke();
 
   // Lead-in: Presented to
   ctx.fillStyle = '#12264A';
-  ctx.font = `italic 600 ${Math.round(31 * SCALE)}px "Playfair Display", Georgia, "Times New Roman", serif`;
+  ctx.font = `italic 600 ${Math.round(L.presentedTo.fontSizePx * SCALE)}px "Playfair Display", Georgia, "Times New Roman", serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Presented to', centerX, sy(436));
+  ctx.fillText('Presented to', centerX, sy(L.presentedTo.centerY));
 
-  // 5. Prominent Dynamic UPPERCASE Serif Student Name (32–38 pt target)
-  const nameLen = studentName.length;
-  let nameFontPx =
-    nameLen <= 16
-      ? 66
-      : nameLen <= 22
-      ? 60
-      : nameLen <= 28
-      ? 54
-      : nameLen <= 34
-      ? 46
-      : nameLen <= 42
-      ? 40
-      : nameLen <= 52
-      ? 34
-      : 28;
-  const nameTracking = (nameLen > 32 ? 1.5 : 3.6) * SCALE;
+  // 5. Prominent Dynamic UPPERCASE Serif Student Name
+  let nameFontPx = getBaseUpperNameFontPx(studentName);
+  const nameTracking = getNameLetterSpacingPx(studentName) * SCALE;
   ctx.fillStyle = '#0B1E45';
-  const maxNameW = sx(1140);
-  while (nameFontPx > 22) {
+  const maxNameW = sx(L.studentName.maxTextWidth);
+  while (nameFontPx > L.studentName.minFontPx) {
     ctx.font = `700 ${Math.round(nameFontPx * SCALE)}px "Playfair Display", Georgia, "Times New Roman", serif`;
     const chars = Array.from(studentName);
     const totalW =
       chars.reduce((sum, ch) => sum + ctx.measureText(ch).width, 0) +
       Math.max(0, chars.length - 1) * nameTracking;
     if (totalW <= maxNameW) break;
-    nameFontPx -= 1;
+    nameFontPx -= 0.75;
   }
   ctx.font = `700 ${Math.round(nameFontPx * SCALE)}px "Playfair Display", Georgia, "Times New Roman", serif`;
   ctx.textBaseline = 'middle';
-  drawTrackedCenteredCanvasText(ctx, studentName, centerX, sy(501), nameTracking);
+  drawTrackedCenteredCanvasText(ctx, studentName, centerX, sy(L.studentName.centerY), nameTracking);
 
   // Golden Diamond Underline Rule
   ctx.strokeStyle = '#C8962E';
-  ctx.lineWidth = 2.2 * SCALE;
+  ctx.lineWidth = L.diamondRule.thickness * SCALE;
   ctx.beginPath();
-  ctx.moveTo(sx(196), sy(557));
-  ctx.lineTo(centerX - sx(20), sy(557));
-  ctx.moveTo(centerX + sx(20), sy(557));
-  ctx.lineTo(sx(1296), sy(557));
+  ctx.moveTo(sx(L.diamondRule.left), sy(L.diamondRule.centerY));
+  ctx.lineTo(centerX - sx(L.diamondRule.diamondGap), sy(L.diamondRule.centerY));
+  ctx.moveTo(centerX + sx(L.diamondRule.diamondGap), sy(L.diamondRule.centerY));
+  ctx.lineTo(sx(L.diamondRule.right), sy(L.diamondRule.centerY));
   ctx.stroke();
   ctx.save();
-  ctx.translate(centerX, sy(557));
+  ctx.translate(centerX, sy(L.diamondRule.centerY));
   ctx.rotate(Math.PI / 4);
   ctx.fillStyle = '#B8821D';
-  ctx.fillRect(-sx(5.5), -sx(5.5), sx(11), sx(11));
+  const dHalf = sx(L.diamondRule.diamondSize / 2);
+  ctx.fillRect(-dHalf, -dHalf, dHalf * 2, dHalf * 2);
   ctx.restore();
 
-  // 6. Dynamic Description (13–14.5 pt sentence case + BOLD UPPERCASE domain label, up to 3 lines)
+  // 6. Dynamic Description (exact fixed 900px width centered, up to 3 lines)
   const descTokens = tokenizeRichWords(
     domainContent.prefix,
     domainContent.domainLabel,
     domainContent.suffix
   );
-  let descPx =
-    domainContent.fullText.length <= 155
-      ? 25
-      : domainContent.fullText.length <= 195
-      ? 23.8
-      : 22.8;
+  let descPx = getDescBaseFontPx(domainContent.fullText.length);
   while (
-    descPx > 19 &&
+    descPx > L.description.minFontPx &&
     drawCenteredRichCanvasLines(
       ctx,
       descTokens,
       centerX,
-      sy(582),
-      sx(1160),
+      sy(L.description.top),
+      sx(L.description.width),
       descPx * SCALE,
-      descPx * 1.42 * SCALE,
+      descPx * L.description.lineHeightRatio * SCALE,
       true
-    ) > 3
+    ) > L.description.maxLines
   ) {
-    descPx -= 0.8;
+    descPx -= 0.6;
   }
   const descLineCount = drawCenteredRichCanvasLines(
     ctx,
     descTokens,
     centerX,
-    sy(582),
-    sx(1160),
+    sy(L.description.top),
+    sx(L.description.width),
     descPx * SCALE,
-    descPx * 1.42 * SCALE,
+    descPx * L.description.lineHeightRatio * SCALE,
     true
   );
-  const descTopY = sy(620) - (descLineCount * descPx * 1.42 * SCALE) / 2;
+  const descTopY =
+    sy(L.description.centerY) -
+    (descLineCount * descPx * L.description.lineHeightRatio * SCALE) / 2;
   drawCenteredRichCanvasLines(
     ctx,
     descTokens,
     centerX,
     descTopY,
-    sx(1160),
+    sx(L.description.width),
     descPx * SCALE,
-    descPx * 1.42 * SCALE,
+    descPx * L.description.lineHeightRatio * SCALE,
     false
   );
 
-  // 7. Golden Outlined Rounded Rectangle: Duration, Period & Issue Date (10 pt)
-  const metaY = sy(703);
+  // 7. Golden Outlined Rounded Rectangle: Duration, Period & Issue Date
+  const metaY = sy(L.datesPill.centerY);
   const metaText = `DURATION: ${safeDates.durationLabel.toUpperCase()}   •   INTERNSHIP PERIOD: ${safeDates.startDisplay} – ${safeDates.endDisplay}   •   ISSUED ON: ${safeDates.issueDisplay}`;
-  let metaFontPx = 16.5;
+  let metaFontPx: number = L.datesPill.fontSizePx;
   ctx.font = `700 ${Math.round(metaFontPx * SCALE)}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
-  while (metaFontPx > 13 && ctx.measureText(metaText).width > sx(1180)) {
-    metaFontPx -= 0.5;
+  while (
+    metaFontPx > L.datesPill.minFontPx &&
+    ctx.measureText(metaText).width > sx(L.datesPill.maxInnerTextWidth)
+  ) {
+    metaFontPx -= 0.35;
     ctx.font = `700 ${Math.round(metaFontPx * SCALE)}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
   }
-  const metaW = Math.min(sx(1220), ctx.measureText(metaText).width + sx(56));
-  const pillH = sy(36);
+  const metaW = Math.min(
+    sx(L.datesPill.maxWidth),
+    ctx.measureText(metaText).width + sx(L.datesPill.paddingX * 2)
+  );
+  const pillH = sy(L.datesPill.pillHeightPx);
   drawRoundedRectPath(
     ctx,
     centerX - metaW / 2,
@@ -1804,24 +1989,24 @@ export async function downloadCompletionCertificatePng(
   ctx.fillStyle = '#F8FAFC';
   ctx.fill();
   ctx.strokeStyle = '#C8962E';
-  ctx.lineWidth = 1.8 * SCALE;
+  ctx.lineWidth = L.datesPill.borderWidth * SCALE;
   ctx.stroke();
   ctx.fillStyle = '#0B1E45';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(metaText, centerX, metaY);
 
-  // 8. LEFT SECTION (~35%): 25mm x 25mm QR Code & Readable Credential Verification Details
-  const qrBoxX = sx(138);
-  const qrBoxY = sy(774);
-  const qrBoxSize = sx(126); // ~25mm
+  // 8. LEFT SECTION: 25mm x 25mm QR Code & Readable Credential Verification Details
+  const qrBoxX = sx(L.qr.left);
+  const qrBoxY = sy(L.qr.top);
+  const qrBoxSize = sx(L.qr.size);
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
   ctx.strokeStyle = '#C8962E';
-  ctx.lineWidth = 2.0 * SCALE;
+  ctx.lineWidth = L.qr.borderWidth * SCALE;
   ctx.strokeRect(qrBoxX, qrBoxY, qrBoxSize, qrBoxSize);
   if (qrImg) {
-    const pad = sx(4);
+    const pad = sx(L.qr.padPx);
     ctx.drawImage(
       qrImg,
       qrBoxX + pad,
@@ -1832,68 +2017,73 @@ export async function downloadCompletionCertificatePng(
   }
 
   ctx.strokeStyle = '#C8962E';
-  ctx.lineWidth = 2.0 * SCALE;
+  ctx.lineWidth = L.qr.dividerWidth * SCALE;
   ctx.beginPath();
-  ctx.moveTo(sx(280), sy(782));
-  ctx.lineTo(sx(280), sy(892));
+  ctx.moveTo(sx(L.qr.dividerX), sy(L.qr.dividerTop));
+  ctx.lineTo(sx(L.qr.dividerX), sy(L.qr.dividerBottom));
   ctx.stroke();
 
-  const credX = sx(296);
-  const credMaxW = sx(280);
+  const credX = sx(L.qr.credLeft);
+  const credMaxW = sx(L.qr.credWidth);
   const fitIdFont = (val: string, startPx: number) => {
     let sz = startPx;
-    ctx.font = `700 ${Math.round(sz * SCALE)}px "Courier New", monospace`;
-    while (sz > 11 && ctx.measureText(val).width > credMaxW) {
-      sz -= 0.5;
-      ctx.font = `700 ${Math.round(sz * SCALE)}px "Courier New", monospace`;
+    ctx.font = `700 ${Math.round(sz * SCALE)}px "JetBrains Mono", "Courier New", monospace`;
+    while (sz > 8 && ctx.measureText(val).width > credMaxW) {
+      sz -= 0.4;
+      ctx.font = `700 ${Math.round(sz * SCALE)}px "JetBrains Mono", "Courier New", monospace`;
     }
     return sz;
   };
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = '#9A6F18';
-  ctx.font = `700 ${Math.round(15 * SCALE)}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
-  ctx.fillText('VERIFIED CREDENTIAL', credX, sy(794));
+  ctx.font = `700 ${Math.round(L.qr.badgeSizePx * SCALE)}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+  ctx.fillText('VERIFIED CREDENTIAL', credX, sy(596));
 
   ctx.fillStyle = '#475569';
-  ctx.font = `700 ${Math.round(13.5 * SCALE)}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
-  ctx.fillText('CERTIFICATE ID:', credX, sy(814));
+  ctx.font = `700 ${Math.round(L.qr.labelSizePx * SCALE)}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+  ctx.fillText('CERTIFICATE ID:', credX, sy(L.qr.certIdLabelY));
   ctx.fillStyle = '#0B1E45';
-  fitIdFont(formattedCertId, formattedCertId.length <= 18 ? 16.5 : 14.5);
-  ctx.fillText(formattedCertId, credX, sy(832));
+  fitIdFont(formattedCertId, getCredentialIdFontPx(formattedCertId));
+  ctx.fillText(formattedCertId, credX, sy(L.qr.certIdValueY));
 
   ctx.fillStyle = '#475569';
-  ctx.font = `700 ${Math.round(13.5 * SCALE)}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
-  ctx.fillText('INTERNSHIP ID:', credX, sy(854));
+  ctx.font = `700 ${Math.round(L.qr.labelSizePx * SCALE)}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+  ctx.fillText('INTERNSHIP ID:', credX, sy(L.qr.internIdLabelY));
   ctx.fillStyle = '#0B1E45';
-  fitIdFont(studentCode, studentCode.length <= 18 ? 16.5 : 14.5);
-  ctx.fillText(studentCode, credX, sy(872));
+  fitIdFont(studentCode, getCredentialIdFontPx(studentCode));
+  ctx.fillText(studentCode, credX, sy(L.qr.internIdValueY));
 
   ctx.fillStyle = '#475569';
-  ctx.font = `700 ${Math.round(12.5 * SCALE)}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
-  ctx.fillText('SCAN TO VERIFY AUTHENTICITY', credX, sy(894));
+  ctx.font = `700 ${Math.round(L.qr.captionSizePx * SCALE)}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+  ctx.fillText('SCAN TO VERIFY AUTHENTICITY', credX, sy(L.qr.captionY));
 
-  // 9. CENTER SECTION (~30%): Transparent Golden Coding Medal (reduced ~20%, clear of bottom border)
+  // 9. CENTER SECTION: Transparent Golden Coding Medal
   if (medalImg) {
-    const medalSize = sx(178);
-    ctx.drawImage(medalImg, centerX - medalSize / 2, sy(748), medalSize, medalSize);
+    const medalSize = sx(L.medal.size);
+    ctx.drawImage(medalImg, centerX - medalSize / 2, sy(L.medal.top), medalSize, medalSize);
   }
 
-  // 10–12. RIGHT SECTION (~35%): +25% Signature Centered Over Gold Line, THARUN G (15.5pt), FOUNDER & CEO (10pt) & 23.9mm Circular Seal
-  const sigCenterX = sx(1064);
-  const sigLineW = sx(260);
+  // 10–12. RIGHT SECTION: Founder Signature, THARUN G, FOUNDER & CEO & 25mm Corporate Seal
+  const sigCenterX = sx(L.signatory.centerX);
+  const sigLineW = sx(L.signatory.lineWidth);
 
   if (signatureImg) {
-    const sigW = sx(256);
+    const sigW = sx(L.signatory.sigWidth);
     const sigH =
       sigW * (signatureImg.naturalHeight / Math.max(1, signatureImg.naturalWidth));
-    ctx.drawImage(signatureImg, sigCenterX - sigW / 2, sy(846) - sigH, sigW, sigH);
+    ctx.drawImage(
+      signatureImg,
+      sigCenterX - sigW / 2,
+      sy(L.signatory.sigBottomY) - sigH,
+      sigW,
+      sigH
+    );
   } else {
-    // Fallback handwritten blue signature strokes matching Offer Letter PDF fallback
     ctx.save();
-    const ox = sigCenterX - sx(108);
-    const oy = sy(836);
-    const mmToPx = (mm: number) => (mm / 297) * W;
+    const ox = sigCenterX - sx(81);
+    const oy = sy(629);
+    const mmToPx = (mm: number) => (mm / CERT_PAGE_W_MM) * W;
     const p = (dx: number, dy: number) => [ox + mmToPx(dx), oy + mmToPx(dy)] as const;
     ctx.strokeStyle = '#1E40AF';
     ctx.lineCap = 'round';
@@ -1981,10 +2171,10 @@ export async function downloadCompletionCertificatePng(
   }
 
   ctx.strokeStyle = '#C8962E';
-  ctx.lineWidth = 2.2 * SCALE;
+  ctx.lineWidth = L.signatory.lineThickness * SCALE;
   ctx.beginPath();
-  ctx.moveTo(sigCenterX - sigLineW / 2, sy(848));
-  ctx.lineTo(sigCenterX + sigLineW / 2, sy(848));
+  ctx.moveTo(sigCenterX - sigLineW / 2, sy(L.signatory.lineY));
+  ctx.lineTo(sigCenterX + sigLineW / 2, sy(L.signatory.lineY));
   ctx.stroke();
 
   const sigNamePng = (
@@ -2001,95 +2191,105 @@ export async function downloadCompletionCertificatePng(
     .toUpperCase();
   ctx.fillStyle = '#0B1E45';
   ctx.textBaseline = 'middle';
-  ctx.font = `700 ${Math.round(27.5 * SCALE)}px "Playfair Display", Georgia, serif`;
-  drawTrackedCenteredCanvasText(ctx, sigNamePng, sigCenterX, sy(872), 2.8 * SCALE);
+  ctx.font = `700 ${Math.round(L.signatory.nameFontPx * SCALE)}px "Playfair Display", Georgia, serif`;
+  drawTrackedCenteredCanvasText(
+    ctx,
+    sigNamePng,
+    sigCenterX,
+    sy(L.signatory.nameCenterY),
+    L.signatory.nameLetterSpacingPx * SCALE
+  );
 
   ctx.fillStyle = '#9A6F18';
-  ctx.font = `700 ${Math.round(18 * SCALE)}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
-  drawTrackedCenteredCanvasText(ctx, sigTitlePng, sigCenterX, sy(903), 2.8 * SCALE);
+  ctx.font = `700 ${Math.round(L.signatory.titleFontPx * SCALE)}px "DM Sans", "Helvetica Neue", Arial, sans-serif`;
+  drawTrackedCenteredCanvasText(
+    ctx,
+    sigTitlePng,
+    sigCenterX,
+    sy(L.signatory.titleCenterY),
+    L.signatory.titleLetterSpacingPx * SCALE
+  );
 
-  // Official Offer-Letter Circular Stamp (23.9mm diameter = 120px)
-  const sealCx = sx(1278);
-  const sealCy = sy(826);
-  const sealR = sx(60);
-  const stampScale = sealR / 56;
-  ctx.save();
-  ctx.globalAlpha = 0.95;
-  ctx.translate(sealCx, sealCy);
-  ctx.scale(stampScale, stampScale);
-
-  ctx.strokeStyle = '#0D1E44';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.arc(0, 0, 56, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.lineWidth = 1.3;
-  ctx.beginPath();
-  ctx.arc(0, 0, 38, 0, Math.PI * 2);
-  ctx.stroke();
-
-  const stampRingText = 'SOLUTIONS AND TECHNOLOGIES';
-  const startRad = (196 * Math.PI) / 180;
-  const endRad = (-16 * Math.PI) / 180;
-  const stepRad = (endRad - startRad) / (stampRingText.length - 1);
-  ctx.fillStyle = '#0D1E44';
-  ctx.font = '700 8.8px "DM Sans", system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (let i = 0; i < stampRingText.length; i++) {
-    const ch = stampRingText[i];
-    if (ch === ' ') continue;
-    const ang = startRad + i * stepRad;
+  // Official Premium Corporate Seal (25mm diameter = 94.5px, royal navy #102A56, exact SVG parity)
+  const sealDrawSize = sx(L.seal.size);
+  const sealX = sx(L.seal.left);
+  const sealY = sy(L.seal.top);
+  const sealSvgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+    buildCorporateSealSvgString('pngCertCorpSeal')
+  )}`;
+  const sealSvgImg = await loadHtmlImage(sealSvgDataUrl);
+  if (sealSvgImg) {
+    ctx.drawImage(sealSvgImg, sealX, sealY, sealDrawSize, sealDrawSize);
+  } else {
+    // Crisp Canvas 2D fallback using exact same CorporateSealSvg geometry
+    const s = sealDrawSize / 240;
+    const scx = sealX + sealDrawSize / 2;
+    const scy = sealY + sealDrawSize / 2;
+    const cpx = (vx: number) => scx + (vx - 120) * s;
+    const cpy = (vy: number) => scy + (vy - 120) * s;
     ctx.save();
-    ctx.rotate(Math.PI / 2 - ang);
-    ctx.translate(0, -45);
-    ctx.fillText(ch, 0, 0);
+    ctx.strokeStyle = '#102A56';
+    ctx.fillStyle = '#102A56';
+    ctx.lineWidth = 6.4 * s;
+    ctx.beginPath();
+    ctx.arc(scx, scy, 112 * s, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 2.6 * s;
+    ctx.beginPath();
+    ctx.arc(scx, scy, 102.5 * s, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 2.3 * s;
+    ctx.beginPath();
+    ctx.arc(scx, scy, 70 * s, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 1.0 * s;
+    ctx.beginPath();
+    ctx.arc(scx, scy, 64.5 * s, 0, Math.PI * 2);
+    ctx.stroke();
+    for (const star of [
+      CORPORATE_SEAL_LEFT_STAR_POINTS,
+      CORPORATE_SEAL_RIGHT_STAR_POINTS,
+    ]) {
+      ctx.beginPath();
+      star.forEach((p, idx) =>
+        idx === 0 ? ctx.moveTo(cpx(p.x), cpy(p.y)) : ctx.lineTo(cpx(p.x), cpy(p.y))
+      );
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 2.0 * s;
+    for (const st of CORPORATE_SEAL_LAUREL.stems) {
+      ctx.beginPath();
+      ctx.moveTo(cpx(st.p0.x), cpy(st.p0.y));
+      ctx.quadraticCurveTo(cpx(st.ctrl.x), cpy(st.ctrl.y), cpx(st.p1.x), cpy(st.p1.y));
+      ctx.stroke();
+    }
+    for (const lf of CORPORATE_SEAL_LAUREL.leaves) {
+      ctx.beginPath();
+      ctx.moveTo(cpx(lf.p0.x), cpy(lf.p0.y));
+      ctx.quadraticCurveTo(cpx(lf.cLeft.x), cpy(lf.cLeft.y), cpx(lf.tip.x), cpy(lf.tip.y));
+      ctx.quadraticCurveTo(cpx(lf.cRight.x), cpy(lf.cRight.y), cpx(lf.p0.x), cpy(lf.p0.y));
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.lineWidth = 5.6 * s;
+    ctx.beginPath();
+    ctx.moveTo(cpx(108), cpy(91));
+    ctx.lineTo(cpx(94), cpy(103));
+    ctx.lineTo(cpx(108), cpy(115));
+    ctx.moveTo(cpx(124.5), cpy(85));
+    ctx.lineTo(cpx(115.5), cpy(121));
+    ctx.moveTo(cpx(132), cpy(91));
+    ctx.lineTo(cpx(146), cpy(103));
+    ctx.lineTo(cpx(132), cpy(115));
+    ctx.stroke();
+    ctx.textBaseline = 'middle';
+    ctx.font = `800 ${Math.round(21 * s)}px "DM Sans", Arial, sans-serif`;
+    drawTrackedCenteredCanvasText(ctx, 'CODEX', scx, cpy(152), 3.2 * s);
     ctx.restore();
   }
-
-  ctx.font = '700 10px "DM Sans", system-ui, sans-serif';
-  ctx.fillText('★', 0, 48.5);
-
-  ctx.strokeStyle = '#0D1E44';
-  ctx.lineWidth = 1.1;
-  ctx.beginPath();
-  ctx.moveTo(-33, -13);
-  ctx.lineTo(33, -13);
-  ctx.moveTo(-33, 11);
-  ctx.lineTo(33, 11);
-  ctx.stroke();
-
-  ctx.fillStyle = '#0D1E44';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = '900 13.5px system-ui, -apple-system, sans-serif';
-  ctx.fillText('CODE', -27, 3.5);
-
-  ctx.fillStyle = '#0D1E44';
-  ctx.beginPath();
-  ctx.moveTo(13, -7);
-  ctx.lineTo(16, -7);
-  ctx.lineTo(25, 3.5);
-  ctx.lineTo(22, 3.5);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#EBA816';
-  ctx.beginPath();
-  ctx.moveTo(11.5, 4);
-  ctx.lineTo(14.5, 4);
-  ctx.lineTo(28, -9);
-  ctx.lineTo(25, -9);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = '#0D1E44';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-  ctx.font = '600 8.5px "DM Sans", system-ui, sans-serif';
-  ctx.fillText('Kanchipuram', 0, 23);
-  ctx.restore();
 
   const safeName = studentName
     .replace(/[^a-zA-Z0-9]+/g, '_')
