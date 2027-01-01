@@ -11,6 +11,7 @@ export interface Env {
   ASSETS: AssetsBinding;
   RAZORPAY_KEY_ID?: string;
   RAZORPAY_KEY_SECRET?: string;
+  RAZORPAY_WEBHOOK_SECRET?: string;
   CODEX_SESSION_SECRET?: string;
   FIREBASE_PROJECT_ID?: string;
   FIREBASE_WEB_API_KEY?: string;

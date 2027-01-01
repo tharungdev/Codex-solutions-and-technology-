@@ -450,16 +450,23 @@ export type SessionRestoreResult =
   | { status: 'unauthenticated'; reason?: string }
   | { status: 'network_error'; error: string };
 
-export async function apiRestoreStudentSession(): Promise<SessionRestoreResult> {
+export async function apiRestoreStudentSession(
+  currentToken?: string
+): Promise<SessionRestoreResult> {
   const url =
     typeof window === 'undefined'
       ? 'http://localhost:3000/api/student/session/restore'
       : '/api/student/session/restore';
   try {
+    const headers: Record<string, string> = {};
+    if (currentToken && currentToken !== 'demo-tour-token') {
+      headers.Authorization = `Bearer ${currentToken}`;
+    }
     const res = await fetch(url, {
       method: 'GET',
       credentials: 'include',
       cache: 'no-store',
+      headers,
     });
 
     const text = await res.text();
@@ -1212,6 +1219,7 @@ export async function apiSubmitStudentTask(
           {
             method: 'POST',
             token,
+            skipLogoutOn401: true,
             body: JSON.stringify(payload),
           }
         );
@@ -1277,6 +1285,7 @@ export async function apiApproveVerifiedTask(
         {
           method: 'POST',
           token,
+          skipLogoutOn401: true,
           body: JSON.stringify({ submissionId: cleanSubId }),
         }
       );
@@ -1657,6 +1666,7 @@ export async function apiCreatePaymentOrder(token: string): Promise<{
   return apiJson('/api/payments/create-order', {
     method: 'POST',
     token,
+    skipLogoutOn401: true,
     body: JSON.stringify({}),
   });
 }
@@ -1716,6 +1726,7 @@ export async function apiRecordPaymentFailure(
   await apiJson('/api/payments/failed', {
     method: 'POST',
     token,
+    skipLogoutOn401: true,
     body: JSON.stringify(payload),
   });
 }

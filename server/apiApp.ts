@@ -318,9 +318,26 @@ function canUseAdminFirestore(): boolean {
   return !adminFirestoreDisabled;
 }
 
-const SESSION_SECRET =
-  cleanEnvValue(process.env.CODEX_SESSION_SECRET) ||
-  crypto.randomBytes(32).toString('hex');
+function deriveStableSessionSecret(): string {
+  const configured = cleanEnvValue(process.env.CODEX_SESSION_SECRET);
+  if (configured) return configured;
+  const entropySource = [
+    cleanEnvValue(process.env.FIREBASE_PRIVATE_KEY),
+    cleanEnvValue(process.env.FIREBASE_SERVICE_ACCOUNT_JSON),
+    cleanEnvValue(process.env.RAZORPAY_KEY_SECRET),
+  ]
+    .filter(Boolean)
+    .join('|');
+  if (entropySource) {
+    return crypto
+      .createHmac('sha256', entropySource)
+      .update('codex-student-session-v1')
+      .digest('hex');
+  }
+  return crypto.randomBytes(32).toString('hex');
+}
+
+const SESSION_SECRET = deriveStableSessionSecret();
 
 const DEFAULT_SETTINGS = {
   certificateFeeInr: CODEX_ENTERPRISE.defaultCertificateFeeInr,
@@ -903,11 +920,13 @@ function buildExpressSessionCookie(
   req: Request,
   remember = true
 ): string {
-  const maxAgeSec = Math.floor(STUDENT_REFRESH_TOKEN_TTL_MS / 1000);
+  const maxAgeSec = Math.floor(
+    (remember ? STUDENT_REFRESH_TOKEN_TTL_MS : STUDENT_ACCESS_TOKEN_TTL_MS) / 1000
+  );
   const https = isExpressHttpsRequest(req);
   const attrs = [
     `${STUDENT_SESSION_COOKIE_NAME}=${encodeURIComponent(refreshToken)}`,
-    ...(remember ? [`Max-Age=${maxAgeSec}`] : []),
+    `Max-Age=${maxAgeSec}`,
     'Path=/api',
     'HttpOnly',
     ...(https ? ['Secure', 'SameSite=None', 'Partitioned'] : ['SameSite=Lax']),
@@ -2191,7 +2210,11 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
   // Preserve pre-parsed body from Vercel Serverless Functions (@vercel/node),
   // including empty JSON object `{}` sent by `/api/payments/create-order` and `/api/payments/reconcile`!
   app.use((req, _res, next) => {
-    const anyReq = req as Request & { _body?: boolean; body?: unknown };
+    const anyReq = req as Request & {
+      _body?: boolean;
+      body?: unknown;
+      rawBody?: string;
+    };
     if (anyReq.body !== undefined) {
       if (
         anyReq.body !== null &&
@@ -2200,6 +2223,7 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
       ) {
         anyReq._body = true;
       } else if (typeof anyReq.body === 'string') {
+        anyReq.rawBody = anyReq.body;
         const trimmed = anyReq.body.trim();
         if (!trimmed) {
           anyReq.body = {};
@@ -2213,7 +2237,9 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
           }
         }
       } else if (Buffer.isBuffer(anyReq.body)) {
-        const str = anyReq.body.toString('utf8').trim();
+        const rawStr = anyReq.body.toString('utf8');
+        anyReq.rawBody = rawStr;
+        const str = rawStr.trim();
         if (!str) {
           anyReq.body = {};
           anyReq._body = true;
@@ -2233,7 +2259,14 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
     next();
   });
 
-  app.use(express.json({ limit: '100kb' }));
+  app.use(
+    express.json({
+      limit: '100kb',
+      verify: (req, _res, buf) => {
+        (req as Request & { rawBody?: string }).rawBody = buf.toString('utf8');
+      },
+    })
+  );
 
   app.use('/api', (_req, res, next) => {
     res.setHeader(
@@ -4377,6 +4410,15 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
                   'Payment authorized but capture confirmation failed. Certificate remains locked — retry verification.',
               });
             }
+            const capData = (await capRes.json().catch(() => ({}))) as {
+              status?: string;
+            };
+            if (capData.status !== 'captured') {
+              return res.status(502).json({
+                error:
+                  'Payment capture did not settle as captured. Certificate remains locked — retry verification.',
+              });
+            }
           }
         } catch (gatewayErr) {
           console.warn('Razorpay payment detail lookup failed (fail-closed):', gatewayErr);
@@ -4581,9 +4623,10 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
         // Stateless serverless recovery: query recent Razorpay orders matching notes.studentId
         if (candidateOrders.size === 0) {
           try {
-            const listRes = await fetch('https://api.razorpay.com/v1/orders?count=20', {
+            const listRes = await fetch('https://api.razorpay.com/v1/orders?count=100', {
               method: 'GET',
               headers: { Authorization: authHeader },
+              signal: AbortSignal.timeout(10_000),
             });
             if (listRes.ok) {
               const listJson = (await listRes.json()) as {
@@ -4615,6 +4658,7 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
               {
                 method: 'GET',
                 headers: { Authorization: authHeader },
+                signal: AbortSignal.timeout(10_000),
               }
             );
             if (!rzpRes.ok) continue;
@@ -4638,27 +4682,84 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
                 item.order_id === orderId &&
                 (!item.notes?.studentId || item.notes.studentId === studentId)
             );
-            if (verifiedItem && verifiedItem.id) {
-              const { displayCertId, lorCode } = await finalizeVerifiedCertificatePayment({
-                studentId,
-                studentData,
-                tasksList,
-                orderId,
-                paymentId: verifiedItem.id,
-                amountInr,
-                adminAvailable,
-              });
-              const bundle = await loadStudentBundleWithFallback(studentId);
-              return res.json({
-                recovered: true,
-                unlocked: true,
-                certificateUnlocked: true,
-                lorUnlocked: true,
-                certificateId: displayCertId,
-                lorCode,
-                ...(bundle || {}),
-              });
+            if (!verifiedItem || !verifiedItem.id) continue;
+
+            // Verify order ownership when notes.studentId is absent on the payment entity
+            if (!verifiedItem.notes?.studentId && studentData.razorpayOrderId !== orderId) {
+              let owned = false;
+              if (adminAvailable && canUseAdminFirestore()) {
+                try {
+                  const orderDoc = await adminDb.collection('payments').doc(orderId).get();
+                  if (orderDoc.exists && orderDoc.data()?.studentId === studentId) {
+                    owned = true;
+                  }
+                } catch (err) {
+                  if (isPermissionDeniedError(err)) {
+                    adminFirestoreDisabled = true;
+                  }
+                }
+              }
+              if (!owned) {
+                const ordRes = await fetch(
+                  `https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}`,
+                  {
+                    method: 'GET',
+                    headers: { Authorization: authHeader },
+                    signal: AbortSignal.timeout(10_000),
+                  }
+                );
+                if (!ordRes.ok) continue;
+                const ordData = (await ordRes.json().catch(() => ({}))) as {
+                  notes?: { studentId?: string };
+                };
+                if (ordData.notes?.studentId !== studentId) {
+                  continue;
+                }
+              }
             }
+
+            if (verifiedItem.status === 'authorized') {
+              const capRes = await fetch(
+                `https://api.razorpay.com/v1/payments/${encodeURIComponent(verifiedItem.id)}/capture`,
+                {
+                  method: 'POST',
+                  headers: {
+                    Authorization: authHeader,
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({
+                    amount: verifiedItem.amount || expectedPaise,
+                    currency: 'INR',
+                  }),
+                  signal: AbortSignal.timeout(10_000),
+                }
+              );
+              if (!capRes.ok) continue;
+              const capData = (await capRes.json().catch(() => ({}))) as {
+                status?: string;
+              };
+              if (capData.status !== 'captured') continue;
+            }
+
+            const { displayCertId, lorCode } = await finalizeVerifiedCertificatePayment({
+              studentId,
+              studentData,
+              tasksList,
+              orderId,
+              paymentId: verifiedItem.id,
+              amountInr,
+              adminAvailable,
+            });
+            const bundle = await loadStudentBundleWithFallback(studentId);
+            return res.json({
+              recovered: true,
+              unlocked: true,
+              certificateUnlocked: true,
+              lorUnlocked: true,
+              certificateId: displayCertId,
+              lorCode,
+              ...(bundle || {}),
+            });
           } catch {
             // Continue checking other candidate orders
           }
@@ -4734,7 +4835,220 @@ export function createApiApp(options: { includeCatchAll?: boolean } = {}) {
       }
     }
   );
+  app.post(['/api/payments/webhook', '/api/payment/webhook'], async (req, res) => {
+    try {
+      const webhookSecret = cleanEnvValue(process.env.RAZORPAY_WEBHOOK_SECRET);
+      if (!webhookSecret) {
+        return res.status(503).json({
+          error: 'Razorpay webhook secret is not configured on the server.',
+        });
+      }
 
+      const providedSig = String(req.headers['x-razorpay-signature'] || '')
+        .trim()
+        .toLowerCase();
+      const rawBody = (req as Request & { rawBody?: string }).rawBody || '';
+      if (!providedSig || !rawBody) {
+        return res.status(400).json({ error: 'Missing webhook signature or payload.' });
+      }
+
+      const expectedSig = crypto
+        .createHmac('sha256', webhookSecret)
+        .update(rawBody)
+        .digest('hex')
+        .toLowerCase();
+      const providedBuf = Buffer.from(providedSig, 'utf8');
+      const expectedBuf = Buffer.from(expectedSig, 'utf8');
+      if (
+        providedBuf.length !== expectedBuf.length ||
+        !crypto.timingSafeEqual(providedBuf, expectedBuf)
+      ) {
+        return res.status(401).json({ error: 'Invalid webhook signature.' });
+      }
+
+      const event = (req.body || {}) as {
+        event?: string;
+        payload?: {
+          payment?: {
+            entity?: {
+              id?: string;
+              order_id?: string;
+              status?: string;
+              amount?: number;
+              currency?: string;
+              notes?: { studentId?: string };
+            };
+          };
+          order?: {
+            entity?: {
+              id?: string;
+              notes?: { studentId?: string };
+            };
+          };
+        };
+      };
+
+      const eventName = String(event.event || '');
+      if (
+        eventName !== 'payment.captured' &&
+        eventName !== 'order.paid' &&
+        eventName !== 'payment.authorized'
+      ) {
+        return res.json({ received: true, ignored: true });
+      }
+
+      const paymentEntity = event.payload?.payment?.entity;
+      const orderEntity = event.payload?.order?.entity;
+      const paymentId = String(paymentEntity?.id || '').trim();
+      const orderId = String(paymentEntity?.order_id || orderEntity?.id || '').trim();
+      if (!isValidId(paymentId) || !isValidId(orderId)) {
+        return res.json({ received: true, ignored: true });
+      }
+
+      const rzp = getRazorpayCredentials();
+      if (!rzp.configured) {
+        return res.status(503).json({
+          error: 'Razorpay credentials are not configured on the server.',
+        });
+      }
+
+      const settings = await getAuthoritativeSettings();
+      const amountInr = Number(settings.certificateFeeInr || 100);
+      const expectedPaise = Math.round(amountInr * 100);
+      const authHeader =
+        'Basic ' + Buffer.from(`${rzp.keyId}:${rzp.keySecret}`).toString('base64');
+
+      // Always verify authoritative payment state directly from Razorpay API
+      const rzpPayRes = await fetch(
+        `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
+        {
+          method: 'GET',
+          headers: { Authorization: authHeader },
+          signal: AbortSignal.timeout(10_000),
+        }
+      );
+      if (!rzpPayRes.ok) {
+        return res.status(502).json({ error: 'Unable to confirm payment with Razorpay.' });
+      }
+
+      const rzpPayData = (await rzpPayRes.json()) as {
+        id?: string;
+        order_id?: string;
+        status?: string;
+        amount?: number;
+        currency?: string;
+        notes?: { studentId?: string };
+      };
+      if (
+        (rzpPayData.status !== 'captured' && rzpPayData.status !== 'authorized') ||
+        (rzpPayData.currency || '').toUpperCase() !== 'INR' ||
+        rzpPayData.order_id !== orderId ||
+        Number(rzpPayData.amount || 0) < expectedPaise
+      ) {
+        return res.json({ received: true, ignored: true });
+      }
+
+      let studentId = String(
+        rzpPayData.notes?.studentId || orderEntity?.notes?.studentId || ''
+      ).trim();
+
+      if (!studentId && canUseAdminFirestore()) {
+        try {
+          const orderDoc = await adminDb.collection('payments').doc(orderId).get();
+          if (orderDoc.exists && typeof orderDoc.data()?.studentId === 'string') {
+            studentId = String(orderDoc.data()?.studentId).trim();
+          }
+        } catch (err) {
+          if (isPermissionDeniedError(err)) {
+            adminFirestoreDisabled = true;
+          }
+        }
+      }
+
+      if (!studentId) {
+        const ordRes = await fetch(
+          `https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}`,
+          {
+            method: 'GET',
+            headers: { Authorization: authHeader },
+            signal: AbortSignal.timeout(10_000),
+          }
+        );
+        if (ordRes.ok) {
+          const ordData = (await ordRes.json().catch(() => ({}))) as {
+            notes?: { studentId?: string };
+          };
+          studentId = String(ordData.notes?.studentId || '').trim();
+        }
+      }
+
+      if (!isValidId(studentId)) {
+        return res.json({ received: true, ignored: true });
+      }
+
+      if (rzpPayData.status === 'authorized') {
+        const capRes = await fetch(
+          `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/capture`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: authHeader,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              amount: rzpPayData.amount || expectedPaise,
+              currency: 'INR',
+            }),
+            signal: AbortSignal.timeout(10_000),
+          }
+        );
+        if (!capRes.ok) {
+          return res.status(502).json({ error: 'Payment capture failed.' });
+        }
+        const capData = (await capRes.json().catch(() => ({}))) as {
+          status?: string;
+        };
+        if (capData.status !== 'captured') {
+          return res.status(502).json({ error: 'Payment capture did not settle.' });
+        }
+      }
+
+      const { studentData, tasksList, adminAvailable } =
+        await getStudentAndTasksWithFallback(studentId);
+      if (!studentData) {
+        return res.json({ received: true, ignored: true });
+      }
+
+      if (isStudentCertificateAlreadyUnlocked(studentData)) {
+        return res.json({ received: true, alreadyUnlocked: true });
+      }
+
+      const allTasksApproved =
+        tasksList.length >= 5 && tasksList.every((t) => t.status === 'approved');
+      if (!allTasksApproved && studentData.internshipStatus !== 'completed') {
+        return res.json({ received: true, pendingEligibility: true });
+      }
+
+      const { displayCertId, lorCode } = await finalizeVerifiedCertificatePayment({
+        studentId,
+        studentData,
+        tasksList,
+        orderId,
+        paymentId,
+        amountInr,
+        adminAvailable,
+      });
+
+      return res.json({
+        received: true,
+        unlocked: true,
+        certificateId: displayCertId,
+        lorCode,
+      });
+    } catch (err) {
+      return respondFirestoreError(res, err, 'Unable to process Razorpay webhook.');
+    }
+  });
   app.get('/api/admin/session-check', requireFirebaseAdmin, async (req, res) => {
     try {
       const token = (req.headers.authorization || '').slice(7).trim();

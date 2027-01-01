@@ -782,46 +782,83 @@ export function StudentPortal({
     setDashboardTourOpen(true);
   };
 
-  // Automatic Payment Recovery: if browser closed after Razorpay payment, reconcile on return/tab open
+  // Automatic Payment Recovery: reconcile on return, tab open, bfcache restore, or returning from a UPI app on mobile
+  const reconcileInFlightRef = useRef(false);
   useEffect(() => {
     if (isDemoMode || !internshipCompleted || paymentPaid) return;
     let active = true;
-    apiReconcilePayment(token)
-      .then((res) => {
-        if (!active) return;
-        if (
-          res &&
-          res.unlocked &&
-          res.student &&
-          Array.isArray(res.tasks) &&
-          Array.isArray(res.payments)
-        ) {
-          setJustUnlockedBanner(true);
-          onSessionUpdate({
-            student: res.student,
-            tasks: res.tasks,
-            payments: res.payments,
-            certificate: res.certificate ?? null,
-            lor: res.lor ?? null,
-            tickets: res.tickets,
-          });
-          openUnlockModalIfNotDismissed(
-            res.certificateId || res.certificate?.certificateId
-          );
-          if (res.recovered) {
-            onNotify(
-              `Payment verified! Certificate ${res.certificateId || ''} and Letter of Recommendation are unlocked and ready.`
+
+    const runSilentReconcile = () => {
+      if (!active || reconcileInFlightRef.current) return;
+      reconcileInFlightRef.current = true;
+      const savedOrder = loadPortalUiState(student.studentId)?.pendingOrderId;
+      apiReconcilePayment(token, savedOrder)
+        .then((res) => {
+          if (!active) return;
+          if (
+            res &&
+            res.unlocked &&
+            res.student &&
+            Array.isArray(res.tasks) &&
+            Array.isArray(res.payments)
+          ) {
+            savePortalUiState(student.studentId, {
+              pendingOrderId: undefined,
+              pendingOrderCreatedAt: undefined,
+            });
+            setPaymentBannerError('');
+            setJustUnlockedBanner(true);
+            onSessionUpdate({
+              student: res.student,
+              tasks: res.tasks,
+              payments: res.payments,
+              certificate: res.certificate ?? null,
+              lor: res.lor ?? null,
+              tickets: res.tickets,
+            });
+            setTab('certificates');
+            openUnlockModalIfNotDismissed(
+              res.certificateId || res.certificate?.certificateId
             );
+            if (res.recovered) {
+              onNotify(
+                `Payment verified! Certificate ${res.certificateId || ''} and Letter of Recommendation are unlocked and ready.`
+              );
+            }
           }
-        }
-      })
-      .catch(() => {
-        // Silent recovery check
-      });
+        })
+        .catch(() => {
+          // Silent recovery check — never interrupt active session
+        })
+        .finally(() => {
+          reconcileInFlightRef.current = false;
+        });
+    };
+
+    runSilentReconcile();
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        runSilentReconcile();
+      }
+    };
+    const onPageShow = () => {
+      runSilentReconcile();
+    };
+    const onOnline = () => {
+      runSilentReconcile();
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', onPageShow);
+    window.addEventListener('online', onOnline);
     return () => {
       active = false;
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('online', onOnline);
     };
-  }, [isDemoMode, internshipCompleted, paymentPaid, token, tab]);
+  }, [isDemoMode, internshipCompleted, paymentPaid, token, tab, student.studentId]);
 
   // Recover & manage 60s verification timers for any 'submitted' tasks (survives refresh & cleans up on unmount)
   useEffect(() => {
@@ -1055,6 +1092,10 @@ export function StudentPortal({
         const noticeMsg =
           updated.message ||
           'Your task link has been submitted successfully. Submitted links are reviewed within 1–2 minutes.';
+        setSuccessNotices((prev) => ({
+          ...prev,
+          [task.submissionId]: noticeMsg,
+        }));
         onNotify(noticeMsg);
 
         // Track active review countdown (approval timer is managed cleanly by the submitted-tasks effect)
@@ -1092,8 +1133,16 @@ export function StudentPortal({
     }
 
     setPaying(true);
+    let handlerStarted = false;
     try {
       const order = await apiCreatePaymentOrder(token);
+      if (!isDemoMode) {
+        savePortalUiState(student.studentId, {
+          tab: 'certificates',
+          pendingOrderId: order.orderId,
+          pendingOrderCreatedAt: Date.now(),
+        });
+      }
       const rzp = new window.Razorpay({
         key: order.keyId || razorpayKeyId,
         amount: order.amountPaise,
@@ -1101,6 +1150,8 @@ export function StudentPortal({
         name: CODEX_ENTERPRISE.brand,
         description: `Official Completion Certificate Processing (${student.internshipDomain})`,
         order_id: order.orderId,
+        redirect: false,
+        retry: { enabled: true },
         prefill: {
           name: student.fullName,
           email: student.email,
@@ -1108,6 +1159,7 @@ export function StudentPortal({
         },
         notes: {
           studentCode: student.studentCode,
+          studentId: student.studentId,
           domain: student.internshipDomain,
         },
         theme: {
@@ -1115,6 +1167,9 @@ export function StudentPortal({
         },
         modal: {
           ondismiss: async () => {
+            // Avoid racing with a successful handler callback (common on mobile UPI return)
+            if (handlerStarted) return;
+            let reconcileNetworkFailed = false;
             try {
               const reconciled = await apiReconcilePayment(token, order.orderId);
               if (
@@ -1123,6 +1178,13 @@ export function StudentPortal({
                 Array.isArray(reconciled.tasks) &&
                 Array.isArray(reconciled.payments)
               ) {
+                if (!isDemoMode) {
+                  savePortalUiState(student.studentId, {
+                    pendingOrderId: undefined,
+                    pendingOrderCreatedAt: undefined,
+                  });
+                }
+                setPaymentBannerError('');
                 setJustUnlockedBanner(true);
                 onSessionUpdate({
                   student: reconciled.student,
@@ -1132,6 +1194,7 @@ export function StudentPortal({
                   lor: reconciled.lor ?? null,
                   tickets: reconciled.tickets,
                 });
+                setTab('certificates');
                 openUnlockModalIfNotDismissed(
                   reconciled.certificateId || reconciled.certificate?.certificateId
                 );
@@ -1141,6 +1204,17 @@ export function StudentPortal({
                 setPaying(false);
                 return;
               }
+            } catch {
+              reconcileNetworkFailed = true;
+            }
+            if (reconcileNetworkFailed) {
+              setPaymentBannerError(
+                'Verifying payment status with Razorpay. If you completed payment in a UPI app, your certificate will unlock automatically once reconnected — please do not pay again.'
+              );
+              setPaying(false);
+              return;
+            }
+            try {
               await apiRecordPaymentFailure(token, {
                 razorpay_order_id: order.orderId,
                 reason: 'Checkout closed before completing payment.',
@@ -1149,17 +1223,26 @@ export function StudentPortal({
               // ignore logging error
             }
             setPaymentBannerError(
-              'Payment checkout was closed before completion. Your certificate and LOR remain locked — click PAY ₹100 & UNLOCK CERTIFICATE + LOR to try again.'
+              `Payment checkout was closed before completion. Your certificate and LOR remain locked — click PAY ₹${settings.certificateFeeInr} & UNLOCK CERTIFICATE + LOR to try again.`
             );
             setPaying(false);
           },
         },
         handler: async (resp: RazorpaySuccessResponse) => {
+          handlerStarted = true;
           try {
             const verified = await apiVerifyPayment(token, resp);
+            if (!isDemoMode) {
+              savePortalUiState(student.studentId, {
+                tab: 'certificates',
+                pendingOrderId: undefined,
+                pendingOrderCreatedAt: undefined,
+              });
+            }
             setJustUnlockedBanner(true);
             setPaymentBannerError('');
             onSessionUpdate(verified);
+            setTab('certificates');
             broadcastAuthSync('SESSION_SYNC', student.studentId);
             openUnlockModalIfNotDismissed(
               verified.certificateId || verified.certificate?.certificateId
@@ -1200,6 +1283,13 @@ export function StudentPortal({
                 Array.isArray(reconciled.tasks) &&
                 Array.isArray(reconciled.payments)
               ) {
+                if (!isDemoMode) {
+                  savePortalUiState(student.studentId, {
+                    tab: 'certificates',
+                    pendingOrderId: undefined,
+                    pendingOrderCreatedAt: undefined,
+                  });
+                }
                 setJustUnlockedBanner(true);
                 setPaymentBannerError('');
                 onSessionUpdate({
@@ -1210,6 +1300,7 @@ export function StudentPortal({
                   lor: reconciled.lor ?? null,
                   tickets: reconciled.tickets,
                 });
+                setTab('certificates');
                 openUnlockModalIfNotDismissed(
                   reconciled.certificateId || reconciled.certificate?.certificateId
                 );
@@ -1238,6 +1329,7 @@ export function StudentPortal({
       });
 
       rzp.on('payment.failed', async (errResp) => {
+        if (handlerStarted) return;
         const desc =
           errResp?.error?.description || 'Payment failed in Razorpay gateway.';
         try {
@@ -1264,7 +1356,15 @@ export function StudentPortal({
         Array.isArray(apiErr.data.tasks) &&
         Array.isArray(apiErr.data.payments)
       ) {
+        if (!isDemoMode) {
+          savePortalUiState(student.studentId, {
+            tab: 'certificates',
+            pendingOrderId: undefined,
+            pendingOrderCreatedAt: undefined,
+          });
+        }
         setJustUnlockedBanner(true);
+        setPaymentBannerError('');
         onSessionUpdate({
           student: apiErr.data.student,
           tasks: apiErr.data.tasks,
@@ -1273,6 +1373,7 @@ export function StudentPortal({
           lor: apiErr.data.lor ?? null,
           tickets: apiErr.data.tickets,
         });
+        setTab('certificates');
         openUnlockModalIfNotDismissed(apiErr.data.certificate?.certificateId);
         onNotify(
           'Your payment is already verified — both Certificate and Letter of Recommendation are unlocked.'
@@ -2393,34 +2494,77 @@ export function StudentPortal({
                               </div>
                             </div>
                           </div>
-                          {safeSubmitted && (
-                            <a
-                              href={safeSubmitted}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs font-mono font-semibold underline"
-                            >
-                              Open Submitted Link <ExternalLink className="w-3 h-3" />
-                            </a>
-                          )}
+                          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                            {safeSubmitted && (
+                              <a
+                                href={safeSubmitted}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-mono font-semibold underline"
+                              >
+                                Open Submitted Link <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                            {(() => {
+                              const nextEligible = tasks.findIndex(
+                                (item, idx) =>
+                                  idx !== safeTaskIndex &&
+                                  item.status !== 'approved' &&
+                                  item.status !== 'submitted'
+                              );
+                              if (nextEligible < 0) return null;
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => setActiveTaskIndex(nextEligible)}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100/70 text-emerald-950 text-xs font-bold cursor-pointer"
+                                >
+                                  Continue to Task 0{tasks[nextEligible].order}
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </button>
+                              );
+                            })()}
+                          </div>
                         </div>
                       )}
 
                       {/* Processing Indicator during Review Window */}
                       {Boolean(verifyingTaskIds[currentTask.submissionId] || currentTask.status === 'submitted') && !isApproved && (
-                        <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-4 text-sm text-amber-900 flex items-start gap-3 shadow-xs">
-                          <Loader2 className="w-5 h-5 text-amber-600 animate-spin shrink-0 mt-0.5" />
-                          <div className="space-y-1">
-                            <div className="font-bold text-sm text-amber-950 flex items-center gap-2">
-                              <span>Pending Review</span>
-                              <span className="text-[10px] font-mono bg-amber-200/90 text-amber-900 px-2 py-0.5 rounded-full font-semibold">
-                                Under Review
-                              </span>
+                        <div className="rounded-xl border border-amber-300 bg-amber-50/90 p-4 text-sm text-amber-900 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+                          <div className="flex items-start gap-3">
+                            <Loader2 className="w-5 h-5 text-amber-600 animate-spin shrink-0 mt-0.5" />
+                            <div className="space-y-1">
+                              <div className="font-bold text-sm text-amber-950 flex items-center gap-2">
+                                <span>Task Submitted — Pending Review</span>
+                                <span className="text-[10px] font-mono bg-amber-200/90 text-amber-900 px-2 py-0.5 rounded-full font-semibold">
+                                  Under Review
+                                </span>
+                              </div>
+                              <p className="text-xs text-amber-800 leading-relaxed">
+                                {successNotices[currentTask.submissionId] ||
+                                  'Your task link has been submitted successfully. Submitted links are reviewed within 1–2 minutes.'}
+                              </p>
                             </div>
-                            <p className="text-xs text-amber-800 leading-relaxed">
-                              Submitted links are reviewed within 1–2 minutes.
-                            </p>
                           </div>
+                          {(() => {
+                            const nextEligible = tasks.findIndex(
+                              (item, idx) =>
+                                idx !== safeTaskIndex &&
+                                item.status !== 'approved' &&
+                                item.status !== 'submitted'
+                            );
+                            if (nextEligible < 0) return null;
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => setActiveTaskIndex(nextEligible)}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-amber-300 hover:bg-amber-100/70 text-amber-950 text-xs font-bold cursor-pointer shrink-0"
+                              >
+                                Continue to Task 0{tasks[nextEligible].order}
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </button>
+                            );
+                          })()}
                         </div>
                       )}
 

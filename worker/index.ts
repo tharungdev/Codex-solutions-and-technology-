@@ -14,6 +14,8 @@ import {
   normalizeCertificateId,
 } from '../src/data/curriculum';
 import {
+  cleanEnvValue,
+  hmacSha256Hex,
   isAuthorizedAdminToken,
   randomHex,
   sha256Bytes,
@@ -23,6 +25,7 @@ import {
   STUDENT_ACCESS_TOKEN_TTL_MS,
   STUDENT_REFRESH_TOKEN_TTL_MS,
   timingSafeEqualBytes,
+  timingSafeEqualStr,
   verifyFirebaseIdToken,
   verifyStudentToken,
 } from './crypto';
@@ -129,11 +132,13 @@ function buildStudentSessionCookie(
   request: Request,
   remember = true
 ): string {
-  const maxAgeSec = Math.floor(STUDENT_REFRESH_TOKEN_TTL_MS / 1000);
+  const maxAgeSec = Math.floor(
+    (remember ? STUDENT_REFRESH_TOKEN_TTL_MS : STUDENT_ACCESS_TOKEN_TTL_MS) / 1000
+  );
   const https = isHttpsRequest(request);
   const attrs = [
     `${STUDENT_SESSION_COOKIE_NAME}=${encodeURIComponent(refreshToken)}`,
-    ...(remember ? [`Max-Age=${maxAgeSec}`] : []),
+    `Max-Age=${maxAgeSec}`,
     'Path=/api',
     'HttpOnly',
     ...(https ? ['Secure', 'SameSite=None', 'Partitioned'] : ['SameSite=Lax']),
@@ -3084,7 +3089,7 @@ async function handleReconcilePayment(
     }
 
     if (candidateOrders.size === 0) {
-      const recentOrders = await listRecentRazorpayOrders(rzp, 20).catch(() => []);
+      const recentOrders = await listRecentRazorpayOrders(rzp, 100).catch(() => []);
       for (const item of recentOrders) {
         if (item.id && item.notes?.studentId === studentId) {
           candidateOrders.add(item.id);
@@ -3167,6 +3172,206 @@ async function handleReconcilePayment(
       runtime,
       err,
       'Unable to verify pending payment status.',
+      corsHeaders
+    );
+  }
+}
+
+async function handleRazorpayWebhook(
+  request: Request,
+  env: Env,
+  runtime: FirebaseRuntime,
+  corsHeaders: Record<string, string>
+): Promise<Response> {
+  try {
+    const webhookSecret = cleanEnvValue(env.RAZORPAY_WEBHOOK_SECRET);
+    if (!webhookSecret) {
+      return jsonResponse(
+        { error: 'Razorpay webhook secret is not configured on the server.' },
+        503,
+        corsHeaders
+      );
+    }
+
+    const providedSig = (request.headers.get('x-razorpay-signature') || '')
+      .trim()
+      .toLowerCase();
+    const rawBody = await request.text();
+    if (!providedSig || !rawBody || rawBody.length > 102_400) {
+      return jsonResponse(
+        { error: 'Missing or invalid webhook signature or payload.' },
+        400,
+        corsHeaders
+      );
+    }
+
+    const expectedSig = (
+      await hmacSha256Hex(webhookSecret, rawBody)
+    ).toLowerCase();
+    if (!timingSafeEqualStr(providedSig, expectedSig)) {
+      return jsonResponse({ error: 'Invalid webhook signature.' }, 401, corsHeaders);
+    }
+
+    let event: {
+      event?: string;
+      payload?: {
+        payment?: {
+          entity?: {
+            id?: string;
+            order_id?: string;
+            status?: string;
+            amount?: number;
+            currency?: string;
+            notes?: { studentId?: string };
+          };
+        };
+        order?: {
+          entity?: {
+            id?: string;
+            notes?: { studentId?: string };
+          };
+        };
+      };
+    };
+    try {
+      event = JSON.parse(rawBody);
+    } catch {
+      return jsonResponse({ error: 'Malformed webhook JSON payload.' }, 400, corsHeaders);
+    }
+
+    const eventName = String(event?.event || '');
+    if (
+      eventName !== 'payment.captured' &&
+      eventName !== 'order.paid' &&
+      eventName !== 'payment.authorized'
+    ) {
+      return jsonResponse({ received: true, ignored: true }, 200, corsHeaders);
+    }
+
+    const paymentEntity = event?.payload?.payment?.entity;
+    const orderEntity = event?.payload?.order?.entity;
+    const paymentId = String(paymentEntity?.id || '').trim();
+    const orderId = String(paymentEntity?.order_id || orderEntity?.id || '').trim();
+    if (!isValidId(paymentId) || !isValidId(orderId)) {
+      return jsonResponse({ received: true, ignored: true }, 200, corsHeaders);
+    }
+
+    const rzp = getRazorpayCredentials(env);
+    if (!rzp.configured) {
+      return jsonResponse(
+        { error: 'Razorpay credentials are not configured on the server.' },
+        503,
+        corsHeaders
+      );
+    }
+
+    const settings = await getAuthoritativeSettings(runtime);
+    const amountInr = Number(settings.certificateFeeInr || 100);
+    const expectedPaise = Math.round(amountInr * 100);
+
+    // Always verify authoritative payment state directly from Razorpay API
+    const payLookup = await fetchRazorpayPayment(rzp, paymentId);
+    if (!payLookup.ok || !payLookup.payment) {
+      return jsonResponse(
+        { error: 'Unable to confirm payment with Razorpay.' },
+        502,
+        corsHeaders
+      );
+    }
+
+    const rzpPayData = payLookup.payment;
+    if (
+      (rzpPayData.status !== 'captured' && rzpPayData.status !== 'authorized') ||
+      (rzpPayData.currency || '').toUpperCase() !== 'INR' ||
+      rzpPayData.order_id !== orderId ||
+      Number(rzpPayData.amount || 0) < expectedPaise
+    ) {
+      return jsonResponse({ received: true, ignored: true }, 200, corsHeaders);
+    }
+
+    let studentId = String(
+      rzpPayData.notes?.studentId || orderEntity?.notes?.studentId || ''
+    ).trim();
+
+    if (!studentId && runtime.hasServiceAccount) {
+      const orderDoc = await fsRestGetDoc(runtime, 'payments', orderId).catch(() => null);
+      if (orderDoc && typeof orderDoc.studentId === 'string') {
+        studentId = orderDoc.studentId.trim();
+      }
+    }
+
+    if (!studentId) {
+      const ordLookup = await fetchRazorpayOrder(rzp, orderId);
+      if (ordLookup.ok && ordLookup.order?.notes?.studentId) {
+        studentId = String(ordLookup.order.notes.studentId).trim();
+      }
+    }
+
+    if (!isValidId(studentId)) {
+      return jsonResponse({ received: true, ignored: true }, 200, corsHeaders);
+    }
+
+    if (rzpPayData.status === 'authorized') {
+      const cap = await captureRazorpayPayment(
+        rzp,
+        paymentId,
+        rzpPayData.amount || expectedPaise
+      );
+      if (!cap.ok || !cap.captured) {
+        return jsonResponse(
+          { error: 'Payment capture failed or did not settle.' },
+          502,
+          corsHeaders
+        );
+      }
+    }
+
+    const { studentData, tasksList } = await getStudentAndTasks(runtime, studentId);
+    if (!studentData) {
+      return jsonResponse({ received: true, ignored: true }, 200, corsHeaders);
+    }
+
+    if (isStudentCertificateAlreadyUnlocked(studentData)) {
+      return jsonResponse({ received: true, alreadyUnlocked: true }, 200, corsHeaders);
+    }
+
+    const allTasksApproved =
+      tasksList.length >= 5 && tasksList.every((t) => t.status === 'approved');
+    if (!allTasksApproved && studentData.internshipStatus !== 'completed') {
+      return jsonResponse(
+        { received: true, pendingEligibility: true },
+        200,
+        corsHeaders
+      );
+    }
+
+    const { displayCertId, lorCode } = await finalizeVerifiedCertificatePayment(
+      runtime,
+      {
+        studentId,
+        studentData,
+        tasksList,
+        orderId,
+        paymentId,
+        amountInr,
+      }
+    );
+
+    return jsonResponse(
+      {
+        received: true,
+        unlocked: true,
+        certificateId: displayCertId,
+        lorCode,
+      },
+      200,
+      corsHeaders
+    );
+  } catch (err) {
+    return respondFirestoreError(
+      runtime,
+      err,
+      'Unable to process Razorpay webhook.',
       corsHeaders
     );
   }
@@ -4003,6 +4208,13 @@ export default {
       // POST Endpoints
       // -------------------------
       if (method === 'POST') {
+        if (
+          cleanPath === '/api/payments/webhook' ||
+          cleanPath === '/api/payment/webhook'
+        ) {
+          return handleRazorpayWebhook(request, env, runtime, corsHeaders);
+        }
+
         const parsed = await parseJsonBody(request);
         if (!parsed.ok) {
           return jsonResponse(

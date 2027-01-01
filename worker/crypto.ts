@@ -138,9 +138,19 @@ export async function hmacSha256Base64Url(
   return bytesToBase64Url(await hmacSha256Bytes(secret, message));
 }
 
-export function getSessionSecret(env: Env): string {
+export async function getSessionSecret(env: Env): Promise<string> {
   const configured = cleanEnvValue(env.CODEX_SESSION_SECRET);
   if (configured) return configured;
+  const entropySource = [
+    cleanEnvValue(env.FIREBASE_PRIVATE_KEY),
+    cleanEnvValue(env.FIREBASE_SERVICE_ACCOUNT_JSON),
+    cleanEnvValue(env.RAZORPAY_KEY_SECRET),
+  ]
+    .filter(Boolean)
+    .join('|');
+  if (entropySource) {
+    return hmacSha256Hex(entropySource, 'codex-student-session-v1');
+  }
   if (!isolateFallbackSecret) {
     isolateFallbackSecret = randomHex(32);
   }
@@ -164,7 +174,7 @@ export async function signStudentToken(
     exp: now + STUDENT_ACCESS_TOKEN_TTL_MS,
   };
   const encoded = utf8ToBase64Url(JSON.stringify(payload));
-  const sig = await hmacSha256Base64Url(getSessionSecret(env), encoded);
+  const sig = await hmacSha256Base64Url(await getSessionSecret(env), encoded);
   return `${encoded}.${sig}`;
 }
 
@@ -185,7 +195,7 @@ export async function signStudentRefreshToken(
     exp: now + ttlMs,
   };
   const encoded = utf8ToBase64Url(JSON.stringify(payload));
-  const sig = await hmacSha256Base64Url(getSessionSecret(env), encoded);
+  const sig = await hmacSha256Base64Url(await getSessionSecret(env), encoded);
   return `${encoded}.${sig}`;
 }
 
@@ -202,7 +212,10 @@ export async function verifyStudentToken(
   const [encoded, sig] = parts;
   if (!encoded || !sig) return null;
 
-  const expectedSig = await hmacSha256Base64Url(getSessionSecret(env), encoded);
+  const expectedSig = await hmacSha256Base64Url(
+    await getSessionSecret(env),
+    encoded
+  );
   if (!timingSafeEqualStr(sig, expectedSig)) return null;
 
   try {

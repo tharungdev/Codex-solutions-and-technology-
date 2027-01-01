@@ -12,6 +12,8 @@ export interface PortalUiState {
   activeTaskIndex?: number;
   drafts?: Record<string, PortalDraftEntry>;
   dismissedUnlockCertId?: string;
+  pendingOrderId?: string;
+  pendingOrderCreatedAt?: number;
   updatedAt: number;
 }
 
@@ -116,6 +118,23 @@ export function loadPortalUiState(studentId: string): PortalUiState | null {
       parsed.dismissedUnlockCertId.trim().length <= 80
     ) {
       out.dismissedUnlockCertId = parsed.dismissedUnlockCertId.trim();
+    }
+    if (
+      typeof parsed.pendingOrderId === 'string' &&
+      /^[a-zA-Z0-9_-]{4,100}$/.test(parsed.pendingOrderId.trim())
+    ) {
+      const createdAt =
+        typeof parsed.pendingOrderCreatedAt === 'number' &&
+        Number.isFinite(parsed.pendingOrderCreatedAt)
+          ? parsed.pendingOrderCreatedAt
+          : 0;
+      // Keep pending order IDs valid for 48 hours to cover delayed UPI settlements
+      if (!createdAt || Date.now() - createdAt <= 48 * 60 * 60 * 1000) {
+        out.pendingOrderId = parsed.pendingOrderId.trim();
+        if (createdAt) {
+          out.pendingOrderCreatedAt = createdAt;
+        }
+      }
     }
     return out;
   } catch {

@@ -7,6 +7,7 @@ import {
   apiRefreshStudentToken,
   apiRestoreStudentSession,
   DEFAULT_PUBLIC_SETTINGS,
+  getStudentTokenExpiryMs,
   isStudentTokenExpiringSoon,
   subscribeStudentSessionInvalid,
   subscribeStudentTokenRefresh,
@@ -499,11 +500,19 @@ function AppShell() {
     });
 
     const unsubInvalid = subscribeStudentSessionInvalid((reason) => {
-      const sid = studentSessionRef.current?.student.studentId;
+      const current = studentSessionRef.current;
+      const isInactiveAccount =
+        typeof reason === 'string' && reason.toLowerCase().includes('inactive');
+      const tokenExp = current ? getStudentTokenExpiryMs(current.token) : null;
+      const tokenStillValid = Boolean(tokenExp && tokenExp > Date.now());
+
+      // Never evict a student whose in-memory token is still valid unless the server explicitly deactivated their account
+      if (current && tokenStillValid && !isInactiveAccount) {
+        return;
+      }
+
       setStudentSession(null);
-      setPortalTabOverride(undefined);
-      setPortalTaskOrderOverride(undefined);
-      clearPortalUiState(sid);
+      // Keep non-sensitive portal UI state (tab, task index, drafts, pendingOrderId) so the student returns to the exact section after signing back in
       if (viewRef.current === 'portal') {
         setPendingPortalReturn(true);
         if (typeof window !== 'undefined') {
@@ -520,7 +529,7 @@ function AppShell() {
     };
   }, [notify]);
 
-  // Proactive background token refresh & online/visibility recovery (never destroys session on transient errors)
+  // Proactive background token refresh & online/visibility/bfcache recovery (never destroys session on transient errors)
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -543,27 +552,33 @@ function AppShell() {
 
       if (isStudentTokenExpiringSoon(current.token)) {
         try {
-          await apiRefreshStudentToken(current.token);
+          await apiRefreshStudentToken(current.token, { skipInvalidation: true });
         } catch {
           // Transient error handled safely without logging student out
         }
       }
 
       if (reloadBundle) {
-        const restored = await apiRestoreStudentSession();
+        const latestToken = studentSessionRef.current?.token || current.token;
+        const restored = await apiRestoreStudentSession(latestToken);
         if (restored.status === 'restored') {
           setStudentSession(restored.session);
           setRestoreNetworkError(false);
         } else if (restored.status === 'unauthenticated') {
-          const sid = current.student.studentId;
-          setStudentSession(null);
-          clearPortalUiState(sid);
-          if (viewRef.current === 'portal') {
-            setPendingPortalReturn(true);
-            if (typeof window !== 'undefined') {
-              window.history.replaceState({}, '', '/student-login');
+          const reason = (restored.reason || '').toLowerCase();
+          const isInactive = reason.includes('inactive');
+          const tokenExp = getStudentTokenExpiryMs(latestToken);
+          const tokenExpired = !tokenExp || tokenExp <= Date.now();
+          // Only redirect to login if the account is deactivated or the access token itself is genuinely expired
+          if (isInactive || tokenExpired) {
+            setStudentSession(null);
+            if (viewRef.current === 'portal') {
+              setPendingPortalReturn(true);
+              if (typeof window !== 'undefined') {
+                window.history.replaceState({}, '', '/student-login');
+              }
+              setView('student-login');
             }
-            setView('student-login');
           }
         }
       }
@@ -579,15 +594,24 @@ function AppShell() {
       }
     };
 
+    const onPageShow = (event: PageTransitionEvent) => {
+      // Handle Android Chrome / mobile Safari bfcache restore when returning from UPI apps
+      if (event.persisted || viewRef.current === 'portal') {
+        void refreshIfNeeded(true);
+      }
+    };
+
     const onOnline = () => {
       void refreshIfNeeded(true);
     };
 
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('pageshow', onPageShow);
     window.addEventListener('online', onOnline);
     return () => {
       window.clearInterval(intervalId);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('online', onOnline);
     };
   }, []);
@@ -737,19 +761,40 @@ function AppShell() {
   };
 
   const handleSessionUpdate = (next: Omit<StudentSessionData, 'token'>) => {
-    setStudentSession((prev) =>
-      prev
-        ? {
-            token: prev.token,
-            ...next,
-            lor: next.lor !== undefined ? next.lor : prev.lor,
-            nameCorrections:
-              next.nameCorrections !== undefined
-                ? next.nameCorrections
-                : prev.nameCorrections,
-          }
-        : null
-    );
+    setStudentSession((prev) => {
+      if (!prev) return null;
+      const nextPayments =
+        Array.isArray(next.payments) && next.payments.length > 0
+          ? next.payments
+          : prev.payments;
+      const alreadyVerifiedPaid =
+        prev.student.paymentStatus === 'paid' ||
+        prev.student.certificatePaymentStatus === 'paid' ||
+        prev.student.certificateUnlocked === true ||
+        prev.student.certificateStatus === 'Issued';
+      const nextCert =
+        next.certificate ??
+        (alreadyVerifiedPaid && prev.certificate ? prev.certificate : null);
+      const nextLor =
+        next.lor !== undefined && next.lor !== null
+          ? next.lor
+          : prev.lor?.status === 'approved'
+          ? prev.lor
+          : next.lor !== undefined
+          ? next.lor
+          : prev.lor;
+      return {
+        token: prev.token,
+        ...next,
+        payments: nextPayments,
+        certificate: nextCert,
+        lor: nextLor,
+        nameCorrections:
+          next.nameCorrections !== undefined
+            ? next.nameCorrections
+            : prev.nameCorrections,
+      };
+    });
   };
 
   const handleSignOut = () => {
