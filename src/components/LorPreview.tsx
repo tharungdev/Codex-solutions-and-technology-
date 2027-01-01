@@ -287,33 +287,16 @@ export function LorPreview({ lor, settings, tasks }: LorPreviewProps) {
                 </div>
               </div>
 
-              {/* Official Circular Codex Seal */}
+              {/* Official Corporate Seal */}
               <div className="shrink-0 flex items-center justify-center">
-                <svg viewBox="0 0 110 110" className="w-[92px] h-[92px]" aria-label="Codex Official Seal">
-                  <circle cx="55" cy="55" r="50" fill="none" stroke="#1E3C7A" strokeWidth="2.4" />
-                  <circle cx="55" cy="55" r="45.5" fill="none" stroke="#D4A024" strokeWidth="1" />
-                  <circle cx="55" cy="55" r="32" fill="none" stroke="#1E3C7A" strokeWidth="1.2" />
-                  <defs>
-                    <path id="lorTopArc" d="M 16,55 A 39,39 0 1,1 94,55" />
-                    <path id="lorBotArc" d="M 92,58 A 37,37 0 1,1 18,58" />
-                  </defs>
-                  <text fill="#1E3C7A" fontSize="6.7" fontWeight="700" letterSpacing="1.1">
-                    <textPath href="#lorTopArc" startOffset="50%" textAnchor="middle">
-                      CODEX SOLUTIONS &amp; TECH
-                    </textPath>
-                  </text>
-                  <text fill="#1E3C7A" fontSize="6.2" fontWeight="700" letterSpacing="1.1">
-                    <textPath href="#lorBotArc" startOffset="50%" textAnchor="middle">
-                      VERIFIED • KANCHIPURAM
-                    </textPath>
-                  </text>
-                  <text x="55" y="53" textAnchor="middle" fill="#0B2351" fontSize="11.5" fontWeight="900" letterSpacing="0.8">
-                    CODEX
-                  </text>
-                  <text x="55" y="64" textAnchor="middle" fill="#A87616" fontSize="6.2" fontWeight="700" letterSpacing="0.8">
-                    OFFICIAL LOR
-                  </text>
-                </svg>
+                <img
+                  src={BRAND_ASSETS.certificateSeal}
+                  alt="Codex Skills & Technologies Official Corporate Seal"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-[92px] h-[92px] object-contain pointer-events-none select-none"
+                  draggable={false}
+                />
               </div>
 
               <div className="w-[1px] h-20 bg-[#D4A024]/70 shrink-0" />

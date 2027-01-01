@@ -478,10 +478,11 @@ export async function downloadOfferLetterPdf(
   student: InternshipStudent,
   settings?: Partial<WebsiteSettings>
 ): Promise<void> {
-  const [msmeAsset, startupTnAsset, signatureAsset] = await Promise.all([
+  const [msmeAsset, startupTnAsset, signatureAsset, sealAsset] = await Promise.all([
     loadImageAsset(BRAND_ASSETS.msmeOfficial),
     loadImageAsset(BRAND_ASSETS.startupTn),
     loadImageAsset(BRAND_ASSETS.signature),
+    loadImageAsset(BRAND_ASSETS.certificateSeal),
   ]);
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
@@ -712,8 +713,30 @@ export async function downloadOfferLetterPdf(
   doc.setFontSize(7.4);
   doc.text('AUTHORIZED SIGNATORY', L, sy + 33.6);
 
-  // Circular Codex Stamp
-  drawCodexOfferStamp(doc, 98, sy + 18.5);
+  // Official Corporate Seal (uploaded transparent PNG, 28.4mm diameter)
+  if (sealAsset) {
+    const sealSizeMm = 28.4;
+    const sealW =
+      sealAsset.width >= sealAsset.height
+        ? sealSizeMm
+        : sealSizeMm * (sealAsset.width / Math.max(1, sealAsset.height));
+    const sealH =
+      sealAsset.height >= sealAsset.width
+        ? sealSizeMm
+        : sealSizeMm * (sealAsset.height / Math.max(1, sealAsset.width));
+    doc.addImage(
+      sealAsset.dataUrl,
+      sealAsset.format,
+      98 - sealW / 2,
+      sy + 18.5 - sealH / 2,
+      sealW,
+      sealH,
+      undefined,
+      'NONE'
+    );
+  } else {
+    drawCodexOfferStamp(doc, 98, sy + 18.5);
+  }
 
   // Vertical Gold Divider
   doc.setDrawColor(...GOLD);
@@ -2381,10 +2404,11 @@ export async function downloadRecommendationLetterPdf(
   const INK: [number, number, number] = [30, 41, 59];
   const AMBER_TEXT: [number, number, number] = [168, 118, 22];
 
-  const [msmeAsset, startupTnAsset, signatureAsset] = await Promise.all([
+  const [msmeAsset, startupTnAsset, signatureAsset, sealAsset] = await Promise.all([
     loadImageAsset(BRAND_ASSETS.msmeOfficial),
     loadImageAsset(BRAND_ASSETS.startupTn),
     loadImageAsset(BRAND_ASSETS.signature),
+    loadImageAsset(BRAND_ASSETS.certificateSeal),
   ]);
 
   // Crisp White Page
@@ -2663,7 +2687,30 @@ export async function downloadRecommendationLetterPdf(
   doc.setFontSize(7.2);
   doc.text('AUTHORIZED SIGNATORY', L, sy + 31.8);
 
-  drawCodexOfferStamp(doc, 98, sy + 17.2);
+  // Official Corporate Seal (uploaded transparent PNG, 28.4mm diameter)
+  if (sealAsset) {
+    const sealSizeMm = 28.4;
+    const sealW =
+      sealAsset.width >= sealAsset.height
+        ? sealSizeMm
+        : sealSizeMm * (sealAsset.width / Math.max(1, sealAsset.height));
+    const sealH =
+      sealAsset.height >= sealAsset.width
+        ? sealSizeMm
+        : sealSizeMm * (sealAsset.height / Math.max(1, sealAsset.width));
+    doc.addImage(
+      sealAsset.dataUrl,
+      sealAsset.format,
+      98 - sealW / 2,
+      sy + 17.2 - sealH / 2,
+      sealW,
+      sealH,
+      undefined,
+      'NONE'
+    );
+  } else {
+    drawCodexOfferStamp(doc, 98, sy + 17.2);
+  }
 
   doc.setDrawColor(...GOLD);
   doc.setLineWidth(0.42);
@@ -2758,10 +2805,11 @@ export async function downloadRecommendationLetterPng(
   if (typeof document === 'undefined') return;
 
   const resolved = resolveLorDocument(lor, settings, tasks);
-  const [msmeImg, startupTnImg, signatureImg] = await Promise.all([
+  const [msmeImg, startupTnImg, signatureImg, uploadedSealImg] = await Promise.all([
     loadHtmlImage(BRAND_ASSETS.msmeOfficial),
     loadHtmlImage(BRAND_ASSETS.startupTn),
     loadHtmlImage(BRAND_ASSETS.signature),
+    loadHtmlImage(BRAND_ASSETS.certificateSeal),
   ]);
 
   if (typeof document.fonts !== 'undefined') {
@@ -3062,36 +3110,47 @@ export async function downloadRecommendationLetterPng(
   ctx.font = '700 19px "Helvetica Neue", Arial, sans-serif';
   ctx.fillText('AUTHORIZED SIGNATORY', L, sy + 214);
 
-  // Circular Codex Seal
+  // Official Corporate Seal (uploaded transparent PNG)
   const sealX = 765;
   const sealY = sy + 108;
-  ctx.strokeStyle = '#1E3C7A';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.arc(sealX, sealY, 96, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.strokeStyle = '#D4A024';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(sealX, sealY, 85, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.strokeStyle = '#1E3C7A';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(sealX, sealY, 62, 0, Math.PI * 2);
-  ctx.stroke();
+  const sealDrawSize = 192;
+  if (uploadedSealImg) {
+    ctx.drawImage(
+      uploadedSealImg,
+      sealX - sealDrawSize / 2,
+      sealY - sealDrawSize / 2,
+      sealDrawSize,
+      sealDrawSize
+    );
+  } else {
+    ctx.strokeStyle = '#1E3C7A';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(sealX, sealY, 96, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#D4A024';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(sealX, sealY, 85, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#1E3C7A';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(sealX, sealY, 62, 0, Math.PI * 2);
+    ctx.stroke();
 
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#0B2351';
-  ctx.font = '900 24px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('CODEX', sealX, sealY + 2);
-  ctx.fillStyle = '#A87616';
-  ctx.font = '700 13px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('OFFICIAL LOR', sealX, sealY + 24);
-  ctx.fillStyle = '#1E3C7A';
-  ctx.font = '700 11px "Helvetica Neue", Arial, sans-serif';
-  ctx.fillText('SOLUTIONS & TECH', sealX, sealY - 24);
-  ctx.fillText('VERIFIED • TN', sealX, sealY + 46);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0B2351';
+    ctx.font = '900 24px "Helvetica Neue", Arial, sans-serif';
+    ctx.fillText('CODEX', sealX, sealY + 2);
+    ctx.fillStyle = '#A87616';
+    ctx.font = '700 13px "Helvetica Neue", Arial, sans-serif';
+    ctx.fillText('OFFICIAL LOR', sealX, sealY + 24);
+    ctx.fillStyle = '#1E3C7A';
+    ctx.font = '700 11px "Helvetica Neue", Arial, sans-serif';
+    ctx.fillText('SOLUTIONS & TECH', sealX, sealY - 24);
+    ctx.fillText('VERIFIED • TN', sealX, sealY + 46);
+  }
 
   // Dividers + MSME + StartupTN
   ctx.strokeStyle = '#D4A024';

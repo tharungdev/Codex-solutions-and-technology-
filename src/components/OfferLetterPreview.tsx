@@ -224,79 +224,15 @@ export function OfferLetterPreview({
           </div>
 
           <div className="flex flex-wrap items-center gap-4 sm:gap-5">
-            {/* Circular Rubber Stamp SVG */}
-            <svg
-              viewBox="0 0 120 120"
-              className="w-20 h-20 sm:w-24 sm:h-24 shrink-0"
-              aria-label="Codex Solutions Official Stamp"
-            >
-              <defs>
-                <path
-                  id="codexOfferStampArc"
-                  d="M 16,60 A 44,44 0 1,1 104,60 A 44,44 0 1,1 16,60"
-                />
-              </defs>
-              <circle
-                cx="60"
-                cy="60"
-                r="56"
-                fill="none"
-                stroke="#0D1E44"
-                strokeWidth="2.2"
-              />
-              <circle
-                cx="60"
-                cy="60"
-                r="38"
-                fill="none"
-                stroke="#0D1E44"
-                strokeWidth="1.2"
-              />
-              <text
-                fill="#0D1E44"
-                fontSize="8.8"
-                fontWeight="700"
-                letterSpacing="1.35"
-              >
-                <textPath href="#codexOfferStampArc" startOffset="10%">
-                  SOLUTIONS AND TECHNOLOGIES
-                </textPath>
-              </text>
-              <text
-                x="60"
-                y="108.5"
-                textAnchor="middle"
-                fill="#0D1E44"
-                fontSize="10"
-                fontWeight="700"
-              >
-                ★
-              </text>
-              <line x1="27" y1="47" x2="93" y2="47" stroke="#0D1E44" strokeWidth="1" />
-              <line x1="27" y1="71" x2="93" y2="71" stroke="#0D1E44" strokeWidth="1" />
-              <text
-                x="33"
-                y="63.5"
-                fill="#0D1E44"
-                fontFamily="system-ui, sans-serif"
-                fontWeight="900"
-                fontSize="13.5"
-              >
-                CODE
-              </text>
-              <polygon points="73,53 76,53 85,63.5 82,63.5" fill="#0D1E44" />
-              <polygon points="71.5,64 74.5,64 88,51 85,51" fill="#EBA816" />
-              <text
-                x="60"
-                y="83"
-                textAnchor="middle"
-                fill="#0D1E44"
-                fontSize="8.5"
-                fontWeight="500"
-              >
-                Kanchipuram
-              </text>
-            </svg>
+            {/* Official Corporate Seal */}
+            <img
+              src={BRAND_ASSETS.certificateSeal}
+              alt="Codex Skills & Technologies Official Corporate Seal"
+              loading="lazy"
+              decoding="async"
+              className="w-20 h-20 sm:w-24 sm:h-24 object-contain shrink-0 pointer-events-none select-none"
+              draggable={false}
+            />
 
             <div className="hidden sm:block h-20 w-[1.5px] bg-[#EBA816]" />
 
