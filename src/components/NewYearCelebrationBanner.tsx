@@ -8,6 +8,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { NewYearFireworksCanvas } from './NewYearFireworksCanvas';
+import { useNewYearThemeActive } from '../utils/newYearSchedule';
 
 interface NewYearCelebrationBannerProps {
   certificateFeeInr: number;
@@ -24,7 +25,10 @@ export function NewYearCelebrationBanner({
   onOpenLogin,
   onOpenCertificateTab,
 }: NewYearCelebrationBannerProps) {
+  const newYearThemeActive = useNewYearThemeActive();
   const [burstActive, setBurstActive] = useState(variant === 'full');
+
+  if (!newYearThemeActive) return null;
 
   if (variant === 'portal') {
     return (

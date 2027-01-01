@@ -22,6 +22,7 @@ import { Navbar, type AppView } from './components/Navbar';
 import { LandingPage } from './components/LandingPage';
 import { NewYearOfferPopup } from './components/NewYearOfferPopup';
 import { NewYearFireworksCanvas } from './components/NewYearFireworksCanvas';
+import { useNewYearThemeActive } from './utils/newYearSchedule';
 import type { PortalTab } from './components/StudentPortal';
 
 const StudentPortalLandingPage = lazy(() =>
@@ -220,6 +221,9 @@ function AppShell() {
     useState<RewardsPopupSettings>(() => cloneDefaultRewardsPopupSettings());
   const [rewardsPopupOpen, setRewardsPopupOpen] = useState(false);
 
+  // Automatically expire all fireworks & New Year 2027 themes after 11:59:59 PM IST (1 Jan 2027)
+  const newYearThemeActive = useNewYearThemeActive();
+
   // New Year 2027 Offer Popup (shows once per session on public pages, never on login/register/portal/admin)
   const [newYearPopupOpen, setNewYearPopupOpen] = useState(false);
   // Site-wide New Year 2027 crackers (blow across the entire website on load & page navigation, independent of popup)
@@ -229,16 +233,21 @@ function AppShell() {
   const viewRef = useRef<AppView>(view);
   viewRef.current = view;
 
-  // Trigger a fresh cracker volley across the entire website on load and when changing pages
+  // Trigger a fresh cracker volley across the entire website on load and when changing pages (while active)
   useEffect(() => {
     if (typeof window === 'undefined' || initializing) return;
+    if (!newYearThemeActive) {
+      setNewYearFireworksActive(false);
+      setNewYearPopupOpen(false);
+      return;
+    }
     setNewYearFireworksActive(true);
     setNewYearFireworksKey((k) => k + 1);
-  }, [initializing, view]);
+  }, [initializing, view, newYearThemeActive]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (initializing) return;
+    if (initializing || !newYearThemeActive) return;
     if (
       view === 'portal' ||
       view === 'team-verify' ||
@@ -277,7 +286,15 @@ function AppShell() {
     }, 1800);
 
     return () => window.clearTimeout(timer);
-  }, [initializing, view, rewardsPopupOpen, tourActive, tourWelcomeOpen, tourCompletionOpen]);
+  }, [
+    initializing,
+    newYearThemeActive,
+    view,
+    rewardsPopupOpen,
+    tourActive,
+    tourWelcomeOpen,
+    tourCompletionOpen,
+  ]);
 
   const notify = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -1165,31 +1182,35 @@ function AppShell() {
         onClose={handleCloseRewardsPopup}
       />
 
-      <NewYearFireworksCanvas
-        active={newYearFireworksActive}
-        replayKey={newYearFireworksKey}
-        mode="fixed"
-        persistent
-        interactiveTap
-        density={
-          view === 'portal' || view === 'team-verify' || isStudentAuthView(view)
-            ? 'subtle'
-            : 'normal'
-        }
-        durationMs={
-          view === 'portal' || view === 'team-verify' || isStudentAuthView(view)
-            ? 5500
-            : 9500
-        }
-      />
+      {newYearThemeActive && (
+        <>
+          <NewYearFireworksCanvas
+            active={newYearFireworksActive}
+            replayKey={newYearFireworksKey}
+            mode="fixed"
+            persistent
+            interactiveTap
+            density={
+              view === 'portal' || view === 'team-verify' || isStudentAuthView(view)
+                ? 'subtle'
+                : 'normal'
+            }
+            durationMs={
+              view === 'portal' || view === 'team-verify' || isStudentAuthView(view)
+                ? 5500
+                : 9500
+            }
+          />
 
-      <NewYearOfferPopup
-        open={newYearPopupOpen}
-        certificateFeeInr={settings.certificateFeeInr}
-        onClose={() => setNewYearPopupOpen(false)}
-        onStartRegistration={() => handleStartRegistration()}
-        onOpenLogin={handleOpenLogin}
-      />
+          <NewYearOfferPopup
+            open={newYearPopupOpen}
+            certificateFeeInr={settings.certificateFeeInr}
+            onClose={() => setNewYearPopupOpen(false)}
+            onStartRegistration={() => handleStartRegistration()}
+            onOpenLogin={handleOpenLogin}
+          />
+        </>
+      )}
 
       <LiveRegistrationPopup
         suppressed={

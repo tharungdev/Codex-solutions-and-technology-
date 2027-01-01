@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { NewYearFireworksCanvas } from './NewYearFireworksCanvas';
+import { useNewYearThemeActive } from '../utils/newYearSchedule';
 
 interface NewYearOfferPopupProps {
   open: boolean;
@@ -25,10 +26,16 @@ export function NewYearOfferPopup({
   onStartRegistration,
   onOpenLogin,
 }: NewYearOfferPopupProps) {
+  const newYearThemeActive = useNewYearThemeActive();
   const [burstActive, setBurstActive] = useState(false);
 
   useEffect(() => {
-    if (!open) {
+    if (!newYearThemeActive && open) {
+      setBurstActive(false);
+      onClose();
+      return;
+    }
+    if (!open || !newYearThemeActive) {
       setBurstActive(false);
       return;
     }
@@ -39,9 +46,9 @@ export function NewYearOfferPopup({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [open, onClose]);
+  }, [open, newYearThemeActive, onClose]);
 
-  if (!open) return null;
+  if (!open || !newYearThemeActive) return null;
 
   return (
     <div

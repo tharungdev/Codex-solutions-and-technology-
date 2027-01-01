@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useNewYearThemeActive } from '../utils/newYearSchedule';
 
 interface NewYearFireworksCanvasProps {
   active: boolean;
@@ -90,6 +91,8 @@ export function NewYearFireworksCanvas({
   className = '',
   onComplete,
 }: NewYearFireworksCanvasProps) {
+  const newYearThemeActive = useNewYearThemeActive();
+  const effectiveActive = active && newYearThemeActive;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
@@ -97,13 +100,13 @@ export function NewYearFireworksCanvas({
 
   // Trigger a fresh cracker volley when replayKey changes without tearing down the canvas
   useEffect(() => {
-    if (replayKey > 0) {
+    if (effectiveActive && replayKey > 0) {
       triggerVolleyRef.current?.();
     }
-  }, [replayKey]);
+  }, [effectiveActive, replayKey]);
 
   useEffect(() => {
-    if (!active || typeof window === 'undefined') return;
+    if (!effectiveActive || typeof window === 'undefined') return;
 
     const prefersReducedMotion =
       window.matchMedia &&
@@ -636,9 +639,9 @@ export function NewYearFireworksCanvas({
       }
       ctx.clearRect(0, 0, width, height);
     };
-  }, [active, durationMs, persistent, interactiveTap, mode, density]);
+  }, [effectiveActive, durationMs, persistent, interactiveTap, mode, density]);
 
-  if (!active) return null;
+  if (!effectiveActive) return null;
 
   return (
     <canvas
