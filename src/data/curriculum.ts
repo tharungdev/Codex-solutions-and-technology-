@@ -35,7 +35,8 @@ export function normalizeCompanyEmail(value: unknown): string {
 }
 
 export const BRAND_ASSETS = {
-  certificateTemplate: '/assets/certificate-template-v3.jpg?v=3',
+  certificateTemplate: '/assets/certificate-template-v4.jpg?v=4',
+  certificateMedal: '/assets/certificate-medal.png',
   msmeOfficial: '/assets/msme-official.png',
   startupTn:
     '/assets/aistudio/WhatsApp_Image_2026-12-06_at_4.35.24_PM_c7d46809.jpeg',
@@ -1700,12 +1701,28 @@ export function resolveSafeCertificateDates(
   const period = computeInclusive30DayPeriod(startInput);
   const parsedEnd =
     parseInternshipDate(endInput) || parseInternshipDate(period.endIso)!;
-  const parsedIssue = parseInternshipDate(issueInput) || (() => {
-    const now = new Date();
-    return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-  })();
-  const safeIssue =
-    parsedIssue.getTime() < parsedEnd.getTime() ? parsedEnd : parsedIssue;
+  const now = new Date();
+  const todayLocalUtc = new Date(
+    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  );
+  // Allow +1 day grace window only to avoid false clamping between UTC and IST midnights
+  const maxAllowedIssueUtc = new Date(
+    todayLocalUtc.getTime() + 24 * 60 * 60 * 1000
+  );
+  const parsedIssue = parseInternshipDate(issueInput) || todayLocalUtc;
+
+  let safeIssue = parsedIssue;
+  // Never emit a future-dated issuance
+  if (safeIssue.getTime() > maxAllowedIssueUtc.getTime()) {
+    safeIssue = todayLocalUtc;
+  }
+  // For completed internships, ensure issue date is never earlier than completion date
+  if (
+    parsedEnd.getTime() <= maxAllowedIssueUtc.getTime() &&
+    safeIssue.getTime() < parsedEnd.getTime()
+  ) {
+    safeIssue = parsedEnd;
+  }
 
   return {
     startDisplay: period.startDisplay,
