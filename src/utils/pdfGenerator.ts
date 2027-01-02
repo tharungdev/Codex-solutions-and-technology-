@@ -2377,14 +2377,16 @@ export async function downloadCertificatePngFromRecord(
 }
 
 /**
- * Generates an official A4 Portrait Codex Solutions Letter of Recommendation PDF.
+ * Generates an official A4 Portrait Codex Solutions Letter of Recommendation PDF
+ * and returns the exact jsPDF document, filename, and binary bytes so both the
+ * website preview and downloaded file use the exact same PDF.
  * Should only be invoked when server-verified (`lor.status === 'approved'`).
  */
-export async function downloadRecommendationLetterPdf(
+export async function generateRecommendationLetterPdfDocument(
   lor: RecommendationLetter,
   settings?: Partial<WebsiteSettings>,
   tasks?: TaskSubmission[]
-): Promise<void> {
+): Promise<{ doc: jsPDF; filename: string; bytes: Uint8Array }> {
   if (lor.status !== 'approved') {
     throw new Error(
       'Letter of Recommendation can only be downloaded once unlocked and verified.'
@@ -2783,9 +2785,44 @@ export async function downloadRecommendationLetterPdf(
   const safeName = resolved.studentName
     .replace(/[^a-zA-Z0-9]+/g, '_')
     .replace(/^_|_$/g, '');
-  doc.save(
-    `Codex_LOR_${safeName || resolved.studentCode}_${resolved.lorCode}.pdf`
+  const filename = `Codex_LOR_${safeName || resolved.studentCode}_${resolved.lorCode}.pdf`;
+  const bytes = new Uint8Array(doc.output('arraybuffer'));
+  return { doc, filename, bytes };
+}
+
+/**
+ * Triggers download of exact pre-generated PDF bytes so the downloaded file
+ * is bit-for-bit identical to the previewed PDF.
+ */
+export function savePdfBytes(bytes: Uint8Array, filename: string): void {
+  const safeCopy = new Uint8Array(bytes.byteLength);
+  safeCopy.set(bytes);
+  const blob = new Blob([safeCopy], { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+/**
+ * Generates and downloads the official A4 Portrait Codex Solutions Letter of Recommendation PDF.
+ * Should only be invoked when server-verified (`lor.status === 'approved'`).
+ */
+export async function downloadRecommendationLetterPdf(
+  lor: RecommendationLetter,
+  settings?: Partial<WebsiteSettings>,
+  tasks?: TaskSubmission[]
+): Promise<void> {
+  const { doc, filename } = await generateRecommendationLetterPdfDocument(
+    lor,
+    settings,
+    tasks
   );
+  doc.save(filename);
 }
 
 /**

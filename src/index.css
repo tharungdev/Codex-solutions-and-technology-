@@ -344,6 +344,44 @@
   hyphens: none;
 }
 
+/* Strict isolation for PDF.js rendered LOR preview canvas (prevents global responsive CSS distortion & reflow) */
+.codex-lor-preview-scope {
+  isolation: isolate;
+  -webkit-text-size-adjust: 100%;
+  -moz-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.codex-lor-pages-host {
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: max-content;
+  min-width: 100%;
+  margin: 0 auto;
+}
+
+.codex-lor-page-card {
+  position: relative;
+  flex-shrink: 0;
+  background: #ffffff;
+  box-shadow: 0 14px 40px rgba(11, 35, 81, 0.14);
+  border: 1px solid rgba(212, 160, 36, 0.42);
+  overflow: hidden;
+  line-height: 0;
+}
+
+.codex-lor-page-card canvas {
+  display: block;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 @media print {
   @page {
     size: auto;
@@ -359,6 +397,12 @@
     visibility: visible !important;
   }
 
+  body.codex-printing-doc .codex-no-print,
+  body.codex-printing-doc .codex-no-print * {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
   body.codex-printing-doc .codex-print-target {
     position: fixed !important;
     inset: 0 !important;
@@ -370,6 +414,27 @@
     border: none !important;
     background: #ffffff !important;
     z-index: 99999 !important;
+  }
+
+  body.codex-printing-doc .codex-lor-preview-scope,
+  body.codex-printing-doc .codex-lor-pages-host,
+  body.codex-printing-doc .codex-lor-page-card {
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  body.codex-printing-doc .codex-lor-page-card canvas {
+    width: 100% !important;
+    height: auto !important;
+    max-width: 100% !important;
+    page-break-after: always;
   }
 }
 

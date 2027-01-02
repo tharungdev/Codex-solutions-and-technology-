@@ -380,6 +380,7 @@ export function LorSection({
               lor={effectiveLor}
               settings={settings}
               tasks={tasks}
+              onNotify={onNotify}
             />
           </div>
 
